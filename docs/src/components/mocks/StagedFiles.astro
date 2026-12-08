@@ -37,10 +37,10 @@ const lists = [
                     <ul class="staged-files">
                         {listed.map(({ status, path, state }) => (
                             <li class:list={['staged-file', { unstaged: state === undefined }]} data-row>
-                                <span class="staged-status">{status}</span>
+                                <span class="staged-status">{status}</span>{' '}
                                 <span class="staged-path">
                                     <PathText text={path} />
-                                </span>
+                                </span>{' '}
                                 {state === undefined ? <span class="staged-waiting">{waiting}</span> : <Pill state={state} />}
                             </li>
                         ))}

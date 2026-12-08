@@ -38,7 +38,7 @@ export const AGENT_SESSION = {
         { verb: 'Read', target: 'AGENTS.md' },
         { verb: 'Read', target: '.gspot/rules/TYPESCRIPT.md' },
         { verb: 'Edit', target: 'src/orders.ts', change: { added: 18, removed: 2 } },
-        { verb: 'Run', target: 'gspot check --staged --only commit' },
+        { verb: 'Run', target: 'gspot check --staged --only commit', command: true },
     ],
     result: { state: 'passed', text: '41 checks' },
     prompt: 'Ask Claude Code',
@@ -56,20 +56,25 @@ export const COMMIT_TIMELINE = [
         state: 'blocked',
         time: '11:42:08',
         message: 'Add order export',
-        details: [['in', { chip: 'src/orders.ts:42' }, 'rule', { chip: 'no-floating-promises' }]],
+        details: [
+            [
+                { label: 'in', chip: 'src/orders.ts:42' },
+                { label: 'rule', chip: 'no-floating-promises' },
+            ],
+        ],
     },
     {
         state: 'fixed',
         time: '11:42:31',
         message: 'gspot check --fix',
         command: true,
-        details: [['on', { chip: '3 files' }]],
+        details: [[{ label: 'on', chip: '3 files' }]],
     },
     {
         state: 'passed',
         time: '11:42:47',
         message: 'Add order export',
-        details: [['commit', { chip: 'a1f3e29' }]],
+        details: [[{ label: 'commit', chip: 'a1f3e29' }]],
     },
 ] as const satisfies readonly TimelineRow[];
 export const FIX_STREAM = {

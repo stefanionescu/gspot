@@ -63,8 +63,8 @@ const timeline =
                   time: caught.blockedTime,
                   message: longForm.message,
                   details: [
-                      [caught.fileLabel, { chip: finding.file }],
-                      [caught.ruleLabel, { chip: finding.rule }],
+                      [{ label: caught.fileLabel, chip: finding.file }],
+                      [{ label: caught.ruleLabel, chip: finding.rule }],
                   ],
                   note: finding.message,
               })),
@@ -72,7 +72,7 @@ const timeline =
                   state: 'passed' as const,
                   time: caught.passedTime,
                   message: longForm.message,
-                  details: [[caught.commitLabel, { chip: caught.commit }]],
+                  details: [[{ label: caught.commitLabel, chip: caught.commit }]],
               },
           ];
 ---
@@ -98,7 +98,7 @@ const timeline =
                     {
                         checks.map(({ id, stage }) => (
                             <li class="stack-check">
-                                <code>{id}</code>
+                                <code>{id}</code>{' '}
                                 <span class="stack-check-stage">{stage}</span>
                             </li>
                         ))

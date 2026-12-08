@@ -26,18 +26,18 @@ const { command, run, state, label, lines } = Astro.props;
 
 <div class="fix-stream">
     <p class="fix-command">
-        <span class="fix-prompt" aria-hidden="true">$</span>
-        <code>{command}</code>
+        <span class="fix-prompt" aria-hidden="true">$</span>{' '}
+        <code>{command}</code>{' '}
         <span class="fix-run" aria-hidden="true">{run}</span>
     </p>
     <ol class="fix-lines" aria-label={label} data-rows>
         {
             lines.map(({ file, tool }) => (
                 <li class="fix-line" data-row>
-                    <span class="fix-state">{state}</span>
+                    <span class="fix-state">{state}</span>{' '}
                     <span class="fix-file">
                         <PathText text={file} />
-                    </span>
+                    </span>{' '}
                     <span class="fix-tool">{tool}</span>
                 </li>
             ))

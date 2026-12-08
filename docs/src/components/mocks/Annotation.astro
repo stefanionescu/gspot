@@ -37,8 +37,8 @@ const after = lines.filter(({ number }) => number > line).map(({ text }) => text
         />
         <div class="annotation-note">
             <p class="annotation-head">
-                <Icon name="blocked" size={15} class="annotation-icon" />
-                <span><PathText text={finding.check} /></span>
+                <Icon name="blocked" size={15} class="annotation-icon" />{' '}
+                <span class="annotation-check">{finding.check}</span>{' '}
                 <span><PathText text={finding.rule} /></span>
             </p>
             <p class="annotation-message"><InlineText text={finding.message} /></p>
@@ -53,10 +53,12 @@ const after = lines.filter(({ number }) => number > line).map(({ text }) => text
 </Window>
 
 <style>
+    /* The pill keeps as far from the window edge as the file name does on the other side. */
     .annotation-state {
         display: flex;
         flex: 1;
         justify-content: flex-end;
+        margin-inline-end: 10px;
     }
 
     .annotation {
@@ -93,8 +95,18 @@ const after = lines.filter(({ number }) => number > line).map(({ text }) => text
         color: var(--color-blocked);
     }
 
+    .annotation-check {
+        white-space: nowrap;
+    }
+
     .annotation-message {
         margin: 0;
+    }
+
+    @container window (width < 30rem) {
+        .annotation-state {
+            margin-inline-end: 6px;
+        }
     }
 
     @container window (width < 24rem) {

@@ -1,6 +1,6 @@
 import { DOCS_PATHS } from '@gspothq/cli/reference';
 import { EVALUATION_START } from '#docs/config/setup.ts';
-import type { CodeLine, StagedFile, CheckRunRow, MockFinding, TimelineSpan } from '#docs/types/mocks.ts';
+import type { MockSpan, CodeLine, StagedFile, CheckRunRow, MockFinding } from '#docs/types/mocks.ts';
 
 // agents mocks
 // The rule files of a project with TypeScript, React, and SQL. The tree names the configuration that writes each one.
@@ -92,7 +92,7 @@ export const DIFF_RUN = {
 } as const satisfies {
     title: string;
     label: string;
-    head: readonly TimelineSpan[];
+    head: readonly MockSpan[];
     note: string;
     rows: readonly CheckRunRow[];
 };
@@ -119,8 +119,9 @@ export const COMMIT_MESSAGE = {
     finding: {
         check: 'commits/references',
         rule: 'issue-footer',
+        // The finding shows each sentence on a line of its own.
         message:
-            'Line 5 has a Refs: or Closes: footer without an issue number. Write it as `Refs: #123`, or remove it.',
+            'Line 5 has a Refs: or Closes: footer without an issue number.\nWrite it as `Refs: #123`, or remove it.',
     },
 } as const satisfies { file: string; label: string; lines: readonly string[]; line: number; finding: MockFinding };
 export const PRE_PUSH = {
@@ -135,7 +136,7 @@ export const PRE_PUSH = {
         { check: 'vitest/tests', detail: '6.8 s', state: 'blocked' },
         { check: 'gspot/weakenings', detail: '0.2 s', state: 'passed' },
     ],
-} as const satisfies { title: string; label: string; head: readonly TimelineSpan[]; rows: readonly CheckRunRow[] };
+} as const satisfies { title: string; label: string; head: readonly MockSpan[]; rows: readonly CheckRunRow[] };
 export const STAGED_FILES = {
     hook: 'pre-commit',
     groups: { staged: 'Staged', unstaged: 'Not staged' },

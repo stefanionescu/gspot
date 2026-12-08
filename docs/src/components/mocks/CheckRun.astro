@@ -2,9 +2,8 @@
 import Chip from '#docs/components/Chip.astro';
 import Icon from '#docs/components/Icon.astro';
 import Pill from '#docs/components/Pill.astro';
-import PathText from '#docs/components/PathText.astro';
 import Window from '#docs/components/mocks/Window.astro';
-import type { CheckRunRow, TimelineSpan } from '#docs/types/mocks.ts';
+import type { MockSpan, CheckRunRow } from '#docs/types/mocks.ts';
 
 type Props = {
     /**
@@ -14,7 +13,7 @@ type Props = {
     /**
     The line above the checks, such as the base of a push and its size, or a command. Chips hold names.
     */
-    head: readonly TimelineSpan[];
+    head: readonly MockSpan[];
     /**
     A sentence under the head line.
     */
@@ -30,7 +29,7 @@ const { title, head, note, label, rows } = Astro.props;
 
 <Window title={title}>
     <p class="run-head">
-        {head.map((span) => (typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />))}
+        {head.map((span, index) => [index > 0 && ' ', typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />])}
     </p>
     {note !== undefined && <p class="run-note">{note}</p>}
     <ul class="run" aria-label={label} data-rows>
@@ -42,11 +41,9 @@ const { title, head, note, label, rows } = Astro.props;
                             <Icon name={state} size={16} />
                         </span>
                     )}
-                    <span class="run-check">
-                        <PathText text={check} />
-                    </span>
+                    <span class="run-check">{check}</span>{' '}
                     <span class="run-detail">{detail}</span>
-                    {state !== undefined && <Pill state={state} />}
+                    {state !== undefined && [' ', <Pill state={state} />]}
                 </li>
             ))
         }
@@ -113,7 +110,7 @@ const { title, head, note, label, rows } = Astro.props;
 
     .run-check {
         flex: 1;
-        min-inline-size: 0;
+        white-space: nowrap;
     }
 
     .run-detail,
@@ -121,11 +118,41 @@ const { title, head, note, label, rows } = Astro.props;
         color: var(--color-text-muted);
     }
 
+    /*
+    In a narrow window each row takes two lines: the check on the first, and what it read and its state on the second.
+    So no check ID breaks, and every row has the same height.
+    */
     @container window (width < 24rem) {
         .run-head,
         .run-note,
         .run-row {
             padding-inline: 16px;
+        }
+
+        .run-row {
+            display: grid;
+            grid-template:
+                'icon check check' auto
+                'icon detail state' minmax(22px, auto)
+                / 24px minmax(0, 1fr) auto;
+            gap: 2px 12px;
+            padding-block: 10px;
+        }
+
+        .run-icon {
+            grid-area: icon;
+        }
+
+        .run-check {
+            grid-area: check;
+        }
+
+        .run-detail {
+            grid-area: detail;
+        }
+
+        .run-row :global(.pill) {
+            grid-area: state;
         }
     }
 </style>

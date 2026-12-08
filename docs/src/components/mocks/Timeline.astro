@@ -3,6 +3,7 @@ import Chip from '#docs/components/Chip.astro';
 import Icon from '#docs/components/Icon.astro';
 import Pill from '#docs/components/Pill.astro';
 import type { TimelineRow } from '#docs/types/mocks.ts';
+import InlineText from '#docs/components/InlineText.astro';
 
 type Props = { rows: readonly TimelineRow[] };
 const { rows } = Astro.props;
@@ -17,7 +18,7 @@ const { rows } = Astro.props;
                 </span>
                 <div class="timeline-main">
                     <p class="timeline-head">
-                        <Pill state={row.state} />
+                        <Pill state={row.state} />{' '}
                         <time class="timeline-time" datetime={row.time}>
                             {row.time}
                         </time>
@@ -25,10 +26,20 @@ const { rows } = Astro.props;
                     <p class:list={['timeline-message', { command: row.command }]}>{row.message}</p>
                     {row.details.map((line) => (
                         <p class="timeline-detail">
-                            {line.map((span) => (typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />))}
+                            {line.map(({ label, chip }, index) => [
+                                index > 0 && ' ',
+                                <span class="timeline-pair">
+                                    {label}{' '}
+                                    <Chip text={chip} />
+                                </span>,
+                            ])}
                         </p>
                     ))}
-                    {row.note !== undefined && <p class="timeline-note">{row.note}</p>}
+                    {row.note !== undefined && (
+                        <p class="timeline-note">
+                            <InlineText text={row.note} />
+                        </p>
+                    )}
                 </div>
             </li>
         ))
@@ -126,11 +137,24 @@ const { rows } = Astro.props;
         font-size: var(--font-size-small);
     }
 
+    /* A label stays beside its chip, and a long chip wraps inside itself. */
+    .timeline-pair {
+        display: inline-flex;
+        gap: 8px;
+        align-items: baseline;
+        max-inline-size: 100%;
+    }
+
     .timeline-note {
         margin: 10px 0 0;
         color: var(--color-text-muted);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
+    }
+
+    .timeline-note :global(code) {
+        color: var(--color-text-secondary);
+        font-size: inherit;
     }
 
     @container timeline (width < 22rem) {

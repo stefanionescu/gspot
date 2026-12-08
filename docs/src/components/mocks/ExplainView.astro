@@ -1,6 +1,5 @@
 ---
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import PathText from '#docs/components/PathText.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import InlineText from '#docs/components/InlineText.astro';
 
@@ -27,11 +26,9 @@ const parts = (['description', 'why', 'fix', 'example'] as const).flatMap((key) 
 
 <Window title={command}>
     <div class="explain">
-        <p class="explain-command">
-            $ {command} <PathText text={check} /> <span class="explain-rule">{rule}</span>
-        </p>
+        <p class="explain-command scroll-fade">$ {command} {check} {rule}</p>
         <p class="explain-title">
-            <PathText text={check} /> · <span class="explain-rule">{rule}</span>
+            <span class="explain-name">{check}</span> <span class="explain-name">· {rule}</span>
         </p>
         <dl class="explain-parts">
             {
@@ -53,10 +50,14 @@ const parts = (['description', 'why', 'fix', 'example'] as const).flatMap((key) 
         padding: 24px 28px;
     }
 
+    /* The command keeps to one line and scrolls sideways in a narrow window. */
     .explain-command {
         margin: 0;
+        overflow-x: auto;
         color: var(--color-text-muted);
         font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+        white-space: nowrap;
+        scrollbar-width: none;
     }
 
     .explain-title {
@@ -65,7 +66,7 @@ const parts = (['description', 'why', 'fix', 'example'] as const).flatMap((key) 
         font: 500 var(--font-size-ui) / 22px var(--font-mono);
     }
 
-    .explain-rule {
+    .explain-name {
         white-space: nowrap;
     }
 

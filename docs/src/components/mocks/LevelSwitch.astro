@@ -1,6 +1,5 @@
 ---
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import PathText from '#docs/components/PathText.astro';
 import Window from '#docs/components/mocks/Window.astro';
 
 type Props = {
@@ -33,7 +32,8 @@ const selected = levels.length - 1;
     <div class="levels">
         <div class="levels-switch" role="tablist" aria-label={label} data-tabs>
             {
-                levels.map((level, index) => (
+                levels.map((level, index) => [
+                    index > 0 && ' ',
                     <button
                         type="button"
                         role="tab"
@@ -43,8 +43,8 @@ const selected = levels.length - 1;
                         tabindex={index === selected ? 0 : -1}
                     >
                         {level}
-                    </button>
-                ))
+                    </button>,
+                ])
             }
         </div>
         {
@@ -60,9 +60,7 @@ const selected = levels.length - 1;
                         .filter(({ rank }) => rank <= index)
                         .map(({ id, stage, mark }) => (
                             <li class="levels-check">
-                                <span class="levels-id">
-                                    <PathText text={id} />
-                                </span>
+                                <span class="levels-id">{id}</span>{' '}
                                 <span class="levels-stage">
                                     {stage}
                                     {mark}
@@ -131,6 +129,10 @@ const selected = levels.length - 1;
 
     .levels-check + .levels-check {
         border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .levels-id {
+        white-space: nowrap;
     }
 
     .levels-stage {

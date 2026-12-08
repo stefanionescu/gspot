@@ -53,7 +53,7 @@ const rows: ReadonlyArray<{ depth: number; icon: IconName; name: string; note: s
                 <li class:list={['tree-row', { agent: forAgents }]} style={`--depth: ${String(depth)}`} data-row>
                     <Icon name={icon} size={15} class="tree-icon" />
                     <span class="tree-name">{name}</span>
-                    {note !== '' && <span class="tree-note">{note}</span>}
+                    {note !== '' && [' ', <span class="tree-note">{note}</span>]}
                 </li>
             ))
         }

@@ -32,21 +32,22 @@ const { app, request, steps, result, prompt } = Astro.props;
         <p class="session-request">{request}</p>
         <ol class="session-steps" data-rows>
             {
-                steps.map(({ verb, target, change }) => (
+                steps.map(({ verb, target, command, change }) => (
                     <li class="session-step" data-row>
-                        <span class="session-verb">{verb}</span>
-                        <Chip text={target} />
-                        {change !== undefined && (
+                        <span class="session-verb">{verb}</span>{' '}
+                        <Chip text={target} command={command} />
+                        {change !== undefined && [
+                            ' ',
                             <span class="session-change">
-                                <span class="session-added">+{change.added}</span>
+                                <span class="session-added">+{change.added}</span>{' '}
                                 <span class="session-removed">−{change.removed}</span>
-                            </span>
-                        )}
+                            </span>,
+                        ]}
                     </li>
                 ))
             }
             <li class="session-result" data-row>
-                <Pill state={result.state} />
+                <Pill state={result.state} />{' '}
                 {result.text}
             </li>
         </ol>
@@ -93,6 +94,10 @@ const { app, request, steps, result, prompt } = Astro.props;
         min-block-size: 36px;
         padding-inline-start: 16px;
         color: var(--color-text-secondary);
+    }
+
+    .session-step :global(.chip) {
+        min-inline-size: 0;
     }
 
     .session-step::before {
@@ -171,5 +176,11 @@ const { app, request, steps, result, prompt } = Astro.props;
         border-radius: var(--radius-control);
         background: var(--color-fill-strong);
         color: var(--color-text-secondary);
+    }
+
+    @container window (width < 24rem) {
+        .session {
+            padding-inline: 16px;
+        }
     }
 </style>

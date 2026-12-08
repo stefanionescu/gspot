@@ -6,9 +6,14 @@ The state of a commit or a check that a mock shows with a pill.
 export type PillState = 'blocked' | 'fixed' | 'passed';
 
 /**
-A word of a timeline row, or a chip that holds a file path, a rule, or a commit hash.
+A word of a mock line, or a chip that holds a name, such as a branch.
 */
-export type TimelineSpan = string | { chip: string };
+export type MockSpan = string | { chip: string };
+
+/**
+A label and the chip it names in a timeline row: `in` and a file path, `rule` and a rule, or `commit` and a hash.
+*/
+export type TimelineDetail = { label: string; chip: string };
 
 export type TimelineRow = {
     state: PillState;
@@ -19,9 +24,12 @@ export type TimelineRow = {
     */
     command?: boolean;
     /**
-    Each line under the message, such as `in`, a file chip, `rule`, and a rule chip.
+    Each line under the message, such as `in` and a file chip, then `rule` and a rule chip.
     */
-    details: ReadonlyArray<readonly TimelineSpan[]>;
+    details: ReadonlyArray<readonly TimelineDetail[]>;
+    /**
+    The message of the finding. Backticks mark code.
+    */
     note?: string;
 };
 
@@ -36,9 +44,15 @@ A file that `gspot check --fix` fixed, and the tool that fixed it.
 export type FixLine = { file: string; tool: string };
 
 /**
-A step of a coding agent, such as reading a file or running a command. An edit counts the lines it adds and removes.
+A step of a coding agent, such as reading a file or running a command. An edit counts the lines it adds and removes. A
+command keeps to one line.
 */
-export type AgentStep = { verb: string; target: string; change?: { added: number; removed: number } };
+export type AgentStep = {
+    verb: string;
+    target: string;
+    command?: boolean;
+    change?: { added: number; removed: number };
+};
 
 /**
 A value of `gspot.toml` that a mock writes.

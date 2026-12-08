@@ -42,7 +42,8 @@ const stacks = languages.map((language) => ({
 <div class="setup">
     <div class="setup-languages" role="tablist" aria-label={languagesLabel} data-tabs>
         {
-            stacks.map(({ key, name, logo }, index) => (
+            stacks.map(({ key, name, logo }, index) => [
+                index > 0 && ' ',
                 <button
                     class="setup-language"
                     type="button"
@@ -56,8 +57,8 @@ const stacks = languages.map((language) => ({
                         <StackLogo name={logo} size={24} />
                     </span>
                     {name}
-                </button>
-            ))
+                </button>,
+            ])
         }
     </div>
     {
@@ -71,7 +72,8 @@ const stacks = languages.map((language) => ({
             >
                 <Window copy={{ label: copyLabel }}>
                     <div slot="tabs" role="tablist" aria-label={name} data-tabs>
-                        {frameworks.map((framework, frameworkIndex) => (
+                        {frameworks.map((framework, frameworkIndex) => [
+                            frameworkIndex > 0 && ' ',
                             <button
                                 type="button"
                                 role="tab"
@@ -81,8 +83,8 @@ const stacks = languages.map((language) => ({
                                 tabindex={frameworkIndex === 0 ? 0 : -1}
                             >
                                 {framework.name}
-                            </button>
-                        ))}
+                            </button>,
+                        ])}
                     </div>
                     {frameworks.map((framework, frameworkIndex) => (
                         <div
@@ -96,9 +98,10 @@ const stacks = languages.map((language) => ({
                         </div>
                     ))}
                     <Fragment slot="footer">
-                        {links.map(({ label, href }) => (
-                            <PageLink href={href}>{label}</PageLink>
-                        ))}
+                        {links.map(({ label, href }, linkIndex) => [
+                            linkIndex > 0 && ' ',
+                            <PageLink href={href}>{label}</PageLink>,
+                        ])}
                     </Fragment>
                 </Window>
             </div>

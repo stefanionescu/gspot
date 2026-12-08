@@ -31,7 +31,7 @@ const { file, label, lines, line, finding } = Astro.props;
                 <li class:list={['message-line', { marked: index + 1 === line }]}>
                     <span class="message-number" aria-hidden="true">
                         {index + 1}
-                    </span>
+                    </span>{' '}
                     <span class="message-text">{text}</span>
                 </li>
             ))
@@ -39,8 +39,8 @@ const { file, label, lines, line, finding } = Astro.props;
     </ol>
     <div class="message-finding">
         <p class="message-head">
-            <Pill state="blocked" />
-            <Chip text={finding.check} />
+            <Pill state="blocked" />{' '}
+            <Chip text={finding.check} />{' '}
             <Chip text={finding.rule} />
         </p>
         <p class="message-text-finding"><InlineText text={finding.message} /></p>
@@ -50,16 +50,20 @@ const { file, label, lines, line, finding } = Astro.props;
 <style>
     .message {
         margin: 0;
-        padding: 22px 24px;
+        padding-block: 22px;
         list-style: none;
         font: 400 var(--font-size-small) / 22px var(--font-mono);
     }
 
-    /* A message line wraps at its spaces and hangs under its text, so it never runs past the window. */
+    /*
+    A message line wraps at its spaces and hangs under its text, so it never runs past the window. The mark of a line
+    runs along the window edge, clear of the line number.
+    */
     .message-line {
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr);
         min-block-size: 22px;
+        padding-inline: 24px;
     }
 
     .message-number {
@@ -94,6 +98,7 @@ const { file, label, lines, line, finding } = Astro.props;
         color: var(--color-text-secondary);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
+        white-space: pre-line;
     }
 
     .message-text-finding :global(code) {
@@ -102,7 +107,7 @@ const { file, label, lines, line, finding } = Astro.props;
     }
 
     @container window (width < 24rem) {
-        .message,
+        .message-line,
         .message-finding {
             padding-inline: 16px;
         }
