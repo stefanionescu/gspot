@@ -4,6 +4,14 @@ import { CLOSING } from '#docs/config/frame.ts';
 import Button from '#docs/components/Button.astro';
 import InstallPill from '#docs/components/InstallPill.astro';
 import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
+
+type Props = {
+    /**
+    The package manager that the install pill shows first.
+    */
+    manager?: string | undefined;
+};
+const { manager } = Astro.props;
 ---
 
 <section class="closing" aria-labelledby="closing-title">
@@ -12,7 +20,7 @@ import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
         <Tile art="mark-tile.png" size={120} />
     </span>
     <h2 class="closing-title" id="closing-title">{CLOSING.title}</h2>
-    <InstallPill />
+    <InstallPill menuId="install-menu" manager={manager} />
     <div class="closing-actions">
         <Button kind="primary" href={CLOSING.docs.href} chevron>{CLOSING.docs.label}</Button>{' '}
         <SetupPromptButton />

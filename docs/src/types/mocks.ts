@@ -13,7 +13,7 @@ export type MockSpan = string | { chip: string };
 /**
 A label and the chip it names in a timeline row: `in` and a file path, `rule` and a rule, or `commit` and a hash.
 */
-export type TimelineDetail = { label: string; chip: string };
+type TimelineDetail = { label: string; chip: string };
 
 export type TimelineRow = {
     state: PillState;
@@ -67,7 +67,7 @@ export type SetupSettings = {
     tables?: Readonly<Record<string, Readonly<Record<string, TomlValue>>>>;
 };
 
-export type SetupFramework = { key: string; name: string; settings: SetupSettings };
+type SetupFramework = { key: string; name: string; settings: SetupSettings };
 
 export type SetupLanguage = { key: string; name: string; logo: LogoName; frameworks: readonly SetupFramework[] };
 
@@ -101,3 +101,15 @@ export type FileRow = { text: string; number?: number };
 A finding that a mock shows: the check, the rule, and the message.
 */
 export type MockFinding = { check: string; rule: string; message: string };
+
+/**
+A row of a list: a name in the mono font, such as a check or a tool, with a short detail beside it, such as a version,
+or a sentence under it. Backticks in the sentence mark code.
+*/
+export type ListRow = { name?: string | undefined; detail?: string | undefined; text?: string | undefined };
+
+/**
+A group of rows in a list window, under a label when the window holds more than one group. `more` counts the rows that
+the group leaves out, with `{count}` for their number.
+*/
+export type ListGroup = { label?: string | undefined; rows: readonly ListRow[]; more: string };

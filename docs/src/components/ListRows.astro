@@ -1,0 +1,99 @@
+---
+import type { ListRow } from '#docs/types/mocks.ts';
+import PathText from '#docs/components/PathText.astro';
+import { LIST_ROWS } from '#docs/config/integrations.ts';
+import InlineText from '#docs/components/InlineText.astro';
+
+type Props = {
+    rows: readonly ListRow[];
+    /**
+    The line that counts the rows the list leaves out, with `{count}` for their number.
+    */
+    more: string;
+    /**
+    The accessible name of the list.
+    */
+    label?: string | undefined;
+};
+const { rows, more, label } = Astro.props;
+// A name wraps at its spaces and after its slashes, so no rule or path breaks at a hyphen.
+const shown = rows.slice(0, LIST_ROWS).map(({ name, detail, text }) => ({ words: name?.split(' '), detail, text }));
+const hidden = rows.length - shown.length;
+---
+
+<ul class="list-rows" aria-label={label}>
+    {
+        shown.map(({ words, detail, text }) => (
+            <li class="list-row">
+                {words !== undefined && (
+                    <code class="list-name">
+                        {words.map((word, index) => [index > 0 && ' ', <PathText text={word} />])}
+                    </code>
+                )}
+                {detail !== undefined && [' ', <span class="list-detail">{detail}</span>]}
+                {text !== undefined && (
+                    <p class="list-text">
+                        <InlineText text={text} />
+                    </p>
+                )}
+            </li>
+        ))
+    }
+</ul>
+{hidden > 0 && <p class="list-more">{more.replace('{count}', () => String(hidden))}</p>}
+
+<style>
+    .list-rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A name and its detail share a line, and a sentence runs under them. */
+    .list-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 16px;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-block: 12px;
+    }
+
+    .list-row + .list-row {
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .list-name {
+        min-inline-size: 0;
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 22px var(--font-mono);
+    }
+
+    .list-detail {
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 22px var(--font-mono);
+    }
+
+    /* A long code span breaks inside itself only when it cannot fit the line. */
+    .list-text {
+        flex-basis: 100%;
+        min-inline-size: 0;
+        margin: 0;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+        overflow-wrap: break-word;
+    }
+
+    .list-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    .list-more {
+        margin: 4px 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+</style>

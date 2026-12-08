@@ -84,6 +84,9 @@ export const HEADER_LABELS = {
     version: `Release notes of version ${cliPackage.version}`,
 } as const;
 
+// install pill
+export const INSTALL_COMMAND_SEPARATOR = ' && ';
+
 // lockup
 // The logo of the header and footer, in CSS pixels, drawn for screens of one to three device pixels per CSS pixel.
 export const LOCKUP_MARK = { densities: [1, 2, 3], size: 26 } as const;
@@ -100,6 +103,8 @@ export const MENU_FOOTER_LINKS = [
 export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;
 
 // mock text
+// A chip may wrap after each slash or dot of a name, such as a path or a Semgrep rule ID.
+export const CHIP_BREAK = /(?<=[/.])/u;
 // A file view shows this line where it leaves out lines of the file.
 export const FILE_GAP = '…';
 // A mock breaks prose into lines at spaces, and keeps a code span with the punctuation after it on one line. Markdown

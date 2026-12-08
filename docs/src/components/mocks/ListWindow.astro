@@ -1,0 +1,60 @@
+---
+import type { ListGroup } from '#docs/types/mocks.ts';
+import ListRows from '#docs/components/ListRows.astro';
+import Window from '#docs/components/mocks/Window.astro';
+
+type Props = {
+    /**
+    The name beside the three circles of the bar, such as a command or an app.
+    */
+    title: string;
+    /**
+    The accessible name of a group without a label of its own.
+    */
+    label: string;
+    /**
+    The groups that hold rows, in their order.
+    */
+    groups: readonly ListGroup[];
+};
+const { title, label, groups } = Astro.props;
+const shown = groups.filter(({ rows }) => rows.length > 0);
+---
+
+<Window title={title}>
+    <div class="list-window">
+        {
+            shown.map((group) => (
+                <div class="list-group">
+                    {group.label !== undefined && <p class="list-group-label">{group.label}</p>}
+                    <ListRows rows={group.rows} more={group.more} label={group.label ?? label} />
+                </div>
+            ))
+        }
+    </div>
+</Window>
+
+<style>
+    .list-window {
+        padding: 12px 24px 20px;
+    }
+
+    .list-group + .list-group {
+        margin-block-start: 16px;
+        padding-block-start: 16px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .list-group-label {
+        margin: 8px 0 4px;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+    }
+
+    @container window (width < 30rem) {
+        .list-window {
+            padding-inline: 16px;
+        }
+    }
+</style>

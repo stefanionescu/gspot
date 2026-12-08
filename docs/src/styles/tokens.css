@@ -80,7 +80,6 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
 
     /* A lead that spans a section alone wraps at this width, about 80 characters of lead text. */
     --width-lead: 760px;
-    --width-text: 640px;
     --header-height: 64px;
     --target-size: 44px;
     --radius-pill: 6px;

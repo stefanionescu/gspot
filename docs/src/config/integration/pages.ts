@@ -1,0 +1,205 @@
+import type { z } from 'astro/zod';
+import type { IntegrationSlug } from '#docs/types/pages.ts';
+import type { integrationPageSchema } from '#docs/config/integrations.ts';
+
+// integration pages
+// The checks are the ones that the gspot.toml window lists, in its order. The timeline of each page sits in
+// timelines.ts.
+export const INTEGRATION_PAGES = {
+    typescript: {
+        runs: 'ESLint runs typescript-eslint and the gspot plugin, tsc runs with the strict options, and Knip finds exports that nothing imports.',
+        reads: 'your tsconfig and `package.json`',
+        stack: ['typescript'],
+        settings: { configurations: ['typescript', 'vitest'], tables: { format: { indent_width: 2 } } },
+        checks: [
+            'javascript/eslint',
+            'typescript/tsconfig',
+            'format/prettier',
+            'typescript/tsc',
+            'javascript/knip',
+            'javascript/import-cycles',
+        ],
+    },
+    javascript: {
+        runs: 'ESLint runs the gspot plugin with unicorn, security, import-x, and other plugins, tsc checks JSDoc types, and Knip finds files and exports that nothing uses.',
+        reads: 'your `package.json`',
+        stack: ['javascript'],
+        settings: { configurations: ['javascript'], tables: { format: { indent_width: 2 } } },
+        checks: [
+            'javascript/eslint',
+            'format/prettier',
+            'javascript/tsc',
+            'javascript/knip',
+            'javascript/import-cycles',
+        ],
+        featuredRules: [
+            'Writing HTML into the page allows XSS. Set textContent, create the nodes, or write fixed markup.',
+            'fetch() takes its URL from the request, which allows server-side request forgery. Allow only known hosts.',
+            'Interpolation in execSync() or exec() allows command injection. Use execFileSync() or execFile() with an argument array.',
+            'jwt.decode() does not verify signatures. Use jwt.verify() instead.',
+            'The log writes a secret from the environment. Remove the value, or mask it.',
+            'An empty-object fallback hides a missing value. Handle the missing case.',
+        ],
+    },
+    python: {
+        runs: 'Ruff lints with its security rules, basedpyright checks types, pydoclint matches docstrings to signatures, and deptry compares imports with your declared dependencies.',
+        reads: 'your `pyproject.toml` and Ruff settings',
+        stack: ['python', 'pytest'],
+        packageManager: 'mise',
+        settings: {
+            configurations: ['python', 'pytest'],
+            tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
+        },
+        checks: [
+            'python/ruff',
+            'python/ruff-format',
+            'python/pydoclint',
+            'python/basedpyright',
+            'python/deptry',
+            'pytest/tests',
+        ],
+    },
+    swift: {
+        runs: 'SwiftLint treats warnings as errors, SwiftFormat sets the layout, Periphery finds unused declarations, and the project builds before each push.',
+        reads: 'your `Package.swift` and Xcode project',
+        stack: ['swift', 'xcode'],
+        packageManager: 'mise',
+        settings: { configurations: ['swift', 'xcode'] },
+        checks: [
+            'swift/swiftlint',
+            'swift/swiftformat',
+            'swift/security',
+            'xcode/app-transport-security',
+            'swift/build',
+            'swift/tests',
+        ],
+    },
+    postgres: {
+        runs: "SQLFluff and Squawk lint each migration, and gspot's own checks refuse edits to committed migrations, tables without row-level security, and `GRANT ALL`.",
+        reads: 'your migrations folder',
+        stack: ['postgres', 'sql'],
+        settings: { configurations: ['sql', 'postgres'], tables: { postgres: { client_schemas: ['public'] } } },
+        checks: [
+            'sql/sqlfluff',
+            'postgres/squawk',
+            'postgres/migration-order',
+            'postgres/edited-migrations',
+            'postgres/row-level-security',
+            'postgres/grants',
+        ],
+    },
+    supabase: {
+        runs: 'Every Postgres check runs, plus deno lint and deno check on edge functions, a policy for each storage bucket, and a reason beside each `verify_jwt = false`.',
+        reads: 'your `supabase/config.toml`',
+        stack: ['supabase'],
+        settings: {
+            configurations: ['typescript', 'sql', 'postgres', 'supabase'],
+            tables: { postgres: { client_schemas: ['public'] } },
+        },
+        checks: [
+            'supabase/storage-policies',
+            'supabase/verify-jwt',
+            'supabase/service-role-key',
+            'supabase/deno-lint',
+            'supabase/deno-check',
+            'postgres/row-level-security',
+        ],
+        docs: 'reference',
+    },
+    nextjs: {
+        runs: 'ESLint runs the Next.js, React, and accessibility rules, tsc runs after Next.js writes its route types, and a rule refuses `ignoreBuildErrors` in `next.config`.',
+        reads: 'your `package.json` and `next.config`',
+        stack: ['nextjs'],
+        settings: {
+            configurations: ['typescript', 'nextjs', 'react', 'react-dom'],
+            tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
+        },
+        checks: [
+            'javascript/eslint',
+            'format/prettier',
+            'typescript/tsconfig',
+            'react-dom/react-versions',
+            'nextjs/tsc',
+            'javascript/knip',
+        ],
+    },
+    react: {
+        runs: 'ESLint runs the React Hooks, eslint-react, React Refresh, and jsx-a11y rules, and a check refuses different versions of react and react-dom.',
+        reads: 'your `package.json`',
+        stack: ['react', 'react-dom'],
+        settings: {
+            configurations: ['typescript', 'react', 'react-dom', 'vitest'],
+            tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
+        },
+        checks: ['javascript/eslint', 'format/prettier', 'react-dom/react-versions', 'typescript/tsc', 'vitest/tests'],
+    },
+    astro: {
+        runs: 'astro check finds type errors in each component at push, and ESLint runs the Astro and accessibility rules on frontmatter, markup, and scripts.',
+        reads: 'your `package.json` and `astro.config`',
+        stack: ['astro'],
+        settings: {
+            configurations: ['typescript', 'astro', 'css'],
+            tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
+        },
+        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'astro/astro-check', 'typescript/tsc'],
+    },
+    svelte: {
+        runs: 'svelte-check reports compiler, accessibility, and type errors at push, and ESLint runs the Svelte rules, which refuse `{@html}`.',
+        reads: 'your `package.json` and `svelte.config`',
+        stack: ['svelte'],
+        settings: {
+            configurations: ['typescript', 'svelte', 'css'],
+            tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
+        },
+        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'svelte/svelte-check', 'javascript/knip'],
+    },
+    vue: {
+        runs: 'vue-tsc checks the types of each component at push, and ESLint runs the Vue and accessibility rules, which refuse `v-html`.',
+        reads: 'your `package.json`',
+        stack: ['vue'],
+        settings: {
+            configurations: ['typescript', 'vue', 'css'],
+            tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
+        },
+        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'vue/vue-tsc', 'javascript/knip'],
+    },
+    django: {
+        runs: 'Ruff and basedpyright check the code, and Semgrep reports request data in redirects, file paths, outbound requests, and HTML, CSRF exemptions, and insecure cookies.',
+        reads: 'your `pyproject.toml`',
+        stack: ['django'],
+        packageManager: 'mise',
+        settings: { configurations: ['python', 'django', 'pytest'], tables: { format: { print_width: 88 } } },
+        checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
+    },
+    fastapi: {
+        runs: 'Ruff runs its FastAPI rules, and Semgrep reports a wildcard CORS origin with credentials, debug mode, and exception text in a response.',
+        reads: 'your `pyproject.toml`',
+        stack: ['fastapi'],
+        packageManager: 'mise',
+        settings: { configurations: ['python', 'fastapi', 'pytest'], tables: { format: { print_width: 88 } } },
+        checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
+    },
+    docker: {
+        runs: "Hadolint and Trivy lint each Dockerfile, and gspot's own checks report `npm install` in a build, a piped download, a privileged service, and a missing `.dockerignore`.",
+        reads: 'your Dockerfiles and Compose files',
+        stack: ['docker'],
+        settings: { configurations: ['docker'] },
+        checks: [
+            'docker/hadolint',
+            'docker/instructions',
+            'docker/service-security',
+            'docker/dockerignore',
+            'docker/compose',
+            'docker/trivy-config',
+        ],
+        docs: 'reference',
+    },
+    'github-actions': {
+        runs: 'actionlint checks syntax and expressions, zizmor audits for template injection and broad permissions, and gspot requires a timeout and a pinned runner on each job.',
+        reads: 'your workflows in `.github/workflows/`',
+        stack: ['github-actions'],
+        settings: { configurations: ['github-actions'] },
+        checks: ['github-actions/actionlint', 'github-actions/zizmor', 'github-actions/workflow-shape'],
+        docs: 'reference',
+    },
+} as const satisfies Record<IntegrationSlug, Omit<z.input<typeof integrationPageSchema>, 'timeline'>>;

@@ -1,0 +1,107 @@
+---
+import type { ListRow } from '#docs/types/mocks.ts';
+import ListRows from '#docs/components/ListRows.astro';
+import InlineText from '#docs/components/InlineText.astro';
+
+type Props = {
+    /**
+    Up to three columns, each with a title, one or two sentences, and a list. Backticks mark code.
+    */
+    columns: ReadonlyArray<{ title: string; text: string; rows: readonly ListRow[]; more: string }>;
+};
+const { columns } = Astro.props;
+---
+
+<section class="list-columns">
+    {
+        columns.map(({ title, text, rows, more }) => (
+            <div class="list-column">
+                <h2 class="list-column-title">{title}</h2>
+                <p class="list-column-text">
+                    <InlineText text={text} />
+                </p>
+                <ListRows rows={rows} more={more} label={title} />
+            </div>
+        ))
+    }
+</section>
+
+<style>
+    /* Each column takes a third of the content width, the columns sit in the middle, and hairlines run between them. */
+    .list-columns {
+        display: grid;
+        grid-auto-columns: minmax(0, calc(var(--width-content) / 3));
+        grid-auto-flow: column;
+        justify-content: center;
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+    }
+
+    .list-column {
+        padding: 8px 40px;
+    }
+
+    .list-column:first-child {
+        padding-inline-start: 0;
+    }
+
+    .list-column:last-child {
+        padding-inline-end: 0;
+    }
+
+    .list-column + .list-column {
+        border-inline-start: 1px solid var(--color-hairline);
+    }
+
+    .list-column-title {
+        color: var(--color-text);
+        font-size: var(--font-size-h3);
+        font-weight: 500;
+        line-height: var(--line-height-h3);
+        letter-spacing: var(--tracking-h3);
+        text-wrap: balance;
+    }
+
+    .list-column-text {
+        margin-block: 10px 12px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    .list-column-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    /* Below the desktop width the columns stack, with a hairline between them. */
+    @media (width < 64rem) {
+        .list-columns {
+            grid-auto-columns: auto;
+            grid-auto-flow: row;
+            justify-content: stretch;
+            max-inline-size: calc(var(--width-lead) + 2 * var(--space-gutter));
+        }
+
+        .list-column,
+        .list-column:first-child,
+        .list-column:last-child {
+            padding: 32px 0;
+        }
+
+        .list-column:first-child {
+            padding-block-start: 0;
+        }
+
+        .list-column:last-child {
+            padding-block-end: 0;
+        }
+
+        .list-column + .list-column {
+            border-block-start: 1px solid var(--color-hairline);
+            border-inline-start: 0;
+        }
+    }
+</style>

@@ -4,16 +4,18 @@ import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import Split from '#docs/components/sections/Split.astro';
+import InstallPill from '#docs/components/InstallPill.astro';
 import FileView from '#docs/components/mocks/FileView.astro';
 import MockCard from '#docs/components/mocks/MockCard.astro';
 import Timeline from '#docs/components/mocks/Timeline.astro';
 import type { IntegrationRoute } from '#docs/types/pages.ts';
 import Closing from '#docs/components/sections/Closing.astro';
 import Columns from '#docs/components/sections/Columns.astro';
-import Divider from '#docs/components/sections/Divider.astro';
 import PageHero from '#docs/components/sections/PageHero.astro';
+import ListWindow from '#docs/components/mocks/ListWindow.astro';
+import ListColumns from '#docs/components/sections/ListColumns.astro';
 import { buildIntegrationFacts } from '#docs/reference/integrations.ts';
-import { INTEGRATIONS, RULE_FILE_FOLDER, INTEGRATION_SECTIONS } from '#docs/config/integrations.ts';
+import { SPLIT_SIDES, INTEGRATIONS, RULE_FILE_FOLDER, INTEGRATION_SECTIONS } from '#docs/config/integrations.ts';
 
 export async function getStaticPaths(): Promise<IntegrationRoute[]> {
     const guides = await getCollection('docs', ({ data }) => data.configurations.length > 0);
@@ -33,122 +35,161 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
 type Props = IntegrationRoute['props'];
 const { integration, facts, docsHref } = Astro.props;
 const { name, slug, logo } = integration;
-const { page, settingsFile, checks, rule } = facts;
-const { hero, runs, caught, rules, columns } = INTEGRATION_SECTIONS;
-const { longForm } = page;
-const ruleFile = longForm?.ruleFile ?? '';
-const changes = longForm?.changes ?? '';
-const pageTitle = INTEGRATION_SECTIONS.pageTitle.replaceAll('{name}', () => name);
-const description = INTEGRATION_SECTIONS.description.replaceAll('{name}', () => name).replaceAll('{runs}', () => page.runs);
-const heroTitle = [hero.title[0].replaceAll('{name}', () => name), hero.title[1]] as const;
-const docsLabel = hero.docs.replaceAll('{name}', () => name);
-const runsTitle = [runs.title[0], runs.title[1].replaceAll('{name}', () => name)] as const;
-const runsText = runs.text.replaceAll('{reads}', () => page.reads);
-const settingsLabel = runs.fileLabel.replaceAll('{name}', () => name);
-const rulesText = rules.text.replaceAll('{file}', () => ruleFile).replaceAll('{changes}', () => changes);
-const rulesCopyLabel = rules.copyLabel.replaceAll('{file}', () => ruleFile);
-const rulesLabel = rules.fileLabel.replaceAll('{file}', () => ruleFile);
+const { page, settingsFile, checks, timeline, examples, lint, rule } = facts;
+const sections = INTEGRATION_SECTIONS;
+const pageTitle = sections.pageTitle.replaceAll('{name}', () => name);
+const description = sections.description.replaceAll('{name}', () => name).replaceAll('{runs}', () => page.runs);
+const heroTitle = [sections.hero.title[0].replaceAll('{name}', () => name), sections.hero.title[1]] as const;
+const docsLabel = sections.hero.docs.replaceAll('{name}', () => name);
+const runsTitle = [sections.runs.title[0], sections.runs.title[1].replaceAll('{name}', () => name)] as const;
+const runsText = sections.runs.text.replaceAll('{reads}', () => page.reads);
+const settingsLabel = sections.runs.fileLabel.replaceAll('{name}', () => name);
+// The timeline names the hook that stopped its commits, and ends with the commit that passed.
+const stage = sections.timeline.stages[timeline.stage];
+const [timelineText = '', timelineLabel = ''] = [sections.timeline.text, sections.timeline.label].map((text) =>
+    text.replaceAll('{hook}', () => stage.hook).replaceAll('{stage}', () => timeline.stage),
+);
+const timelineRows = [
+    ...timeline.findings.map((finding) => ({
+        state: 'blocked' as const,
+        time: sections.timeline.blockedTime,
+        message: timeline.message,
+        details: [
+            [{ label: sections.timeline.fileLabel, chip: finding.file }],
+            [{ label: sections.timeline.ruleLabel, chip: finding.rule }],
+        ],
+        note: finding.message,
+    })),
+    {
+        state: 'passed' as const,
+        time: sections.timeline.passedTime,
+        message: timeline.message,
+        details: [[{ label: sections.timeline.commitLabel, chip: sections.timeline.commit }]],
+    },
+];
+const examplesLabel = sections.examples.label.replaceAll('{name}', () => name);
+// The lint sentence names the parts that the window shows.
+const hasPlugins = lint.plugins.length > 0;
+const hasRules = lint.added.length > 0 || lint.off.length > 0;
+const pluginsText = hasRules ? 'pluginsAndRules' : 'plugins';
+const lintText = sections.lint.text[hasPlugins ? pluginsText : 'rules'].replaceAll('{name}', () => name);
+const lintTitle = [sections.lint.title[0], sections.lint.title[1].replaceAll('{name}', () => name)] as const;
+const lintLabel = sections.lint.label.replaceAll('{name}', () => name);
+const lintGroups = [
+    { label: sections.lint.groups.plugins, rows: lint.plugins, more: sections.lint.more.plugins },
+    { label: sections.lint.groups.added, rows: lint.added, more: sections.lint.more.added },
+    { label: sections.lint.groups.off, rows: lint.off, more: sections.lint.more.added },
+];
+const ruleFile = rule?.file ?? '';
+const ruleText = sections.rules.text
+    .replaceAll('{file}', () => ruleFile)
+    .replaceAll('{headings}', () => new Intl.ListFormat('en', { type: 'conjunction' }).format(rule?.headings ?? []));
+const ruleCopyLabel = sections.rules.copyLabel.replaceAll('{file}', () => ruleFile);
+const ruleFileLabel = sections.rules.fileLabel.replaceAll('{file}', () => ruleFile);
+// The sections beside a mock alternate their sides, starting with the text on the left.
+const splits = [
+    'runs',
+    'timeline',
+    examples.length > 0 && 'examples',
+    (hasPlugins || hasRules) && 'lint',
+    rule !== undefined && 'rules',
+].filter((split) => split !== false);
+const mirrored = new Set(splits.filter((_, index) => index % SPLIT_SIDES === 1));
+const listColumns = [
+    { ...sections.settings, title: sections.settings.title.replaceAll('{name}', () => name), rows: facts.settings },
+    { ...sections.level, rows: facts.level },
+    { ...sections.tools, rows: facts.tools },
+].filter(({ rows }) => rows.length > 0);
 const docsColumn = {
     mark: { logo },
-    title: columns.docs.title.replaceAll('{name}', () => name),
-    text: columns.docs.text.replaceAll('{name}', () => name),
-    link: { label: columns.docs.link.replaceAll('{name}', () => name), href: docsHref },
+    title: sections.columns.docs.title.replaceAll('{name}', () => name),
+    text: sections.columns.docs.text.replaceAll('{name}', () => name),
+    link: { label: sections.columns.docs.link.replaceAll('{name}', () => name), href: docsHref },
 };
-const timeline =
-    longForm === undefined
-        ? []
-        : [
-              ...longForm.findings.map((finding) => ({
-                  state: 'blocked' as const,
-                  time: caught.blockedTime,
-                  message: longForm.message,
-                  details: [
-                      [{ label: caught.fileLabel, chip: finding.file }],
-                      [{ label: caught.ruleLabel, chip: finding.rule }],
-                  ],
-                  note: finding.message,
-              })),
-              {
-                  state: 'passed' as const,
-                  time: caught.passedTime,
-                  message: longForm.message,
-                  details: [[{ label: caught.commitLabel, chip: caught.commit }]],
-              },
-          ];
 ---
 
-<Layout
-    title={pageTitle}
-    description={description}
->
+<Layout title={pageTitle} description={description}>
     <div class="integration-page">
         <PageHero
             art={`tile-${slug}.png`}
             title={heroTitle}
+            lead={page.runs}
             action={{ label: docsLabel, href: docsHref }}
-        />
-        <section class="runs">
-            <Divider />
-            <p class="runs-line">{page.runs}</p>
-        </section>
+        >
+            <InstallPill menuId={sections.hero.installMenu} manager={page.packageManager} />
+        </PageHero>
         <Split title={runsTitle} text={runsText}>
-            <Window file={runs.file} copy={{ label: runs.copyLabel }}>
+            <Window file={sections.runs.file} copy={{ label: sections.runs.copyLabel }}>
                 <FileView code={settingsFile} lang="toml" label={settingsLabel} />
-                <ul class="stack-checks" aria-label={runs.checksLabel}>
+                <ul class="stack-checks" aria-label={sections.runs.checksLabel}>
                     {
-                        checks.map(({ id, stage }) => (
+                        checks.map(({ id, stage: checkStage, level }) => (
                             <li class="stack-check">
                                 <code>{id}</code>{' '}
-                                <span class="stack-check-stage">{stage}</span>
+                                <span class="stack-check-stage">
+                                    {checkStage}
+                                    {level === 'all' && [' ', <span class="stack-check-level">{sections.runs.levelLabel}</span>]}
+                                </span>
                             </li>
                         ))
                     }
                 </ul>
             </Window>
         </Split>
+        <Split title={stage.title} text={timelineText} mirror={mirrored.has('timeline')}>
+            <MockCard label={timelineLabel}>
+                <div class="caught-timeline">
+                    <Timeline rows={timelineRows} />
+                </div>
+            </MockCard>
+        </Split>
         {
-            rule !== undefined && (
-                <>
-                    <Split title={caught.title} text={caught.text} mirror>
-                        <MockCard label={caught.label}>
-                            <div class="caught-timeline">
-                                <Timeline rows={timeline} />
-                            </div>
-                        </MockCard>
-                    </Split>
-                    <Split
-                        title={rules.title}
-                        text={rulesText}
-                    >
-                        <Window
-                            file={`${RULE_FILE_FOLDER}${ruleFile}`}
-                            copy={{ label: rulesCopyLabel, text: rule.text }}
-                        >
-                            <FileView {...rule.excerpt} lang="markdown" label={rulesLabel} />
-                        </Window>
-                    </Split>
-                </>
+            examples.length > 0 && (
+                <Split title={sections.examples.title} text={sections.examples.text} mirror={mirrored.has('examples')}>
+                    <ListWindow
+                        title={sections.examples.command}
+                        label={examplesLabel}
+                        groups={[{ rows: examples, more: sections.examples.more }]}
+                    />
+                </Split>
             )
         }
+        {
+            (hasPlugins || hasRules) && (
+                <Split title={lintTitle} text={lintText} mirror={mirrored.has('lint')}>
+                    <ListWindow title={sections.lint.app} label={lintLabel} groups={lintGroups} />
+                </Split>
+            )
+        }
+        {
+            rule !== undefined && (
+                <Split title={sections.rules.title} text={ruleText} mirror={mirrored.has('rules')}>
+                    <Window file={`${RULE_FILE_FOLDER}${rule.file}`} copy={{ label: ruleCopyLabel, text: rule.text }}>
+                        <FileView {...rule.excerpt} lang="markdown" label={ruleFileLabel} />
+                    </Window>
+                </Split>
+            )
+        }
+        {listColumns.length > 0 && <ListColumns columns={listColumns} />}
         <Columns
-            title={columns.title}
+            title={sections.columns.title}
             columns={[
                 {
                     mark: { icon: 'zap' },
-                    title: columns.quickstart.title,
-                    text: columns.quickstart.text,
-                    link: { label: columns.quickstart.link, href: DOCS_ROUTES.quickstart },
+                    title: sections.columns.quickstart.title,
+                    text: sections.columns.quickstart.text,
+                    link: { label: sections.columns.quickstart.link, href: DOCS_ROUTES.quickstart },
                 },
                 docsColumn,
                 {
                     mark: { icon: 'list' },
-                    title: columns.checks.title,
-                    text: columns.checks.text,
-                    link: { label: columns.checks.link, href: DOCS_ROUTES.checks },
+                    title: sections.columns.checks.title,
+                    text: sections.columns.checks.text,
+                    link: { label: sections.columns.checks.link, href: DOCS_ROUTES.checks },
                 },
             ]}
         />
-        <Closing />
+        <Closing manager={page.packageManager} />
     </div>
 </Layout>
 
@@ -158,20 +199,6 @@ const timeline =
         flex-direction: column;
         gap: var(--space-section);
         padding-block-end: var(--space-section);
-    }
-
-    .runs {
-        padding-inline: var(--space-gutter);
-    }
-
-    .runs-line {
-        max-inline-size: var(--width-text);
-        margin: 56px auto 0;
-        color: var(--color-text-secondary);
-        font-size: 1.25rem;
-        line-height: 1.6;
-        text-align: center;
-        text-wrap: pretty;
     }
 
     .stack-checks {
@@ -195,15 +222,12 @@ const timeline =
         color: var(--color-text-muted);
     }
 
-    .caught-timeline {
-        padding: 36px 32px 0;
+    .stack-check-level {
+        color: var(--color-text-secondary);
     }
 
-    @media (width < 64rem) {
-        .runs-line {
-            font-size: 1.125rem;
-            line-height: 1.56;
-        }
+    .caught-timeline {
+        padding: 36px 32px 0;
     }
 
     @media (width < 40rem) {

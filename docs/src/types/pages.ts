@@ -2,9 +2,9 @@ import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
 import type { LogoName } from '#docs/types/frame.ts';
 import type { CollectionEntry } from 'astro:content';
-import type { FileExcerpt } from '#docs/types/mocks.ts';
+import type { ListRow, FileExcerpt } from '#docs/types/mocks.ts';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
-import type { INTEGRATIONS, integrationPageSchema } from '#docs/config/integrations.ts';
+import type { INTEGRATIONS, INTEGRATION_SECTIONS, integrationPageSchema } from '#docs/config/integrations.ts';
 
 export type ReferencePage = {
     data: {
@@ -24,17 +24,24 @@ export type IntegrationSlug = (typeof INTEGRATIONS)[number]['slug'];
 
 export type IntegrationPage = z.output<typeof integrationPageSchema>;
 
-export type SettingsTables = IntegrationPage['settings']['tables'];
+type TimelineStage = keyof (typeof INTEGRATION_SECTIONS)['timeline']['stages'];
 
 /**
-The facts of an integration page that the CLI reference gives: the gspot.toml of the stack, the stage of each check that
-the page lists, and the rule file of a long page with the excerpt that its window shows.
+The facts of an integration page that the CLI reference gives: the gspot.toml of the stack, the stage and level of each
+check that the page lists, its timeline with the stage that stops its commits, and the lists of the sections after it.
+A list that the stack lacks holds no rows.
 */
 export type IntegrationFacts = {
     page: IntegrationPage;
     settingsFile: string;
-    checks: Array<{ id: string; stage: string }>;
-    rule: { text: string; excerpt: FileExcerpt } | undefined;
+    checks: Array<{ id: string; stage: string; level: string }>;
+    timeline: IntegrationPage['timeline'] & { stage: TimelineStage };
+    examples: ListRow[];
+    lint: { plugins: ListRow[]; added: ListRow[]; off: ListRow[] };
+    rule: { file: string; text: string; excerpt: FileExcerpt; headings: string[] } | undefined;
+    settings: ListRow[];
+    level: ListRow[];
+    tools: ListRow[];
 };
 
 export type IntegrationRoute = {

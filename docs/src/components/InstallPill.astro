@@ -1,41 +1,55 @@
 ---
 import Icon from '#docs/components/Icon.astro';
-import { CLOSING } from '#docs/config/frame.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import CopyButton from '#docs/components/CopyButton.astro';
+import { CLOSING, INSTALL_COMMAND_SEPARATOR } from '#docs/config/frame.ts';
 
-// The pill offers the package managers that add gspot with one command.
-const options = CLI_REFERENCE.setup.filter(({ prerequisites }) => prerequisites.length === 0);
-const [first] = options;
-if (first === undefined) throw new Error('No package manager adds gspot with one command.');
+type Props = {
+    /**
+    The id of the menu, unique on the page.
+    */
+    menuId: string;
+    /**
+    The package manager that the pill shows first, such as `mise` for a project without a `package.json`.
+    */
+    manager?: string | undefined;
+};
+const { menuId, manager } = Astro.props;
+// Each way to add gspot shows its commands on one line, the ones it needs first, such as the Node.js pin of mise.
+const options = CLI_REFERENCE.setup.map(({ name, prerequisites, add }) => ({
+    name,
+    command: [...prerequisites, add].join(INSTALL_COMMAND_SEPARATOR),
+}));
+const first = manager === undefined ? options[0] : options.find(({ name }) => name === manager);
+if (first === undefined) throw new Error(`No package manager ${manager ?? ''} adds gspot.`);
 ---
 
-<div class="install-pill" data-install-pill>
+<div class="install-pill" style={`--install-anchor: --${menuId}`} data-install-pill>
     <button
         class="install-manager"
         type="button"
-        popovertarget="install-menu"
+        popovertarget={menuId}
         data-popover-trigger
     >
         <span class="sr-only">{CLOSING.managerLabel}:</span>{' '}
         <span data-install-label>{first.name}</span>
         <Icon name="chevronDown" size={12} class="install-chevron" />
     </button>{' '}
-    <code class="install-command" data-install-command>{first.add}</code>{' '}
-    <CopyButton label={CLOSING.copyLabel} text={first.add} />
-    <div class="install-menu" id="install-menu" popover>
+    <code class="install-command" data-install-command>{first.command}</code>{' '}
+    <CopyButton label={CLOSING.copyLabel} text={first.command} />
+    <div class="install-menu" id={menuId} popover>
         {
-            options.map(({ name, add }, index) => [
+            options.map(({ name, command }, index) => [
                 index > 0 && ' ',
                 <button
                     class="install-option"
                     type="button"
                     aria-pressed={name === first.name ? 'true' : 'false'}
-                    data-install-option={add}
+                    data-install-option={command}
                     data-install-name={name}
                 >
                     {name}{' '}
-                    <code class="sr-only">{add}</code>
+                    <code class="sr-only">{command}</code>
                     <Icon name="check" size={14} class="install-check" />
                 </button>,
             ])
@@ -48,7 +62,10 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
 </script>
 
 <style>
-    /* On a phone the menu and the copy button share the first row, and the command wraps at its spaces below them. */
+    /*
+    A command wider than the pill wraps at its spaces. On a phone the menu and the copy button share the first row, and
+    the command sits below them.
+    */
     .install-pill {
         display: inline-grid;
         grid-template-areas: 'manager command copy';
@@ -76,7 +93,7 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
         color: var(--color-text-secondary);
         font: 400 var(--font-size-small) / 1 var(--font-mono);
         cursor: pointer;
-        anchor-name: --install-manager;
+        anchor-name: var(--install-anchor);
         transition:
             color var(--duration-hover) ease,
             background-color var(--duration-hover) ease;
@@ -99,7 +116,7 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
         border-inline-start: 1px solid var(--color-hairline);
         color: var(--color-text);
         font: 400 var(--font-size-small) / 24px var(--font-mono);
-        white-space: nowrap;
+        text-wrap: balance;
     }
 
     .install-pill :global(.copy-button) {
@@ -108,7 +125,7 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
 
     /* The menu opens under its button. */
     .install-menu {
-        position-anchor: --install-manager;
+        position-anchor: var(--install-anchor);
         position-area: block-end span-inline-end;
         min-inline-size: 160px;
         margin: 8px 0 0;
@@ -168,7 +185,6 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
             margin: 6px 0 0;
             padding-inline: 12px;
             border-inline-start: 0;
-            white-space: normal;
         }
     }
 </style>

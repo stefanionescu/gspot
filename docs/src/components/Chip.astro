@@ -1,4 +1,6 @@
 ---
+import { CHIP_BREAK } from '#docs/config/frame.ts';
+
 type Props = {
     text: string;
     /**
@@ -7,10 +9,8 @@ type Props = {
     command?: boolean | undefined;
 };
 const { text, command = false } = Astro.props;
-// A long chip wraps at a space or after a slash, and nowhere else, so no word breaks at a hyphen.
-const words = text
-    .split(' ')
-    .map((word) => word.split('/').map((segment, index, all) => (index < all.length - 1 ? `${segment}/` : segment)));
+// A long chip wraps at a space, or after a slash or a dot, and nowhere else, so no word breaks at a hyphen.
+const words = text.split(' ').map((word) => word.split(CHIP_BREAK));
 ---
 
 <span class:list={['chip', { command, 'scroll-fade': command }]}>
