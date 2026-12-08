@@ -1,0 +1,60 @@
+---
+import { Code } from 'astro:components';
+import { CODE_THEME } from '#docs/config/site.ts';
+import { SETUP_PROMPT } from '#docs/config/frame.ts';
+import Window from '#docs/components/mocks/Window.astro';
+import FileView from '#docs/components/mocks/FileView.astro';
+import { wrapWords, wrapMarkdown } from '#docs/mock-text.ts';
+
+type Props = {
+    /**
+    The name that the bar of the prompt window shows.
+    */
+    promptTitle: string;
+    promptLabel: string;
+    copyLabel: string;
+    /**
+    The address of the runbook, which the bar of the runbook window shows.
+    */
+    file: string;
+    label: string;
+    /**
+    The first lines of the runbook, in Markdown.
+    */
+    excerpt: string;
+    /**
+    The widths in characters that the prompt and the runbook break at, so each line fits its window on a wide screen.
+    */
+    promptWidth: number;
+    excerptWidth: number;
+};
+const { promptTitle, promptLabel, copyLabel, file, label, excerpt, promptWidth, excerptWidth } = Astro.props;
+const prompt = wrapWords(SETUP_PROMPT, promptWidth).join('\n');
+---
+
+<div class="runbook">
+    <Window title={promptTitle} copy={{ label: copyLabel, text: SETUP_PROMPT }}>
+        <section class="prompt" aria-label={promptLabel}>
+            <Code code={prompt} lang="plaintext" theme={CODE_THEME} class="scroll-fade" />
+        </section>
+    </Window>
+    <Window file={file}>
+        <FileView code={wrapMarkdown(excerpt, excerptWidth)} lang="markdown" label={label} />
+    </Window>
+</div>
+
+<style>
+    .runbook {
+        display: grid;
+        gap: 16px;
+    }
+
+    /* The prompt keeps its line breaks and scrolls sideways on a narrow screen. */
+    .prompt :global(pre) {
+        margin: 0;
+        padding: 20px 24px;
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 22px var(--font-mono);
+        white-space: pre;
+    }
+</style>

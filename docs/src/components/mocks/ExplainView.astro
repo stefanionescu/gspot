@@ -1,0 +1,111 @@
+---
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import PathText from '#docs/components/PathText.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import InlineText from '#docs/components/InlineText.astro';
+
+type Props = {
+    /**
+    The command, such as `gspot explain`, which the window bar names.
+    */
+    command: string;
+    check: string;
+    rule: string;
+    /**
+    The term of each part of the explanation.
+    */
+    terms: { description: string; why: string; fix: string; example: string };
+};
+const { command, check, rule, terms } = Astro.props;
+const explanation = CLI_REFERENCE.checks.find((found) => found.check.id === check)?.explanations?.[rule];
+if (explanation === undefined) throw new Error(`The check ${check} explains no rule ${rule}.`);
+const parts = (['description', 'why', 'fix', 'example'] as const).flatMap((key) => {
+    const text = explanation[key];
+    return text === undefined ? [] : [{ term: terms[key], text }];
+});
+---
+
+<Window title={command}>
+    <div class="explain">
+        <p class="explain-command">
+            $ {command} <PathText text={check} /> <span class="explain-rule">{rule}</span>
+        </p>
+        <p class="explain-title">
+            <PathText text={check} /> · <span class="explain-rule">{rule}</span>
+        </p>
+        <dl class="explain-parts">
+            {
+                parts.map(({ term, text }) => (
+                    <>
+                        <dt>{term}</dt>
+                        <dd>
+                            <InlineText text={text} />
+                        </dd>
+                    </>
+                ))
+            }
+        </dl>
+    </div>
+</Window>
+
+<style>
+    .explain {
+        padding: 24px 28px;
+    }
+
+    .explain-command {
+        margin: 0;
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+
+    .explain-title {
+        margin: 18px 0 0;
+        color: var(--color-text);
+        font: 500 var(--font-size-ui) / 22px var(--font-mono);
+    }
+
+    .explain-rule {
+        white-space: nowrap;
+    }
+
+    .explain-parts {
+        display: grid;
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 16px;
+        margin: 18px 0 0;
+    }
+
+    .explain-parts dt {
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+    }
+
+    .explain-parts dd {
+        margin: 0;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+    }
+
+    .explain-parts dd :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    @container window (width < 24rem) {
+        .explain {
+            padding: 20px 16px;
+        }
+
+        .explain-parts {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 2px;
+        }
+
+        .explain-parts dd {
+            padding-block-end: 10px;
+        }
+    }
+</style>

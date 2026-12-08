@@ -1,0 +1,95 @@
+---
+import { posix } from 'node:path';
+import Icon from '#docs/components/Icon.astro';
+import type { IconName } from '#docs/types/frame.ts';
+import Window from '#docs/components/mocks/Window.astro';
+import { findRuleConfiguration } from '#docs/reference/rule-files.ts';
+
+type Props = {
+    /**
+    The folder of the project, which the window bar names.
+    */
+    project: string;
+    /**
+    The accessible name of the tree.
+    */
+    label: string;
+    /**
+    AGENTS.md and the note beside it.
+    */
+    agents: { name: string; note: string };
+    /**
+    The name of the settings file at the end of the tree.
+    */
+    settings: string;
+    /**
+    The rule files that gspot writes, such as `.gspot/rules/SQL.md`, all in one folder.
+    */
+    rules: readonly string[];
+};
+const { project, label, agents, settings, rules } = Astro.props;
+// The tree opens the folders of the rule files, then lists each file with the configuration that writes it. The files
+// that a coding agent reads stand out.
+const [first = ''] = rules;
+const folders = posix.dirname(first).split('/');
+const rows: ReadonlyArray<{ depth: number; icon: IconName; name: string; note: string; forAgents: boolean }> = [
+    { depth: 0, icon: 'file', name: agents.name, note: agents.note, forAgents: true },
+    ...folders.map((name, depth) => ({ depth, icon: 'folder' as const, name, note: '', forAgents: false })),
+    ...rules.map((target) => ({
+        depth: folders.length,
+        icon: 'file' as const,
+        name: posix.basename(target),
+        note: findRuleConfiguration(target).name,
+        forAgents: true,
+    })),
+    { depth: 0, icon: 'file', name: settings, note: '', forAgents: false },
+];
+---
+
+<Window title={project}>
+    <ul class="tree" aria-label={label} data-rows>
+        {
+            rows.map(({ depth, icon, name, note, forAgents }) => (
+                <li class:list={['tree-row', { agent: forAgents }]} style={`--depth: ${String(depth)}`} data-row>
+                    <Icon name={icon} size={15} class="tree-icon" />
+                    <span class="tree-name">{name}</span>
+                    {note !== '' && <span class="tree-note">{note}</span>}
+                </li>
+            ))
+        }
+    </ul>
+</Window>
+
+<style>
+    .tree {
+        margin: 0;
+        padding: 20px 24px;
+        list-style: none;
+        color: var(--color-text-secondary);
+        font: 400 var(--font-size-small) / 30px var(--font-mono);
+    }
+
+    .tree-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding-inline-start: calc(var(--depth) * 22px);
+    }
+
+    .tree-row.agent {
+        color: var(--color-text);
+    }
+
+    .tree-row :global(.tree-icon) {
+        flex: none;
+        color: var(--color-text-muted);
+    }
+
+    .tree-note {
+        margin-inline-start: auto;
+        padding-inline-start: 12px;
+        color: var(--color-text-muted);
+        font-family: var(--font-sans);
+    }
+</style>

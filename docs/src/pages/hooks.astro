@@ -1,0 +1,41 @@
+---
+import Layout from '#docs/components/frame/Layout.astro';
+import Split from '#docs/components/sections/Split.astro';
+import CheckRun from '#docs/components/mocks/CheckRun.astro';
+import Closing from '#docs/components/sections/Closing.astro';
+import Columns from '#docs/components/sections/Columns.astro';
+import PageHero from '#docs/components/sections/PageHero.astro';
+import StagedFiles from '#docs/components/mocks/StagedFiles.astro';
+import CommitMessage from '#docs/components/mocks/CommitMessage.astro';
+import { GUIDES_TITLE, FEATURE_PAGES } from '#docs/config/features/pages.ts';
+import { PRE_PUSH, STAGED_FILES, COMMIT_MESSAGE } from '#docs/config/features/mocks.ts';
+
+const { title, art, heading, lead, docs, sections, columns } = FEATURE_PAGES.hooks;
+const [staged, push, message] = sections;
+---
+
+<Layout title={title} description={lead}>
+    <div class="feature">
+        <PageHero art={art} title={heading} lead={lead} action={docs} />
+        <Split {...staged}>
+            <StagedFiles {...STAGED_FILES} />
+        </Split>
+        <Split {...push} mirror>
+            <CheckRun {...PRE_PUSH} />
+        </Split>
+        <Split {...message}>
+            <CommitMessage {...COMMIT_MESSAGE} />
+        </Split>
+        <Columns title={GUIDES_TITLE} columns={columns} />
+        <Closing />
+    </div>
+</Layout>
+
+<style>
+    .feature {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-section);
+        padding-block-end: var(--space-section);
+    }
+</style>

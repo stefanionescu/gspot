@@ -1,0 +1,42 @@
+---
+import Layout from '#docs/components/frame/Layout.astro';
+import Split from '#docs/components/sections/Split.astro';
+import Runbook from '#docs/components/mocks/Runbook.astro';
+import { AGENT_SESSION } from '#docs/config/home/mocks.ts';
+import RuleTree from '#docs/components/mocks/RuleTree.astro';
+import Closing from '#docs/components/sections/Closing.astro';
+import Columns from '#docs/components/sections/Columns.astro';
+import PageHero from '#docs/components/sections/PageHero.astro';
+import AgentSession from '#docs/components/mocks/AgentSession.astro';
+import { RULE_TREE, SETUP_RUNBOOK } from '#docs/config/features/mocks.ts';
+import { GUIDES_TITLE, FEATURE_PAGES } from '#docs/config/features/pages.ts';
+
+const { title, art, heading, lead, docs, sections, columns } = FEATURE_PAGES.agents;
+const [prompt, rules, session] = sections;
+---
+
+<Layout title={title} description={lead}>
+    <div class="feature">
+        <PageHero art={art} title={heading} lead={lead} action={docs} />
+        <Split {...prompt}>
+            <Runbook {...SETUP_RUNBOOK} />
+        </Split>
+        <Split {...rules} mirror>
+            <RuleTree {...RULE_TREE} />
+        </Split>
+        <Split {...session}>
+            <AgentSession {...AGENT_SESSION} />
+        </Split>
+        <Columns title={GUIDES_TITLE} columns={columns} />
+        <Closing />
+    </div>
+</Layout>
+
+<style>
+    .feature {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-section);
+        padding-block-end: var(--space-section);
+    }
+</style>

@@ -1,0 +1,131 @@
+---
+import Chip from '#docs/components/Chip.astro';
+import Icon from '#docs/components/Icon.astro';
+import Pill from '#docs/components/Pill.astro';
+import PathText from '#docs/components/PathText.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import type { CheckRunRow, TimelineSpan } from '#docs/types/mocks.ts';
+
+type Props = {
+    /**
+    The name that the window bar shows, such as the hook or the CI job.
+    */
+    title: string;
+    /**
+    The line above the checks, such as the base of a push and its size, or a command. Chips hold names.
+    */
+    head: readonly TimelineSpan[];
+    /**
+    A sentence under the head line.
+    */
+    note?: string;
+    /**
+    The accessible name of the list of checks.
+    */
+    label: string;
+    rows: readonly CheckRunRow[];
+};
+const { title, head, note, label, rows } = Astro.props;
+---
+
+<Window title={title}>
+    <p class="run-head">
+        {head.map((span) => (typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />))}
+    </p>
+    {note !== undefined && <p class="run-note">{note}</p>}
+    <ul class="run" aria-label={label} data-rows>
+        {
+            rows.map(({ check, detail, state }) => (
+                <li class:list={['run-row', { skipped: state === undefined }]} data-row>
+                    {state !== undefined && (
+                        <span class:list={['run-icon', state]}>
+                            <Icon name={state} size={16} />
+                        </span>
+                    )}
+                    <span class="run-check">
+                        <PathText text={check} />
+                    </span>
+                    <span class="run-detail">{detail}</span>
+                    {state !== undefined && <Pill state={state} />}
+                </li>
+            ))
+        }
+    </ul>
+</Window>
+
+<style>
+    .run-head,
+    .run-note {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin: 0;
+        padding: 18px 24px;
+        border-block-end: 1px solid var(--color-hairline);
+        color: var(--color-text-secondary);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .run-note {
+        font-family: var(--font-sans);
+    }
+
+    .run {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .run-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        align-items: center;
+        min-block-size: 46px;
+        padding: 6px 24px;
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+
+    .run-row + .run-row {
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .run-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 24px;
+        block-size: 24px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 7px;
+        background: var(--color-raised);
+    }
+
+    .run-icon.blocked {
+        color: var(--color-blocked);
+    }
+
+    .run-icon.passed {
+        color: var(--color-passed);
+    }
+
+    .run-check {
+        flex: 1;
+        min-inline-size: 0;
+    }
+
+    .run-detail,
+    .run-row.skipped {
+        color: var(--color-text-muted);
+    }
+
+    @container window (width < 24rem) {
+        .run-head,
+        .run-note,
+        .run-row {
+            padding-inline: 16px;
+        }
+    }
+</style>

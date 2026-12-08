@@ -1,0 +1,106 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import Pill from '#docs/components/Pill.astro';
+import PathText from '#docs/components/PathText.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import InlineText from '#docs/components/InlineText.astro';
+import FileView from '#docs/components/mocks/FileView.astro';
+import type { CodeLine, MockFinding } from '#docs/types/mocks.ts';
+
+type Props = {
+    file: string;
+    lines: readonly CodeLine[];
+    /**
+    The number of the line that the finding names. The annotation follows it.
+    */
+    line: number;
+    finding: MockFinding;
+};
+const { file, lines, line, finding } = Astro.props;
+// The lines run in order, and the annotation splits them after the line that it names.
+const start = lines[0]?.number ?? line;
+const before = lines.filter(({ number }) => number <= line).map(({ text }) => text);
+const after = lines.filter(({ number }) => number > line).map(({ text }) => text);
+---
+
+<Window file={file}>
+    <span class="annotation-state" slot="tabs">
+        <Pill state="blocked" />
+    </span>
+    <div class="annotation">
+        <FileView
+            code={before.join('\n')}
+            lang="typescript"
+            label={`${file}, lines ${String(start)} to ${String(line)}`}
+            start={start}
+            marks={[before.length]}
+        />
+        <div class="annotation-note">
+            <p class="annotation-head">
+                <Icon name="blocked" size={15} class="annotation-icon" />
+                <span><PathText text={finding.check} /></span>
+                <span><PathText text={finding.rule} /></span>
+            </p>
+            <p class="annotation-message"><InlineText text={finding.message} /></p>
+        </div>
+        <FileView
+            code={after.join('\n')}
+            lang="typescript"
+            label={`${file}, from line ${String(line + 1)}`}
+            start={line + 1}
+        />
+    </div>
+</Window>
+
+<style>
+    .annotation-state {
+        display: flex;
+        flex: 1;
+        justify-content: flex-end;
+    }
+
+    .annotation {
+        padding-block: 16px;
+    }
+
+    .annotation :global(.file-view pre) {
+        padding-block: 0;
+    }
+
+    /* The finding sits under its line, in line with the code. */
+    .annotation-note {
+        margin: 4px 0 8px 52px;
+        padding: 10px 24px 12px 16px;
+        background: rgb(255 107 107 / 5%);
+        box-shadow: inset 2px 0 0 var(--color-blocked);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+    }
+
+    .annotation-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        margin: 0 0 6px;
+        color: var(--color-text);
+        font-weight: 500;
+    }
+
+    .annotation-head :global(.annotation-icon) {
+        flex: none;
+        color: var(--color-blocked);
+    }
+
+    .annotation-message {
+        margin: 0;
+    }
+
+    @container window (width < 24rem) {
+        .annotation-note {
+            margin-inline-start: 16px;
+            padding-inline-end: 16px;
+        }
+    }
+</style>

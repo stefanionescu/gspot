@@ -1,0 +1,110 @@
+---
+import Chip from '#docs/components/Chip.astro';
+import Pill from '#docs/components/Pill.astro';
+import type { MockFinding } from '#docs/types/mocks.ts';
+import Window from '#docs/components/mocks/Window.astro';
+import InlineText from '#docs/components/InlineText.astro';
+
+type Props = {
+    /**
+    The file name of the message, such as `COMMIT_EDITMSG`.
+    */
+    file: string;
+    /**
+    The accessible name of the message.
+    */
+    label: string;
+    lines: readonly string[];
+    /**
+    The number of the line that the finding names.
+    */
+    line: number;
+    finding: MockFinding;
+};
+const { file, label, lines, line, finding } = Astro.props;
+---
+
+<Window file={file}>
+    <ol class="message" aria-label={label}>
+        {
+            lines.map((text, index) => (
+                <li class:list={['message-line', { marked: index + 1 === line }]}>
+                    <span class="message-number" aria-hidden="true">
+                        {index + 1}
+                    </span>
+                    <span class="message-text">{text}</span>
+                </li>
+            ))
+        }
+    </ol>
+    <div class="message-finding">
+        <p class="message-head">
+            <Pill state="blocked" />
+            <Chip text={finding.check} />
+            <Chip text={finding.rule} />
+        </p>
+        <p class="message-text-finding"><InlineText text={finding.message} /></p>
+    </div>
+</Window>
+
+<style>
+    .message {
+        margin: 0;
+        padding: 22px 24px;
+        list-style: none;
+        font: 400 var(--font-size-small) / 22px var(--font-mono);
+    }
+
+    /* A message line wraps at its spaces and hangs under its text, so it never runs past the window. */
+    .message-line {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        min-block-size: 22px;
+    }
+
+    .message-number {
+        color: var(--color-code-gutter);
+    }
+
+    .message-text {
+        color: var(--color-text);
+        white-space: pre-wrap;
+    }
+
+    .message-line.marked {
+        background: rgb(255 107 107 / 8%);
+        box-shadow: inset 2px 0 0 var(--color-blocked);
+    }
+
+    .message-finding {
+        padding: 18px 24px 22px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .message-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin: 0;
+    }
+
+    .message-text-finding {
+        margin: 10px 0 0;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    .message-text-finding :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    @container window (width < 24rem) {
+        .message,
+        .message-finding {
+            padding-inline: 16px;
+        }
+    }
+</style>

@@ -1,0 +1,65 @@
+---
+import { FIX_STREAM } from '#docs/config/home/mocks.ts';
+import Layout from '#docs/components/frame/Layout.astro';
+import Split from '#docs/components/sections/Split.astro';
+import MockCard from '#docs/components/mocks/MockCard.astro';
+import Closing from '#docs/components/sections/Closing.astro';
+import Columns from '#docs/components/sections/Columns.astro';
+import FixStream from '#docs/components/mocks/FixStream.astro';
+import PageHero from '#docs/components/sections/PageHero.astro';
+import ExplainView from '#docs/components/mocks/ExplainView.astro';
+import LevelSwitch from '#docs/components/mocks/LevelSwitch.astro';
+import { EXPLAIN_VIEW, LEVEL_SWITCH } from '#docs/config/features/mocks.ts';
+import { GUIDES_TITLE, FEATURE_PAGES } from '#docs/config/features/pages.ts';
+
+const { title, art, heading, lead, docs, sections, columns } = FEATURE_PAGES.checks;
+const [levels, fixes, explain] = sections;
+---
+
+<Layout title={title} description={lead}>
+    <div class="feature">
+        <PageHero art={art} title={heading} lead={lead} action={docs} />
+        <Split {...levels}>
+            <LevelSwitch {...LEVEL_SWITCH} />
+        </Split>
+        <Split {...fixes} mirror>
+            <MockCard label={FIX_STREAM.label} class="fix-card">
+                <FixStream {...FIX_STREAM} />
+            </MockCard>
+        </Split>
+        <Split {...explain}>
+            <ExplainView {...EXPLAIN_VIEW} />
+        </Split>
+        <Columns title={GUIDES_TITLE} columns={columns} />
+        <Closing />
+    </div>
+</Layout>
+
+<style>
+    .feature {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-section);
+        padding-block-end: var(--space-section);
+    }
+
+    .feature :global(.fix-card) {
+        min-block-size: 400px;
+        padding-block-start: 40px;
+    }
+
+    .feature :global(.fix-stream) {
+        padding-inline: 32px;
+    }
+
+    @media (width < 40rem) {
+        .feature :global(.fix-card) {
+            min-block-size: 0;
+            padding-block-start: 32px;
+        }
+
+        .feature :global(.fix-stream) {
+            padding-inline: 20px;
+        }
+    }
+</style>

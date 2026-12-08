@@ -1,0 +1,151 @@
+---
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import PathText from '#docs/components/PathText.astro';
+import Window from '#docs/components/mocks/Window.astro';
+
+type Props = {
+    /**
+    The command that the window bar names, such as `gspot list`.
+    */
+    command: string;
+    /**
+    The accessible name of the level switch.
+    */
+    label: string;
+    /**
+    The levels from the smallest, and the checks that the list shows.
+    */
+    levels: readonly string[];
+    checks: readonly string[];
+};
+const { command, label, levels, checks } = Astro.props;
+// Each level lists its own checks and those of the levels before it. A check of a later level names its level.
+const rows = checks.map((id) => {
+    const found = CLI_REFERENCE.checks.find(({ check }) => check.id === id);
+    if (found === undefined) throw new Error(`The CLI ships no check ${id}.`);
+    const { stage, level } = found.check;
+    return { id, stage, rank: levels.indexOf(level), mark: level === levels[0] ? '' : ` · ${level}` };
+});
+const selected = levels.length - 1;
+---
+
+<Window title={command}>
+    <div class="levels">
+        <div class="levels-switch" role="tablist" aria-label={label} data-tabs>
+            {
+                levels.map((level, index) => (
+                    <button
+                        type="button"
+                        role="tab"
+                        id={`level-${level}`}
+                        aria-controls={`level-${level}-panel`}
+                        aria-selected={index === selected ? 'true' : 'false'}
+                        tabindex={index === selected ? 0 : -1}
+                    >
+                        {level}
+                    </button>
+                ))
+            }
+        </div>
+        {
+            levels.map((level, index) => (
+                <ul
+                    class="levels-checks"
+                    role="tabpanel"
+                    id={`level-${level}-panel`}
+                    aria-labelledby={`level-${level}`}
+                    hidden={index !== selected}
+                >
+                    {rows
+                        .filter(({ rank }) => rank <= index)
+                        .map(({ id, stage, mark }) => (
+                            <li class="levels-check">
+                                <span class="levels-id">
+                                    <PathText text={id} />
+                                </span>
+                                <span class="levels-stage">
+                                    {stage}
+                                    {mark}
+                                </span>
+                            </li>
+                        ))}
+                </ul>
+            ))
+        }
+    </div>
+</Window>
+
+<style>
+    .levels {
+        padding: 28px 28px 32px;
+    }
+
+    .levels-switch {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 11px;
+        background: var(--color-raised);
+    }
+
+    .levels-switch [role='tab'] {
+        min-block-size: 30px;
+        padding-inline: 16px;
+        border: 0;
+        border-radius: var(--radius-chip);
+        background: none;
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .levels-switch [role='tab']:hover {
+        color: var(--color-text-secondary);
+    }
+
+    .levels-switch [role='tab'][aria-selected='true'] {
+        background: var(--color-fill-strong);
+        color: var(--color-text);
+    }
+
+    .levels-checks {
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .levels-check {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        justify-content: space-between;
+        min-block-size: 42px;
+        padding-block: 8px;
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+
+    .levels-check + .levels-check {
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .levels-stage {
+        color: var(--color-text-muted);
+    }
+
+    @media (width < 64rem) {
+        .levels-switch [role='tab'] {
+            min-block-size: var(--target-size);
+        }
+    }
+
+    @container window (width < 24rem) {
+        .levels {
+            padding: 20px 16px 24px;
+        }
+    }
+</style>

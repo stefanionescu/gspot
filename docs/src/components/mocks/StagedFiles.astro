@@ -1,0 +1,112 @@
+---
+import Pill from '#docs/components/Pill.astro';
+import PathText from '#docs/components/PathText.astro';
+import type { StagedFile } from '#docs/types/mocks.ts';
+import Window from '#docs/components/mocks/Window.astro';
+
+type Props = {
+    /**
+    The hook that the window bar names, such as `pre-commit`.
+    */
+    hook: string;
+    /**
+    The titles of the staged files and of the files that wait.
+    */
+    groups: { staged: string; unstaged: string };
+    /**
+    The word beside a file that waits for another commit.
+    */
+    waiting: string;
+    files: readonly StagedFile[];
+};
+const { hook, groups, waiting, files } = Astro.props;
+const lists = [
+    { title: groups.staged, files: files.filter(({ state }) => state !== undefined) },
+    { title: groups.unstaged, files: files.filter(({ state }) => state === undefined) },
+];
+---
+
+<Window title={hook}>
+    <div class="staged" data-rows>
+        {
+            lists.map(({ title, files: listed }) => (
+                <>
+                    <p class="staged-group" data-row>
+                        {title}
+                    </p>
+                    <ul class="staged-files">
+                        {listed.map(({ status, path, state }) => (
+                            <li class:list={['staged-file', { unstaged: state === undefined }]} data-row>
+                                <span class="staged-status">{status}</span>
+                                <span class="staged-path">
+                                    <PathText text={path} />
+                                </span>
+                                {state === undefined ? <span class="staged-waiting">{waiting}</span> : <Pill state={state} />}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ))
+        }
+    </div>
+</Window>
+
+<style>
+    .staged {
+        padding-block: 8px;
+    }
+
+    .staged-group {
+        margin: 0;
+        padding: 18px 24px 8px;
+        border-block-end: 1px solid var(--color-hairline);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: 1.4;
+    }
+
+    .staged-files {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .staged-file {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-block-size: 48px;
+        padding-inline: 24px;
+        font-size: var(--font-size-small);
+    }
+
+    .staged-file + .staged-file {
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .staged-status {
+        flex: none;
+        inline-size: 14px;
+        color: var(--color-text-muted);
+        font-family: var(--font-mono);
+    }
+
+    .staged-path {
+        flex: 1;
+        min-inline-size: 0;
+        color: var(--color-text);
+        font-family: var(--font-mono);
+    }
+
+    .staged-waiting,
+    .staged-file.unstaged .staged-path {
+        color: var(--color-text-muted);
+    }
+
+    @container window (width < 24rem) {
+        .staged-group,
+        .staged-file {
+            padding-inline: 16px;
+        }
+    }
+</style>
