@@ -18,6 +18,7 @@ JSON
 JavaScript
 Linux
 Markdown
+MegaLinter
 NGINX
 Native
 NestJS

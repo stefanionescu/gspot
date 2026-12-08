@@ -45,6 +45,7 @@ exceptions:
   - MIME
   - MIT
   - Markdown
+  - MegaLinter
   - NGINX
   - Native
   - NestJS

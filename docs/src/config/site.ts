@@ -203,6 +203,7 @@ export const SIDEBAR = [
             { slug: 'docs/setup-prompt' },
             { slug: 'docs/install' },
             { slug: 'docs/concepts' },
+            { slug: 'docs/compare' },
             { slug: 'docs/migrate' },
             { slug: 'docs/copy-settings' },
             { slug: 'docs/upgrade' },

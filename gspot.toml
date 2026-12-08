@@ -65,6 +65,7 @@ writeable = "ESLint accepts writeable as the value of a global."
 styl = "The Stylus stylesheet extension is .styl."
 xdescribe = "Jasmine, Jest, and Mocha name their disabled suite xdescribe."
 ede = "OpenSSL names the Triple DES ciphers des-ede and des-ede3."
+MegaLinter = "Official product name."
 
 [javascript]
 import_extension = "ts"
