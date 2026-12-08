@@ -5,7 +5,7 @@ export type PageLink = { label: string; href: string };
 /**
 A section of text beside a mock: a heading of two lines, one or two sentences, and a link.
 */
-export type SplitSection = { title: readonly [string, string]; text: string; link: PageLink };
+type SplitSection = { title: readonly [string, string]; text: string; link: PageLink };
 
 /**
 A cell of a grid: a line icon, a title, and one sentence. Backticks in the sentence mark code.

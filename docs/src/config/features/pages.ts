@@ -8,7 +8,7 @@ const [HOOKS_FEATURE, AGENTS_FEATURE, CHECKS_FEATURE, CI_FEATURE] = FEATURES;
 
 // docs pages
 // The site links these docs pages, which DOCS_ROUTES does not name.
-export const DOCS_PAGES = {
+const DOCS_PAGES = {
     codingAgents: '/docs/coding-agents/',
     fixFindings: '/docs/run-checks/#fix-findings-automatically',
     hooks: '/docs/hooks/',
@@ -18,22 +18,22 @@ export const DOCS_PAGES = {
 
 // guide columns
 // Each link names the page that it opens, so the links of a page tell their targets apart.
-export const CHECKS_COLUMN = {
+const CHECKS_COLUMN = {
     mark: { icon: 'list' },
     title: 'Checks reference',
     text: 'Every check, the stage it runs at, and its level.',
     link: { label: 'Read the checks reference', href: DOCS_ROUTES.checks },
 } as const satisfies GuideColumn;
-export const GUIDES_TITLE = 'All you need';
-export const QUICKSTART_LINK = { label: 'Read the quickstart', href: DOCS_ROUTES.quickstart } as const;
+export const GUIDES_TITLE = 'In the docs';
+const QUICKSTART_LINK = { label: 'Read the quickstart', href: DOCS_ROUTES.quickstart } as const;
 
 // feature pages
 export const FEATURE_PAGES = {
     hooks: {
         title: `${HOOKS_FEATURE.name} · ${SITE_TITLE}`,
         art: 'feature-hooks.jpg',
-        heading: ['Checks before', 'every commit'],
-        lead: 'gspot installs three Git hooks that run the checks before each commit and push, and stop on a finding.',
+        heading: ['Checks before', 'commit and push'],
+        lead: 'gspot installs pre-commit, pre-push, and commit-msg hooks in `.gspot/hooks/`. A finding stops the commit or the push.',
         docs: { label: 'Hooks docs', href: DOCS_PAGES.hooks },
         sections: [
             {
@@ -42,13 +42,13 @@ export const FEATURE_PAGES = {
                 link: { label: 'Run checks', href: DOCS_PAGES.runChecks },
             },
             {
-                title: ['Push runs', 'the rest'],
-                text: 'Type checks, tests, and the vulnerability scan read the whole project, so the pre-push hook runs them on the files that the push changes.',
+                title: ['Whole-project', 'checks at push'],
+                text: 'The pre-push hook runs the checks that read the whole project, such as tsc, Knip, the tests, and OSV-Scanner. It checks the newest commit of each branch, so a later commit can fix an earlier one.',
                 link: { label: 'Stages', href: DOCS_ROUTES.stage },
             },
             {
-                title: ['A message', 'that says why'],
-                text: 'The commit-msg hook checks each new message, and stops a session link, a plan step, or a footer with no issue number.',
+                title: ['No session links', 'in the history'],
+                text: 'The commit-msg hook stops a message that holds an AI session link, a plan step, a home folder path, or a `Refs:` footer with no issue number.',
                 link: { label: 'Commit checks', href: DOCS_ROUTES.checks },
             },
         ],
@@ -72,7 +72,7 @@ export const FEATURE_PAGES = {
         title: `${AGENTS_FEATURE.name} · ${SITE_TITLE}`,
         art: 'feature-agents.jpg',
         heading: ['Rules for', 'coding agents'],
-        lead: 'gspot writes AGENTS.md and a rule file for each language, so a coding agent writes code that passes the checks.',
+        lead: `gspot picks the rule files your languages, frameworks, and level need from the ${String(new Set(CLI_REFERENCE.configurations.flatMap(({ ruleFiles }) => ruleFiles.map(({ path }) => path))).size)}\u{A0}it ships, writes them to \`.gspot/rules/\`, and lists them in AGENTS.md.`,
         docs: { label: 'Agent rules docs', href: DOCS_PAGES.codingAgents },
         sections: [
             {
@@ -81,13 +81,13 @@ export const FEATURE_PAGES = {
                 link: { label: 'Quickstart', href: DOCS_ROUTES.quickstart },
             },
             {
-                title: ['A rule for', 'each language'],
-                text: 'gspot writes the rule files that your languages, frameworks, and level need into .gspot/rules/, and lists them in AGENTS.md.',
+                title: ['Only the rules', 'your stack needs'],
+                text: '`REACT.md` comes with a dependency on react, and `TAILWIND.md` only in the scopes that use Tailwind. AGENTS.md gives each file one line that says when to read it.',
                 link: { label: 'Rule files', href: DOCS_PAGES.codingAgents },
             },
             {
-                title: ['The same checks,', 'before and after'],
-                text: 'The agent runs `gspot check` on its staged change before it finishes, and the hook runs the same checks at the commit.',
+                title: ['Same checks', 'as the hook'],
+                text: 'AGENTS.md tells the agent to run `gspot check --staged --only commit` before it finishes, which runs what the pre-commit hook runs. It also tells the agent to run `gspot ignore` only after you agree.',
                 link: { label: HOOKS_FEATURE.name, href: HOOKS_FEATURE.href },
             },
         ],
@@ -111,22 +111,22 @@ export const FEATURE_PAGES = {
         title: `${CHECKS_FEATURE.name} · ${SITE_TITLE}`,
         art: 'feature-checks.jpg',
         heading: [`${String(CLI_REFERENCE.checks.length)} checks,`, 'two levels'],
-        lead: "Each check runs one tool or a check of gspot's own, and fails when it finds a problem.",
+        lead: `${String(CLI_REFERENCE.checks.filter(({ tools }) => tools.length === 0).length)} of them are gspot's own code, such as \`postgres/row-level-security\`. The rest run a tool, such as ESLint, Ruff, or tsc.`,
         docs: { label: 'Checks reference', href: DOCS_ROUTES.checks },
         sections: [
             {
                 title: ['Basic', 'or all'],
-                text: `Basic checks for bugs, security problems, code style, and formatting. All adds stricter rules and ${String(CLI_REFERENCE.allLevelTools.length)}\u{A0}more tools.`,
+                text: `Basic checks for bugs, security problems, style, and formatting. All adds ${String(CLI_REFERENCE.checks.filter(({ check }) => check.level === 'all').length)}\u{A0}checks and ${String(CLI_REFERENCE.allLevelTools.length)}\u{A0}tools, whose rules can flag correct code.`,
                 link: { label: 'Levels', href: DOCS_ROUTES.levels },
             },
             {
-                title: ['Fixes', 'in place'],
-                text: '`gspot check --fix` runs the formatters and the lint fixers on the files that you name, then checks them again.',
+                title: ['One command,', 'every fixer'],
+                text: '`gspot check --fix` runs the formatters and lint fixers on the files you name, then checks them again. If a file no longer parses, gspot restores its old text.',
                 link: { label: 'Fix findings', href: DOCS_PAGES.fixFindings },
             },
             {
                 title: ['Explain', 'any rule'],
-                text: '`gspot explain` takes a check, a lint rule, or a setting, and says what it looks for, why, and how to fix it.',
+                text: '`gspot explain` takes a check, a lint rule, or a setting, and prints what it checks, why, and the fix. Given a file, it lists the checks that read it.',
                 link: { label: 'Commands', href: DOCS_ROUTES.commands },
             },
         ],
@@ -154,18 +154,18 @@ export const FEATURE_PAGES = {
         docs: { label: 'CI docs', href: DOCS_ROUTES.ci },
         sections: [
             {
-                title: ['One workflow', 'file'],
-                text: 'Run `gspot set ci.enabled true`, and gspot writes the workflow with each action and tool pinned.',
+                title: ['Actions pinned', 'to a commit'],
+                text: 'This workflow pins each action to a commit hash, and its token can only read the repository. Copy it, or run `gspot set ci.enabled true` and gspot writes one.',
                 link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
             {
                 title: ['Only what', 'changed'],
-                text: 'The workflow passes the base revision, so the lint checks read the commits and files that changed.',
+                text: 'The lint job runs `gspot check --base` with the base of the pull request, so it checks the commits and files after it. The tests run in their own job, in full.',
                 link: { label: 'Run checks', href: DOCS_PAGES.runChecks },
             },
             {
-                title: ['Fails with', 'the line'],
-                text: 'On GitHub, each finding becomes an annotation on its file and line.',
+                title: ['Findings on', 'the pull request'],
+                text: 'On GitHub, the findings print as error annotations on their file and line, up to the number that GitHub shows for one step.',
                 link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
         ],

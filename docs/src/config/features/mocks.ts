@@ -96,11 +96,11 @@ export const DIFF_RUN = {
     note: string;
     rows: readonly CheckRunRow[];
 };
-// The view shows the first lines of the workflow, and the copy button copies all of it. A line longer than the width
-// runs past the window on a desktop, so the view leaves it out.
+// The view shows the first lines of the workflow that the docs give for your own pipeline, and the copy button copies
+// all of it. A line longer than the width runs past the window on a desktop, so the view leaves it out.
 export const WORKFLOW_FILE = {
     file: '.github/workflows/gspot.yml',
-    label: 'The first lines of the gspot workflow',
+    label: 'The first lines of the workflow to copy',
     copyLabel: 'Copy the workflow',
     lines: 20,
     width: 56,

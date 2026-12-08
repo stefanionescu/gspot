@@ -2,6 +2,7 @@
 import Tile from '#docs/components/Tile.astro';
 import Button from '#docs/components/Button.astro';
 import type { ArtFile } from '#docs/types/frame.ts';
+import InlineText from '#docs/components/InlineText.astro';
 import TitleLines from '#docs/components/TitleLines.astro';
 import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
 
@@ -14,6 +15,9 @@ type Props = {
     The two lines of the H1.
     */
     title: readonly [string, string];
+    /**
+    One sentence under the H1. Backticks mark code.
+    */
     lead?: string;
     /**
     The primary button, which opens the docs page of the topic.
@@ -26,7 +30,14 @@ const { art, title, lead, action } = Astro.props;
 <section class="page-hero" aria-labelledby="page-title">
     <Tile art={art} size={128} loading="eager" />
     <h1 class="page-hero-title" id="page-title"><TitleLines lines={title} /></h1>
-    {lead !== undefined && <p class="page-hero-lead">{lead}</p>}
+    {
+        lead !== undefined && (
+            <p class="page-hero-lead">
+                <InlineText text={lead} />
+            </p>
+        )
+    }
+    <slot />
     <div class="page-hero-actions">
         <Button kind="primary" href={action.href} chevron>{action.label}</Button>{' '}
         <SetupPromptButton />
@@ -64,6 +75,18 @@ const { art, title, lead, action } = Astro.props;
         color: var(--color-text-secondary);
         font-size: var(--font-size-lead);
         line-height: var(--line-height-lead);
+        text-wrap: pretty;
+    }
+
+    .page-hero-lead :global(code) {
+        color: var(--color-text);
+        font-size: 0.86em;
+        white-space: nowrap;
+    }
+
+    /* An install pill sits between the lead and the buttons. */
+    .page-hero :global(.install-pill) {
+        margin-block-start: 40px;
     }
 
     .page-hero-actions {
@@ -73,6 +96,10 @@ const { art, title, lead, action } = Astro.props;
         align-items: center;
         justify-content: center;
         margin-block-start: 40px;
+    }
+
+    .page-hero :global(.install-pill) + .page-hero-actions {
+        margin-block-start: 28px;
     }
 
     @media (width < 64rem) {
