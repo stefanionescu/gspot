@@ -5,6 +5,7 @@ import { buildSocialImageUrl } from '#docs/social-image.ts';
 import { OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
 import { MARKDOWN_EXTENSION } from '#docs/config/markdown-copies.ts';
 import RuleRedirect from '#docs/components/starlight/RuleRedirect.astro';
+import monoFont from '@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 const { title } = Astro.locals.starlightRoute.entry.data;
@@ -18,4 +19,5 @@ const { title } = Astro.locals.starlightRoute.entry.data;
 <meta property="og:image:height" content={String(OPEN_GRAPH.height)} />
 <meta property="og:image:alt" content={title} />
 <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
 {Astro.url.pathname === DOCS_ROUTES.eslintPlugin && <RuleRedirect />}

@@ -7,6 +7,7 @@ import Header from '#docs/components/frame/Header.astro';
 import { buildSocialImageUrl } from '#docs/social-image.ts';
 import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
 import { MARKDOWN_HOME, MARKDOWN_EXTENSION, MARKDOWN_PAGE_STATUS } from '#docs/config/markdown-copies.ts';
+import monoFont from '@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 type Props = {
@@ -40,6 +41,7 @@ const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
         {SITE_ICONS.map((attributes) => <link {...attributes} />)}
         <link rel="sitemap" href="/sitemap-index.xml" />
         <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_TITLE} />
         <meta property="og:title" content={title} />
