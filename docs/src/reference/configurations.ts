@@ -157,7 +157,11 @@ export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>)
         const rows = CLI_REFERENCE.configurations
             .filter((configuration) => configuration.group === group)
             .map((configuration) => [formatConfigurationLink(configuration.name), configuration.description]);
-        return formatSection(title, formatTable(['Configuration', CHECKS_HEADING], rows));
+        // The tables of the page share their column widths.
+        return formatSection(
+            title,
+            `<div class="field-table">\n\n${formatTable(['Configuration', CHECKS_HEADING], rows)}\n\n</div>`,
+        );
     });
     const index = buildReferencePage(
         'Configurations',

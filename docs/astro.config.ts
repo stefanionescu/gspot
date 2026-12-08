@@ -8,7 +8,7 @@ import { openGraphImages } from '#docs/open-graph.ts';
 import { createMermaidRenderer } from 'mermaid-isomorphic';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { type HastNode, defineHastPlugin, type HastPluginEntry } from 'satteri';
+import { type HastNode, defineHastPlugin, type HastPluginEntry, type HastVisitorContext } from 'satteri';
 
 import {
     FAVICON,
@@ -19,9 +19,16 @@ import {
     SITE_TITLE,
     MERMAID_THEME,
     REPOSITORY_URL,
+    TABLE_BOX_CLASS,
     CODE_THEME_LIGHT,
+    CODE_SEGMENT_END,
     SCROLL_FADE_CLASS,
+    CODE_SEGMENT_CLASS,
+    TABLE_HEADING_TAGS,
+    CODE_SEGMENT_HYPHEN,
+    CODE_WRAP_CHARACTER,
     CODE_LANGUAGE_TITLES,
+    CODE_SEGMENT_MAX_LENGTH,
 } from '#docs/config/site.ts';
 
 // A stylesheet up to this size goes into the page, so the first paint does not wait for it. The home page styles fit,
@@ -33,17 +40,12 @@ const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/schibsted
 const PLAYWRIGHT_CLI = fileURLToPath(new URL('node_modules/playwright/cli.js', import.meta.url));
 const MERMAID_CLASS = 'language-mermaid';
 const MERMAID_SOURCE_CLASS = 'mermaid-source';
-const TABLE_SCROLL_BOX = {
-    type: 'element' as const,
-    tagName: 'div',
-    properties: { className: ['table-scroll'], tabIndex: 0 },
-    children: [],
-};
 const MERMAID_SOURCE = /<pre class="mermaid-source" data-diagram="([A-Za-z0-9+/=]*)"[^>]*>[^<]*<\/pre>/gu;
 const MERMAID_LABEL = /aria-labelledby="(?<id>[^"]+)"/u;
 
 type HastElement = Extract<HastNode, { type: 'element' }>;
 type HastText = Extract<HastNode, { type: 'text' }>;
+type HastTable = Extract<HastNode, { type: 'element' | 'mdxJsxFlowElement' }>;
 
 function readMermaidText(node: Readonly<HastElement>): HastText | undefined {
     const [code] = node.children;
@@ -80,22 +82,94 @@ const MERMAID_SOURCE_PLUGIN = defineHastPlugin({
 });
 
 /**
+Keep the nodes whose tag passes the test. MDX markup holds JSX elements, which give their tag as `name`.
+*/
+function filterElements(nodes: readonly HastNode[], isWanted: (tagName: string) => boolean): HastNode[] {
+    return nodes.filter((node) => {
+        const tagName = node.type === 'element' ? node.tagName : undefined;
+        const jsxName = node.type === 'mdxJsxFlowElement' ? node.name : undefined;
+        return isWanted(tagName ?? jsxName ?? '');
+    });
+}
+
+/**
+Build the box that scrolls a table sideways: a section that takes keyboard focus, so a keyboard can scroll it too. Its
+name is the heading above the table, or the header cells of a table that no heading comes before.
+*/
+function buildTableBox(table: Readonly<HastTable>, context: HastVisitorContext): HastElement {
+    const siblings = context.parent(table).children.slice(0, context.indexOf(table));
+    const heading = filterElements(siblings, (tagName) => TABLE_HEADING_TAGS.has(tagName)).at(-1);
+    const [head] = filterElements(table.children, (tagName) => tagName === 'thead');
+    const [row] =
+        head !== undefined && 'children' in head ? filterElements(head.children, (tagName) => tagName === 'tr') : [];
+    const cells =
+        row !== undefined && 'children' in row ? filterElements(row.children, (tagName) => tagName === 'th') : [];
+    const ariaLabel =
+        heading === undefined
+            ? cells.map((cell) => context.textContent(cell).trim()).join(', ')
+            : context.textContent(heading);
+    return {
+        type: 'element',
+        tagName: 'section',
+        properties: { className: [TABLE_BOX_CLASS, SCROLL_FADE_CLASS], tabIndex: 0, ariaLabel },
+        children: [],
+    };
+}
+
+/**
 Wrap each table of the docs, from Markdown or from MDX markup, in a box that scrolls sideways, so a table fills the
-column and a wider one scrolls inside the box instead of the page. The box takes keyboard focus, so a keyboard can
-scroll it too.
+column and a wider one scrolls inside the box instead of the page.
 */
 const TABLE_SCROLL_PLUGIN = defineHastPlugin({
     name: 'gspot-table-scroll',
     element: {
         filter: ['table'],
         visit: (node, context) => {
-            context.wrapNode(node, TABLE_SCROLL_BOX);
+            context.wrapNode(node, buildTableBox(node, context));
         },
     },
     mdxJsxFlowElement: {
         filter: ['table'],
         visit: (node, context) => {
-            context.wrapNode(node, TABLE_SCROLL_BOX);
+            context.wrapNode(node, buildTableBox(node, context));
+        },
+    },
+});
+
+/**
+Split the text of each inline code span where a line may break, so a line breaks only there. A part with a hyphen, such
+as `--fix` or `no-console`, keeps to one line, because a browser also breaks a line after a hyphen.
+*/
+const INLINE_CODE_PLUGIN = defineHastPlugin({
+    name: 'gspot-inline-code',
+    element: {
+        filter: ['code'],
+        visit(node, context) {
+            const parent = context.parent(node);
+            const [text] = node.children;
+            if (parent.type === 'element' && parent.tagName === 'pre') return;
+            if (node.children.length !== 1 || text?.type !== 'text' || !CODE_WRAP_CHARACTER.test(text.value)) return;
+            const children = text.value.split(' ').flatMap((word, index): HastNode[] => [
+                ...(index === 0 ? [] : [{ type: 'text', value: ' ' } as const]),
+                ...word
+                    .split(CODE_SEGMENT_END)
+                    .filter((segment) => segment !== '')
+                    .flatMap((segment, position): HastNode[] => [
+                        ...(position === 0
+                            ? []
+                            : [{ type: 'element' as const, tagName: 'wbr', properties: {}, children: [] }]),
+                        segment.includes(CODE_SEGMENT_HYPHEN) && segment.length <= CODE_SEGMENT_MAX_LENGTH
+                            ? {
+                                  type: 'element',
+                                  tagName: 'span',
+                                  properties: { className: [CODE_SEGMENT_CLASS] },
+                                  children: [{ type: 'text', value: segment }],
+                              }
+                            : { type: 'text', value: segment },
+                    ]),
+            ]);
+            context.removeChildAt(node, 0);
+            context.appendChild(node, children);
         },
     },
 });
@@ -177,11 +251,12 @@ export default defineConfig({
                     const { processor } = config.markdown;
                     if (processor.name !== 'satteri')
                         throw new Error(
-                            'The Mermaid diagrams and the table boxes need the satteri Markdown processor.',
+                            'The Mermaid diagrams, the table boxes, and the inline code need the satteri Markdown processor.',
                         );
                     (processor.options as { hastPlugins: HastPluginEntry[] }).hastPlugins.unshift(
                         MERMAID_SOURCE_PLUGIN,
                         TABLE_SCROLL_PLUGIN,
+                        INLINE_CODE_PLUGIN,
                     );
                 },
                 'astro:build:done': ({ dir }) => replaceMermaidMarkers(dir),
@@ -206,8 +281,6 @@ export default defineConfig({
                 themes: [CODE_THEME, CODE_THEME_LIGHT],
                 defaultProps: {
                     frame: 'code',
-                    wrap: true,
-                    hangingIndent: 2,
                     overridesByLang: { shell: { title: CODE_LANGUAGE_TITLES.shell } },
                 },
                 styleOverrides: {

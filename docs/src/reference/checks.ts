@@ -142,6 +142,7 @@ export function formatCheckTable(checks: CliReference['checks']): string {
         `\`${check.level}\``,
         check.summary,
     ]);
-    const header = ['Check', 'Stage', 'Level', PURPOSE_HEADING];
-    return formatTable(header, rows);
+    const table = formatTable(['Check', 'Stage', 'Level', PURPOSE_HEADING], rows);
+    // The check tables of a page share their column widths, and stack each check on a phone.
+    return table === '' ? '' : `<div class="checks-table">\n\n${table}\n\n</div>`;
 }

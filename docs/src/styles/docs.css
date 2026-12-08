@@ -538,22 +538,41 @@ mobile-starlight-toc :where(.dropdown) a {
     }
 }
 
+/* A code group lists its tabs, so its list items take none of the spacing of the lists of a page. */
+starlight-tabs [role='tablist'] > li {
+    margin: 0;
+}
+
 .sl-markdown-content strong {
     color: var(--color-text);
     font-weight: 500;
 }
 
+/* A code span breaks at a space, or after a slash or a comma. A part with a hyphen keeps to one line, and a longer part
+breaks only when it fills a line alone. */
 .sl-markdown-content :not(pre) > code {
     padding: 2px 5px;
     border-radius: 5px;
     background: var(--color-fill);
     color: var(--color-text);
     font-size: 0.875em;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    box-decoration-break: clone;
+}
+
+.code-segment {
+    white-space: nowrap;
 }
 
 .sl-markdown-content :is(h2, h3, h4) code {
     font-size: 0.875em;
+}
+
+/* On a phone, the code of a section heading, such as the name of a lint rule, fits on one line. */
+@media (width < 40rem) {
+    .sl-markdown-content h2 code {
+        font-size: 0.75em;
+    }
 }
 
 /* The introduction lists the integration pages in columns, each with its logo. */
@@ -586,7 +605,26 @@ mobile-starlight-toc :where(.dropdown) a {
     }
 }
 
-/* Tables fill the column, and a table wider than the column scrolls inside its own box. */
+/* Lists of lint rules fill two columns. */
+.sl-markdown-content .rule-index li {
+    margin: 0 0 8px;
+    break-inside: avoid;
+}
+
+@media (width >= 40rem) {
+    .sl-markdown-content .rule-index {
+        columns: 2;
+    }
+}
+
+@media (width < 64rem) {
+    .sl-markdown-content .rule-index li {
+        margin-block-end: 20px;
+    }
+}
+
+/* Tables fill the column, and a table wider than the column scrolls inside its own box, which fades at the side that
+holds more of the table. */
 .table-scroll {
     max-inline-size: 100%;
     overflow-x: auto;
@@ -606,10 +644,20 @@ mobile-starlight-toc :where(.dropdown) a {
     overflow: visible;
 }
 
+/* Each column keeps a readable width, and the text of the outer columns lines up with the text around the table. */
 .sl-markdown-content :is(th, td) {
+    min-inline-size: 8rem;
     padding: 10px 12px;
     border-block-end: 1px solid var(--color-hairline);
     vertical-align: top;
+}
+
+.sl-markdown-content :is(th, td):first-child {
+    padding-inline-start: 0;
+}
+
+.sl-markdown-content :is(th, td):last-child {
+    padding-inline-end: 0;
 }
 
 .sl-markdown-content th {
@@ -621,17 +669,67 @@ mobile-starlight-toc :where(.dropdown) a {
 
 .sl-markdown-content :is(td, th) code {
     font-size: 1em;
-    white-space: nowrap;
 }
 
-/* On a phone, each column and a table of three or more columns keep a readable width, and the table scrolls. */
+/* The tables of a reference page share their column widths, so each column starts at the same place down the page. */
+.sl-markdown-content :is(.checks-table, .field-table) table {
+    table-layout: fixed;
+}
+
+.sl-markdown-content :is(.checks-table, .field-table) :is(th, td) {
+    min-inline-size: 0;
+}
+
+.field-table th:first-child {
+    inline-size: 35%;
+}
+
+.checks-table th:nth-child(1) {
+    inline-size: 32%;
+}
+
+.checks-table th:nth-child(2) {
+    inline-size: 14%;
+}
+
+.checks-table th:nth-child(3) {
+    inline-size: 12%;
+}
+
+/* On a phone, three columns fit the screen, and a check takes two lines: its ID, stage, and level, then what it does. */
 @media (width < 40rem) {
     .sl-markdown-content :is(th, td) {
         min-inline-size: 7rem;
     }
 
-    .table-scroll > table:has(th:nth-child(3)) {
-        min-inline-size: 36rem;
+    .field-table th:first-child {
+        inline-size: 45%;
+    }
+
+    .checks-table thead {
+        display: none;
+    }
+
+    .checks-table :is(table, tbody) {
+        display: block;
+    }
+
+    .sl-markdown-content .checks-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 4px 8px;
+        align-items: baseline;
+        padding-block: 12px;
+        border-block-end: 1px solid var(--color-hairline);
+    }
+
+    .sl-markdown-content .checks-table td {
+        padding: 0;
+        border: 0;
+    }
+
+    .checks-table td:last-child {
+        grid-column: 1 / -1;
     }
 }
 
@@ -640,8 +738,26 @@ mobile-starlight-toc :where(.dropdown) a {
     margin-block: 20px;
 }
 
+/* In a code group, the copy button sits at the end of the tab bar, clear of the code, as in the windows of the site
+pages. */
+starlight-tabs .expressive-code .copy {
+    inset-block-start: -39px;
+}
+
 .expressive-code .has-title .copy {
     inset-block-start: 6px;
+}
+
+/* The copy button shows at rest, as in the windows of the site pages. Expressive Code hides it until a pointer is over
+the block. */
+@media (hover: hover) {
+    .expressive-code .copy button {
+        opacity: 0.75;
+    }
+
+    .copy button:is(:hover, :focus-visible, :active) {
+        opacity: 1;
+    }
 }
 
 @media (width < 64rem) {
@@ -654,6 +770,10 @@ mobile-starlight-toc :where(.dropdown) a {
     Its own rule names more classes than the style rules of this site allow, so this one wins by importance. */
     .expressive-code .copy button::after {
         margin: 13px !important;
+    }
+
+    starlight-tabs .expressive-code .copy {
+        inset-block-start: -45px;
     }
 
     .expressive-code .has-title .copy {
@@ -671,19 +791,24 @@ starlight-tabs {
     overflow: hidden;
 }
 
+/* The tabs scroll sideways in the bar and end before the copy button of the code below them. */
 starlight-tabs .tablist-wrapper {
-    border-block-end: 1px solid var(--color-hairline);
+    margin-inline-end: calc(var(--target-size) + 8px);
 }
 
-starlight-tabs [role='tablist'] {
+/* A tab bar is a list of links, so it resets the spacing and the underline of the links of a page. */
+starlight-tabs .tablist-wrapper > [role='tablist'] {
     gap: 2px;
     align-items: center;
     min-block-size: 44px;
+    margin: 0;
     padding-inline: 8px;
     border: 0;
 }
 
 starlight-tabs [role='tab'] {
+    display: flex;
+    align-items: center;
     min-block-size: 28px;
     margin: 0;
     padding: 0 12px;
@@ -693,6 +818,7 @@ starlight-tabs [role='tab'] {
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
     font-weight: 400;
+    text-decoration: none;
     transition:
         color var(--duration-hover) ease,
         background-color var(--duration-hover) ease;
@@ -710,6 +836,12 @@ starlight-tabs [role='tab'][aria-selected='true'] {
 
 starlight-tabs [role='tabpanel'] {
     margin: 0;
+    border-block-start: 1px solid var(--color-hairline);
+}
+
+/* The theme script marks the page before it paints. Without it, no script switches the tabs, so every panel shows. */
+html:not([data-theme-choice]) [role='tabpanel'] {
+    display: block;
 }
 
 starlight-tabs [role='tabpanel'] > :not(.expressive-code) {
@@ -756,6 +888,93 @@ starlight-tabs .expressive-code .frame pre {
     font-size: var(--font-size-body);
     font-weight: 500;
     line-height: 24px;
+}
+
+/* Steps are numbered circles on a 1 px line. The list keeps an empty marker, so it stays a list for screen readers. */
+.sl-markdown-content .steps > ol {
+    padding-inline-start: 0;
+    list-style-type: '';
+    counter-reset: step;
+}
+
+.sl-markdown-content .steps > ol > li {
+    position: relative;
+    margin: 0;
+    padding-block-end: 8px;
+    padding-inline-start: 48px;
+    counter-increment: step;
+}
+
+.steps > ol > li > :first-child {
+    margin-block-start: 0;
+}
+
+.steps > ol > li::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 50%;
+    background: var(--color-canvas);
+    box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
+    color: var(--color-text);
+    font: 500 var(--font-size-small) / 1 var(--font-mono);
+    content: counter(step);
+}
+
+.steps > ol > li:not(:last-child)::after {
+    position: absolute;
+    inset-block: 32px 4px;
+    inset-inline-start: 14px;
+    inline-size: 1px;
+    background: var(--color-hairline);
+    content: '';
+}
+
+/* A callout is a hairline box with an icon and no colored fill. The aside names its kind for screen readers, so the
+title shows only its icon. */
+.sl-markdown-content .starlight-aside {
+    display: flex;
+    gap: 12px;
+    margin-block: 20px;
+    padding: 14px 18px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-button);
+    background: none;
+    color: var(--color-text-secondary);
+}
+
+.sl-markdown-content [class~='starlight-aside__title'] {
+    flex: none;
+    align-self: start;
+    inline-size: 18px;
+    margin: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.sl-markdown-content [class~='starlight-aside__icon'] {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: 4px;
+    color: var(--color-text-muted);
+    visibility: visible;
+}
+
+.sl-markdown-content [class~='starlight-aside__content'] {
+    margin: 0;
+}
+
+.sl-markdown-content [class~='starlight-aside__content'] > :is(:first-child, :last-child) {
+    margin-block: 0;
+}
+
+.sl-markdown-content [class~='starlight-aside__content'] a {
+    color: var(--color-text);
 }
 
 /* A Mermaid diagram keeps its own size, so its labels stay as large as the text, and it scrolls on a narrow screen. The

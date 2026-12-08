@@ -3,7 +3,8 @@ title: Quickstart
 description: Try gspot on a copy of your repository, then set it up with one command.
 ---
 
-import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Code } from '@astrojs/starlight/components';
+import InitCommands from '#docs/components/InitCommands.astro';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { SETUP_PROMPT } from '#docs/config/frame.ts';
 import { LANGUAGE_LIST, EVALUATION_PROMPT } from '#docs/config/setup.ts';
@@ -38,36 +39,41 @@ old tools. Add `--json` to get every finding.
 
 ## Set up gspot
 
-Commit your work first. `gspot init` deletes the tool config files that it replaces, such as `.eslintrc.json`, and runs
-only when Git holds each one unchanged, so you can restore it. Old findings in an existing repository then fail the first
-commit and push, as [Clean up the first findings](#clean-up-the-first-findings) shows.
-
 gspot starts at level `basic`, which checks for bugs, security problems, code style, broken docs and config, formatting,
 and a reason on each suppression. For stricter rules, add `--level all` to the `gspot init` line, or run
 `gspot set level all`, then `gspot install`, later. [Levels](/docs/concepts/#levels) compares the two.
 
-Run these commands in the root folder of your repository:
+<div class="steps">
 
-<Tabs syncKey="package-manager">
-    {CLI_REFERENCE.setup.map(({ label, lines }) => (
-        <TabItem label={label}>
-            <Code code={lines.join('\n')} lang="shell" frame="none" />
-        </TabItem>
-    ))}
-</Tabs>
+1. Commit your work first.
 
-`gspot init` prints a plan, then carries it out without asking. It writes `gspot.toml`, a `.gspot/` folder that you
-commit, small config files such as `eslint.config.mjs`, and a block in `AGENTS.md`. It also installs the tools and turns
-on the Git hooks. CI stays off: [run gspot in your pipeline](/docs/ci/#run-gspot-in-your-pipeline), or
+    `gspot init` deletes the tool config files that it replaces, such as `.eslintrc.json`, and runs only when Git holds
+    each one unchanged, so you can restore it. Old findings in an existing repository then fail the first commit and
+    push, as [Clean up the first findings](#clean-up-the-first-findings) shows.
+
+2. Run these commands in the root folder of your repository:
+
+    <InitCommands />
+
+    `gspot init` prints a plan, then carries it out without asking. It writes `gspot.toml`, a `.gspot/` folder that you
+    commit, small config files such as `eslint.config.mjs`, and a block in `AGENTS.md`. It also installs the tools and
+    turns on the Git hooks.
+
+    Start each later gspot command the same way as `gspot init`, such as `bun x --no-install gspot check`. These docs
+    write it as `gspot check`.
+
+3. Commit the setup files, then fix each file as you touch it.
+
+</div>
+
+:::note
+CI stays off: [run gspot in your pipeline](/docs/ci/#run-gspot-in-your-pipeline), or
 [let gspot write the workflow](/docs/ci/#let-gspot-write-the-workflow).
-
-Start each later gspot command the same way as `gspot init`, such as `bun x --no-install gspot check`. These docs write it
-as `gspot check`.
+:::
 
 ## Clean up the first findings
 
-Commit the setup files, then fix each file as you touch it. The setup commit passes once you delete what
-`gspot/conflicting-configs` reports and fix or ignore the findings of the files that it stages, such as `package.json` or
+The setup commit passes once you delete what `gspot/conflicting-configs` reports and fix or ignore the findings of the files that it stages, such as `package.json` or
 an edited CI file. With Bun, pnpm, or Yarn, `dependencies/package-manager-pin` asks for the package manager and its
 version in the `packageManager` field of `package.json`, such as `"packageManager": "bun@<version>"`, or in
 `devEngines.packageManager`. `gspot/conflicting-configs` reports old tool settings, and
@@ -83,7 +89,9 @@ repository-wide run rewrites many files, and each then fails on its old lint fin
 On an existing repository, some findings are a matter of taste: `gspot ignore` takes the rule and a reason.
 
 ```shell
-gspot ignore javascript/eslint --rule no-console --paths "src/legacy/**" --reason "Old code from before gspot."
+gspot ignore javascript/eslint --rule no-console \
+  --paths "src/legacy/**" \
+  --reason "Old code from before gspot."
 ```
 
 An ignore also hides new findings of that rule in those paths, so name the rule and the paths, and remove the ignore with

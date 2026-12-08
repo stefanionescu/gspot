@@ -10,17 +10,23 @@ standard error. Paths are relative to the root folder of the repository unless a
 
 ## Fields of every object
 
+<div class="field-table">
+
 | Field      | Meaning                                                                        |
 | ---------- | ------------------------------------------------------------------------------ |
 | `version`  | The gspot version that ran, as a string.                                       |
 | `exitCode` | The process exit code. See [Exit codes](/docs/reference/commands/#exit-codes). |
 | `notes`    | Lines of text for you to read, such as the next command to run.                |
 
+</div>
+
 ## Command errors
 
 When a command fails, its object has `error` and `message` instead of the fields of the command. `message` describes the
 failure and what to do. For an unexpected failure, only `--verbose` adds `stack`, which holds the error message and its
 stack trace. `error` holds one of these codes:
+
+<div class="field-table">
 
 | Code            | What failed                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -36,6 +42,8 @@ stack trace. `error` holds one of these codes:
 | `runtime`       | The running Node.js or Bun version is older than the minimum of the package.                                         |
 | `unexpected`    | An unexpected error. The message names it.                                                                           |
 | `canceled`      | A signal stopped the command. `exitCode` holds the exit code of the signal.                                          |
+
+</div>
 
 ## `gspot scan`
 

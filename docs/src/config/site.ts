@@ -58,6 +58,16 @@ export const DOCS_FOOTER_LABELS = { edit: 'Edit on GitHub', version: 'Version' }
 export const HTML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 export const HTML_SPECIAL_CHARACTER = /[&<>]/gu;
 
+// inline code
+// A code span may break at a space, and after a slash or a comma, such as between the folders of a path, the parts of a
+// check ID, or the items of a list. A browser also breaks a line after a hyphen, so a part with a hyphen keeps to one
+// line when it fits on a phone.
+export const CODE_SEGMENT_CLASS = 'code-segment';
+export const CODE_SEGMENT_END = /(?<=[/,])/u;
+export const CODE_SEGMENT_HYPHEN = '-';
+export const CODE_SEGMENT_MAX_LENGTH = 32;
+export const CODE_WRAP_CHARACTER = /[\s/,-]/u;
+
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
 
@@ -104,6 +114,8 @@ export const PAGE_TITLE_ID = '_top';
 // scroll boxes
 // The fade script fades the side of a box of this class that holds more of its content.
 export const SCROLL_FADE_CLASS = 'scroll-fade';
+export const TABLE_BOX_CLASS = 'table-scroll';
+export const TABLE_HEADING_TAGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4', 'h5', 'h6']);
 
 // sidebar
 export const OVERVIEW_LABEL = 'Overview';
