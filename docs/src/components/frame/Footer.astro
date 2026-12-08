@@ -5,7 +5,7 @@ import { FOOTER_LABEL, FOOTER_LEGAL, FOOTER_COLUMNS } from '#docs/config/frame.t
 
 <footer class="site-footer">
     <div class="footer-content">
-        <div>
+        <div class="footer-brand">
             <Lockup />
             <p class="footer-legal">{FOOTER_LEGAL}</p>
         </div>
@@ -42,6 +42,11 @@ import { FOOTER_LABEL, FOOTER_LEGAL, FOOTER_COLUMNS } from '#docs/config/frame.t
         padding: 72px var(--space-gutter) 96px;
     }
 
+    /* The mark sits in a 44 px link, so it moves up to center on the line of the column titles. */
+    .footer-brand :global(.lockup) {
+        margin-block-start: -10px;
+    }
+
     .footer-legal {
         margin: 16px 0 0;
         color: var(--color-text-muted);
@@ -55,11 +60,11 @@ import { FOOTER_LABEL, FOOTER_LEGAL, FOOTER_COLUMNS } from '#docs/config/frame.t
     }
 
     .footer-title {
-        margin: 0 0 12px;
+        margin: 0 0 18px;
         color: var(--color-text);
         font-size: var(--font-size-small);
         font-weight: 500;
-        line-height: 1.4;
+        line-height: 26px;
     }
 
     .footer-column ul {
@@ -90,11 +95,17 @@ import { FOOTER_LABEL, FOOTER_LEGAL, FOOTER_COLUMNS } from '#docs/config/frame.t
         }
 
         .footer-columns {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         .footer-column a {
             min-block-size: var(--target-size);
+        }
+    }
+
+    @media (width < 40rem) {
+        .footer-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 </style>

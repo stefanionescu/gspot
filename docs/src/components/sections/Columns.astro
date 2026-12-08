@@ -92,25 +92,36 @@ const { title, columns } = Astro.props;
         font-weight: 500;
         line-height: var(--line-height-h3);
         letter-spacing: var(--tracking-h3);
+        text-wrap: balance;
     }
 
     .column-text {
         max-inline-size: 300px;
-        margin-block-start: 10px;
+        margin-block: 10px 20px;
         color: var(--color-text-secondary);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
     }
 
+    /* The links of a row share one line, also when one column runs longer. */
     .column :global(.column-link) {
-        margin-block-start: 20px;
+        margin-block-start: auto;
     }
 
     @media (width < 64rem) {
         .columns {
+            margin-block-start: 48px;
+        }
+
+        .column {
+            padding: 0 16px;
+        }
+    }
+
+    @media (width < 40rem) {
+        .columns {
             grid-template-columns: minmax(0, 1fr);
             gap: 40px;
-            margin-block-start: 48px;
         }
 
         .column {

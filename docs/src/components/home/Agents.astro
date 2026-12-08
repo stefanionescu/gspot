@@ -59,10 +59,13 @@ const agentsText = [...AGENTS_FILE.opening, ...buildRuleIndex(AGENTS_FILE.rules)
         font: inherit;
     }
 
-    /* The two windows share one height, and the session keeps its prompt box at the bottom. */
+    /*
+    The two windows share one height, and the session keeps its prompt box at the bottom. On a small desktop AGENTS.md
+    keeps the width that its lines need.
+    */
     .agents-windows {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr) minmax(560px, 1fr);
         gap: 32px;
         margin-block-start: 64px;
     }

@@ -86,4 +86,13 @@ const [firstLine, secondLine] = title;
             margin-block-start: 32px;
         }
     }
+
+    /* On a phone the buttons stack at the width of the text, so every hero has one arrangement. */
+    @media (width < 40rem) {
+        .page-hero-actions {
+            flex-direction: column;
+            align-items: stretch;
+            align-self: stretch;
+        }
+    }
 </style>

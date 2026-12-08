@@ -91,6 +91,18 @@ const [firstLine, secondLine] = title;
         order: -1;
     }
 
+    /* On a small desktop the mock keeps the width that its code needs, and the text gives way. */
+    @media (64rem <= width < 72rem) {
+        .split {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+            gap: 40px;
+        }
+
+        .mirror {
+            grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+        }
+    }
+
     @media (width < 64rem) {
         .split,
         .mirror {

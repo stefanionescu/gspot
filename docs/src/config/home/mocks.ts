@@ -78,6 +78,7 @@ export const COMMIT_TIMELINE = [
         details: [[{ label: 'commit', chip: 'a1f3e29' }]],
     },
 ] as const satisfies readonly TimelineRow[];
+// The lines run down to the caption of the card, and fade on the way.
 export const FIX_STREAM = {
     command: 'gspot check --fix',
     run: 'Run',
@@ -90,6 +91,8 @@ export const FIX_STREAM = {
         { file: 'src/orders/csv.ts', tool: 'prettier' },
         { file: 'tests/orders.test.ts', tool: 'prettier' },
         { file: 'README.md', tool: 'markdownlint' },
+        { file: 'src/api/auth.ts', tool: 'eslint' },
+        { file: 'docs/export.md', tool: 'markdownlint' },
     ],
 } as const satisfies { command: string; run: string; state: string; label: string; lines: readonly FixLine[] };
 
