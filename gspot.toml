@@ -84,6 +84,7 @@ entry_files = [
     "packages/cli/scripts/changelog.ts",
     "packages/cli/scripts/notices.ts",
     "packages/cli/scripts/pin-ages.ts",
+    "docs/src/route-data.ts",
 ]
 
 [tools.eslint.rules]
