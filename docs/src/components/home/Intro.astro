@@ -66,7 +66,7 @@ const { id, lines, lead, art, align } = Astro.props;
     }
 
     .start {
-        max-inline-size: 720px;
+        max-inline-size: var(--width-lead);
     }
 
     .center {
@@ -78,7 +78,7 @@ const { id, lines, lead, art, align } = Astro.props;
     }
 
     .center .intro-lead {
-        max-inline-size: var(--width-text);
+        max-inline-size: var(--width-lead);
         margin-inline: auto;
     }
 </style>
