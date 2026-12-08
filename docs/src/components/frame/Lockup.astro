@@ -1,11 +1,20 @@
 ---
+// The lockup shows the logo of the browser tab and the app icon, so the site shows one logo everywhere.
+import { Image } from 'astro:assets';
+import mark from '#docs/assets/art/mark.webp';
 import { SITE_TITLE } from '#docs/config/site.ts';
-import Mark from '#docs/components/frame/Mark.astro';
-import { HEADER_LABELS } from '#docs/config/frame.ts';
+import { LOCKUP_MARK, HEADER_LABELS } from '#docs/config/frame.ts';
 ---
 
 <a class="lockup" href="/" aria-label={HEADER_LABELS.home}>
-    <Mark size={24} />
+    <Image
+        src={mark}
+        alt=""
+        width={LOCKUP_MARK.size}
+        height={LOCKUP_MARK.size}
+        densities={[...LOCKUP_MARK.densities]}
+        loading="eager"
+    />
     <span>{SITE_TITLE}</span>
 </a>
 

@@ -93,7 +93,7 @@ no-restricted-properties = [{ object = "Bun", property = "env" }, { object = "De
 path = "docs"
 configurations = ["css", "astro", "cloudflare", "site"]
 site.build_command = ["bun", "--bun", "astro", "build"]
-site.allowed_classes = { value = ["is-scrolled", "is-copied", "is-paused", "has-art", "has-overflow-start", "has-overflow-end"], reason = "The scripts in docs/src/scripts add these state classes in the browser." }
+site.allowed_classes = { value = ["is-scrolled", "is-copied", "has-overflow-start", "has-overflow-end"], reason = "The scripts in docs/src/scripts add these state classes in the browser." }
 
 [[scope]]
 path = "packages/cli"

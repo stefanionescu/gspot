@@ -1,7 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
 import hero from '#docs/assets/art/hero.jpg';
-import Orbit from '#docs/components/Orbit.astro';
 import Button from '#docs/components/Button.astro';
 import { DOCS_HOME_URL } from '#docs/config/frame.ts';
 import TitleLines from '#docs/components/TitleLines.astro';
@@ -19,9 +18,7 @@ import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
                 <SetupPromptButton />
             </div>
         </div>
-        <div class="hero-visual" data-hero-art>
-            <span class="hero-pool" aria-hidden="true"></span>
-            <Orbit />
+        <div class="hero-visual">
             <Picture
                 class="hero-art"
                 src={hero}
@@ -93,28 +90,10 @@ import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
     }
 
     .hero-visual {
-        --orbit-size: var(--hero-object);
-
         position: relative;
         display: grid;
         place-items: center;
         block-size: var(--hero-object);
-    }
-
-    /* A soft pool of the mark's blue and orange lies on the floor under the orbit. The render brings its own. */
-    .hero-pool {
-        position: absolute;
-        inset: auto 10% 0 6%;
-        block-size: 20%;
-        background: radial-gradient(
-            50% 50% at 50% 50%,
-            rgb(36 87 255 / 30%),
-            rgb(36 87 255 / 10%) 40%,
-            rgb(255 122 26 / 6%) 55%,
-            transparent 75%
-        );
-        filter: blur(20px);
-        pointer-events: none;
     }
 
     /*
@@ -129,32 +108,9 @@ import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
         max-inline-size: none;
         block-size: auto;
         translate: -50% -48%;
-        opacity: 0;
         mix-blend-mode: lighten;
         mask-image: radial-gradient(ellipse 26% 46% at 50% 48%, #000 68%, transparent 100%);
         pointer-events: none;
-        transition: opacity 400ms ease;
-    }
-
-    /* The orbit script marks the hero once the render loads. Without scripts, the render shows at once. */
-    .hero-visual:global(.has-art) :global(.hero-art) {
-        opacity: 1;
-    }
-
-    .hero-visual:global(.has-art) :global(.orbit),
-    .hero-visual:global(.has-art) .hero-pool {
-        display: none;
-    }
-
-    @media (scripting: none) {
-        .hero-visual :global(.hero-art) {
-            opacity: 1;
-        }
-
-        .hero-visual :global(.orbit),
-        .hero-pool {
-            display: none;
-        }
     }
 
     /* Tablets keep the two columns of the desktop, scaled down, so the text and the mark share one row. */

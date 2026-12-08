@@ -84,18 +84,9 @@ export const HEADER_LABELS = {
     version: `Release notes of version ${cliPackage.version}`,
 } as const;
 
-// mark
-// The full-color gspot mark: two blue arcs around an orange sphere.
-export const MARK = {
-    viewBox: '56 56 400 400',
-    upperArc:
-        'M370.51 109.43A186 186 0 0 0 71.81 230.11A52 52 0 0 0 174.8 244.59A82 82 0 0 1 306.48 191.38A52 52 0 0 0 370.51 109.43Z',
-    lowerArc:
-        'M141.49 402.57A186 186 0 0 0 440.19 281.89A52 52 0 0 0 337.2 267.41A82 82 0 0 1 205.52 320.62A52 52 0 0 0 141.49 402.57Z',
-    sphere: 'M198 256a58 58 0 1 0 116 0a58 58 0 1 0 -116 0Z',
-    arcColor: '#2457ff',
-    sphereColor: '#ff7a1a',
-} as const;
+// lockup
+// The logo of the header and footer, in CSS pixels, drawn for screens of one to three device pixels per CSS pixel.
+export const LOCKUP_MARK = { densities: [1, 2, 3], size: 26 } as const;
 
 // menu
 export const MENU_LABELS = { github: 'GitHub', navigation: 'Site' } as const;
@@ -129,10 +120,6 @@ export const NOT_FOUND = {
     docs: 'Read the docs',
     home: 'Home',
 } as const;
-
-// orbit
-// Each arc of the hero orbit is a stack of this many flat layers, from its far wall to its face.
-export const ORBIT_LAYERS = 20;
 
 // page
 export const SKIP_LINK_LABEL = 'Skip to content';
