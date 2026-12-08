@@ -18,12 +18,14 @@ import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/t
 
 import {
     SITE_RULES,
+    CSS_COMMENT,
     CSS_EXTENSION,
     PURGECSS_TOOL,
     STYLE_SCOPING,
     PURGECSS_CONTENT,
     PURGECSS_PROCESS,
     STYLE_EXTENSIONS,
+    SELECTOR_NAME_CHARACTER,
 } from '#cli/config/configurations/site.ts';
 
 async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Promise<string> {
@@ -44,7 +46,22 @@ async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Pr
         const component = await parseComponentSources(file.path, text, session);
         styles.push(...component.styles.map(({ source }) => source));
     }
-    return styles.join('\n').replaceAll(WHITESPACE_RUN, '');
+    return styles.join('\n').replaceAll(CSS_COMMENT, '').replaceAll(WHITESPACE_RUN, '');
+}
+
+/**
+Tell whether the styles of a scope hold a selector as a whole name. A selector that starts or ends with a name character
+does not match inside a longer name, such as `hr` inside `three`, or `canvas` inside `--color-canvas`.
+*/
+function holdsSelector(styles: string, selector: string): boolean {
+    const hasNameStart = SELECTOR_NAME_CHARACTER.test(selector.charAt(0));
+    const hasNameEnd = SELECTOR_NAME_CHARACTER.test(selector.slice(-1));
+    for (let index = styles.indexOf(selector); index !== -1; index = styles.indexOf(selector, index + 1)) {
+        const isJoinedBefore = hasNameStart && SELECTOR_NAME_CHARACTER.test(styles.charAt(index - 1));
+        const isJoinedAfter = hasNameEnd && SELECTOR_NAME_CHARACTER.test(styles.charAt(index + selector.length));
+        if (!isJoinedBefore && !isJoinedAfter) return true;
+    }
+    return false;
 }
 
 async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
@@ -80,7 +97,7 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
         sheet.rejected
             .filter((selector) => {
                 const owned = selector.replaceAll(STYLE_SCOPING, '').replaceAll(WHITESPACE_RUN, '');
-                return owned !== '' && styles.includes(owned);
+                return owned !== '' && holdsSelector(styles, owned);
             })
             .map((selector) => {
                 const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;

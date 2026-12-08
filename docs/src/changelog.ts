@@ -51,16 +51,15 @@ function splitReleases(text: string): Release[] {
 }
 
 /**
-Read the date of each release from its `v<version>` tag. A release without a tag yet takes the date of the last commit
-that changed CHANGELOG.md.
+Read the date of each release from its `v<version>` tag. A release without a tag is not released yet, and has no date.
 */
-async function readReleaseDates(folder: string, versions: readonly string[]): Promise<Map<string, string>> {
+async function readReleaseDates(folder: string): Promise<Map<string, string>> {
     const { stdout } = await promisify(execFile)(
         'git',
         ['for-each-ref', '--format=%(refname:short) %(creatordate:short)', `refs/tags/${TAG_PREFIX}*`],
         { cwd: folder },
     );
-    const dates = new Map(
+    return new Map(
         stdout
             .split('\n')
             .filter((line) => line !== '')
@@ -69,17 +68,6 @@ async function readReleaseDates(folder: string, versions: readonly string[]): Pr
                 return [tag.slice(TAG_PREFIX.length), date] as const;
             }),
     );
-    if (versions.every((version) => dates.has(version))) return dates;
-    const { stdout: lastChange } = await promisify(execFile)(
-        'git',
-        ['log', '-1', '--format=%cs', '--', 'CHANGELOG.md'],
-        {
-            cwd: folder,
-        },
-    );
-    if (lastChange.trim() === '') throw new Error('Git holds no commit that changed CHANGELOG.md.');
-    for (const version of versions) if (!dates.has(version)) dates.set(version, lastChange.trim());
-    return dates;
 }
 
 /**
@@ -90,16 +78,13 @@ export const changelogLoader: Loader = {
     async load(context) {
         const folder = new URL('../', context.config.root);
         const releases = splitReleases(readFileSync(new URL('CHANGELOG.md', folder), 'utf8').replaceAll('\r\n', '\n'));
-        const dates = await readReleaseDates(
-            fileURLToPath(folder),
-            releases.map(({ version }) => version),
-        );
+        const dates = await readReleaseDates(fileURLToPath(folder));
         context.store.clear();
         await Promise.all(
             releases.map(async ({ version, title, summary, notes }) => {
                 const data = await context.parseData({
                     id: version,
-                    data: { version, title, summary, date: dates.get(version) ?? '' },
+                    data: { version, title, summary, date: dates.get(version) },
                 });
                 context.store.set({
                     id: version,

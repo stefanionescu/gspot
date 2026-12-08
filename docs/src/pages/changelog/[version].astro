@@ -16,7 +16,10 @@ type Props = ReleaseRoute['props'];
 const { release } = Astro.props;
 const { version, summary, date } = release.data;
 const { Content } = await render(release);
-const shownDate = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
+const shownDate =
+    date === undefined
+        ? CHANGELOG_PAGES.unreleased
+        : new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 ---
 
 <Layout title={CHANGELOG_PAGES.entryTitle.replaceAll('{version}', () => version)} description={summary}>
@@ -27,7 +30,7 @@ const shownDate = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: '
         </a>
         <ReleaseCover version={version} width={720} loading="eager" />
         <h1 class="entry-version" id="entry-version">{version}</h1>
-        <p class="entry-date"><time datetime={date}>{shownDate}</time></p>
+        <p class="entry-date">{date === undefined ? shownDate : <time datetime={date}>{shownDate}</time>}</p>
         <div class="entry-notes">
             <Content />
         </div>

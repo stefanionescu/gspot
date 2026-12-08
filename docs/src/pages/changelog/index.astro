@@ -16,7 +16,7 @@ const releases = entries
         ...data,
         href: `${CHANGELOG_URL}${data.version}/`,
         label: CHANGELOG_PAGES.coverLabel.replaceAll('{version}', () => data.version),
-        shownDate: dates.format(new Date(data.date)),
+        shownDate: data.date === undefined ? CHANGELOG_PAGES.unreleased : dates.format(new Date(data.date)),
     }));
 ---
 
@@ -27,9 +27,13 @@ const releases = entries
             {
                 releases.map(({ version, title, summary, date, href, label, shownDate }, index) => (
                     <li class="release reveal">
-                        <time class="release-date" datetime={date}>
-                            {shownDate}
-                        </time>
+                        {date === undefined ? (
+                            <span class="release-date">{shownDate}</span>
+                        ) : (
+                            <time class="release-date" datetime={date}>
+                                {shownDate}
+                            </time>
+                        )}
                         <article class="release-body" aria-labelledby={`release-${version}`}>
                             <a class="release-cover-link" href={href} aria-label={label}>
                                 <ReleaseCover version={version} width={760} loading={index === 0 ? 'eager' : 'lazy'} />

@@ -82,6 +82,11 @@ export const collections = {
     docs: defineCollection({ loader: buildDocsSource(), schema: docsSchema({ extend: guideSchema }) }),
     changelog: defineCollection({
         loader: changelogLoader,
-        schema: z.object({ version: z.string(), title: z.string(), summary: z.string(), date: z.iso.date() }),
+        schema: z.object({
+            version: z.string(),
+            title: z.string(),
+            summary: z.string(),
+            date: z.iso.date().optional(),
+        }),
     }),
 };

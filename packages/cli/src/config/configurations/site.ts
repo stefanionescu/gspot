@@ -60,10 +60,13 @@ export const REMAP_FLAG = '--remap';
 export const ROOT_FOLDER_FLAG = '--root-dir';
 
 // purgecss check
+export const CSS_COMMENT = /\/\*[\s\S]*?\*\//gu;
 export const CSS_EXTENSION = '.css';
 export const PURGECSS_CONTENT = ['**/*.html', '**/*.js'] as const;
 export const PURGECSS_PROCESS = 'selector-process';
 export const PURGECSS_TOOL = 'purgecss';
+// A character that continues a CSS name, so a selector that ends on one does not match inside a longer name.
+export const SELECTOR_NAME_CHARACTER = /[\w-]/u;
 export const STYLE_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less']);
 export const STYLE_SCOPING = /:where\(\.astro-[a-z\d-]+\)|\[data-(?:astro-cid|v)-[a-z\d-]+\]|\.svelte-[a-z\d-]+/giu;
 

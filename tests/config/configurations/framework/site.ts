@@ -24,6 +24,25 @@ export const PURGECSS_STYLE_CASES = [
         expected: ['.unused'],
     },
     { name: 'framework stylesheet', source: {}, css: '.framework{color:red}', expected: [] },
+    {
+        name: 'framework element named inside an owned word',
+        source: { 'theme.css': '.card { background: var(--color-canvas); }\n/* Three cards share a row. */' },
+        css: 'hr{border:0}canvas{display:block}',
+        expected: [],
+    },
+    {
+        name: 'framework element named in an owned comment',
+        source: {
+            'theme.css': `/*
+hr
+*/
+.card { color: red; }
+`,
+        },
+        css: 'hr{border:0}',
+        expected: [],
+    },
+    { name: 'owned element', source: { 'theme.css': 'hr { border: 0; }' }, css: 'hr{border:0}', expected: ['hr'] },
     { name: 'framework scoping marker', source: {}, css: '.svelte-abc{color:red}', expected: [] },
     {
         name: 'minified selector',

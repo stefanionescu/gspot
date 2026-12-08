@@ -8,6 +8,7 @@ export const CHANGELOG_PAGES = {
     back: 'Changelog',
     entryTitle: 'gspot {version} · Changelog',
     coverLabel: 'gspot {version}',
+    unreleased: 'Unreleased',
 } as const;
 
 // changelog source
