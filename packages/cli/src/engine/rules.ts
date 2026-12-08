@@ -63,7 +63,7 @@ or whose code explains its rules, name a rule.
 @returns `undefined` when no finding of the check can name a rule.
 */
 export function findRuleNaming(check: Check, code: CheckCode | undefined): 'fingerprint' | 'rule' | undefined {
-    if (code?.fingerprints === true || check.output.fields?.fingerprint !== undefined) return 'fingerprint';
+    if (code?.fingerprint !== undefined || check.output.fields?.fingerprint !== undefined) return 'fingerprint';
     if (OUTPUT_FORMATS[check.output.format].canNameRules(check.output) || code?.explanations !== undefined)
         return 'rule';
     return undefined;

@@ -77,9 +77,9 @@ test.each([...DEFINER_PATH_MESSAGES])(
             'migrations/1_access.sql': `-- The invite form grants access to teams that the caller cannot read.\nCREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER ${clause} AS $$ SELECT 1 $$;\n`,
         });
         const findings = await runSandboxCheck(sandbox.path, 'postgres/definer-search-path');
-        expect(findings.map(({ rule, message: reported }) => ({ rule, message: reported }))).toStrictEqual([
-            { rule: 'search-path', message },
-        ]);
+        expect(
+            findings.map(({ rule, fingerprint, message: reported }) => ({ rule, fingerprint, message: reported })),
+        ).toStrictEqual([{ rule: 'search-path', fingerprint: 'public.grant_access()', message }]);
     },
 );
 
@@ -101,8 +101,14 @@ test.each([...DEFINER_REASON_CASES])('definer-reason with $name', async ({ table
         ...files,
     });
     const reported = await runSandboxCheck(sandbox.path, 'postgres/definer-search-path');
-    expect(reported.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual(
-        findings.map((finding) => ({ ...finding, rule: 'definer-reason', message: DEFINER_REASON_MESSAGE })),
+    expect(
+        reported.map(({ file, line, rule, fingerprint, message }) => ({ file, line, rule, fingerprint, message })),
+    ).toStrictEqual(
+        findings.map((finding) => ({
+            ...finding,
+            rule: 'definer-reason',
+            message: `${finding.fingerprint}: ${DEFINER_REASON_MESSAGE}`,
+        })),
     );
 });
 

@@ -2,12 +2,16 @@ import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { TRIVIAL_FUNCTION_RULE, POSTGRES_TRIVIAL_EXPLANATIONS } from '#cli/config/configurations/postgres/functions.ts';
 
 import {
     readFunctionBodies,
     countBodyStatements,
 } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
+import {
+    FUNCTION_FINGERPRINT,
+    TRIVIAL_FUNCTION_RULE,
+    POSTGRES_TRIVIAL_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Report each function whose last definition comes after the frozen migrations and whose SQL or PL/pgSQL body holds
@@ -20,13 +24,14 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
         functions.map(async (entry): Promise<CheckFinding[]> => {
             const count = await countBodyStatements(entry, session);
             if (count === undefined || count > limit) return [];
-            const { name, migration, statement } = entry;
+            const { key, migration, statement } = entry;
             return [
                 {
                     file: migration.path,
                     ...getPosition(migration.text, statement.start),
                     rule: TRIVIAL_FUNCTION_RULE,
-                    message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
+                    fingerprint: key,
+                    message: `${key} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
                 },
             ];
         }),
@@ -35,5 +40,9 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
 }
 
 export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/trivial-functions': { check: checkTrivialFunctions, explanations: POSTGRES_TRIVIAL_EXPLANATIONS },
+    'postgres/trivial-functions': {
+        check: checkTrivialFunctions,
+        explanations: POSTGRES_TRIVIAL_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
+    },
 };

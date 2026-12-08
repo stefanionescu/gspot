@@ -11,6 +11,7 @@ import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/c
 
 import {
     BUCKET_COLUMN,
+    BUCKET_FINGERPRINT,
     STORAGE_POLICY_TABLE,
     SUPABASE_CHECK_RULES,
     SUPABASE_PROJECT_FILE,
@@ -101,6 +102,6 @@ export const SUPABASE_STORAGE_POLICIES_CHECKS: Readonly<Record<string, CheckCode
     'supabase/storage-policies': {
         check: checkStoragePolicies,
         explanations: STORAGE_POLICY_EXPLANATIONS,
-        fingerprints: true,
+        fingerprint: BUCKET_FINGERPRINT,
     },
 };

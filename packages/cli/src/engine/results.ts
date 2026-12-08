@@ -7,9 +7,13 @@ import { buildArgumentPath } from '#cli/system/paths.ts';
 import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { buildPathIgnores } from '#cli/settings/tables.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { findSettingLine } from '#cli/settings/toml/text.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
+import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
-import type { Run, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+import type { Run, Finding, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 import {
     FIX_FLAG,
@@ -20,6 +24,7 @@ import {
     RAN_STATUSES,
     FAILED_STATUSES,
     SHORT_HASH_LENGTH,
+    STALE_IGNORE_RULE,
     GSPOT_CHECK_PREFIX,
     INCOMPLETE_STATUSES,
 } from '#cli/config/engine.ts';
@@ -62,16 +67,20 @@ function buildWrittenPathMatcher(run: Run, planned: PlannedCheck, result: CheckR
     );
 }
 
+/**
+Drop the findings that an ignore covers. Each ignore that hid a finding by its fingerprint joins the hiding ignores of
+the run, which the stale-ignore findings read.
+*/
 function removeIgnoredFindings(run: Run, planned: PlannedCheck, result: CheckResult): CheckResult {
     const listIgnores = buildPathIgnores(planned.scope.settings, planned.check);
     const isWritten = buildWrittenPathMatcher(run, planned, result);
-    const kept = result.findings.filter(
-        (finding) =>
-            !isWritten(finding.file) &&
-            !listIgnores(finding.file).some((record) =>
-                [undefined, finding.rule, finding.fingerprint].includes(record.rule),
-            ),
-    );
+    const kept = result.findings.filter((finding) => {
+        if (isWritten(finding.file)) return false;
+        const ignores = listIgnores(finding.file);
+        for (const record of ignores)
+            if (finding.fingerprint !== undefined && record.rule === finding.fingerprint) run.hidingIgnores.add(record);
+        return !ignores.some((record) => [undefined, finding.rule, finding.fingerprint].includes(record.rule));
+    });
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
 }
@@ -159,6 +168,53 @@ function formatRerunCommand(
     return words.join(' ');
 }
 
+function buildRerunCommands(run: Run, result: CheckResult): Pick<CheckResult, 'fixCommand' | 'rerun'> {
+    let scopeArgument: string | undefined;
+    if (result.scope !== '') {
+        // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the scope
+        // when the user runs it there.
+        const relativePath = relative(run.options.cwd, join(run.session.workTree, result.scope));
+        scopeArgument = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
+    }
+    return { ...findFixCommand(run, result), rerun: formatRerunCommand(result.check, scopeArgument, run.options) };
+}
+
+/**
+List a stale-ignore finding for each ignore of a check whose rule has the shape of a fingerprint of the check and hid no
+finding in any scope, once every scope of the check ran.
+*/
+function listStaleIgnoreFindings(run: Run, planned: PlannedCheck, results: readonly CheckResult[]): Finding[] {
+    const { session } = run;
+    const { id } = planned.check;
+    const pattern = run.codes.get(id)?.fingerprint;
+    if (pattern === undefined || results.some(({ check, status }) => check === id && !RAN_STATUSES.has(status)))
+        return [];
+    const stale = session.settings.ignore
+        .entries()
+        .flatMap(([index, record]) =>
+            record.check === id &&
+            record.rule !== undefined &&
+            pattern.test(record.rule) &&
+            !run.hidingIgnores.has(record)
+                ? [{ index, rule: record.rule }]
+                : [],
+        )
+        .toArray();
+    if (stale.length === 0) return [];
+    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
+    return stale.map(({ index, rule }) => {
+        const quotedRule = UNQUOTED_ARGUMENT.test(rule) ? rule : `'${rule.replaceAll("'", "'\"'\"'")}'`;
+        return {
+            check: id,
+            file: SETTINGS_FILE,
+            line: findSettingLine(syntax, ['ignore', index]),
+            rule: STALE_IGNORE_RULE,
+            message: `The ignore of ${id} for ${rule} hides no finding. Remove it with gspot unignore ${id} --rule ${quotedRule}.`,
+            fixable: false,
+        };
+    });
+}
+
 export function measureSpan(start: number | undefined): Pick<CheckResult, 'duration' | 'span'> {
     const end = performance.now();
     const begin = start ?? end;
@@ -227,16 +283,27 @@ export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult):
         removeIgnoredFindings(run, planned, removeOutsideFindings(ran, run)),
     );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
-    let scopeArgument: string | undefined;
-    if (result.scope !== '') {
-        // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the scope
-        // when the user runs it there.
-        const relativePath = relative(run.options.cwd, join(run.session.workTree, result.scope));
-        scopeArgument = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
-    }
-    return {
-        ...result,
-        ...findFixCommand(run, result),
-        rerun: formatRerunCommand(result.check, scopeArgument, run.options),
-    };
+    return { ...result, ...buildRerunCommands(run, result) };
+}
+
+/**
+Add to the first result of each check with fingerprints a stale-ignore finding for each ignore of the check that hid no
+finding, unless an ignore of the check covers gspot.toml. Only a whole run shows that: a run of some paths drops the
+findings of the other files before the ignores read them, and a canceled run stops checks early.
+*/
+export function addStaleIgnoreFindings(run: Run, active: PlannedCheck[], results: CheckResult[]): CheckResult[] {
+    const { options, session } = run;
+    if (options.paths !== undefined || options.selection?.paths !== undefined || session.cancelSignal?.aborted === true)
+        return results;
+    return results.map((result, index) => {
+        const planned = active.find(({ check }) => check.id === result.check);
+        if (planned === undefined || results.findIndex(({ check }) => check === result.check) !== index) return result;
+        const { findings: stale } = removeIgnoredFindings(run, planned, {
+            ...result,
+            findings: listStaleIgnoreFindings(run, planned, results),
+        });
+        if (stale.length === 0) return result;
+        const failed = { ...result, status: 'failed' as const, findings: [...result.findings, ...stale] };
+        return { ...failed, ...buildRerunCommands(run, failed) };
+    });
 }

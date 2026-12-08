@@ -11,6 +11,7 @@ import {
     FORMAT_FUNCTION,
     DYNAMIC_SQL_RULE,
     DYNAMIC_SQL_MESSAGE,
+    FUNCTION_FINGERPRINT,
     STRING_CONSTANT_PATH,
     CONCATENATION_OPERATOR,
     DYNAMIC_SQL_EXPLANATIONS,
@@ -54,7 +55,7 @@ async function hasJoinedText(expression: string, session: Session): Promise<bool
 async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const functions = await readFunctionBodies(session, planned, { frozen: true });
     const findings = await Promise.all(
-        functions.flatMap(({ plpgsql, migration, firstLine }) =>
+        functions.flatMap(({ key, plpgsql, migration, firstLine }) =>
             walkStatements(plpgsql?.body ?? [])
                 .flatMap(({ dynamic, line }) => (dynamic === undefined ? [] : [{ dynamic, line }]))
                 .map(async ({ dynamic, line }) =>
@@ -64,7 +65,8 @@ async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise
                                   file: migration.path,
                                   line: firstLine + line - 1,
                                   rule: DYNAMIC_SQL_RULE,
-                                  message: DYNAMIC_SQL_MESSAGE,
+                                  fingerprint: key,
+                                  message: `${key}: ${DYNAMIC_SQL_MESSAGE}`,
                               },
                           ]
                         : [],
@@ -76,5 +78,9 @@ async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise
 }
 
 export const POSTGRES_DYNAMIC_SQL_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/dynamic-sql': { check: checkDynamicSql, explanations: DYNAMIC_SQL_EXPLANATIONS },
+    'postgres/dynamic-sql': {
+        check: checkDynamicSql,
+        explanations: DYNAMIC_SQL_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
+    },
 };

@@ -6,6 +6,7 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { PURGE_FUNCTIONS } from '#tests/config/engine/results.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -125,6 +126,13 @@ test.each([
         files: { 'migrations/1_orders.sql': ORDER_KEYS.sql },
         remaining: [],
     },
+    {
+        configuration: 'postgres',
+        check: 'postgres/dynamic-sql',
+        rule: PURGE_FUNCTIONS.fingerprints[1],
+        files: PURGE_FUNCTIONS.files,
+        remaining: [PURGE_FUNCTIONS.fingerprints[0]],
+    },
 ])(
     'gspot ignore $check --rule $rule hides its findings, and the check reports $remaining',
     async ({ configuration, check, rule, files, remaining }) => {
@@ -146,6 +154,15 @@ test.each([
         expect(fingerprints).toStrictEqual([...remaining]);
     },
 );
+
+test('gspot ignore refuses a value that is neither a rule nor a fingerprint of a check with fingerprints', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['postgres']) });
+    await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['ignore', 'postgres/foreign-key-indexes', '--rule', 'orders.orders', '--reason', 'The owner accepts it.'],
+        'arguments',
+    );
+});
 
 test('gspot ignore refuses a value that is no rule of a check without fingerprints', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['naming']) });

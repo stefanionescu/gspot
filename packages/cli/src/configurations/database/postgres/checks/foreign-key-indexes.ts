@@ -3,7 +3,12 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { FOREIGN_KEY_INDEX_RULE, FOREIGN_KEY_INDEX_EXPLANATIONS } from '#cli/config/configurations/postgres/schema.ts';
+
+import {
+    FOREIGN_KEY_INDEX_RULE,
+    FOREIGN_KEY_FINGERPRINT,
+    FOREIGN_KEY_INDEX_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/schema.ts';
 
 async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
@@ -41,6 +46,6 @@ export const FOREIGN_KEY_INDEXES_CHECKS: Readonly<Record<string, CheckCode>> = {
     'postgres/foreign-key-indexes': {
         check: checkForeignKeyIndexes,
         explanations: FOREIGN_KEY_INDEX_EXPLANATIONS,
-        fingerprints: true,
+        fingerprint: FOREIGN_KEY_FINGERPRINT,
     },
 };

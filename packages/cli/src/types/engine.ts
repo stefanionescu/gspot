@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Scope, Settings } from '#cli/types/settings.ts';
+import type { Scope, Settings, IgnoreRecord } from '#cli/types/settings.ts';
 import type { Tool, Check, CheckOutput, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
 import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } from '#cli/config/engine.ts';
 import type { StartRunner, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
@@ -172,7 +172,8 @@ export type PlanAfterFixes = {
 
 /**
 One run of the planned checks. Its codes are keyed by check ID, because the plan after the fixes holds new planned
-checks, and it reads the codes that the fixes read.
+checks, and it reads the codes that the fixes read. The hiding ignores are those whose rule names the fingerprint of a
+finding that they hid, in any scope.
 */
 export type Run = {
     session: CheckSession;
@@ -180,6 +181,7 @@ export type Run = {
     comparison: RunReport['comparison'];
     codes: ReadonlyMap<string, CheckCode | undefined>;
     progress: { finished: number; total: number; unfinished: Set<PlannedCheck> };
+    hidingIgnores: Set<IgnoreRecord>;
 };
 
 export type RunOptions = Omit<PlanOptions, 'stage'> & {
@@ -210,8 +212,9 @@ export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {
     explanations?: RuleExplanations;
-    // Each finding names its object in its fingerprint, so `gspot ignore --rule` takes a value that is not a rule.
-    fingerprints?: true;
+    // The shape of the fingerprint that names the object of each finding. `gspot ignore --rule` takes a value of this
+    // shape in place of a rule, and a run of every file reports an ignore of such a value that hid no finding.
+    fingerprint?: RegExp;
 };
 
 /**

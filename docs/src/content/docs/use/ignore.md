@@ -52,19 +52,24 @@ wrote with your change.
 To cover one finding alone, give `--rule` its fingerprint. These checks give one, and `gspot check --json` prints it
 for each finding:
 
-| Check                                                            | Fingerprint                                                                                                |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `supabase/storage-policies`                                      | `storage.buckets.<bucket>`, the table of the bucket in the Supabase config                                 |
-| `postgres/foreign-key-indexes`                                   | `<schema>.<table>(<columns>)`, the table of the foreign key and its columns, joined by a comma and a space |
-| `secrets/gitleaks-staged` and `secrets/gitleaks-pushed`          | The value that Gitleaks gives, which holds the line of the finding                                         |
-| A `[[command_check]]` that sets `fingerprint` in `output.fields` | The value of that field in the JSON output of the command                                                  |
+| Check                                                                                                                                                                                                                    | Fingerprint                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `supabase/storage-policies`                                                                                                                                                                                              | `storage.buckets.<bucket>`, the table of the bucket in the Supabase config                                    |
+| `postgres/foreign-key-indexes`                                                                                                                                                                                           | `<schema>.<table>(<columns>)`, the table of the foreign key and its columns, joined by a comma and a space    |
+| `postgres/trivial-functions`, `postgres/function-size`, `postgres/function-shape`, `postgres/function-declarations`, `postgres/dynamic-sql`, `postgres/definer-search-path`, and a function finding of `postgres/grants` | `<schema>.<function>(<argument types>)`, the function and the types of its input arguments, joined by a comma |
+| `secrets/gitleaks-staged` and `secrets/gitleaks-pushed`                                                                                                                                                                  | The value that Gitleaks gives, which holds the line of the finding                                            |
+| A `[[command_check]]` that sets `fingerprint` in `output.fields`                                                                                                                                                         | The value of that field in the JSON output of the command                                                     |
 
-The message of a bucket or foreign key finding starts with its fingerprint. To ignore the finding of the `avatars`
-bucket:
+Of these checks, `supabase/storage-policies` and the `postgres` ones start the message of each finding with its
+fingerprint. For them, `gspot ignore` refuses a `--rule` value that is neither a rule nor of the form of the
+fingerprint. To ignore the finding of the `avatars` bucket:
 
 ```shell
 gspot ignore supabase/storage-policies --rule storage.buckets.avatars --reason "<why>"
 ```
+
+In a run of every file, these `supabase` and `postgres` checks report each ignore whose fingerprint hid no finding as
+`stale-ignore`, such as the ignore of a dropped function. Remove such an ignore with `gspot unignore`.
 
 A fingerprint names the object, not the scope that holds it. In a repository with several scopes, add `--paths` to narrow
 the ignore to one scope.

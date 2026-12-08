@@ -15,6 +15,7 @@ import {
     CAUGHT_ERROR_WORDS,
     LOST_ERROR_MESSAGE,
     QUOTED_BODY_MESSAGE,
+    FUNCTION_FINGERPRINT,
     FUNCTION_SHAPE_RULES,
     STRING_LITERAL_START,
     RAISE_EXCEPTION_LEVEL,
@@ -218,26 +219,38 @@ function listQuotedBodyFindings({ migration, statement, language = '', body }: F
     ];
 }
 
+function listShapeFindings(entry: FunctionBody): CheckFinding[] {
+    const { plpgsql: parsed } = entry;
+    // Only a body between dollar quotes is parsed, so a quoted body never reaches the PL/pgSQL rules.
+    if (parsed === undefined) return listQuotedBodyFindings(entry);
+    const texts = [
+        ...walkStatements(parsed.body).flatMap(({ expressions }) => expressions),
+        ...parsed.variables.flatMap(({ initial }) => (initial === undefined ? [] : [initial])),
+    ].map((text) => maskLiterals(text));
+    const context = { entry, parsed, texts };
+    return [
+        ...listImmediateReturnFindings(context),
+        ...listVariableFindings(context),
+        ...listUnusedParameterFindings(context),
+        ...listLostErrorFindings(context),
+    ];
+}
+
 async function checkFunctionShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const functions = await readFunctionBodies(session, planned, { frozen: false });
-    return functions.flatMap((entry) => {
-        const { plpgsql: parsed } = entry;
-        // Only a body between dollar quotes is parsed, so a quoted body never reaches the PL/pgSQL rules.
-        if (parsed === undefined) return listQuotedBodyFindings(entry);
-        const texts = [
-            ...walkStatements(parsed.body).flatMap(({ expressions }) => expressions),
-            ...parsed.variables.flatMap(({ initial }) => (initial === undefined ? [] : [initial])),
-        ].map((text) => maskLiterals(text));
-        const context = { entry, parsed, texts };
-        return [
-            ...listImmediateReturnFindings(context),
-            ...listVariableFindings(context),
-            ...listUnusedParameterFindings(context),
-            ...listLostErrorFindings(context),
-        ];
-    });
+    return functions.flatMap((entry) =>
+        listShapeFindings(entry).map((finding) => ({
+            ...finding,
+            fingerprint: entry.key,
+            message: `${entry.key}: ${finding.message}`,
+        })),
+    );
 }
 
 export const POSTGRES_FUNCTION_SHAPE_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/function-shape': { check: checkFunctionShape, explanations: FUNCTION_SHAPE_EXPLANATIONS },
+    'postgres/function-shape': {
+        check: checkFunctionShape,
+        explanations: FUNCTION_SHAPE_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
+    },
 };

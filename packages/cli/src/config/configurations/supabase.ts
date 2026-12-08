@@ -1,9 +1,14 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
-import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
+import { BUCKETS_TABLE, SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 
 // checks
 // A storage policy names a bucket by this column of storage.objects.
 export const BUCKET_COLUMN = 'bucket_id';
+const ESCAPED_BUCKETS_TABLE = BUCKETS_TABLE.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
+// The fingerprint of a bucket finding: the table of the bucket, then its name.
+export const BUCKET_FINGERPRINT = new RegExp(String.raw`^${ESCAPED_BUCKETS_TABLE}\..+$`, 'u');
 export const DENO_CHECK_COMMAND = ['deno', 'check', '--quiet'] as const;
 // deno check opens each error that it reports with error: or a TypeScript code. The banner of a crash holds neither.
 export const DENO_ERROR_LINE = /^(?:error:|TS\d+)/mu;
@@ -48,6 +53,7 @@ export const STORAGE_POLICY_EXPLANATIONS = {
         fix: 'Add a policy on `storage.objects` that checks `bucket_id` for the bucket.',
         example: 'A bucket `avatars` that no policy names reports `bucket-policy`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
     ...SYNTAX_EXPLANATIONS,
 } as const satisfies RuleExplanations;
 export const SUPABASE_DATABASE_ERROR = /supabase start is not running\./u;

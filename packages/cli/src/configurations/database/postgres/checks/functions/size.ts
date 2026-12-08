@@ -5,13 +5,14 @@ import { listLimitFindings } from '#cli/configurations/limits.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
-    NESTING_STATEMENTS,
-    POSTGRES_FUNCTION_SIZE_EXPLANATIONS,
-} from '#cli/config/configurations/postgres/functions.ts';
-import {
     readFunctionBodies,
     countBodyStatements,
 } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
+import {
+    NESTING_STATEMENTS,
+    FUNCTION_FINGERPRINT,
+    POSTGRES_FUNCTION_SIZE_EXPLANATIONS,
+} from '#cli/config/configurations/postgres/functions.ts';
 
 /**
 Measure how deep blocks nest. Each IF, CASE, loop, and nested BEGIN block adds a level, and the statements that catch
@@ -41,10 +42,11 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
                 max_block_nesting: measureNesting(entry.plpgsql?.body ?? []),
                 max_function_parameters: entry.inputs.length,
             };
-            return listLimitFindings(planned, 'sql', { name: entry.name, counts }).map(({ rule, message }) => ({
+            return listLimitFindings(planned, 'sql', { name: entry.key, counts }).map(({ rule, message }) => ({
                 file: entry.migration.path,
                 ...getPosition(entry.migration.text, entry.statement.start),
                 rule,
+                fingerprint: entry.key,
                 message,
             }));
         }),
@@ -53,5 +55,9 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
 }
 
 export const POSTGRES_FUNCTION_SIZE_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/function-size': { check: checkFunctionSize, explanations: POSTGRES_FUNCTION_SIZE_EXPLANATIONS },
+    'postgres/function-size': {
+        check: checkFunctionSize,
+        explanations: POSTGRES_FUNCTION_SIZE_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
+    },
 };

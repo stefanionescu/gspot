@@ -9,6 +9,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
+import { PURGE_IGNORE, STALE_IGNORES, PURGE_FUNCTIONS, STALE_IGNORE_FINDING } from '#tests/config/engine/results.ts';
 
 test('a result from a copy names repository paths in its command and its note', () => {
     const base: CheckResult = {
@@ -109,5 +110,52 @@ test('an ignore that names a fingerprint accepts that finding and not a sibling 
     const { report } = await runSandboxChecks(sandbox.path, { only: ['project/buckets'] });
     expect(report.checks.flatMap((result) => result.findings.map(({ fingerprint }) => fingerprint))).toStrictEqual([
         'storage.buckets.avatars',
+    ]);
+});
+
+test('a run of every file reports an ignore whose fingerprint hid no finding, and keeps the one that hid a finding', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: STALE_IGNORES }),
+        ...PURGE_FUNCTIONS.files,
+    });
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['postgres/dynamic-sql'] });
+    const findings = report.checks.flatMap(({ findings: reported }) =>
+        reported.map(({ file, line, rule, fingerprint, message }) => ({ file, line, rule, fingerprint, message })),
+    );
+    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual([PURGE_FUNCTIONS.fingerprints[0], undefined]);
+    expect(findings.at(-1)).toStrictEqual({ ...STALE_IGNORE_FINDING, fingerprint: undefined });
+});
+
+test('a run of some paths reports no stale ignore, as it drops the findings of the other files', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: STALE_IGNORES }),
+        ...PURGE_FUNCTIONS.files,
+    });
+    const paths = ['migrations/1_purge.sql'];
+    const { report } = await runSandboxChecks(sandbox.path, {
+        only: ['postgres/dynamic-sql'],
+        paths,
+        pathArguments: paths,
+    });
+    expect(report.checks.flatMap(({ findings }) => findings.map(({ rule }) => rule))).toStrictEqual(['dynamic-sql']);
+});
+
+test('an ignore whose fingerprint hid a finding in one scope is not stale in another scope', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], {
+            scopes: [
+                { path: 'billing', configurations: ['postgres'] },
+                { path: 'catalog', configurations: ['postgres'] },
+            ],
+            tables: PURGE_IGNORE,
+        }),
+        'billing/migrations/1_purge.sql': PURGE_FUNCTIONS.files['migrations/2_purge.sql'],
+        'catalog/migrations/1_count.sql':
+            'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;\n',
+    });
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['postgres/dynamic-sql'] });
+    expect(report.checks.map(({ scope, status, findings }) => ({ scope, status, findings }))).toStrictEqual([
+        { scope: 'billing', status: 'passed', findings: [] },
+        { scope: 'catalog', status: 'passed', findings: [] },
     ]);
 });

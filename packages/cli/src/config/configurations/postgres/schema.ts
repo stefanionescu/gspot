@@ -1,6 +1,9 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
+import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
 
 // foreign-key-indexes check
+// The fingerprint of a foreign key finding: the schema and table of the key, then its columns in parentheses.
+export const FOREIGN_KEY_FINGERPRINT = /^[^().]+\.[^()]+\([^()]+\)$/u;
 export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
     [FOREIGN_KEY_INDEX_RULE]: {
@@ -11,6 +14,7 @@ export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
         example:
             'A foreign key on `orders.customer_id` with no index that starts with `customer_id` reports `foreign-key-index`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 
 // schema check

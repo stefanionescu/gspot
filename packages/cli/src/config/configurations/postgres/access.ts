@@ -1,4 +1,5 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
+import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
 
 // grants check
 export const GRANT_ALL_MESSAGE = 'GRANT ALL gives every privilege, present and future; name the privileges.';
@@ -26,6 +27,7 @@ export const GRANT_EXPLANATIONS = {
         example:
             '`GRANT EXECUTE ON FUNCTION app.touch() TO authenticated;` on a trigger function reports `trigger-execute-grant`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 
 // policy-names check

@@ -1,6 +1,7 @@
 import type { SIZE_LIMITS } from '#cli/config/configurations/shared.ts';
 import type { RuleExplanation, RuleExplanations } from '#cli/types/tools.ts';
 import { PUBLIC_SCHEMA } from '#cli/config/configurations/postgres/schema.ts';
+import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
 
 // definer-search-path check
 export const COPIED_PATH_MESSAGE =
@@ -26,6 +27,7 @@ export const DEFINER_FUNCTION_EXPLANATIONS = {
         example:
             '`CREATE FUNCTION app.list_members() ... SECURITY DEFINER` with no comment on the line above it reports `definer-reason`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 export const SECURITY_DEFINER_MESSAGE =
     'This SECURITY DEFINER function sets no search_path. Set an explicit search_path so callers cannot choose the objects it accesses.';
@@ -44,11 +46,17 @@ export const DYNAMIC_SQL_EXPLANATIONS = {
         example:
             "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`.",
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 export const FORMAT_FUNCTION = 'format';
 // A string constant holds its text at `A_Const.sval.sval`.
 export const STRING_CONSTANT_PATH = ['A_Const', 'sval', 'sval'] as const;
 export const UNQUOTED_FORMAT = '%s';
+
+// function keys
+// The key of a function in the schema replay, which its findings give as their fingerprint: its schema and name, then its
+// argument types in parentheses.
+export const FUNCTION_FINGERPRINT = /^[^().]+\.[^()]+\([^()]*\)$/u;
 
 // function-declarations check
 export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatility: 'volatility' } as const;
@@ -68,6 +76,7 @@ export const FUNCTION_DECLARATION_EXPLANATIONS = {
         fix: 'Mark the function `IMMUTABLE` or `STABLE` when it only reads, and `VOLATILE` when it writes, or run `ALTER FUNCTION ... STABLE` in a new migration.',
         example: '`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ ... $$;` reports `volatility`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 // The planner inlines a set-returning SQL function only when it is STABLE or IMMUTABLE.
 export const INLINED_VOLATILITIES: ReadonlySet<string> = new Set(['stable', 'immutable']);
@@ -147,6 +156,7 @@ export const FUNCTION_SHAPE_EXPLANATIONS = {
         example:
             "`CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS 'SELECT 1';` reports `quoted-body`. Write `AS $$ SELECT 1 $$`.",
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 export const LITERAL_PATTERNS = [/^[+-]?\d+(?:\.\d+)?$/u, /^E?'(?:[^']|'')*'$/iu, /^(?:true|false|null)$/iu] as const;
 export const LOST_ERROR_MESSAGE =
@@ -200,15 +210,20 @@ export const POSTGRES_FUNCTION_SIZE_EXPLANATIONS = {
         fix: 'Pass a composite type or a `jsonb` document, or split the function.',
         example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies Readonly<
     Record<
-        Extract<
-            (typeof SIZE_LIMITS)[number],
-            {
-                limit:
-                    'max_function_lines' | 'max_function_statements' | 'max_block_nesting' | 'max_function_parameters';
-            }
-        >['rule'],
+        | Extract<
+              (typeof SIZE_LIMITS)[number],
+              {
+                  limit:
+                      | 'max_function_lines'
+                      | 'max_function_statements'
+                      | 'max_block_nesting'
+                      | 'max_function_parameters';
+              }
+          >['rule']
+        | typeof STALE_IGNORE_RULE,
         RuleExplanation
     >
 >;
@@ -230,4 +245,5 @@ export const POSTGRES_TRIVIAL_EXPLANATIONS = {
         example:
             'A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Write `p * 2` at each call.',
     },
+    [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;

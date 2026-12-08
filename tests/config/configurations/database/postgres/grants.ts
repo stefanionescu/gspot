@@ -153,8 +153,9 @@ export const GRANT_MESSAGE_CASES = [
                 file: 'migrations/1_change.sql',
                 line: 1,
                 rule: 'public-execute',
+                fingerprint: 'app.elevate(uuid)',
                 message:
-                    'PUBLIC can run app.elevate, a SECURITY DEFINER function. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
+                    'app.elevate(uuid) is a SECURITY DEFINER function that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
             },
         ],
     },
@@ -169,12 +170,19 @@ export const GRANT_MESSAGE_CASES = [
                 file: 'migrations/1_change.sql',
                 line: 2,
                 rule: 'trigger-execute-grant',
+                fingerprint: 'app.touch()',
                 message:
-                    'app.touch is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to current_user.',
+                    'app.touch() is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to current_user.',
             },
         ],
     },
 ] as const;
+export const INVOKER_LABEL_FINDING = {
+    sql: INVOKER_LABEL_SQL,
+    fingerprint: 'app.label(int4)',
+    message:
+        'app.label(int4) is a function that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.',
+} as const;
 export const PUBLIC_LEVEL_CASES = [
     {
         name: 'an invoker function without a revoke at level basic',

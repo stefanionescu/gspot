@@ -14,6 +14,7 @@ import {
     formatSearchPath,
 } from '#cli/configurations/database/postgres/checks/functions/search-path.ts';
 import {
+    FUNCTION_FINGERPRINT,
     INLINED_VOLATILITIES,
     SCALAR_SELECT_CLAUSES,
     TRANSACTION_CONTROL_KINDS,
@@ -93,26 +94,26 @@ one that names a schema other than `pg_catalog` and `pg_temp`. postgres/definer-
 function that sets none, that copies one FROM CURRENT, or whose search_path names `public` or `"$user"`.
 */
 async function formatSearchPathIssue(
-    routine: DatabaseFunction,
-    definition: FunctionDefinition,
+    key: string,
+    { routine, definition }: { routine: DatabaseFunction; definition: FunctionDefinition },
     cache: RunCache,
 ): Promise<string | undefined> {
     const kind = detectSearchPath(routine.settings);
     if (kind === 'missing')
         return (await isSearchPathRequired(routine, definition, cache))
-            ? `${routine.name} sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`
+            ? `${key} sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`
             : undefined;
     if (kind === 'safe' || (routine.definer && kind !== 'extra')) return undefined;
-    return `${routine.name} sets ${formatSearchPath(routine.settings)}. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`;
+    return `${key} sets ${formatSearchPath(routine.settings)}. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.`;
 }
 
-async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {
-    const { name, volatility, trigger, definition } = routine;
+async function listFunctionFindings(key: string, routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {
+    const { volatility, trigger, definition } = routine;
     if (definition === undefined) return [];
     // A trigger function needs no volatility, and Postgres takes none for a procedure.
     const isProcedure = definition.statement.fields.is_procedure === true;
     const isNeedsVolatility = !trigger && !isProcedure && volatility === undefined;
-    const pathIssue = await formatSearchPathIssue(routine, definition, cache);
+    const pathIssue = await formatSearchPathIssue(key, { routine, definition }, cache);
     return [
         ...(pathIssue === undefined
             ? []
@@ -121,6 +122,7 @@ async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache):
                       file: definition.migration.path,
                       ...getPosition(definition.migration.text, definition.statement.start),
                       rule: FUNCTION_DECLARATION_RULES.searchPath,
+                      fingerprint: key,
                       message: pathIssue,
                   },
               ]),
@@ -130,7 +132,8 @@ async function listFunctionFindings(routine: DatabaseFunction, cache: RunCache):
                       file: definition.migration.path,
                       ...getPosition(definition.migration.text, definition.statement.start),
                       rule: FUNCTION_DECLARATION_RULES.volatility,
-                      message: `${name} declares no volatility. Mark it IMMUTABLE, STABLE, or VOLATILE, or run ALTER FUNCTION ... STABLE in a new migration.`,
+                      fingerprint: key,
+                      message: `${key} declares no volatility. Mark it IMMUTABLE, STABLE, or VOLATILE, or run ALTER FUNCTION ... STABLE in a new migration.`,
                   },
               ]
             : []),
@@ -144,7 +147,7 @@ an ALTER FUNCTION in a new migration fixes a function that a migration already c
 async function checkFunctionDeclarations(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const { functions } = buildDatabaseSchema(await readParsedMigrations(session, planned));
     const findings = await Promise.all(
-        functions.values().map(async (routine) => listFunctionFindings(routine, session.cache)),
+        functions.entries().map(async ([key, routine]) => listFunctionFindings(key, routine, session.cache)),
     );
     return findings.flat();
 }
@@ -153,5 +156,6 @@ export const FUNCTION_DECLARATIONS_CHECKS: Readonly<Record<string, CheckCode>> =
     'postgres/function-declarations': {
         check: checkFunctionDeclarations,
         explanations: FUNCTION_DECLARATION_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
     },
 };

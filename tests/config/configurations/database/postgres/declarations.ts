@@ -110,9 +110,24 @@ export const DECLARATION_REPORTS = [
 ] as const;
 export const SCHEMA_PATH_REPORT = {
     sql: 'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql STABLE SET search_path = app, pg_temp AS $$ SELECT count(*) FROM items $$;\n',
+    fingerprint: 'app.count_items()',
     message:
-        "app.count_items sets search_path = 'app', 'pg_temp'. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.",
+        "app.count_items() sets search_path = 'app', 'pg_temp'. Set search_path = '' and qualify every name in the body, or run ALTER FUNCTION ... SET search_path = '' in a new migration.",
 } as const;
+export const UNDECLARED_FUNCTION_FINDINGS = [
+    {
+        rule: 'search-path',
+        fingerprint: 'app.count_items()',
+        message:
+            "app.count_items() sets no search_path. Add SET search_path = '' to it, or run ALTER FUNCTION ... SET search_path = '' in a new migration.",
+    },
+    {
+        rule: 'volatility',
+        fingerprint: 'app.count_items()',
+        message:
+            'app.count_items() declares no volatility. Mark it IMMUTABLE, STABLE, or VOLATILE, or run ALTER FUNCTION ... STABLE in a new migration.',
+    },
+] as const;
 
 // schema columns
 export const TABLE_COLUMN_CASES = [

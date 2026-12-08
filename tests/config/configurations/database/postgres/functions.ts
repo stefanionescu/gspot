@@ -1,30 +1,8 @@
-// dynamic sql
-export const DYNAMIC_SQL_CASES = [
-    { name: 'text joined with ||', reported: true, statement: "EXECUTE 'DELETE FROM ' || p_table;" },
-    {
-        name: 'a value put into format() with %s',
-        reported: true,
-        statement: "EXECUTE format('DELETE FROM %s', p_table);",
-    },
-    {
-        name: 'a query of RETURN QUERY EXECUTE joined with ||',
-        reported: true,
-        statement: "RETURN QUERY EXECUTE 'SELECT 1 FROM ' || p_table;",
-    },
-    {
-        name: 'a name quoted by format() with %I',
-        reported: false,
-        statement: "EXECUTE format('DELETE FROM %I', p_table);",
-    },
-    {
-        name: 'a value passed with USING',
-        reported: false,
-        statement: "EXECUTE 'DELETE FROM app.items WHERE owner = $1' USING p_table;",
-    },
-    { name: 'a constant statement', reported: false, statement: "EXECUTE 'TRUNCATE app.items';" },
-] as const;
-
 // function shape
+export const IMMEDIATE_RETURN_FINDING = {
+    fingerprint: 'app.is_valid(text)',
+    message: 'app.is_valid(text): Return the expression directly instead of assigning it to v_valid first.',
+} as const;
 export const SHAPE_CASES = [
     {
         rule: 'immediate-return',
@@ -177,7 +155,7 @@ END $$;
 
 // function size
 export const FRAMED_BLOCKS_MESSAGE =
-    'app.total has 11 code lines, over the limit of 10 in limits.sql.max_function_lines.';
+    'app.total(int4) has 11 code lines, over the limit of 10 in limits.sql.max_function_lines.';
 export const FRAMED_BLOCKS_SQL = `CREATE FUNCTION app.total(p_count int) RETURNS int LANGUAGE plpgsql AS $$
 <<outer>>
 DECLARE
@@ -210,22 +188,29 @@ export const FUNCTION_SIZE_FINDINGS = [
     {
         line: 1,
         rule: 'function-lines',
-        message: 'app.settle has 8 code lines, over the limit of 7 in limits.sql.max_function_lines.',
+        fingerprint: 'app.settle(int4,int4,int4)',
+        message: 'app.settle(int4,int4,int4) has 8 code lines, over the limit of 7 in limits.sql.max_function_lines.',
     },
     {
         line: 1,
         rule: 'function-statements',
-        message: 'app.settle has 5 statements, over the limit of 4 in limits.sql.max_function_statements.',
+        fingerprint: 'app.settle(int4,int4,int4)',
+        message:
+            'app.settle(int4,int4,int4) has 5 statements, over the limit of 4 in limits.sql.max_function_statements.',
     },
     {
         line: 1,
         rule: 'block-nesting',
-        message: 'app.settle has 2 levels of nesting, over the limit of 1 in limits.sql.max_block_nesting.',
+        fingerprint: 'app.settle(int4,int4,int4)',
+        message:
+            'app.settle(int4,int4,int4) has 2 levels of nesting, over the limit of 1 in limits.sql.max_block_nesting.',
     },
     {
         line: 1,
         rule: 'function-parameters',
-        message: 'app.settle has 3 parameters, over the limit of 2 in limits.sql.max_function_parameters.',
+        fingerprint: 'app.settle(int4,int4,int4)',
+        message:
+            'app.settle(int4,int4,int4) has 3 parameters, over the limit of 2 in limits.sql.max_function_parameters.',
     },
 ] as const;
 export const FUNCTION_SIZE_SQL = `CREATE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE plpgsql AS $$
@@ -258,7 +243,7 @@ BEGIN
 END $$;
 `;
 export const CLAMP_FINDING_MESSAGE =
-    'app.clamp has 3 statements. Functions with 3 or fewer statements are reported. Inline it into its callers and delete it.';
+    'app.clamp(int4) has 3 statements. Functions with 3 or fewer statements are reported. Inline it into its callers and delete it.';
 export const CLAMP_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
 BEGIN
     p := greatest(p, 0);
@@ -267,26 +252,29 @@ BEGIN
 END $$;
 `;
 export const COUNTED_FUNCTION_MESSAGES = [
-    'app.bump has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
-    'app.pair has 2 statements. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    'app.bump(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    'app.pair() has 2 statements. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
 ] as const;
 export const DOUBLE_FUNCTION_SQL =
     'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
 export const SHORT_FUNCTION_FINDINGS = [
     {
         line: 1,
+        fingerprint: 'app.double(int4)',
         message:
-            'app.double has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.double(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
     },
     {
         line: 2,
+        fingerprint: 'app.total(int4)',
         message:
-            'app.total has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.total(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
     },
     {
         line: 1,
+        fingerprint: 'app.twice(int4)',
         message:
-            'app.twice has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.twice(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
     },
 ] as const;
 export const TOTAL_FUNCTION_SQL =

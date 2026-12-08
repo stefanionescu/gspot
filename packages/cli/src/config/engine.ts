@@ -1,4 +1,5 @@
 import type { CheckOutput } from '#cli/types/manifests.ts';
+import type { RuleExplanation } from '#cli/types/tools.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { STAGES, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
@@ -119,6 +120,15 @@ export const REPORT_STAGES = {
     manual: ['manual'],
     all: ['commit', 'push'],
 } as const;
+
+// stale ignores
+export const STALE_IGNORE_EXPLANATION = {
+    description: 'Each ignore of this check whose rule is a fingerprint hides a finding in a run of every file.',
+    why: 'An ignore that hides nothing stays in `gspot.toml` after its object is fixed or gone, and hides the next finding that takes the same fingerprint.',
+    fix: 'Remove the ignore with `gspot unignore <check> --rule <fingerprint>`.',
+    example: 'An ignore of a function that a later migration drops reports `stale-ignore`.',
+} as const satisfies RuleExplanation;
+export const STALE_IGNORE_RULE = 'stale-ignore';
 
 // tool failures
 export const BROKEN_TOOL_ADVICE = `A tool in ${GSPOT_PATHS.nodeModules} failed to load. Run gspot install.`;

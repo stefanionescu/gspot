@@ -13,15 +13,15 @@ import {
     FUNCTION_SIZE_FINDINGS,
 } from '#tests/config/configurations/database/postgres/functions.ts';
 
-test('function-size reports each limit that a PL/pgSQL function passes', async () => {
+test('function-size reports each limit that a PL/pgSQL function passes, by the key of the function', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables: FUNCTION_SIZE_LIMITS }),
         'migrations/1_settle.sql': FUNCTION_SIZE_SQL,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-size');
-    expect(findings.map(({ line, rule, message }) => ({ line, rule, message }))).toStrictEqual([
-        ...FUNCTION_SIZE_FINDINGS,
-    ]);
+    expect(
+        findings.map(({ line, rule, fingerprint, message }) => ({ line, rule, fingerprint, message })),
+    ).toStrictEqual([...FUNCTION_SIZE_FINDINGS]);
 });
 
 test('function-size leaves out the lines that only open, label, or close a block, in nested blocks too', async () => {

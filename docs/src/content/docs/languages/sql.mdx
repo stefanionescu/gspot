@@ -81,6 +81,14 @@ function needs a comment directly above it that says why the function runs as it
 A procedure that commits or rolls back, and a SQL function that the planner inlines, take no `SET` clause, so qualify
 every name in them.
 
+The message of each function finding starts with the key of the function: its schema, its name, and the types of its
+input arguments, such as `app.assert_list_size(int4)`. `gspot check --json` gives the key as the fingerprint of the
+finding, and an ignore with that fingerprint covers the one function:
+
+```shell
+gspot ignore postgres/trivial-functions --rule 'app.assert_list_size(int4)' --reason "Each list function calls it to cap its result."
+```
+
 The `limits.sql` settings change these limits. Raising a size limit, or lowering
 `limits.sql.trivial_function_statements`, needs a reason:
 

@@ -27,9 +27,9 @@ test('trivial-functions reports each short function, whatever calls it or is gra
         'app/client.ts': "export const doubled = await client.rpc('double', { p: 2 });\n",
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/trivial-functions');
-    expect(findings.map(({ line, rule, message }) => ({ line, rule, message }))).toStrictEqual(
-        SHORT_FUNCTION_FINDINGS.map((finding) => ({ ...finding, rule: 'trivial-function' })),
-    );
+    expect(
+        findings.map(({ line, rule, fingerprint, message }) => ({ line, rule, fingerprint, message })),
+    ).toStrictEqual(SHORT_FUNCTION_FINDINGS.map((finding) => ({ ...finding, rule: 'trivial-function' })));
 });
 
 test('trivial-functions reports a trigger function and passes a function in a frozen migration', async () => {

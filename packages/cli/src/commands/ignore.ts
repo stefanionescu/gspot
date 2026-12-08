@@ -34,10 +34,12 @@ function formatIgnoreSummary(options: IgnoreOptions, paths: string[] | undefined
     return `Ignored ${target}${suffix}.`;
 }
 
-function selectIgnoredRuleCode(check: Check): {
-    code: CheckCode | undefined;
-    naming: NonNullable<ReturnType<typeof findRuleNaming>>;
-} {
+/**
+Select the code of a check whose rule an ignore names, and tell whether the rule is the fingerprint of one finding. A
+check with a fingerprint pattern takes a value of that pattern. A tool gives fingerprints of its own form, so any value
+that names no rule of its check is the fingerprint of one finding.
+*/
+function selectIgnoredRuleCode(check: Check, rule: string): { code: CheckCode | undefined; isFingerprint: boolean } {
     const code: CheckCode | undefined =
         CHECK_CODE[check.id] ??
         (check.generator_outputs === undefined
@@ -49,11 +51,14 @@ function selectIgnoredRuleCode(check: Check): {
             'arguments',
             `gspot cannot ignore one lint rule of ${check.id}. Leave out --rule, and give --paths to ignore the check for those files.`,
         );
-    return { code, naming };
+    return {
+        code,
+        isFingerprint: code?.fingerprint === undefined ? naming === 'fingerprint' : code.fingerprint.test(rule),
+    };
 }
 
 async function assertDocumentedRule(session: Session, { check, rule }: { check: Check; rule: string }): Promise<void> {
-    const { code, naming } = selectIgnoredRuleCode(check);
+    const { code, isFingerprint } = selectIgnoredRuleCode(check, rule);
     if ((check.tool ?? check.command?.[0]) === 'ruff' && RUFF_RULE_PREFIX.test(rule)) {
         const codes = await readRuffRuleCodes(session.root, session.settings.tool_timeout_seconds);
         if (codes.some((each) => each.startsWith(rule))) return;
@@ -62,8 +67,7 @@ async function assertDocumentedRule(session: Session, { check, rule }: { check: 
             `gspot does not know rule ${rule} of ${check.id}. Leave out --rule to ignore every rule of ${check.id}.`,
         );
     }
-    // A value that names no rule of a check with fingerprints is the fingerprint of one finding.
-    if (naming === 'fingerprint') return;
+    if (isFingerprint) return;
     await readListedRuleExplanation(session.root, { check, code }, rule, session);
 }
 

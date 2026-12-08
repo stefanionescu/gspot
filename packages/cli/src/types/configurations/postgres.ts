@@ -125,8 +125,10 @@ export type DatabaseFunction = MigrationStatement & {
 // schema, or nothing but `''`, `pg_catalog`, and `pg_temp`.
 export type SearchPathKind = 'missing' | 'unknown' | 'exposed' | 'extra' | 'safe';
 
-// The first line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
-export type FunctionBody = Pick<DatabaseFunction, 'name'> & {
+// The key is the one that the schema replay gives the function, which its findings give as their fingerprint. The first
+// line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
+export type FunctionBody = {
+    key: string;
     migration: Migration;
     statement: SqlStatement<'CreateFunctionStmt'>;
     language: string | undefined;

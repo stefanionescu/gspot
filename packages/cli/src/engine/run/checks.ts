@@ -2,12 +2,12 @@ import type { Session } from '#cli/types/tools.ts';
 import { setImmediate } from 'node:timers/promises';
 import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { finishResult } from '#cli/engine/results.ts';
 import { buildRunReport } from '#cli/engine/run/report.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
+import { finishResult, addStaleIgnoreFindings } from '#cli/engine/results.ts';
 import { rewriteProgress, formatUnexpectedError } from '#cli/system/terminal.ts';
 import { runCommandCheck, prepareToolInspections } from '#cli/engine/run/tool-runs/check.ts';
 import { PASSED_RESULT, CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
@@ -193,8 +193,9 @@ async function runPlannedChecks(plan: PlanAfterFixes, options: Run['options'], s
         comparison,
         codes,
         progress: { finished: 0, total: active.length, unfinished: new Set(active) },
+        hidingIgnores: new Set(),
     };
-    const results = await runEveryActiveCheck(run, active);
+    const results = addStaleIgnoreFindings(run, active, await runEveryActiveCheck(run, active));
     const report = buildRunReport({
         session,
         options,

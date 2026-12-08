@@ -2,6 +2,7 @@ import type { GrantStmt } from '@pgsql/types';
 import type { Level } from '#cli/types/settings.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { FUNCTION_FINGERPRINT } from '#cli/config/configurations/postgres/functions.ts';
 import type { Migration, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
@@ -38,16 +39,17 @@ function listGrantAllFindings(migrations: Migration[], planned: PlannedCheck): C
 Report a function that PUBLIC can still run: a SECURITY DEFINER function at every level, and every other function at
 level all.
 */
-function listPublicFindings(target: DatabaseFunction, level: Level): CheckFinding[] {
-    const { name, definer, callableByPublic, definition } = target;
+function listPublicFindings(key: string, target: DatabaseFunction, level: Level): CheckFinding[] {
+    const { definer, callableByPublic, definition } = target;
     if (!callableByPublic || definition === undefined || (!definer && level !== 'all')) return [];
-    const kind = definer ? `${name}, a SECURITY DEFINER function` : name;
-    const message = `PUBLIC can run ${kind}. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
+    const kind = definer ? 'a SECURITY DEFINER function' : 'a function';
+    const message = `${key} is ${kind} that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
     return [
         {
             file: definition.migration.path,
             ...getPosition(definition.migration.text, definition.statement.start),
             rule: PUBLIC_CALL_RULE,
+            fingerprint: key,
             message,
         },
     ];
@@ -60,15 +62,16 @@ that a migration already made.
 function listCallerFindings(migrations: Migration[], level: Level): CheckFinding[] {
     const { functions } = buildDatabaseSchema(migrations);
     return functions
-        .values()
-        .flatMap((target) => [
-            ...listPublicFindings(target, level),
+        .entries()
+        .flatMap(([key, target]) => [
+            ...listPublicFindings(key, target, level),
             ...(target.trigger
                 ? target.grants.map(({ role, migration, statement }) => ({
                       file: migration.path,
                       ...getPosition(migration.text, statement.start),
                       rule: TRIGGER_GRANT_RULE,
-                      message: `${target.name} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
+                      fingerprint: key,
+                      message: `${key} is a trigger function, which needs no EXECUTE grant: its trigger runs it. Revoke the grant to ${role}.`,
                   }))
                 : []),
         ])
@@ -85,5 +88,6 @@ export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, CheckCode>> = {
             ];
         },
         explanations: GRANT_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
     },
 };

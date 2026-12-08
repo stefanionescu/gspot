@@ -7,6 +7,7 @@ import {
     DECLARATION_PASSES,
     SCHEMA_PATH_REPORT,
     DECLARATION_REPORTS,
+    UNDECLARED_FUNCTION_FINDINGS,
 } from '#tests/config/configurations/database/postgres/declarations.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
@@ -25,8 +26,19 @@ test('function-declarations names the schemas of a search_path that holds more t
         'migrations/1_change.sql': SCHEMA_PATH_REPORT.sql,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-declarations');
-    expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
-        { rule: 'search-path', message: SCHEMA_PATH_REPORT.message },
+    expect(findings.map(({ rule, fingerprint, message }) => ({ rule, fingerprint, message }))).toStrictEqual([
+        { rule: 'search-path', fingerprint: SCHEMA_PATH_REPORT.fingerprint, message: SCHEMA_PATH_REPORT.message },
+    ]);
+});
+
+test('function-declarations starts each message with the key of the function, which it gives as the fingerprint', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': SETTINGS,
+        'migrations/1_change.sql': DECLARATION_REPORTS[0].sql,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/function-declarations');
+    expect(findings.map(({ rule, fingerprint, message }) => ({ rule, fingerprint, message }))).toStrictEqual([
+        ...UNDECLARED_FUNCTION_FINDINGS,
     ]);
 });
 

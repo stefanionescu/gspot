@@ -41,9 +41,9 @@ export async function readFunctionBodies(
     );
     const { functions } = buildDatabaseSchema(migrations);
     const defined = functions
-        .values()
-        .flatMap(({ name, definition }) =>
-            definition === undefined || !included.has(definition.migration.path) ? [] : [{ name, ...definition }],
+        .entries()
+        .flatMap(([key, { definition }]) =>
+            definition === undefined || !included.has(definition.migration.path) ? [] : [{ key, ...definition }],
         )
         .toArray();
     return Promise.all(

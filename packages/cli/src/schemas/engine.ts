@@ -151,7 +151,7 @@ export const findingSchema = z.strictObject({
     rule: z.string().optional().meta({ description: 'The lint rule.' }),
     fingerprint: z.string().optional().meta({
         description:
-            'The ID of this one finding, from `supabase/storage-policies`, `postgres/foreign-key-indexes`, the Gitleaks checks, and a `[[command_check]]` that sets `fingerprint` in `output.fields`. `gspot ignore --rule` also takes it.',
+            'The ID of this one finding, from `supabase/storage-policies`, `postgres/foreign-key-indexes`, the Postgres checks of a function, the Gitleaks checks, and a `[[command_check]]` that sets `fingerprint` in `output.fields`. `gspot ignore --rule` also takes it.',
     }),
     help: z.string().optional().meta({
         description: 'How to fix this finding, when it differs from the `help` of its check.',

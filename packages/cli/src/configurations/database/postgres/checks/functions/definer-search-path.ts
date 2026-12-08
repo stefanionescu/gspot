@@ -16,6 +16,7 @@ import {
 import {
     COPIED_PATH_MESSAGE,
     DEFINER_REASON_RULE,
+    FUNCTION_FINGERPRINT,
     DEFINER_REASON_MESSAGE,
     DEFINER_SEARCH_PATH_RULE,
     SECURITY_DEFINER_MESSAGE,
@@ -43,9 +44,9 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
     const migrations = await readParsedMigrations(session, planned);
     const unfrozenPaths = new Set(listUnfrozenMigrations(migrations, planned).map(({ path }) => path));
     return buildDatabaseSchema(migrations)
-        .functions.values()
-        .filter(({ definer }) => definer)
-        .flatMap(({ migration, statement, settings, definition }) => {
+        .functions.entries()
+        .filter(([, { definer }]) => definer)
+        .flatMap(([key, { migration, statement, settings, definition }]) => {
             const message = formatPathIssue(settings);
             return [
                 ...(message === undefined
@@ -55,7 +56,8 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
                               file: migration.path,
                               ...getPosition(migration.text, statement.start),
                               rule: DEFINER_SEARCH_PATH_RULE,
-                              message,
+                              fingerprint: key,
+                              message: `${key}: ${message}`,
                           },
                       ]),
                 ...(definition === undefined ||
@@ -67,7 +69,8 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
                               file: definition.migration.path,
                               ...getPosition(definition.migration.text, definition.statement.start),
                               rule: DEFINER_REASON_RULE,
-                              message: DEFINER_REASON_MESSAGE,
+                              fingerprint: key,
+                              message: `${key}: ${DEFINER_REASON_MESSAGE}`,
                           },
                       ]),
             ];
@@ -76,5 +79,9 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
 }
 
 export const DEFINER_SEARCH_PATH_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'postgres/definer-search-path': { check: checkDefinerSearchPath, explanations: DEFINER_FUNCTION_EXPLANATIONS },
+    'postgres/definer-search-path': {
+        check: checkDefinerSearchPath,
+        explanations: DEFINER_FUNCTION_EXPLANATIONS,
+        fingerprint: FUNCTION_FINGERPRINT,
+    },
 };
