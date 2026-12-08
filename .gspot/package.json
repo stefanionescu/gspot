@@ -32,7 +32,6 @@
         "postcss-html": "2.0.0",
         "prettier": "3.9.10",
         "prettier-plugin-astro": "1.1.1",
-        "purgecss": "8.0.0",
         "stylelint": "17.16.0",
         "stylelint-config-standard": "40.0.0",
         "syncpack": "15.3.3",
