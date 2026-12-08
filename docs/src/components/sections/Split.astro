@@ -76,6 +76,7 @@ const { title, text, link, mirror = false } = Astro.props;
     .split-lead :global(code) {
         color: var(--color-text);
         font-size: 0.86em;
+        white-space: nowrap;
     }
 
     .split-text :global(.split-link) {

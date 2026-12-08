@@ -14,9 +14,13 @@ type Props = {
     The text of the title element, which names the page.
     */
     title: string;
+    /**
+    The description of the page. Backticks mark code, and the meta tags leave them out.
+    */
     description: string;
 };
-const { title, description } = Astro.props;
+const { title } = Astro.props;
+const description = Astro.props.description.replaceAll('`', '');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
 ---

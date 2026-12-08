@@ -52,6 +52,7 @@ export const AGENT_SESSION = {
 };
 
 // checks mocks
+// The commit stops on a finding that a fixer changes, so the fix run clears it.
 export const COMMIT_TIMELINE = [
     {
         state: 'blocked',
@@ -59,17 +60,17 @@ export const COMMIT_TIMELINE = [
         message: 'Add order export',
         details: [
             [
-                { label: 'in', chip: 'src/orders.ts:42' },
-                { label: 'rule', chip: 'no-floating-promises' },
+                { label: 'in', chip: 'src/orders.ts' },
+                { label: 'check', chip: 'format/prettier' },
             ],
         ],
     },
     {
         state: 'fixed',
         time: '11:42:31',
-        message: 'gspot check --fix',
+        message: 'gspot check --fix src/orders.ts',
         command: true,
-        details: [[{ label: 'on', chip: '3 files' }]],
+        details: [[{ label: 'by', chip: 'prettier' }]],
     },
     {
         state: 'passed',
@@ -95,18 +96,6 @@ export const FIX_STREAM = {
         { file: 'docs/export.md', tool: 'markdownlint' },
     ],
 } as const satisfies { command: string; run: string; state: string; label: string; lines: readonly FixLine[] };
-
-// example section
-export const CAUGHT_EXAMPLE = {
-    added: { file: 'docs/package.json', table: 'dependencies', name: 'mermaid-isomorphic', version: '3.1.0' },
-    pulled: { name: 'katex', version: '0.16.47' },
-    check: 'dependencies/osv-scanner',
-    lockfile: 'bun.lock',
-    advisory: 'GHSA-238p-pmpm-9mq7',
-    summary: 'Existing prototype pollution can bypass trust restrictions',
-    fix: { file: 'package.json', table: 'overrides', name: 'katex', version: '0.18.11' },
-    fixedIn: '0.18.2',
-} as const;
 
 // record mocks
 export const IGNORE_FILE = {
