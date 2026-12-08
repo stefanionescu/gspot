@@ -1757,7 +1757,7 @@ gspot install.` where it said to run `gspot install`, which did not help. (f344f
 
 - Each older section of this changelog now says what changed, what you see, and what to do. (f0acd43, fa1c6be, d1d286a,
   87d66db)
-- `gspot init --from` has its own page, [Copy settings](https://generativespotting.com/start/copy-settings/). Page
+- `gspot init --from` has its own page, [Copy settings](https://generativespotting.com/docs/copy-settings/). Page
   descriptions and field rows that repeated a name are gone. (5c7f8f5, d056cbc, 4d18692)
 - The README and every page are rewritten in connected prose around what a reader does. `/use/baseline`
   redirects to the Quickstart. (b3fd3b4, 4ce7401, 67846c6, 4245ffb, cbd0933, 5ac6d8e, b6c5a25, 1dad64b, 7845054,
@@ -2131,10 +2131,10 @@ ESLint plugin 0.2.4:
   NestJS, Next.js, React, React Native, Svelte, and Vue. (fdba592, 6012f27, 8808aef, c2b4384, 9848f94, e1ce6eb, 9684caa,
   b60dbb3, 28f12a3, 670c885, 902bf53, a614aae, 8537ade, 5ae8b23, 2ed7a2c, fe3105a)
 - New pages: Baseline and Mistakes that gspot catches. The
-  [changelog page](https://generativespotting.com/reference/changelog/) renders from `CHANGELOG.md`, and each ESLint
+  [changelog page](https://generativespotting.com/changelog/) renders from `CHANGELOG.md`, and each ESLint
   plugin topic has its own page. (680a994, ac55cdd, 1588eae, 99c2a95)
-- Overview merges into the [Quickstart](https://generativespotting.com/start/quickstart/), and Footprint into
-  [Files and caches](https://generativespotting.com/reference/generated-files/). Exclude files moves to Ignore. The old
+- Overview merges into the [Quickstart](https://generativespotting.com/docs/quickstart/), and Footprint into
+  [Files and caches](https://generativespotting.com/docs/reference/generated-files/). Exclude files moves to Ignore. The old
   paths answer with a 301. (777b158, b27b7cd, 67259b9)
 - Install, Migrate your linters, Change settings, Concepts, Hooks, and CI are rewritten, Run checks shows a real report,
   and Editors names the setting of each tool. The hand-written pages and the README use plain words, and diagrams render
@@ -2751,10 +2751,10 @@ At level `all`:
 
 #### Documentation
 
-- Footprint and the [site guide](https://generativespotting.com/topics/site/) are new. The topic guides move from
+- Footprint and the [site guide](https://generativespotting.com/docs/site/) are new. The topic guides move from
   `/checks/` to `/topics/`, and Customize merges into the `gspot.toml` guide. (87e4a3d, 8afc591, f886b69, 9d0470a)
 - Each check is a section of its configuration page, and each plugin rule a section of one page. (aad8f35)
-- The [JSON output](https://generativespotting.com/reference/json-output/) page has a field table for each command.
+- The [JSON output](https://generativespotting.com/docs/reference/json-output/) page has a field table for each command.
   (88e7c83, b156f02, fd11d94)
 - The migrate page starts from `gspot scan` and explains the carry-over table. The Quickstart names the Node.js minimum
   and says to run `gspot check --fix` before the first commit. (b8e3cb9, 37b76aa, 77bf814, b50371d, c885f5b)
@@ -3675,7 +3675,7 @@ plugin version. `@gspothq/eslint-plugin` stays at 0.2.0, and the upgrade needs n
 
 #### Documentation
 
-- The [install page](https://generativespotting.com/start/install/) says that `npx gspot` stops with a 404 error without
+- The [install page](https://generativespotting.com/docs/install/) says that `npx gspot` stops with a 404 error without
   `@gspothq/cli` installed, because npm has no package named `gspot`. Before, it warned of an unrelated package.
   (e1033c9)
 

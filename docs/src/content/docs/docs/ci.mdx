@@ -1,0 +1,244 @@
+---
+title: CI
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import { CI_BASE_ROWS } from '#docs/config/reference.ts';
+
+gspot runs in CI in one of two ways:
+
+- Run gspot in your own pipeline when your repository has one, or when the checks need secrets, services, private
+  packages, or other triggers.
+- Let gspot write the workflow when a GitHub or GitLab repository has no pipeline.
+
+A pull request that changes `gspot.toml` or a file in `.gspot/` checks every file, so start running gspot in CI after
+you fix or ignore the old findings.
+
+## Run gspot in your pipeline
+
+When your own pipeline runs gspot, keep `ci.enabled` off, so that gspot writes no second workflow.
+
+Clone with the full Git history, so that gspot can compare with the base revision. When a shallow clone lacks the base,
+gspot checks every file and skips the checks that read history, and the report names the fix. Install
+{`mise ${CLI_REFERENCE.installerMinimums.mise} or later`} and the runtime of your project, and set `GITHUB_TOKEN`, which
+mise uses to look up tool releases. Then run these steps, which start each gspot command the way your package manager
+does, as [Add gspot](/docs/install/#add-gspot) shows:
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.ci.pipelines.map(({ label, steps }) => (
+        <TabItem label={label}>
+            <Code lang="shell" code={steps} />
+        </TabItem>
+    ))}
+</Tabs>
+
+Yarn Classic installs with <code>{CLI_REFERENCE.yarnClassicInstall}</code>. `git diff --exit-code` fails when
+`gspot install` changed a file, such as an out-of-date lockfile in `.gspot/`. The comparison leaves out `.cache/`, where
+the GitLab job below keeps its caches.
+
+Write the test checks of your configurations in place of <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code>,
+with commas between them, so that each suite runs in full, as [What the job checks](#what-the-job-checks) explains. When
+you use no test runner, drop `--skip` and the last command.
+
+<code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> names the revision to compare with, so that gspot checks only the
+changed files, and it follows the rules of [What the job checks](#what-the-job-checks). Set it from your provider:
+
+<table>
+    <thead>
+        <tr>
+            <th>Provider and event</th>
+            <th>Base</th>
+        </tr>
+    </thead>
+    <tbody>
+        {CI_BASE_ROWS.map(({ label, href, base }) => (
+            <tr>
+                <td>{href === undefined ? label : <a href={href}>{label}</a>}</td>
+                <td>
+                    <code>{base}</code>
+                </td>
+            </tr>
+        ))}
+    </tbody>
+</table>
+
+### Files to copy
+
+Both files below install the tools that `mise.toml` pins, so pin Node.js and your package manager there. For GitHub:
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.ci.pipelines.map(({ label, github }) => (
+        <TabItem label={label}>
+            <Code lang="yaml" code={github} />
+        </TabItem>
+    ))}
+</Tabs>
+
+On GitHub, gspot also checks the workflow you write, so run `gspot add github-actions` and `gspot install` in the commit
+that adds it.
+
+For GitLab, add this job to your `.gitlab-ci.yml`:
+
+<Tabs syncKey="package-manager">
+    {CLI_REFERENCE.ci.pipelines.map(({ label, gitlab }) => (
+        <TabItem label={label}>
+            <Code lang="yaml" code={gitlab} />
+        </TabItem>
+    ))}
+</Tabs>
+
+### More about your pipeline
+
+When a `[[command_check]]` reads the `[env]` table of your mise config, start `gspot check` under `mise exec --`, as
+the job that gspot writes does.
+
+Let the pipeline fail when gspot exits with a code other than 0. Exit code `1` means that findings remain, and `2` means
+that the run did not finish, such as when a tool is missing.
+
+In a monorepo, run your build before the checks, because `tsc` reads the types of a workspace package from its build.
+Without the build, `typescript/tsc` cannot find those types, and the lint rules that read types report false
+`no-unsafe-*` findings.
+
+To cache downloads and installed tools, but no credentials, build the cache key from the gspot version, the files in
+`.gspot/` that pin the tools, and your lockfiles.
+
+## Let gspot write the workflow
+
+### Turn CI on
+
+For GitHub:
+
+```shell
+gspot set ci.enabled true
+```
+
+gspot writes `.github/workflows/gspot.yml` and prints the other files that change. Commit them with `gspot.toml`.
+
+For GitLab, also set the provider:
+
+```shell
+gspot set ci.provider gitlab
+```
+
+gspot writes `.gitlab/ci/gspot.yml` and prints the other files that change. Commit them with `gspot.toml`, and include
+the workflow from `.gitlab-ci.yml`:
+
+```yaml
+include:
+  - local: .gitlab/ci/gspot.yml
+```
+
+`gspot doctor` prints these commands when it finds GitHub or GitLab CI files, or an `origin` remote on GitHub or GitLab.
+
+### What the job checks
+
+On GitHub, a job named `lint` runs for pull requests, merge queues, and pushes to the default branch, so open a pull
+request to check another branch. When your repository uses jest, vitest, pytest, or Swift, the workflow also runs a
+`tests` job, so the lint result does not wait for your tests. On GitLab, one job runs the lint checks, then the tests.
+
+On GitHub, the jobs run on Linux. When your repository uses the `swift` configuration, each job runs on Linux and on
+macOS, as `lint-linux` and `lint-macos`, and the same for `tests`. To run on other systems or runners, run gspot in
+[your own pipeline](#run-gspot-in-your-pipeline).
+
+To run your tests only in a workflow of your own, run `gspot ignore vitest/tests --reason "<why>"`. gspot then stops
+running them, and the lint rules and coding agent rules of `vitest` stay.
+
+The lint job runs `gspot check --base` with the base of the pull request or merge request, or with the previous push, so
+it checks what changed after that commit. It leaves out the manual checks and the tests.
+
+An empty base, the all-zero hash of a branch's first push, or a full hash that the clone lacks checks every file, and
+the report says why. A base that shares no commit with `HEAD` checks every file too. Any other base that Git cannot find
+stops the run with exit code 2.
+
+The tests job runs `gspot check --only` with the test checks and no base, so each suite runs in full on every event.
+
+The job fails when `gspot install` changes a file in the clone, such as a generated file that someone edited by hand, or
+a lockfile that is missing or out of date. To fix the job, run `gspot install` on your machine and commit the changed
+files.
+
+Each job stops after {CLI_REFERENCE.ci.timeoutMinutes} minutes, and the limit covers the whole job, installs included.
+When your checks need longer, or when `tool_timeout_seconds` lets a tool run past that limit, run gspot in
+[your own pipeline](#run-gspot-in-your-pipeline).
+
+### Merge request pipelines
+
+The GitLab job runs in the GitLab stage `.pre`, and only in merge request pipelines and in pipelines of the default
+branch. GitLab runs `.pre` only when a pipeline also has a job in another stage. To run one pipeline for each merge
+request, add this block to your `.gitlab-ci.yml`:
+
+```yaml
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+```
+
+### Install your dependencies
+
+Before `gspot install`, the job installs the dependencies from the lockfiles of the root folder and of each scope:
+
+<table>
+    <thead>
+        <tr>
+            <th>Lockfile</th>
+            <th>Command</th>
+        </tr>
+    </thead>
+    <tbody>
+        {CLI_REFERENCE.cloneInstalls.map(({ lockfile, note, command }) => (
+            <tr>
+                <td>
+                    <code>{lockfile}</code>
+                    {note !== undefined && `, ${note}`}
+                </td>
+                <td>
+                    <code>{command}</code>
+                </td>
+            </tr>
+        ))}
+    </tbody>
+</table>
+
+Each command fails when the lockfile does not match its project. A Next.js scope then runs `next typegen` with the
+package manager that installed it, so that the lint rules that read types find the route types. Without an install of
+the scope, from its own lockfile or from a workspace above it that lists it, the scope skips `next typegen`.
+
+The job runs gspot and these commands with the Node.js version that the mise files at the root of your repository pin,
+such as `mise.toml` and `.config/mise.toml`. CI then runs the version that your machine runs. The job leaves out
+`mise.local.toml` and `.mise.local.toml`, which CI does not have. When none of them pins Node.js, gspot chooses the
+version and writes it into the workflow, so pin Node.js to choose it yourself.
+
+The job runs `gspot check` under `mise exec`, so a `[[command_check]]` reads the variables that the `[env]` table of your
+mise config sets.
+
+To run your own install command instead, set `ci.setup_command`. The job runs it before `gspot install`, and stops if it
+fails:
+
+```shell
+gspot set ci.setup_command -- bun install --frozen-lockfile
+```
+
+gspot quotes each argument, so the command runs without shell features: `&&`, pipes, and `$VAR` do not work. To run
+several commands, name a script that runs them.
+
+### A check that needs a running service
+
+`supabase/stale-types` reads the local Supabase database, and the job starts no database. Without one, the check reports
+`missing` and the job fails. Choose one fix:
+
+- Start the database in a script, and name the script in `ci.setup_command`. The script runs in place of the dependency
+  install, so it installs the dependencies too.
+- Run gspot in [your own pipeline](#run-gspot-in-your-pipeline). Run `gspot check --only supabase/stale-types` in a job
+  that starts the database, and add the check to the `--skip` list of the command that compares with the base.
+
+### Turn CI off
+
+Run `gspot set ci.enabled false`. gspot deletes the workflow file.
+
+## Run gspot in a container
+
+`.gspot/node_modules/` and `.gspot/.venv/` hold tools built for one operating system. When a dev container shares the
+checkout with your machine, a `gspot install` in the container replaces the tools that your machine uses. The checks on
+your machine then report errors until you run `gspot install` there again. To prevent this, mount `.gspot/node_modules/`
+and `.gspot/.venv/` as volumes of the container, and run `gspot install` in its `postCreateCommand`.

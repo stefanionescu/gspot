@@ -54,7 +54,7 @@ export default [
 
 ## Rule reference
 
-[Rule reference](https://generativespotting.com/reference/eslint-plugin/)
+[Rule reference](https://generativespotting.com/docs/reference/eslint-plugin/)
 
 ## License
 

@@ -24,7 +24,7 @@ trust.
 You need Git, Node.js, and npm, pnpm, or Bun, as well as mise or each tool that it installs, because a missing tool stops
 every commit. A `packageManager` field in `package.json` needs mise, because gspot runs that version through it. Node.js
 22 comes with an npm that is too old, so run `npm install --global npm@latest`.
-[Install](https://generativespotting.com/start/install/) lists the versions, and the commands for npm, pnpm, Yarn, and a
+[Install](https://generativespotting.com/docs/install/) lists the versions, and the commands for npm, pnpm, Yarn, and a
 repository without a `package.json`.
 
 `gspot init` deletes the tool config files that gspot replaces, such as `.eslintrc.json`, and it runs only when Git holds
@@ -44,20 +44,20 @@ Commit the setup files, then fix each file as you touch it. In an existing repos
 of the files that it touches, the setup commit included. The first push fails until the checks that read the whole
 project pass, and `dependencies/osv-scanner` also runs, because the setup commit changes the lockfile. Some findings are
 a matter of taste, so `gspot ignore` takes the rule and a reason.
-[Clean up the first findings](https://generativespotting.com/start/quickstart/#clean-up-the-first-findings) shows both.
+[Clean up the first findings](https://generativespotting.com/docs/quickstart/#clean-up-the-first-findings) shows both.
 
-CI stays off: call gspot from your own pipeline, as [CI](https://generativespotting.com/use/ci/) shows, or run
+CI stays off: call gspot from your own pipeline, as [CI](https://generativespotting.com/docs/ci/) shows, or run
 `gspot set ci.enabled true` to let gspot write one. Each new clone needs its dependencies installed, then
 `gspot install`. To let a coding agent do the setup, give it the prompt from the
-[Quickstart](https://generativespotting.com/start/quickstart/).
+[Quickstart](https://generativespotting.com/docs/quickstart/).
 
 ## Documentation
 
-- [Run checks](https://generativespotting.com/use/run-checks/): read a finding, explain it, and fix it.
-- [Change settings](https://generativespotting.com/configure/gspot-toml/)
-- [All checks](https://generativespotting.com/reference/checks/): what each check finds, and how to fix its findings.
-- [Commands](https://generativespotting.com/reference/commands/)
-- [ESLint plugin](https://generativespotting.com/reference/eslint-plugin/): rules that also work in ESLint without gspot.
+- [Run checks](https://generativespotting.com/docs/run-checks/): read a finding, explain it, and fix it.
+- [Change settings](https://generativespotting.com/docs/gspot-toml/)
+- [All checks](https://generativespotting.com/docs/reference/checks/): what each check finds, and how to fix its findings.
+- [Commands](https://generativespotting.com/docs/reference/commands/)
+- [ESLint plugin](https://generativespotting.com/docs/reference/eslint-plugin/): rules that also work in ESLint without gspot.
 
 ## Contribute
 

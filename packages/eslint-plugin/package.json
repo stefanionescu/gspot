@@ -52,6 +52,6 @@
         "eslint-plugin",
         "gspot"
     ],
-    "homepage": "https://generativespotting.com/reference/eslint-plugin/",
+    "homepage": "https://generativespotting.com/docs/reference/eslint-plugin/",
     "bugs": "https://github.com/stefanionescu/gspot/issues"
 }

@@ -25,8 +25,8 @@ test.each([
 ])('an unreadable gspot.toml with $name ends with the page of the settings, once', ({ text, named }) => {
     using sandbox = createTemporaryFolder();
     const lines = captureSettingsError(text, sandbox.path).split('\n');
-    expect(lines.at(-1)).toEndWith('/reference/gspot-toml/ lists every setting.');
-    expect(lines.filter((line) => line.includes('/reference/gspot-toml/'))).toHaveLength(1);
+    expect(lines.at(-1)).toEndWith('/docs/reference/gspot-toml/ lists every setting.');
+    expect(lines.filter((line) => line.includes('/docs/reference/gspot-toml/'))).toHaveLength(1);
     for (const key of named) expect(lines.join('\n')).toContain(key);
 });
 
