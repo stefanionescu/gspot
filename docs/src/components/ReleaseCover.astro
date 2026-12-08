@@ -33,6 +33,7 @@ const cover = covers[`../assets/art/cover-${version}.png`];
                 formats={['avif', 'webp']}
                 alt=""
                 loading={loading}
+                fetchpriority={loading === 'eager' ? 'high' : 'auto'}
                 decoding="async"
             />
         )

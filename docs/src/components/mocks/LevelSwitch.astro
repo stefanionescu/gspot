@@ -49,13 +49,13 @@ const selected = levels.length - 1;
         </div>
         {
             levels.map((level, index) => (
-                <ul
-                    class="levels-checks"
+                <div
                     role="tabpanel"
                     id={`level-${level}-panel`}
                     aria-labelledby={`level-${level}`}
                     hidden={index !== selected}
                 >
+                    <ul class="levels-checks">
                     {rows
                         .filter(({ rank }) => rank <= index)
                         .map(({ id, stage, mark }) => (
@@ -67,7 +67,8 @@ const selected = levels.length - 1;
                                 </span>
                             </li>
                         ))}
-                </ul>
+                    </ul>
+                </div>
             ))
         }
     </div>

@@ -15,7 +15,7 @@ type Props = {
     */
     alt?: string;
     /**
-    A tile on the first screen loads at once.
+    A tile on the first screen loads at once, before the other images, as it is the largest image there.
     */
     loading?: 'eager' | 'lazy';
 };
@@ -33,6 +33,7 @@ if (image === undefined) throw new Error(`The art ${art} is missing from src/ass
         formats={['avif', 'webp']}
         alt={alt}
         loading={loading}
+        fetchpriority={loading === 'eager' ? 'high' : 'auto'}
         decoding="async"
     />
 </span>
