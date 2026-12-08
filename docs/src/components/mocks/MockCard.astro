@@ -4,28 +4,32 @@ type Props = {
     The accessible name of the mock, such as `A commit that the pre-commit hook stopped`.
     */
     label: string;
+    /**
+    A page class, such as one that sets the height of the card.
+    */
+    class?: string;
 };
-const { label } = Astro.props;
+const { label, class: className } = Astro.props;
 ---
 
-<figure class="mock-card" aria-label={label}>
-    <slot />
+<figure class:list={['mock-card', className]} aria-label={label}>
+    <div class="mock-card-content">
+        <slot />
+    </div>
 </figure>
 
 <style>
-    /* A window without a top bar. Its content fades into the canvas over the bottom 30%. */
+    /* A window without a top bar. The border stays whole, and the content fades into the window over its bottom 30%. */
     .mock-card {
-        container: mock-card / inline-size;
-        padding: 36px 32px 0;
+        display: flex;
+        flex-direction: column;
         border: 1px solid var(--color-hairline);
         border-radius: var(--radius-window);
         background: var(--color-window);
-        mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
 
-    @container mock-card (width < 30rem) {
-        .mock-card {
-            padding: 28px 20px 0;
-        }
+    .mock-card-content {
+        flex: 1;
+        mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
 </style>
