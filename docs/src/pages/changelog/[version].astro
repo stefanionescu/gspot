@@ -4,8 +4,8 @@ import { CHANGELOG_URL } from '#docs/config/frame.ts';
 import { render, getCollection } from 'astro:content';
 import Layout from '#docs/components/frame/Layout.astro';
 import type { ReleaseRoute } from '#docs/types/pages.ts';
-import { CHANGELOG_PAGES } from '#docs/config/changelog.ts';
 import ReleaseCover from '#docs/components/ReleaseCover.astro';
+import { SENTENCE_END, CHANGELOG_PAGES } from '#docs/config/changelog.ts';
 
 export async function getStaticPaths(): Promise<ReleaseRoute[]> {
     const releases = await getCollection('changelog');
@@ -16,14 +16,21 @@ type Props = ReleaseRoute['props'];
 const { release } = Astro.props;
 const { version, summary, date } = release.data;
 const { Content } = await render(release);
+// Search results and link previews show the first sentence of the summary, without the backticks of its code.
+const [description = ''] = summary.replaceAll('`', '').split(SENTENCE_END, 1);
 const shownDate =
     date === undefined
         ? CHANGELOG_PAGES.unreleased
         : new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 ---
 
-<Layout title={CHANGELOG_PAGES.entryTitle.replaceAll('{version}', () => version)} description={summary}>
-    <article class="entry" aria-labelledby="entry-version" data-pagefind-body>
+<Layout title={CHANGELOG_PAGES.entryTitle.replaceAll('{version}', () => version)} description={description}>
+    <article
+        class="entry"
+        aria-labelledby="entry-version"
+        data-pagefind-body
+        data-pagefind-meta={`title:${CHANGELOG_PAGES.searchTitle.replaceAll('{version}', () => version)}`}
+    >
         <a class="entry-back" href={CHANGELOG_URL}>
             <Icon name="chevronRight" size={12} class="entry-back-icon" />
             {CHANGELOG_PAGES.back}
@@ -36,6 +43,10 @@ const shownDate =
         </div>
     </article>
 </Layout>
+
+<script>
+    import '#docs/scripts/fade.ts';
+</script>
 
 <style>
     .entry {
@@ -146,6 +157,7 @@ const shownDate =
         overflow-wrap: anywhere;
     }
 
+    /* A wrapped code span keeps its padding on each line. The loader marks the pieces that keep to one line. */
     .entry-notes :global(code) {
         padding: 2px 5px;
         border-radius: 5px;
@@ -153,6 +165,11 @@ const shownDate =
         color: var(--color-text);
         font-size: 0.86em;
         overflow-wrap: anywhere;
+        box-decoration-break: clone;
+    }
+
+    .entry-notes :global(.code-segment) {
+        white-space: nowrap;
     }
 
     .entry-notes :global(strong) {
@@ -175,6 +192,45 @@ const shownDate =
         padding: 0;
         background: none;
         font-size: inherit;
+        overflow-wrap: normal;
+    }
+
+    /* Tables look as they do in the docs, and a wide table scrolls inside its box. */
+    .entry-notes :global(.notes-table) {
+        margin-block: 28px;
+        overflow-x: auto;
+    }
+
+    .entry-notes :global(table) {
+        inline-size: 100%;
+        font-size: var(--font-size-small);
+        line-height: 22px;
+        border-collapse: collapse;
+    }
+
+    .entry-notes :global(:is(th, td)) {
+        padding: 10px 12px;
+        border-block-end: 1px solid var(--color-hairline);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .entry-notes :global(:is(th, td):first-child) {
+        padding-inline-start: 0;
+    }
+
+    .entry-notes :global(:is(th, td):last-child) {
+        padding-inline-end: 0;
+    }
+
+    .entry-notes :global(th) {
+        border-block-end-color: var(--color-hairline-strong);
+        color: var(--color-text);
+        font-weight: 500;
+    }
+
+    .entry-notes :global(:is(th, td) code) {
+        font-size: 1em;
         overflow-wrap: normal;
     }
 

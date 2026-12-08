@@ -16,6 +16,7 @@ const releases = entries
         ...data,
         href: `${CHANGELOG_URL}${data.version}/`,
         label: CHANGELOG_PAGES.coverLabel.replaceAll('{version}', () => data.version),
+        notesVersion: CHANGELOG_PAGES.notesVersion.replaceAll('{version}', () => data.version),
         shownDate: data.date === undefined ? CHANGELOG_PAGES.unreleased : dates.format(new Date(data.date)),
     }));
 ---
@@ -25,7 +26,7 @@ const releases = entries
         <h1 class="changelog-title reveal">{CHANGELOG_PAGES.title}</h1>
         <ol class="releases">
             {
-                releases.map(({ version, title, summary, date, href, label, shownDate }, index) => (
+                releases.map(({ version, title, summary, date, href, label, notesVersion, shownDate }, index) => (
                     <li class="release reveal">
                         {date === undefined ? (
                             <span class="release-date">{shownDate}</span>
@@ -46,6 +47,7 @@ const releases = entries
                             </p>
                             <PageLink class="release-link" href={href}>
                                 {CHANGELOG_PAGES.notes}
+                                <span class="sr-only"> {notesVersion}</span>
                             </PageLink>
                         </article>
                     </li>
