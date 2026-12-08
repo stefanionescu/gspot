@@ -1,0 +1,109 @@
+---
+import PageLink from '#docs/components/PageLink.astro';
+import InlineText from '#docs/components/InlineText.astro';
+
+type Props = {
+    /**
+    The two lines of the H2.
+    */
+    title: readonly [string, string];
+    /**
+    One or two sentences. Backticks mark code.
+    */
+    text: string;
+    link?: { label: string; href: string };
+    /**
+    The mock comes first, and the text sits on the right.
+    */
+    mirror?: boolean;
+};
+const { title, text, link, mirror = false } = Astro.props;
+const [firstLine, secondLine] = title;
+---
+
+<section class:list={['split', { mirror }]}>
+    <div class="split-text">
+        <h2 class="split-title">{firstLine}<br />{secondLine}</h2>
+        <p class="split-lead"><InlineText text={text} /></p>
+        {link !== undefined && <PageLink class="split-link" href={link.href}>{link.label}</PageLink>}
+    </div>
+    <div class="split-mock">
+        <slot />
+    </div>
+</section>
+
+<style>
+    /* Text on one side and a mock on the other; below the desktop width the text comes first. */
+    .split {
+        display: grid;
+        grid-template-columns: minmax(0, 440px) minmax(0, 600px);
+        gap: 64px;
+        align-items: center;
+        justify-content: space-between;
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+    }
+
+    .mirror {
+        grid-template-columns: minmax(0, 600px) minmax(0, 440px);
+    }
+
+    .split-text {
+        max-inline-size: 460px;
+    }
+
+    .split-title {
+        margin-block-end: -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h2);
+        font-weight: 500;
+        line-height: var(--line-height-h2);
+        letter-spacing: var(--tracking-h2);
+    }
+
+    .split-lead {
+        margin-block-start: 20px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-lead);
+        line-height: var(--line-height-lead);
+    }
+
+    .split-lead :global(code) {
+        color: var(--color-text);
+        font-size: 0.86em;
+    }
+
+    .split-text :global(.split-link) {
+        margin-block-start: 24px;
+        font-size: var(--font-size-ui);
+    }
+
+    .split-mock {
+        min-inline-size: 0;
+    }
+
+    .mirror .split-mock {
+        order: -1;
+    }
+
+    @media (width < 64rem) {
+        .split,
+        .mirror {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 40px;
+        }
+
+        .split-text {
+            max-inline-size: 640px;
+        }
+
+        .mirror .split-mock {
+            order: 0;
+        }
+    }
+</style>

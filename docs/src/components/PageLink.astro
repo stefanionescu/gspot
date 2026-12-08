@@ -1,0 +1,40 @@
+---
+import Icon from '#docs/components/Icon.astro';
+
+type Props = { href: string; class?: string };
+const { href, class: className } = Astro.props;
+---
+
+<a class:list={['page-link', className]} href={href}>
+    <slot />
+    <Icon name="chevronRight" size={12} class="page-link-chevron" />
+</a>
+
+<style>
+    /* A text link that opens another page ends with a chevron. */
+    .page-link {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        min-block-size: 26px;
+        color: var(--color-text-secondary);
+        font: 600 var(--font-size-small) / 1 var(--font-sans);
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .page-link:hover {
+        color: var(--color-text);
+    }
+
+    .page-link :global(.page-link-chevron) {
+        flex: none;
+        opacity: 0.7;
+    }
+
+    @media (width < 64rem) {
+        .page-link {
+            min-block-size: var(--target-size);
+        }
+    }
+</style>

@@ -1,0 +1,89 @@
+---
+import Tile from '#docs/components/Tile.astro';
+import Button from '#docs/components/Button.astro';
+import type { ArtFile } from '#docs/types/frame.ts';
+import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
+
+type Props = {
+    /**
+    The 128 px tile of the page, such as `tile-typescript.png`.
+    */
+    art: ArtFile;
+    /**
+    The two lines of the H1.
+    */
+    title: readonly [string, string];
+    lead?: string;
+    /**
+    The primary button, which opens the docs page of the topic.
+    */
+    action: { label: string; href: string };
+};
+const { art, title, lead, action } = Astro.props;
+const [firstLine, secondLine] = title;
+---
+
+<section class="page-hero" aria-labelledby="page-title">
+    <Tile art={art} size={128} loading="eager" />
+    <h1 class="page-hero-title" id="page-title">{firstLine}<br />{secondLine}</h1>
+    {lead !== undefined && <p class="page-hero-lead">{lead}</p>}
+    <div class="page-hero-actions">
+        <Button kind="primary" href={action.href} chevron>{action.label}</Button>
+        <SetupPromptButton />
+    </div>
+</section>
+
+<style>
+    .page-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-block-size: calc(100svh - var(--header-height));
+        max-block-size: 900px;
+        padding: 0 var(--space-gutter) 48px;
+        text-align: center;
+    }
+
+    .page-hero-title {
+        margin-block: 40px -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h1);
+        font-weight: 500;
+        line-height: var(--line-height-h1);
+        letter-spacing: var(--tracking-h1);
+        text-wrap: balance;
+    }
+
+    .page-hero-lead {
+        max-inline-size: 560px;
+        margin-block-start: 24px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-lead);
+        line-height: var(--line-height-lead);
+    }
+
+    .page-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin-block-start: 40px;
+    }
+
+    @media (width < 64rem) {
+        .page-hero {
+            min-block-size: 0;
+            max-block-size: none;
+            padding-block: 72px 0;
+        }
+
+        .page-hero-actions {
+            margin-block-start: 32px;
+        }
+    }
+</style>
