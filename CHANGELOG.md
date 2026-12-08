@@ -67,9 +67,15 @@ Messages:
   it. (177f9b9)
 - The Bash rule asks for `main "$@"` only in a script that defines functions, as `bash/script-layout` does. (89c6fbf)
 
+#### Findings that were wrong
+
+- `site/purgecss` no longer reports a selector of a framework stylesheet, such as Starlight's `hr`, when a longer name or
+  a comment of the site's own styles holds its text, such as `three` or `--color-canvas`. (3ade508)
+
 ### Development
 
-This repository runs gspot 0.4.8, and inlines the helpers that it reports as trivial. (6ed845d, a2abf8d)
+This repository runs gspot 0.4.8, and inlines the helpers that it reports as trivial. Its `gspot.toml` ignores
+`site/purgecss` until it runs 0.4.9. (6ed845d, a2abf8d, c5c5504)
 
 `mise run docs:audit` builds the site, opens every page at 390, 768, 1024, and 1440 px, and fails on overflow, clipped
 text, overlap, small targets, small text, broken images, and console errors. It writes a screenshot of each page and
