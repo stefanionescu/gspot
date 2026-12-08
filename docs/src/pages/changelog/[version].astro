@@ -1,0 +1,199 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import { CHANGELOG_URL } from '#docs/config/frame.ts';
+import { render, getCollection } from 'astro:content';
+import Layout from '#docs/components/frame/Layout.astro';
+import type { ReleaseRoute } from '#docs/types/pages.ts';
+import { CHANGELOG_PAGES } from '#docs/config/changelog.ts';
+import ReleaseCover from '#docs/components/ReleaseCover.astro';
+
+export async function getStaticPaths(): Promise<ReleaseRoute[]> {
+    const releases = await getCollection('changelog');
+    return releases.map((release) => ({ params: { version: release.id }, props: { release } }));
+}
+
+type Props = ReleaseRoute['props'];
+const { release } = Astro.props;
+const { version, summary, date } = release.data;
+const { Content } = await render(release);
+const shownDate = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
+---
+
+<Layout title={CHANGELOG_PAGES.entryTitle.replaceAll('{version}', () => version)} description={summary}>
+    <article class="entry" aria-labelledby="entry-version" data-pagefind-body>
+        <a class="entry-back" href={CHANGELOG_URL}>
+            <Icon name="chevronRight" size={12} class="entry-back-icon" />
+            {CHANGELOG_PAGES.back}
+        </a>
+        <ReleaseCover version={version} width={720} loading="eager" />
+        <h1 class="entry-version" id="entry-version">{version}</h1>
+        <p class="entry-date"><time datetime={date}>{shownDate}</time></p>
+        <div class="entry-notes">
+            <Content />
+        </div>
+    </article>
+</Layout>
+
+<style>
+    .entry {
+        max-inline-size: calc(720px + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding: 96px var(--space-gutter) var(--space-section);
+    }
+
+    .entry-back {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        min-block-size: 24px;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .entry-back:hover {
+        color: var(--color-text);
+    }
+
+    .entry-back :global(.entry-back-icon) {
+        scale: -1 1;
+    }
+
+    .entry :global(.release-cover) {
+        margin-block-start: 32px;
+    }
+
+    .entry-version {
+        margin-block: 48px -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h1);
+        font-weight: 500;
+        line-height: var(--line-height-h1);
+        letter-spacing: var(--tracking-h1);
+    }
+
+    .entry-date {
+        margin-block-start: 12px;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-ui);
+    }
+
+    /* The notes of CHANGELOG.md, set for long reading. */
+    .entry-notes {
+        margin-block-start: 40px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-lead);
+        line-height: 1.9;
+    }
+
+    .entry-notes :global(h2) {
+        margin-block: 80px 16px;
+        color: var(--color-text);
+        font-size: 1.5rem;
+        font-weight: 500;
+        line-height: 1.33;
+        letter-spacing: -0.015em;
+    }
+
+    .entry-notes :global(h3) {
+        margin-block: 40px 12px;
+        color: var(--color-text);
+        font-size: 1.125rem;
+        font-weight: 500;
+        line-height: 1.56;
+    }
+
+    .entry-notes :global(p) {
+        margin-block: 28px;
+    }
+
+    .entry-notes :global(ul),
+    .entry-notes :global(ol) {
+        margin-block: 28px;
+        padding-inline-start: 22px;
+        list-style: disc;
+    }
+
+    .entry-notes :global(ol) {
+        list-style: decimal;
+    }
+
+    .entry-notes :global(li) {
+        margin-block: 28px;
+    }
+
+    .entry-notes :global(li ul) {
+        margin-block-start: 8px;
+        list-style: circle;
+    }
+
+    .entry-notes :global(li::marker) {
+        color: var(--color-text-muted);
+    }
+
+    .entry-notes :global(a) {
+        color: var(--color-text);
+        text-decoration: underline;
+        text-decoration-color: var(--color-scrollbar);
+        text-underline-offset: 3px;
+    }
+
+    .entry-notes :global(code) {
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: var(--color-fill);
+        color: var(--color-text);
+        font-size: 0.86em;
+        overflow-wrap: anywhere;
+    }
+
+    .entry-notes :global(strong) {
+        color: var(--color-text);
+        font-weight: 500;
+    }
+
+    .entry-notes :global(pre) {
+        margin-block: 28px;
+        padding: 16px 20px;
+        overflow-x: auto;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-control);
+        background: var(--color-window);
+        font-size: var(--font-size-code);
+        line-height: var(--line-height-code);
+    }
+
+    .entry-notes :global(pre code) {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+        overflow-wrap: normal;
+    }
+
+    @media (width < 64rem) {
+        .entry {
+            padding-block-start: 56px;
+        }
+
+        .entry-back {
+            min-block-size: var(--target-size);
+        }
+
+        .entry-notes {
+            line-height: 1.75;
+        }
+
+        .entry-notes :global(h2) {
+            margin-block-start: 56px;
+        }
+
+        .entry-notes :global(p),
+        .entry-notes :global(li) {
+            margin-block: 20px;
+        }
+    }
+</style>

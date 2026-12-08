@@ -1,5 +1,6 @@
 import { z } from 'astro/zod';
 import { defineCollection } from 'astro:content';
+import { changelogLoader } from '#docs/changelog.ts';
 import { docsSchema } from '@astrojs/starlight/schema';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import type { Loader, LoaderContext } from 'astro/loaders';
@@ -79,5 +80,8 @@ function buildDocsSource(): Loader {
 
 export const collections = {
     docs: defineCollection({ loader: buildDocsSource(), schema: docsSchema({ extend: guideSchema }) }),
-    changelog: defineCollection({ loader: () => [] }),
+    changelog: defineCollection({
+        loader: changelogLoader,
+        schema: z.object({ version: z.string(), title: z.string(), summary: z.string(), date: z.iso.date() }),
+    }),
 };

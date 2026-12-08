@@ -1,0 +1,151 @@
+---
+import { getCollection } from 'astro:content';
+import { CHANGELOG_URL } from '#docs/config/frame.ts';
+import PageLink from '#docs/components/PageLink.astro';
+import Layout from '#docs/components/frame/Layout.astro';
+import InlineText from '#docs/components/InlineText.astro';
+import { CHANGELOG_PAGES } from '#docs/config/changelog.ts';
+import ReleaseCover from '#docs/components/ReleaseCover.astro';
+
+const versions = new Intl.Collator('en', { numeric: true });
+const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
+const entries = await getCollection('changelog');
+const releases = entries
+    .toSorted((first, second) => versions.compare(second.data.version, first.data.version))
+    .map(({ data }) => ({
+        ...data,
+        href: `${CHANGELOG_URL}${data.version}/`,
+        label: CHANGELOG_PAGES.coverLabel.replaceAll('{version}', () => data.version),
+        shownDate: dates.format(new Date(data.date)),
+    }));
+---
+
+<Layout title={CHANGELOG_PAGES.pageTitle} description={CHANGELOG_PAGES.description}>
+    <div class="changelog">
+        <h1 class="changelog-title reveal">{CHANGELOG_PAGES.title}</h1>
+        <ol class="releases">
+            {
+                releases.map(({ version, title, summary, date, href, label, shownDate }, index) => (
+                    <li class="release reveal">
+                        <time class="release-date" datetime={date}>
+                            {shownDate}
+                        </time>
+                        <article class="release-body" aria-labelledby={`release-${version}`}>
+                            <a class="release-cover-link" href={href} aria-label={label}>
+                                <ReleaseCover version={version} width={760} loading={index === 0 ? 'eager' : 'lazy'} />
+                            </a>
+                            <h2 class="release-title" id={`release-${version}`}>
+                                {title}
+                            </h2>
+                            <p class="release-summary">
+                                <InlineText text={summary} />
+                            </p>
+                            <PageLink class="release-link" href={href}>
+                                {CHANGELOG_PAGES.notes}
+                            </PageLink>
+                        </article>
+                    </li>
+                ))
+            }
+        </ol>
+    </div>
+</Layout>
+
+<style>
+    .changelog {
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding: 120px var(--space-gutter) 0;
+    }
+
+    .changelog-title {
+        margin-block-end: -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h1);
+        font-weight: 500;
+        line-height: var(--line-height-h1);
+        letter-spacing: var(--tracking-h1);
+    }
+
+    .releases {
+        margin-block-start: 96px;
+    }
+
+    .release {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 48px;
+        padding-block-end: 120px;
+    }
+
+    .release-date {
+        position: sticky;
+        inset-block-start: calc(var(--header-height) + 40px);
+        align-self: start;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .release-body {
+        max-inline-size: 760px;
+    }
+
+    .release-cover-link {
+        display: block;
+        border-radius: var(--radius-window);
+    }
+
+    .release-title {
+        margin-block-start: 32px;
+        color: var(--color-text);
+        font-size: 1.75rem;
+        font-weight: 500;
+        line-height: 1.29;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+    }
+
+    .release-summary {
+        margin-block-start: 12px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-body);
+        line-height: var(--line-height-body);
+    }
+
+    .release-summary :global(code) {
+        color: var(--color-text);
+        font-size: 0.875em;
+    }
+
+    .release-body :global(.release-link) {
+        margin-block-start: 20px;
+    }
+
+    @media (width < 64rem) {
+        .changelog {
+            padding-block-start: 72px;
+        }
+
+        .releases {
+            margin-block-start: 64px;
+        }
+
+        .release {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            padding-block-end: 72px;
+        }
+
+        .release-date {
+            position: static;
+        }
+
+        .release-title {
+            margin-block-start: 24px;
+            font-size: 1.5rem;
+        }
+    }
+</style>

@@ -1,0 +1,98 @@
+---
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Tile from '#docs/components/Tile.astro';
+import { ART_DENSITIES } from '#docs/config/frame.ts';
+
+type Props = {
+    version: string;
+    /**
+    The width of the cover on a wide screen: the changelog list shows it wider than an entry.
+    */
+    width: number;
+    loading?: 'eager' | 'lazy';
+};
+const { version, width, loading = 'lazy' } = Astro.props;
+const covers = import.meta.glob<ImageMetadata>('../assets/art/cover-*.png', { eager: true, import: 'default' });
+// A release with a rendered cover shows it. The others set the mark tile beside the version.
+const cover = covers[`../assets/art/cover-${version}.png`];
+---
+
+<div class="release-cover" aria-hidden="true">
+    {
+        cover === undefined ? (
+            <span class="release-cover-mark">
+                <Tile art="mark-tile.png" size={120} loading={loading} />
+                <span class="release-cover-version">{version}</span>
+            </span>
+        ) : (
+            <Picture
+                src={cover}
+                width={width}
+                densities={ART_DENSITIES}
+                formats={['avif', 'webp']}
+                alt=""
+                loading={loading}
+                decoding="async"
+            />
+        )
+    }
+</div>
+
+<style>
+    /* A 16:9 cover: the render of the release, or the mark tile with the version set large beside it. */
+    .release-cover {
+        container: release-cover / inline-size;
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-window);
+        background: var(--color-canvas);
+    }
+
+    .release-cover > :global(picture) > :global(img) {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        mix-blend-mode: lighten;
+    }
+
+    .release-cover-mark {
+        display: flex;
+        gap: 40px;
+        align-items: center;
+    }
+
+    .release-cover-version {
+        margin-block-end: -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: 7rem;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.05em;
+    }
+
+    @container release-cover (width < 720px) {
+        .release-cover-version {
+            font-size: 6rem;
+        }
+    }
+
+    /*
+    On a narrow cover the tile and the version shrink together. Zoom keeps the tile in the stacking context of the cover,
+    so its black backdrop still lightens onto the canvas, as a transform would not.
+    */
+    @container release-cover (width < 480px) {
+        .release-cover-mark {
+            zoom: 0.6;
+        }
+    }
+</style>
