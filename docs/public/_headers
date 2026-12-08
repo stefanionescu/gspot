@@ -43,5 +43,11 @@
 /social/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/setup.md
+  Content-Type: text/markdown; charset=utf-8
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8

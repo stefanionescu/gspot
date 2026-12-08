@@ -1,0 +1,35 @@
+---
+type Props = { id: string };
+const { id } = Astro.props;
+---
+
+<div class="header-panel" id={id} popover>
+    <slot />
+</div>
+
+<style>
+    /* The panel sits in the top layer, centered under the header navigation. */
+    .header-panel {
+        position: fixed;
+        inset: calc(var(--header-height) - 4px) 0 auto;
+        inline-size: min(560px, 100vw - 2 * var(--space-gutter));
+        margin: 0 auto;
+        padding: 12px;
+        overflow: visible;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-panel);
+        background: var(--color-panel);
+        color: var(--color-text);
+        backdrop-filter: blur(16px);
+        transition:
+            opacity var(--duration-panel) ease,
+            translate var(--duration-panel) ease;
+    }
+
+    @starting-style {
+        .header-panel:popover-open {
+            opacity: 0;
+            translate: 0 4px;
+        }
+    }
+</style>

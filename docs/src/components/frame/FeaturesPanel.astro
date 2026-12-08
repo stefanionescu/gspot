@@ -1,0 +1,76 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import { FEATURES } from '#docs/config/frame.ts';
+import Panel from '#docs/components/frame/Panel.astro';
+---
+
+<Panel id="features-panel">
+    <ul class="panel-features">
+        {
+            FEATURES.map(({ name, line, href, icon }) => (
+                <li>
+                    <a class="panel-feature" href={href}>
+                        <span class="panel-feature-icon">
+                            <Icon name={icon} size={20} />
+                        </span>
+                        <span>
+                            <span class="panel-feature-name">{name}</span>
+                            <span class="panel-feature-line">{line}</span>
+                        </span>
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+</Panel>
+
+<style>
+    .panel-features {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .panel-feature {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 12px;
+        border-radius: var(--radius-button);
+        color: var(--color-text);
+        text-decoration: none;
+        transition: background-color var(--duration-hover) ease;
+    }
+
+    .panel-feature:hover {
+        background: var(--color-fill);
+    }
+
+    .panel-feature-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 40px;
+        block-size: 40px;
+        color: var(--color-text-secondary);
+        transition: color var(--duration-hover) ease;
+    }
+
+    .panel-feature:hover .panel-feature-icon {
+        color: var(--color-text);
+    }
+
+    .panel-feature-name {
+        display: block;
+        font-size: var(--font-size-ui);
+        font-weight: 500;
+        line-height: 1.6;
+    }
+
+    .panel-feature-line {
+        display: block;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: 1.43;
+    }
+</style>

@@ -1,0 +1,100 @@
+---
+import Lockup from '#docs/components/frame/Lockup.astro';
+import { FOOTER_LABEL, FOOTER_LEGAL, FOOTER_COLUMNS } from '#docs/config/frame.ts';
+---
+
+<footer class="site-footer">
+    <div class="footer-content">
+        <div>
+            <Lockup />
+            <p class="footer-legal">{FOOTER_LEGAL}</p>
+        </div>
+        <nav class="footer-columns" aria-label={FOOTER_LABEL}>
+            {
+                FOOTER_COLUMNS.map(({ title, links }) => (
+                    <div class="footer-column">
+                        <h2 class="footer-title">{title}</h2>
+                        <ul>
+                            {links.map(({ label, href }) => (
+                                <li>
+                                    <a href={href}>{label}</a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))
+            }
+        </nav>
+    </div>
+</footer>
+
+<style>
+    .site-footer {
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .footer-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 64px;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding: 72px var(--space-gutter) 96px;
+    }
+
+    .footer-legal {
+        margin: 16px 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .footer-columns {
+        display: grid;
+        grid-template-columns: repeat(3, 160px);
+        gap: 32px;
+    }
+
+    .footer-title {
+        margin: 0 0 12px;
+        color: var(--color-text);
+        font-size: var(--font-size-small);
+        font-weight: 500;
+        line-height: 1.4;
+    }
+
+    .footer-column ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .footer-column a {
+        display: flex;
+        align-items: center;
+        min-block-size: 32px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .footer-column a:hover {
+        color: var(--color-text);
+    }
+
+    @media (width < 64rem) {
+        .footer-content {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 40px;
+            padding-block: 56px 72px;
+        }
+
+        .footer-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .footer-column a {
+            min-block-size: var(--target-size);
+        }
+    }
+</style>

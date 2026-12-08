@@ -1,0 +1,96 @@
+---
+import '#docs/styles/tokens.css';
+import '#docs/styles/base.css';
+import Footer from '#docs/components/frame/Footer.astro';
+import Header from '#docs/components/frame/Header.astro';
+import { OPEN_GRAPH, SKIP_LINK_LABEL } from '#docs/config/frame.ts';
+import { FAVICON, SITE_ICONS, SITE_TITLE, CANVAS_COLOR } from '#docs/config/site.ts';
+import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+
+type Props = {
+    /**
+    The text of the title element, which names the page.
+    */
+    title: string;
+    description: string;
+};
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// The home page takes the image name index, and every other page its path, such as changelog-0.4.9.
+const pathName = Astro.url.pathname
+    .split('/')
+    .filter((segment) => segment !== '')
+    .join('-');
+const imageName = pathName === '' ? 'index' : pathName;
+const image = new URL(`${OPEN_GRAPH.folder}${imageName}${OPEN_GRAPH.extension}`, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonical} />
+        <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content={CANVAS_COLOR} />
+        <link rel="icon" href={FAVICON} sizes="32x32" />
+        {SITE_ICONS.map((attributes) => <link {...attributes} />)}
+        <link rel="sitemap" href="/sitemap-index.xml" />
+        <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={SITE_TITLE} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={image} />
+        <meta property="og:image:width" content={String(OPEN_GRAPH.width)} />
+        <meta property="og:image:height" content={String(OPEN_GRAPH.height)} />
+        <meta property="og:image:alt" content={title} />
+        <meta name="twitter:card" content="summary_large_image" />
+    </head>
+    <body class="site">
+        <a class="skip-link" href="#main">{SKIP_LINK_LABEL}</a>
+        <header class="site-banner">
+            <Header variant="site" />
+        </header>
+        <main id="main">
+            <slot />
+        </main>
+        <Footer />
+        <p class="sr-only" role="status" data-copy-status></p>
+    </body>
+</html>
+
+<style>
+    .skip-link {
+        position: fixed;
+        z-index: 100;
+        inset-block-start: 8px;
+        inset-inline-start: 8px;
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--target-size);
+        padding-inline: 16px;
+        border-radius: var(--radius-button);
+        background: var(--color-button);
+        color: var(--color-on-button);
+        font-weight: 600;
+        translate: 0 -200%;
+    }
+
+    .skip-link:focus-visible {
+        translate: 0;
+    }
+
+    .site-banner {
+        position: sticky;
+        z-index: 50;
+        inset-block-start: 0;
+    }
+
+    main {
+        overflow-x: clip;
+    }
+</style>

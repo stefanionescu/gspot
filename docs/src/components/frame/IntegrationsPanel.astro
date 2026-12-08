@@ -1,0 +1,91 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import Panel from '#docs/components/frame/Panel.astro';
+import StackLogo from '#docs/components/StackLogo.astro';
+import { INTEGRATIONS, INTEGRATIONS_INDEX } from '#docs/config/integrations.ts';
+---
+
+<Panel id="integrations-panel">
+    <ul class="panel-integrations">
+        {
+            INTEGRATIONS.map(({ slug, name, logo }) => (
+                <li>
+                    <a class="panel-integration" href={`/${slug}/`}>
+                        <span class="panel-integration-logo">
+                            <StackLogo name={logo} size={18} />
+                        </span>
+                        {name}
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+    <p class="panel-footer">
+        <a class="panel-index" href={INTEGRATIONS_INDEX.href}>
+            {INTEGRATIONS_INDEX.label}
+            <Icon name="chevronRight" size={12} />
+        </a>
+    </p>
+</Panel>
+
+<style>
+    .panel-integrations {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .panel-integration {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: var(--radius-button-small);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        text-decoration: none;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .panel-integration:hover {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .panel-integration-logo {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 32px;
+        block-size: 32px;
+    }
+
+    .panel-footer {
+        display: flex;
+        justify-content: flex-end;
+        margin: 8px 0 0;
+        padding: 12px 10px 4px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .panel-index {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        min-block-size: 24px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        font-weight: 600;
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .panel-index:hover {
+        color: var(--color-text);
+    }
+</style>

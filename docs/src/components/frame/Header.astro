@@ -1,0 +1,256 @@
+---
+import { siGithub } from 'simple-icons';
+import Icon from '#docs/components/Icon.astro';
+import Button from '#docs/components/Button.astro';
+import Menu from '#docs/components/frame/Menu.astro';
+import { REPOSITORY_URL } from '#docs/config/site.ts';
+import Lockup from '#docs/components/frame/Lockup.astro';
+import type { HeaderVariant } from '#docs/types/frame.ts';
+import cliPackage from '#cli-package' with { type: 'json' };
+import FeaturesPanel from '#docs/components/frame/FeaturesPanel.astro';
+import IntegrationsPanel from '#docs/components/frame/IntegrationsPanel.astro';
+import { HEADER_LABELS, CHANGELOG_URL, DOCS_HOME_URL } from '#docs/config/frame.ts';
+
+type Props = {
+    /**
+    The site layout and the Starlight header each hold the header in their own banner element.
+    */
+    variant: HeaderVariant;
+};
+const { variant } = Astro.props;
+---
+
+<div class="site-header" data-site-header data-variant={variant}>
+    <div class="header-bar">
+        <div class="header-brand">
+            <Lockup />
+            <a class="header-version" href={`${CHANGELOG_URL}${cliPackage.version}/`} aria-label={HEADER_LABELS.version}>
+                {cliPackage.version}
+            </a>
+        </div>
+        <nav class="header-nav" aria-label={HEADER_LABELS.navigation}>
+            <button
+                class="header-nav-item"
+                type="button"
+                popovertarget="features-panel"
+                aria-expanded="false"
+                data-popover-trigger
+                data-hover-open
+            >
+                {HEADER_LABELS.features}
+                <Icon name="chevronDown" size={12} class="header-chevron" />
+            </button>
+            <button
+                class="header-nav-item"
+                type="button"
+                popovertarget="integrations-panel"
+                aria-expanded="false"
+                data-popover-trigger
+                data-hover-open
+            >
+                {HEADER_LABELS.integrations}
+                <Icon name="chevronDown" size={12} class="header-chevron" />
+            </button>
+            <a class="header-nav-item" href={CHANGELOG_URL}>{HEADER_LABELS.changelog}</a>
+        </nav>
+        <div class="header-actions">
+            <a class="header-github" href={REPOSITORY_URL} aria-label={HEADER_LABELS.github}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d={siGithub.path} />
+                </svg>
+            </a>
+            <Button kind="primary" size="compact" href={DOCS_HOME_URL}>{HEADER_LABELS.docs}</Button>
+            <button
+                class="header-menu-button"
+                type="button"
+                popovertarget="site-menu"
+                aria-expanded="false"
+                aria-label={HEADER_LABELS.menu}
+                data-popover-trigger
+            >
+                <Icon name="menu" size={20} class="header-menu-open" />
+                <Icon name="close" size={20} class="header-menu-close" />
+            </button>
+        </div>
+    </div>
+    <FeaturesPanel />
+    <IntegrationsPanel />
+    <Menu />
+</div>
+
+<script>
+    import '#docs/scripts/header.ts';
+    import '#docs/scripts/panels.ts';
+</script>
+
+<style>
+    .site-header {
+        position: relative;
+        block-size: var(--header-height);
+        color: var(--color-text);
+        font-family: var(--font-sans);
+    }
+
+    /* The background fades in once the page scrolls, and always shows in the docs. */
+    .site-header::before {
+        position: absolute;
+        inset: 0;
+        border-block-end: 1px solid var(--color-hairline);
+        background: var(--color-veil);
+        content: '';
+        opacity: 0;
+        backdrop-filter: blur(12px);
+        pointer-events: none;
+        transition: opacity var(--duration-panel) ease;
+    }
+
+    .site-header[data-variant='docs']::before,
+    .site-header:global(.is-scrolled)::before {
+        opacity: 1;
+    }
+
+    .header-bar {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        block-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+    }
+
+    .site-header[data-variant='docs'] .header-bar {
+        max-inline-size: none;
+    }
+
+    .header-brand {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        justify-self: start;
+    }
+
+    .header-version {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--target-size);
+        color: var(--color-version);
+        font-size: var(--font-size-small);
+        text-decoration: none;
+        transition: opacity var(--duration-hover) ease;
+    }
+
+    .header-version:hover {
+        opacity: 0.8;
+    }
+
+    .header-nav {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+    }
+
+    .header-nav-item {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        min-block-size: 40px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: var(--radius-button-small);
+        background: none;
+        color: var(--color-text-secondary);
+        font: 500 var(--font-size-small) / 1 var(--font-sans);
+        text-decoration: none;
+        cursor: pointer;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .header-nav-item:hover,
+    .header-nav-item:global([aria-expanded='true']) {
+        color: var(--color-text);
+    }
+
+    .header-nav-item :global(.header-chevron) {
+        opacity: 0.7;
+        transition: rotate var(--duration-panel) ease;
+    }
+
+    .header-nav-item:global([aria-expanded='true']) :global(.header-chevron) {
+        rotate: 180deg;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-self: end;
+    }
+
+    .header-github,
+    .header-menu-button {
+        display: inline-grid;
+        place-items: center;
+        inline-size: 40px;
+        block-size: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-button-small);
+        background: none;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .header-menu-button {
+        display: none;
+        inline-size: var(--target-size);
+        block-size: var(--target-size);
+    }
+
+    .header-github:hover,
+    .header-menu-button:hover {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .header-menu-button:global([aria-expanded='true']) :global(.header-menu-open),
+    .header-menu-button:not(:global([aria-expanded='true'])) :global(.header-menu-close) {
+        display: none;
+    }
+
+    @media (width < 64rem) {
+        .header-bar {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .header-brand {
+            gap: 4px;
+        }
+
+        .header-version {
+            justify-content: center;
+            min-inline-size: var(--target-size);
+            padding-inline: 8px;
+        }
+
+        .header-nav,
+        .header-github {
+            display: none;
+        }
+
+        .header-menu-button {
+            display: inline-grid;
+        }
+    }
+
+    /* Below 50rem the docs drawer holds the site links. */
+    @media (width < 50rem) {
+        .site-header[data-variant='docs'] .header-menu-button {
+            display: none;
+        }
+    }
+</style>

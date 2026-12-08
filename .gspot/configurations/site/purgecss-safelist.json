@@ -1,1 +1,8 @@
-[]
+[
+    "is-scrolled",
+    "is-copied",
+    "is-paused",
+    "has-art",
+    "has-overflow-start",
+    "has-overflow-end"
+]

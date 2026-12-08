@@ -1,0 +1,124 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import { REPOSITORY_URL } from '#docs/config/site.ts';
+import StackLogo from '#docs/components/StackLogo.astro';
+import { INTEGRATIONS } from '#docs/config/integrations.ts';
+import { FEATURES, MENU_LABELS, HEADER_LABELS, CHANGELOG_URL, DOCS_HOME_URL } from '#docs/config/frame.ts';
+---
+
+<div class="site-menu" id="site-menu" popover>
+    <nav class="site-menu-content" aria-label={MENU_LABELS.navigation}>
+        <p class="site-menu-label" id="site-menu-features">{HEADER_LABELS.features}</p>
+        <ul class="site-menu-features" aria-labelledby="site-menu-features">
+            {
+                FEATURES.map(({ name, href, icon }) => (
+                    <li>
+                        <a class="site-menu-link" href={href}>
+                            <Icon name={icon} size={20} />
+                            {name}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+        <p class="site-menu-label" id="site-menu-integrations">{HEADER_LABELS.integrations}</p>
+        <ul class="site-menu-integrations" aria-labelledby="site-menu-integrations">
+            {
+                INTEGRATIONS.map(({ slug, name, logo }) => (
+                    <li>
+                        <a class="site-menu-link" href={`/${slug}/`}>
+                            <StackLogo name={logo} size={18} />
+                            {name}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+        <ul class="site-menu-pages">
+            <li><a class="site-menu-link" href={CHANGELOG_URL}>{HEADER_LABELS.changelog}</a></li>
+            <li><a class="site-menu-link" href={DOCS_HOME_URL}>{HEADER_LABELS.docs}</a></li>
+            <li><a class="site-menu-link" href={REPOSITORY_URL}>{MENU_LABELS.github}</a></li>
+        </ul>
+    </nav>
+</div>
+
+<style>
+    /* The menu covers the page under the header, and the page behind it stops scrolling. */
+    .site-menu {
+        position: fixed;
+        inset: var(--header-height) 0 0;
+        inline-size: auto;
+        block-size: auto;
+        max-inline-size: none;
+        max-block-size: none;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        border-block-start: 1px solid var(--color-hairline);
+        background: var(--color-sheet);
+        color: var(--color-text);
+        backdrop-filter: blur(12px);
+    }
+
+    :global(:root:has(.site-menu:popover-open)) {
+        overflow: hidden;
+    }
+
+    .site-menu-content {
+        display: grid;
+        gap: 8px;
+        max-inline-size: var(--width-content);
+        margin-inline: auto;
+        padding: 16px var(--space-gutter) 40px;
+    }
+
+    .site-menu-label {
+        margin: 16px 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .site-menu ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .site-menu-integrations {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 16px;
+    }
+
+    .site-menu-pages {
+        margin-block-start: 16px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .site-menu-link {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-block-size: var(--target-size);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-body);
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .site-menu-link:hover {
+        color: var(--color-text);
+    }
+
+    .site-menu-pages .site-menu-link {
+        border-block-end: 1px solid var(--color-hairline);
+    }
+
+    @media (width < 40rem) {
+        .site-menu-integrations {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>

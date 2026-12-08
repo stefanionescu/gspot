@@ -1,0 +1,23 @@
+---
+import { SITE_TITLE } from '#docs/config/site.ts';
+import Mark from '#docs/components/frame/Mark.astro';
+import { HEADER_LABELS } from '#docs/config/frame.ts';
+---
+
+<a class="lockup" href="/" aria-label={HEADER_LABELS.home}>
+    <Mark size={24} />
+    <span>{SITE_TITLE}</span>
+</a>
+
+<style>
+    .lockup {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        min-block-size: var(--target-size);
+        color: var(--color-text-strong);
+        font: 600 1.125rem / 1 var(--font-sans);
+        letter-spacing: -0.015em;
+        text-decoration: none;
+    }
+</style>
