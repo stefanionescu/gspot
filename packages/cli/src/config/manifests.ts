@@ -18,6 +18,8 @@ export const DETECTION_LABELS = {
     paths: ['a file path', 'file paths'],
     project_files: ['a project file', 'project files'],
 } as const;
+// A detection tag that names neither a shebang nor a Swift file reads as the file that carries it.
+export const DETECTION_TAG_LABELS: Readonly<Record<string, string>> = { dockerfile: 'a Dockerfile' };
 
 // docs links
 export const DOCS_ROUTES = {

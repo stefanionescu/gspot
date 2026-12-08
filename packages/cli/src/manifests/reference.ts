@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { listRuleFiles } from '#cli/manifests/read.ts';
 import type { Configuration, RuleFileReference } from '#cli/types/manifests.ts';
-import { GSPOT_PATHS, SHEBANG_TAG, DETECTION_LABELS } from '#cli/config/manifests.ts';
 import { SWIFT_TEST_TAG, SWIFT_IMPORT_TAG, SWIFT_TEST_TARGET_TAG } from '#cli/config/parsers/code.ts';
+import { GSPOT_PATHS, SHEBANG_TAG, DETECTION_LABELS, DETECTION_TAG_LABELS } from '#cli/config/manifests.ts';
 
 function formatListCondition(kind: keyof typeof DETECTION_LABELS, patterns: readonly string[]): string | undefined {
     const names = patterns
@@ -25,10 +25,13 @@ function formatListCondition(kind: keyof typeof DETECTION_LABELS, patterns: read
     return `${names.length === 1 ? one : many} ${listed}${except}`;
 }
 
-function formatSwiftTag(tag: string): string {
+function formatTag(tag: string): string {
     if (tag === SWIFT_TEST_TAG) return 'a Swift test file';
     if (tag === SWIFT_TEST_TARGET_TAG) return 'a `Package.swift` with a test target';
-    return `a Swift file that imports \`${tag.slice(SWIFT_IMPORT_TAG.length)}\``;
+    if (tag.startsWith(SWIFT_IMPORT_TAG)) return `a Swift file that imports \`${tag.slice(SWIFT_IMPORT_TAG.length)}\``;
+    const label = DETECTION_TAG_LABELS[tag];
+    if (label === undefined) throw new Error(`No text describes the detection tag ${tag}.`);
+    return label;
 }
 
 function formatTagConditions(tags: readonly string[]): string[] {
@@ -36,7 +39,7 @@ function formatTagConditions(tags: readonly string[]): string[] {
         'tags',
         tags.filter((tag) => tag.startsWith(SHEBANG_TAG)),
     );
-    const others = tags.filter((tag) => !tag.startsWith(SHEBANG_TAG)).map((tag) => formatSwiftTag(tag));
+    const others = tags.filter((tag) => !tag.startsWith(SHEBANG_TAG)).map((tag) => formatTag(tag));
     return [...(shebangs === undefined ? [] : [shebangs]), ...others];
 }
 
