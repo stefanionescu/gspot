@@ -30,7 +30,7 @@ export const SETUP_RUNBOOK = {
     excerpt: `${EVALUATION_START}\n\n…`,
     // The prompt and the runbook break into lines this wide, so each line fits its window on a wide screen.
     promptWidth: 56,
-    excerptWidth: 60,
+    excerptWidth: 56,
 } as const;
 
 // checks mocks
