@@ -79,4 +79,5 @@ function buildDocsSource(): Loader {
 
 export const collections = {
     docs: defineCollection({ loader: buildDocsSource(), schema: docsSchema({ extend: guideSchema }) }),
+    changelog: defineCollection({ loader: () => [] }),
 };

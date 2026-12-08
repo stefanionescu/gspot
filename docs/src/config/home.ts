@@ -1,3 +1,5 @@
+import { SITE_TITLE } from '#docs/config/site.ts';
+
 // example section
 export const CAUGHT_EXAMPLE = {
     added: { file: 'docs/package.json', table: 'dependencies', name: 'mermaid-isomorphic', version: '3.1.0' },
@@ -9,6 +11,16 @@ export const CAUGHT_EXAMPLE = {
     fix: { file: 'package.json', table: 'overrides', name: 'katex', version: '0.18.11' },
     fixedIn: '0.18.2',
 } as const;
+
+// hero
+export const HERO = {
+    title: ['Lint the code', 'agents write'],
+    lead: 'gspot sets up the linters, formatters, and type checkers your repository needs, runs them before every commit, and writes rules your coding agent follows.',
+    docs: 'Read the docs',
+} as const;
+// The render is drawn wider than its box, at most at its own width.
+export const HERO_ART_WIDTHS = [680, 1376];
+export const HOME_PAGE_TITLE = `${SITE_TITLE} · ${HERO.title.join(' ')}`;
 
 // home page
 export const BENEFITS = [

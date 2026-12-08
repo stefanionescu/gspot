@@ -1,108 +1,194 @@
 ---
-import type { ImageMetadata } from 'astro';
-import type { SvgComponent } from 'astro/types';
-import { DOCS_ROUTES } from '@gspothq/cli/reference';
-import Hero from '#docs/components/home/hero/Hero.astro';
-import '#docs/components/home/page.css';
-import InlineText from '#docs/components/InlineText.astro';
+import { Picture } from 'astro:assets';
+import hero from '#docs/assets/art/hero.jpg';
+import Orbit from '#docs/components/Orbit.astro';
+import Button from '#docs/components/Button.astro';
+import { DOCS_HOME_URL } from '#docs/config/frame.ts';
+import Layout from '#docs/components/frame/Layout.astro';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { NPM_URL, REPOSITORY_URL } from '#docs/config/site.ts';
-import Example from '#docs/components/home/example/Example.astro';
-import { TOOLS, BENEFITS, HOME_TITLE } from '#docs/config/home.ts';
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
+import { HERO, HOME_PAGE_TITLE, HERO_ART_WIDTHS } from '#docs/config/home.ts';
 
-const icons = import.meta.glob<SvgComponent>('../assets/tools/*.svg', { eager: true, import: 'default' });
-const images = import.meta.glob<ImageMetadata>('../assets/tools/*.png', { eager: true, import: 'default' });
-const tools = TOOLS.map(({ name, icon }) => {
-    const Icon = icons[`../assets/tools/${icon}`];
-    const image = images[`../assets/tools/${icon}`];
-    if (Icon === undefined && image === undefined) throw new Error(`Missing tool image: ${icon}.`);
-    return { name, Icon, image };
-});
+const [firstLine, secondLine] = HERO.title;
 ---
 
-<StarlightPage
-    frontmatter={{
-        title: HOME_TITLE,
-        description: cliPackage.description,
-        template: 'splash',
-        hero: {},
-        editUrl: false,
-        lastUpdated: false,
-        prev: false,
-        next: false,
-        tableOfContents: false,
-    }}
->
-    <Hero />
-    <div class="landing not-content">
-        <section class="tools" aria-labelledby="tools-label">
-            <p class="tools-label" id="tools-label">
-                Runs the tools your code needs
-            </p>
-            <ul>
-                {tools.map(({ name, Icon, image }) => (
-                    <li>
-                        {Icon === undefined ? (
-                            <img class="tool-image" src={image?.src} alt="" width="28" height="28" />
-                        ) : (
-                            <Icon class="tool-icon" aria-hidden="true" />
-                        )}
-                        {name}
-                    </li>
-                ))}
-            </ul>
-        </section>
-        <section class="section" aria-labelledby="example-title">
-            <div class="intro">
-                <h2 id="example-title">Caught in gspot's own code</h2>
-                <p class="lead">
-                    A coding agent added a package that brought in a known security hole. gspot stopped the push.
-                </p>
+<Layout title={HOME_PAGE_TITLE} description={cliPackage.description}>
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-grid">
+            <div class="hero-text">
+                <h1 class="hero-title" id="hero-title">{firstLine}<br />{secondLine}</h1>
+                <p class="hero-lead">{HERO.lead}</p>
+                <div class="hero-actions">
+                    <Button kind="primary" href={DOCS_HOME_URL} chevron>{HERO.docs}</Button>
+                    <SetupPromptButton />
+                </div>
             </div>
-            <Example />
-        </section>
-        <section class="section" aria-labelledby="benefits-title">
-            <div class="intro">
-                <h2 id="benefits-title">What you get</h2>
+            <div class="hero-visual" data-hero-art>
+                <span class="hero-pool" aria-hidden="true"></span>
+                <Orbit />
+                <Picture
+                    class="hero-art"
+                    src={hero}
+                    widths={HERO_ART_WIDTHS}
+                    sizes="(width < 40rem) 652px, (width < 64rem) 839px, 1258px"
+                    formats={['avif', 'webp']}
+                    alt=""
+                    loading="eager"
+                    fetchpriority="high"
+                />
             </div>
-            <ul class="cards">
-                {BENEFITS.map(({ title, text, icon }) => (
-                    <li class="card">
-                        <svg
-                            class="use-icon"
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.75"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            {icon.map((path) => (
-                                <path d={path} />
-                            ))}
-                        </svg>
-                        <h3>{title}</h3>
-                        <p>
-                            <InlineText text={text} />
-                        </p>
-                    </li>
-                ))}
-            </ul>
-            <p class="more">
-                <a href={DOCS_ROUTES.checks}>See all checks</a>
-            </p>
-        </section>
-    </div>
-    <footer class="home-footer">
-        <div class="home-footer-content">
-            <span>gspot · {cliPackage.license}</span>
-            <nav aria-label="Footer">
-                <a href={DOCS_ROUTES.quickstart}>Docs</a>
-                <a href={NPM_URL}>npm</a>
-                <a href={REPOSITORY_URL}>GitHub</a>
-            </nav>
         </div>
-    </footer>
-</StarlightPage>
+    </section>
+</Layout>
+
+<style>
+    .hero {
+        --hero-object: clamp(420px, 37.5vw, 540px);
+
+        display: flex;
+        align-items: center;
+        min-block-size: calc(100svh - var(--header-height));
+        max-block-size: 900px;
+        overflow-x: clip;
+    }
+
+    .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--hero-object);
+        gap: 40px;
+        align-items: center;
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin: -32px auto 0;
+        padding-inline: var(--space-gutter);
+    }
+
+    .hero-text {
+        max-inline-size: 600px;
+        padding-inline-start: 48px;
+    }
+
+    .hero-title {
+        padding-block-end: 0.1em;
+        margin-block-end: -0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h1-home);
+        font-weight: 500;
+        line-height: var(--line-height-h1-home);
+        letter-spacing: var(--tracking-h1-home);
+    }
+
+    .hero-lead {
+        max-inline-size: 520px;
+        margin-block-start: 28px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-lead);
+        line-height: var(--line-height-lead);
+    }
+
+    .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-block-start: 40px;
+    }
+
+    .hero-visual {
+        --orbit-size: var(--hero-object);
+
+        position: relative;
+        display: grid;
+        place-items: center;
+        block-size: var(--hero-object);
+    }
+
+    /* A soft pool of the mark's blue and orange lies on the floor under the orbit. The render brings its own. */
+    .hero-pool {
+        position: absolute;
+        inset: auto 10% 0 6%;
+        block-size: 20%;
+        background: radial-gradient(
+            50% 50% at 50% 50%,
+            rgb(36 87 255 / 30%),
+            rgb(36 87 255 / 10%) 40%,
+            rgb(255 122 26 / 6%) 55%,
+            transparent 75%
+        );
+        filter: blur(20px);
+        pointer-events: none;
+    }
+
+    /*
+    The render is wider than the object, with the object near its middle. An ellipse fades its studio floor at the
+    sides, and lighten drops its black onto the canvas.
+    */
+    .hero-visual :global(.hero-art) {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+        inline-size: calc(var(--hero-object) * 2.33);
+        max-inline-size: none;
+        block-size: auto;
+        translate: -50% -48%;
+        opacity: 0;
+        mix-blend-mode: lighten;
+        mask-image: radial-gradient(ellipse 26% 46% at 50% 48%, #000 68%, transparent 100%);
+        pointer-events: none;
+        transition: opacity 400ms ease;
+    }
+
+    /* The orbit script marks the hero once the render loads. Without scripts, the render shows at once. */
+    .hero-visual:global(.has-art) :global(.hero-art) {
+        opacity: 1;
+    }
+
+    .hero-visual:global(.has-art) :global(.orbit),
+    .hero-visual:global(.has-art) .hero-pool {
+        display: none;
+    }
+
+    @media (scripting: none) {
+        .hero-visual :global(.hero-art) {
+            opacity: 1;
+        }
+
+        .hero-visual :global(.orbit),
+        .hero-pool {
+            display: none;
+        }
+    }
+
+    @media (width < 64rem) {
+        .hero {
+            --hero-object: 360px;
+
+            min-block-size: 0;
+            max-block-size: none;
+            padding-block: 48px 24px;
+        }
+
+        .hero-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 24px;
+            margin-block-start: 0;
+        }
+
+        .hero-text {
+            max-inline-size: none;
+            padding-inline-start: 0;
+        }
+
+        .hero-actions {
+            margin-block-start: 32px;
+        }
+    }
+
+    @media (width < 40rem) {
+        .hero {
+            --hero-object: 280px;
+        }
+    }
+</style>
