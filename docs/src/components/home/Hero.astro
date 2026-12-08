@@ -82,6 +82,7 @@ const [firstLine, secondLine] = HERO.title;
         color: var(--color-text-secondary);
         font-size: var(--font-size-lead);
         line-height: var(--line-height-lead);
+        text-wrap: pretty;
     }
 
     .hero-actions {
@@ -157,23 +158,22 @@ const [firstLine, secondLine] = HERO.title;
         }
     }
 
+    /* Tablets keep the two columns of the desktop, scaled down, so the text and the mark share one row. */
     @media (width < 64rem) {
         .hero {
-            --hero-object: 360px;
+            --hero-object: clamp(240px, 36vw, 360px);
 
             min-block-size: 0;
             max-block-size: none;
-            padding-block: 48px 24px;
+            padding-block: 72px 56px;
         }
 
         .hero-grid {
-            grid-template-columns: minmax(0, 1fr);
             gap: 24px;
             margin-block-start: 0;
         }
 
         .hero-text {
-            max-inline-size: none;
             padding-inline-start: 0;
         }
 
@@ -182,9 +182,20 @@ const [firstLine, secondLine] = HERO.title;
         }
     }
 
+    /* Phones stack the text above the mark. */
     @media (width < 40rem) {
         .hero {
             --hero-object: 280px;
+
+            padding-block: 48px 24px;
+        }
+
+        .hero-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .hero-text {
+            max-inline-size: none;
         }
     }
 </style>
