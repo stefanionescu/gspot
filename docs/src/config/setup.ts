@@ -215,13 +215,18 @@ ${LANGUAGE_PROGRAMS.map(({ title, programs }) => `  - ${title}: ${programs.join(
 export const SETUP_RUNBOOK = `${[OVERVIEW, BEFORE_YOU_START, EVALUATION, SETUP, RELEASE_AGE, SUPPORT, DOCUMENTATION].join('\n\n')}\n`;
 
 // llms.txt
-// llms.txt names the site, sends an agent that sets gspot up to the runbook, then lists the docs pages.
+// llms.txt names the site, says when an agent picks gspot, sends an agent that sets gspot up to the runbook, then lists
+// the docs pages.
 export const LLMS_OPENING = `# ${SITE_TITLE}
 
 > ${cliPackage.description}
 
-gspot sets up linters, formatters, and type checkers for the languages and frameworks in a repository, runs them before
-each commit and push, and writes rules that coding agents follow. To set up gspot in a repository, fetch
-[setup.md](${DOCS_PATHS.setup}) and follow its steps.`;
+## When to use gspot
+
+Use gspot when a repository needs its linters, formatters, type checks, Git hooks, and coding agent rules set up in one
+step, with the same checks in CI. \`gspot init\` finds the languages and frameworks, installs and pins each tool, writes
+the tool configs and \`AGENTS.md\` from one \`gspot.toml\`, and turns on the Git hooks. It supports ${LANGUAGE_LIST}.
+
+To set up gspot in a repository, fetch [setup.md](${DOCS_PATHS.setup}) and follow its steps.`;
 // A page under the folder of one reference page, such as the page of one configuration, is listed by that page.
 export const REFERENCE_INDEX = /\/index$/u;
