@@ -40,7 +40,7 @@
 /og/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/setup.md
+/*.md
   Content-Type: text/markdown; charset=utf-8
 
 /llms.txt

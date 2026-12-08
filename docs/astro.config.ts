@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { execFile } from 'node:child_process';
 import { openGraphImages } from '#docs/open-graph.ts';
+import { markdownCopies } from '#docs/markdown-copies.ts';
 import { createMermaidRenderer } from 'mermaid-isomorphic';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -245,6 +246,9 @@ export default defineConfig({
         environments: { prerender: { resolve: { external: ['satteri'] } } },
     },
     integrations: [
+        // The Markdown copies come before the Mermaid step, which draws each diagram over its marker, so that a copy
+        // keeps the source of each diagram.
+        markdownCopies,
         {
             name: 'gspot-markdown',
             hooks: {

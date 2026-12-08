@@ -6,6 +6,7 @@ import Footer from '#docs/components/frame/Footer.astro';
 import Header from '#docs/components/frame/Header.astro';
 import { buildSocialImageUrl } from '#docs/social-image.ts';
 import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
+import { MARKDOWN_HOME, MARKDOWN_EXTENSION, MARKDOWN_PAGE_STATUS } from '#docs/config/markdown-copies.ts';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
 type Props = {
@@ -28,6 +29,7 @@ const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
         <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href={canonical} />
+        {Astro.response.status === MARKDOWN_PAGE_STATUS && <link rel="alternate" type="text/markdown" href={Astro.url.pathname === '/' ? `/${MARKDOWN_HOME}` : `${Astro.url.pathname.slice(0, -1)}${MARKDOWN_EXTENSION}`} />}
         <meta name="color-scheme" content="dark" />
         <meta name="theme-color" content={CANVAS_COLOR} />
         <link rel="icon" href={FAVICON} sizes="32x32" />
