@@ -47,10 +47,10 @@ const rows: ReadonlyArray<{ depth: number; icon: IconName; name: string; note: s
 ---
 
 <Window title={project}>
-    <ul class="tree" aria-label={label} data-rows>
+    <ul class="tree" aria-label={label}>
         {
             rows.map(({ depth, icon, name, note, forAgents }) => (
-                <li class:list={['tree-row', { agent: forAgents }]} style={`--depth: ${String(depth)}`} data-row>
+                <li class:list={['tree-row', { agent: forAgents }]} style={`--depth: ${String(depth)}`}>
                     <Icon name={icon} size={15} class="tree-icon" />
                     <span class="tree-name">{name}</span>
                     {note !== '' && [' ', <span class="tree-note">{note}</span>]}

@@ -30,10 +30,10 @@ const { command, run, state, label, lines } = Astro.props;
         <code>{command}</code>{' '}
         <span class="fix-run" aria-hidden="true">{run}</span>
     </p>
-    <ol class="fix-lines" aria-label={label} data-rows>
+    <ol class="fix-lines" aria-label={label}>
         {
             lines.map(({ file, tool }) => (
-                <li class="fix-line" data-row>
+                <li class="fix-line">
                     <span class="fix-state">{state}</span>{' '}
                     <span class="fix-file">
                         <PathText text={file} />

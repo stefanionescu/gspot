@@ -124,34 +124,6 @@ html {
     mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
 }
 
-/*
-The reveal script marks a section or a mock that lies below the screen, and clears the mark as it scrolls into view. The
-section fades in, then the rows of the mock follow one by one.
-*/
-.reveal {
-    transition:
-        opacity var(--duration-reveal) var(--ease-out),
-        translate var(--duration-reveal) var(--ease-out);
-}
-
-.reveal.is-waiting {
-    opacity: 0;
-    transition: none;
-    translate: 0 12px;
-}
-
-[data-row] {
-    transition:
-        opacity var(--duration-row) ease,
-        translate var(--duration-row) ease;
-}
-
-[data-rows].is-waiting [data-row] {
-    opacity: 0;
-    transition: none;
-    translate: 0 4px;
-}
-
 /* Without scripts, a tab list cannot switch its panels, so every panel shows. */
 @media (scripting: none) {
     .site [role='tabpanel'][hidden] {

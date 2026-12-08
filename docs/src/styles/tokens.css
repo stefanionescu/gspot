@@ -25,7 +25,7 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
     --color-window: color-mix(in srgb, var(--color-canvas), #fff 2%);
     --color-raised: color-mix(in srgb, var(--color-canvas), #fff 4%);
     --color-panel: color-mix(in srgb, var(--color-canvas) 80%, transparent);
-    --color-veil: color-mix(in srgb, var(--color-canvas) 70%, transparent);
+    --color-veil: color-mix(in srgb, var(--color-canvas) 94%, transparent);
     --color-sheet: color-mix(in srgb, var(--color-canvas) 96%, transparent);
     --color-scrollbar: rgb(255 255 255 / 22%);
     --color-button: #e6e6e6;
@@ -91,9 +91,6 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
     --radius-panel: 24px;
     --duration-hover: 150ms;
     --duration-panel: 200ms;
-    --duration-reveal: 600ms;
-    --duration-row: 400ms;
-    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (width >= 40rem) {
@@ -120,7 +117,7 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
     --color-window: #fafafa;
     --color-raised: #f5f5f5;
     --color-panel: rgb(255 255 255 / 90%);
-    --color-veil: rgb(255 255 255 / 80%);
+    --color-veil: rgb(255 255 255 / 94%);
     --color-sheet: rgb(255 255 255 / 96%);
     --color-scrollbar: rgb(0 0 0 / 22%);
     --color-button: #111;

@@ -22,12 +22,12 @@ const { title, text, link, mirror = false } = Astro.props;
 ---
 
 <section class:list={['split', { mirror }]}>
-    <div class="split-text reveal">
+    <div class="split-text">
         <h2 class="split-title"><TitleLines lines={title} /></h2>
         <p class="split-lead"><InlineText text={text} /></p>
         {link !== undefined && <PageLink class="split-link" href={link.href}>{link.label}</PageLink>}
     </div>
-    <div class="split-mock reveal">
+    <div class="split-mock">
         <slot />
     </div>
 </section>

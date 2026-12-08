@@ -27,16 +27,16 @@ const lists = [
 ---
 
 <Window title={hook}>
-    <div class="staged" data-rows>
+    <div class="staged">
         {
             lists.map(({ title, files: listed }) => (
                 <>
-                    <p class="staged-group" data-row>
+                    <p class="staged-group">
                         {title}
                     </p>
                     <ul class="staged-files">
                         {listed.map(({ status, path, state }) => (
-                            <li class:list={['staged-file', { unstaged: state === undefined }]} data-row>
+                            <li class:list={['staged-file', { unstaged: state === undefined }]}>
                                 <span class="staged-status">{status}</span>{' '}
                                 <span class="staged-path">
                                     <PathText text={path} />

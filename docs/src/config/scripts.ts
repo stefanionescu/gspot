@@ -18,13 +18,6 @@ export const PANEL_HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 // install pill
 export const INSTALL_OPTION_SELECTOR = '[data-install-option]';
 
-// reveal
-// A section fades in once its top passes this margin above the bottom of the screen, and the rows of a mock follow one
-// by one, this many milliseconds apart.
-export const REVEAL_MARGIN = '0px 0px -8% 0px';
-export const REVEAL_ROW_DELAY = 300;
-export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
 // tabs
 // A tab belongs to the tab list that holds it directly, so a panel can hold a tab list of its own.
 export const TAB_SELECTOR = '[data-tabs] > [role="tab"]';

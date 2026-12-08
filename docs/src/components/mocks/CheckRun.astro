@@ -32,10 +32,10 @@ const { title, head, note, label, rows } = Astro.props;
         {head.map((span, index) => [index > 0 && ' ', typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />])}
     </p>
     {note !== undefined && <p class="run-note">{note}</p>}
-    <ul class="run" aria-label={label} data-rows>
+    <ul class="run" aria-label={label}>
         {
             rows.map(({ check, detail, state }) => (
-                <li class:list={['run-row', { skipped: state === undefined }]} data-row>
+                <li class:list={['run-row', { skipped: state === undefined }]}>
                     {state !== undefined && (
                         <span class:list={['run-icon', state]}>
                             <Icon name={state} size={16} />

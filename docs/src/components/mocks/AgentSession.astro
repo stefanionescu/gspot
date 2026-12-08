@@ -30,10 +30,10 @@ const { app, request, steps, result, prompt } = Astro.props;
 <Window title={app}>
     <div class="session">
         <p class="session-request">{request}</p>
-        <ol class="session-steps" data-rows>
+        <ol class="session-steps">
             {
                 steps.map(({ verb, target, command, change }) => (
-                    <li class="session-step" data-row>
+                    <li class="session-step">
                         <span class="session-verb">{verb}</span>{' '}
                         <Chip text={target} command={command} />
                         {change !== undefined && [
@@ -46,7 +46,7 @@ const { app, request, steps, result, prompt } = Astro.props;
                     </li>
                 ))
             }
-            <li class="session-result" data-row>
+            <li class="session-result">
                 <Pill state={result.state} />{' '}
                 {result.text}
             </li>

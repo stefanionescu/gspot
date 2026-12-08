@@ -23,11 +23,11 @@ const releases = entries
 
 <Layout title={CHANGELOG_PAGES.pageTitle} description={CHANGELOG_PAGES.description}>
     <div class="changelog">
-        <h1 class="changelog-title reveal">{CHANGELOG_PAGES.title}</h1>
+        <h1 class="changelog-title">{CHANGELOG_PAGES.title}</h1>
         <ol class="releases">
             {
                 releases.map(({ version, title, summary, date, href, label, notesVersion, shownDate }, index) => (
-                    <li class="release reveal">
+                    <li class="release">
                         {date === undefined ? (
                             <span class="release-date">{shownDate}</span>
                         ) : (

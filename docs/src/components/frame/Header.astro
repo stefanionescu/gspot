@@ -88,7 +88,10 @@ const { variant } = Astro.props;
         font-family: var(--font-sans);
     }
 
-    /* The background fades in once the page scrolls, and always shows in the docs. */
+    /*
+    The background fades in once the page scrolls, and always shows in the docs. It is nearly opaque and has no live
+    blur, because a blur under the header slows scrolling in Firefox.
+    */
     .site-header::before {
         position: absolute;
         inset: 0;
@@ -96,7 +99,6 @@ const { variant } = Astro.props;
         background: var(--color-veil);
         content: '';
         opacity: 0;
-        backdrop-filter: blur(12px);
         pointer-events: none;
         transition: opacity var(--duration-panel) ease;
     }
