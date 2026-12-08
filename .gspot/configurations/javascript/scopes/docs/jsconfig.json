@@ -30,6 +30,7 @@
         "../../../../../docs/dist"
     ],
     "files": [
+        "../../../../../docs/src/env.d.ts",
         "../../../../../packages/cli/src/types/global.d.ts",
         "../../../../../packages/cli/src/types/npmcli.d.ts",
         "../../../../../packages/cli/src/types/spdx.d.ts"
