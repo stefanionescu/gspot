@@ -90,6 +90,11 @@ export const LOCKUP_MARK = { densities: [1, 2, 3], size: 26 } as const;
 
 // menu
 export const MENU_LABELS = { github: 'GitHub', navigation: 'Site' } as const;
+// The docs drawer ends with the feature pages and GitHub.
+export const MENU_FOOTER_LINKS = [
+    ...FEATURES.map(({ name, href }) => ({ label: name, href })),
+    { label: MENU_LABELS.github, href: REPOSITORY_URL },
+] as const;
 
 // mock states
 export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;

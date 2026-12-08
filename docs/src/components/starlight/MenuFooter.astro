@@ -1,18 +1,12 @@
 ---
-import { REPOSITORY_URL } from '#docs/config/site.ts';
-import { FEATURES, MENU_LABELS } from '#docs/config/frame.ts';
+import { MENU_LABELS, MENU_FOOTER_LINKS } from '#docs/config/frame.ts';
 import ThemeSelect from '#docs/components/starlight/theme/Select.astro';
-
-const links = [
-    ...FEATURES.map(({ name, href }) => ({ label: name, href })),
-    { label: MENU_LABELS.github, href: REPOSITORY_URL },
-];
 ---
 
 <div class="menu-footer">
     <ul class="menu-footer-links" aria-label={MENU_LABELS.navigation}>
         {
-            links.map(({ label, href }) => (
+            MENU_FOOTER_LINKS.map(({ label, href }) => (
                 <li>
                     <a href={href}>{label}</a>
                 </li>
