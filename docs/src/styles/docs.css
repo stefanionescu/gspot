@@ -45,7 +45,7 @@ sidebar moves into a drawer that the menu button in the header opens.
 
 :root[data-has-sidebar] {
     --docs-inset: var(--space-gutter);
-    --docs-sidebar: 240px;
+    --docs-sidebar: 260px;
     --docs-gap: 40px;
     --docs-content-start: calc(var(--docs-inset) + var(--docs-sidebar) + var(--docs-gap));
 }
@@ -54,10 +54,11 @@ sidebar moves into a drawer that the menu button in the header opens.
     :root[data-has-sidebar] {
         --sl-content-pad-x: 0;
         --sl-content-inline-start: var(--docs-content-start);
-        --docs-content-top: 56px;
     }
 }
 
+/* Below 72rem the "On this page" bar sits above the title, which then starts in the band where the bar names the
+section that a reader looks at. */
 @media (width >= 72rem) {
     :root {
         --sl-mobile-toc-height: 0rem;
@@ -65,8 +66,8 @@ sidebar moves into a drawer that the menu button in the header opens.
 
     :root[data-has-sidebar] {
         --docs-inset: max(var(--space-gutter), (100% - var(--docs-grid)) / 2);
-        --docs-sidebar: 260px;
         --docs-gap: 56px;
+        --docs-content-top: 56px;
     }
 }
 
@@ -94,10 +95,6 @@ body {
 /* Layout */
 .main-frame {
     padding-inline-start: var(--sl-content-inline-start, 0);
-}
-
-main {
-    padding-block-end: 120px;
 }
 
 .content-panel {
@@ -165,6 +162,7 @@ main {
         margin-inline-start: var(--docs-gap);
     }
 
+    /* A list taller than the screen scrolls in its column and fades out at both ends. */
     .right-sidebar {
         position: sticky;
         inset-block-start: var(--header-height);
@@ -172,10 +170,12 @@ main {
         max-block-size: calc(100vh - var(--header-height));
         padding-block-start: 0;
         border-inline-start: 0;
+        scroll-padding-block: 48px;
+        mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 40px), transparent);
     }
 
     .right-sidebar-panel {
-        padding: 64px 0 24px;
+        padding: 64px 0 40px;
     }
 
     .right-sidebar-panel .sl-container {
@@ -380,6 +380,13 @@ starlight-toc a:where([aria-current='true']) {
 mobile-starlight-toc nav {
     border-block-start: 0;
     background: var(--color-canvas);
+}
+
+/* Beside the sidebar, the bar and its hairline end where the text of the page ends. */
+@media (width >= 50rem) {
+    mobile-starlight-toc nav {
+        inset-inline-end: var(--docs-inset);
+    }
 }
 
 mobile-starlight-toc summary {

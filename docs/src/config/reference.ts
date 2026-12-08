@@ -101,6 +101,8 @@ export const CONDITION_SEPARATOR = ', or ';
 export const CONFIGURATIONS_OPENING =
     'gspot selects configurations from the files of each scope. `gspot add <name>` and ' +
     '`gspot remove <name>` change the selection, and `gspot list` shows it.\n';
+// The guide and the site page of a stack carry its name too, so the title of a configuration page says what it is.
+export const CONFIGURATION_TITLE_LABEL = 'configuration';
 export const CONFIG_FILES_HEADING = 'Files gspot writes';
 export const DEFAULTS_HEADING = 'Defaults set for other configurations';
 export const IGNORED_PATHS_HEADING = 'Paths that must stay out of Git';
@@ -124,6 +126,7 @@ export const REFERENCE_IDS_KEY = 'reference-ids';
 export const DEFAULT_OPTION_DESCRIPTION = 'See the example.';
 export const ESLINT_FIX_MESSAGE = ' `eslint --fix` fixes it.';
 export const NO_CONFIG_MESSAGE = 'No config turns it on; turn it on in your ESLint config.';
+export const TOPIC_DESCRIPTION_END = ', each with why it matters, what to do, and an example.';
 export const TOPIC_LABELS = {
     accessibility: 'Accessibility',
     assertions: 'Assertions',

@@ -1,0 +1,57 @@
+---
+import { DOCS_FOOTER_LABELS } from '#docs/config/site.ts';
+import cliPackage from '#cli-package' with { type: 'json' };
+import TwoColumnContent from '@astrojs/starlight/components/TwoColumnContent.astro';
+
+const { editUrl } = Astro.locals.starlightRoute;
+---
+
+{/* The page footer follows the main content, outside it, so it is the footer of the page. */}
+<TwoColumnContent>
+    <slot name="right-sidebar" slot="right-sidebar" />
+    <slot />
+    <footer class="docs-footer">
+        <div class="docs-footer-line">
+            <span>{DOCS_FOOTER_LABELS.version} {cliPackage.version}</span>
+            {editUrl !== undefined && <a href={editUrl.href}>{DOCS_FOOTER_LABELS.edit}</a>}
+        </div>
+    </footer>
+</TwoColumnContent>
+
+<style>
+    .docs-footer {
+        padding: 48px var(--sl-content-pad-x) 120px;
+    }
+
+    .docs-footer-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        align-items: center;
+        justify-content: space-between;
+        max-inline-size: var(--sl-content-width);
+        padding-block-start: 24px;
+        border-block-start: 1px solid var(--color-hairline);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .docs-footer-line a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 24px;
+        color: inherit;
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .docs-footer-line a:hover {
+        color: var(--color-text);
+    }
+
+    @media (width < 64rem) {
+        .docs-footer-line a {
+            min-block-size: var(--target-size);
+        }
+    }
+</style>

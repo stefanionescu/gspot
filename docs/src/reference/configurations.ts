@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { formatCheckSection } from '#docs/reference/checks.ts';
 import { formatSettingLink } from '#docs/reference/settings.ts';
+import { SITE_TITLE, TITLE_DELIMITER } from '#docs/config/site.ts';
 import { CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
 import { formatTable, formatSection, buildReferencePage, formatConfigurationLink } from '#docs/reference/markdown.ts';
@@ -26,6 +27,7 @@ import {
     CONFIGURATIONS_OPENING,
     TOOLS_VERSIONS_HEADING,
     ALWAYS_SELECTED_MESSAGE,
+    CONFIGURATION_TITLE_LABEL,
     CONFIGURATIONS_DESCRIPTION,
 } from '#docs/config/reference.ts';
 
@@ -146,7 +148,14 @@ function buildConfigurationPage(
         .filter(Boolean)
         .join(' ');
     const body = opening + sections.map(([title, content]) => formatSection(title, content)).join('');
-    return buildReferencePage(configuration.name, configuration.description, body);
+    const page = buildReferencePage(configuration.name, configuration.description, body);
+    page.data.head = [
+        {
+            tag: 'title',
+            content: `${configuration.name} ${CONFIGURATION_TITLE_LABEL} ${TITLE_DELIMITER} ${SITE_TITLE}`,
+        },
+    ];
+    return page;
 }
 
 export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>): Map<string, ReferencePage> {

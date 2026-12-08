@@ -19,6 +19,7 @@ import {
     SITE_TITLE,
     MERMAID_THEME,
     REPOSITORY_URL,
+    TITLE_DELIMITER,
     TABLE_BOX_CLASS,
     CODE_THEME_LIGHT,
     CODE_SEGMENT_END,
@@ -264,7 +265,9 @@ export default defineConfig({
         },
         starlight({
             title: SITE_TITLE,
+            titleDelimiter: TITLE_DELIMITER,
             description: cliPackage.description,
+            routeMiddleware: './src/route-data.ts',
             favicon: FAVICON,
             disable404Route: true,
             head: SITE_ICONS.map((attrs) => ({ tag: 'link', attrs })),
@@ -276,6 +279,8 @@ export default defineConfig({
                 ThemeProvider: './src/components/starlight/theme/Provider.astro',
                 MobileMenuToggle: './src/components/starlight/MobileMenuToggle.astro',
                 Sidebar: './src/components/starlight/Sidebar.astro',
+                TableOfContents: './src/components/starlight/TableOfContents.astro',
+                TwoColumnContent: './src/components/starlight/TwoColumnContent.astro',
             },
             expressiveCode: {
                 themes: [CODE_THEME, CODE_THEME_LIGHT],

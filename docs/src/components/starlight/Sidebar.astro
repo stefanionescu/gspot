@@ -42,11 +42,18 @@ const changelog: SidebarEntry = {
 </div>
 
 <script>
-    // The tree scrolls on its own, so a page low in it would open out of view.
+    // The tree scrolls on its own, so a page low in it would open out of view. The tree then starts at the top of a row,
+    // so no row shows cut in half under the search field.
     const tree = document.querySelector<HTMLElement>('[data-sidebar-tree]');
     const link = tree === null ? null : tree.querySelector<HTMLElement>('[aria-current]');
-    if (tree !== null && link !== null && link.getBoundingClientRect().bottom > tree.getBoundingClientRect().bottom)
+    if (tree !== null && link !== null && link.getBoundingClientRect().bottom > tree.getBoundingClientRect().bottom) {
         link.scrollIntoView({ block: 'center' });
+        const start = tree.getBoundingClientRect().top + Number(getComputedStyle(tree).paddingBlockStart.replace('px', ''));
+        const row = [...tree.querySelectorAll<HTMLElement>('.side-link, .docs-tree-title')].find(
+            (item) => item.checkVisibility() && item.getBoundingClientRect().top >= start,
+        );
+        if (row !== undefined) tree.scrollTop += row.getBoundingClientRect().top - start;
+    }
 </script>
 
 <style>
@@ -77,16 +84,18 @@ const changelog: SidebarEntry = {
             min-block-size: 0;
         }
 
-        /* The tree scrolls between the search field and the theme switch, and fades out at its end. */
+        /* The tree scrolls between the search field and the theme switch, and fades out at both ends. The top fade
+        covers the gap under the search field, so the first row shows in full until the tree scrolls. */
         .docs-tree {
             flex: 1;
             align-content: start;
+            margin-block-start: -20px;
             margin-inline-end: -8px;
-            padding-block-end: 24px;
+            padding-block: 20px 24px;
             padding-inline-end: 8px;
             overflow-y: auto;
             overscroll-behavior: contain;
-            mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+            mask-image: linear-gradient(to bottom, transparent 8px, #000 20px, #000 calc(100% - 40px), transparent);
         }
     }
 </style>

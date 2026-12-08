@@ -1,0 +1,15 @@
+---
+import TableOfContents from '@astrojs/starlight/components/TableOfContents.astro';
+---
+
+<TableOfContents />
+
+<script>
+    // A long list scrolls in its column, so the link of the section that a reader looks at scrolls into view when it
+    // changes. The scroll padding of the column keeps the link clear of the faded ends.
+    const toc = document.querySelector('starlight-toc');
+    if (toc !== null)
+        new MutationObserver(() => {
+            toc.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+        }).observe(toc, { subtree: true, attributeFilter: ['aria-current'] });
+</script>

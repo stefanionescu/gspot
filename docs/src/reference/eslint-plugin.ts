@@ -18,6 +18,7 @@ import {
     ESLINT_FIX_MESSAGE,
     SCHEMA_TYPE_LABELS,
     TABLE_HEADING_LEVEL,
+    TOPIC_DESCRIPTION_END,
     SUBSECTION_HEADING_LEVEL,
     TYPE_INFORMATION_MESSAGE,
     DEFAULT_OPTION_DESCRIPTION,
@@ -93,12 +94,17 @@ function formatRuleSection(rule: (typeof plugin.rules)[keyof typeof plugin.rules
         formatRuleConfigs(name) +
         (rule.meta.fixable === undefined ? '' : ESLINT_FIX_MESSAGE) +
         (docs.requiresTypeChecking === true ? TYPE_INFORMATION_MESSAGE : '');
-    const sections = [
-        formatSection('Why', formatText(docs.why), SUBSECTION_HEADING_LEVEL),
-        formatSection(HELP_HEADING, formatText(docs.fix), SUBSECTION_HEADING_LEVEL),
-        formatSection('Example', formatText(docs.example), SUBSECTION_HEADING_LEVEL),
-        formatSection('Options', formatRuleOptions(rule.meta), SUBSECTION_HEADING_LEVEL),
-    ];
+    // Each rule repeats these headings, so the anchor of each starts with the name of its rule.
+    const sections = (
+        [
+            ['Why', formatText(docs.why)],
+            [HELP_HEADING, formatText(docs.fix)],
+            ['Example', formatText(docs.example)],
+            ['Options', formatRuleOptions(rule.meta)],
+        ] as const
+    ).map(([title, body]) =>
+        formatSection(title, body, SUBSECTION_HEADING_LEVEL, `${name}-${title.toLowerCase().replaceAll(' ', '-')}`),
+    );
     return formatSection(
         `\`${name}\``,
         `${formatText(docs.description)}\n\n${facts}\n${sections.join('')}`,
@@ -120,7 +126,11 @@ function buildTopicPage(
     label: string,
     rules: ReadonlyArray<(typeof plugin.rules)[keyof typeof plugin.rules]>,
 ): ReferencePage {
-    const page = buildReferencePage(`${label} rules`, undefined, rules.map((rule) => formatRuleSection(rule)).join(''));
+    const page = buildReferencePage(
+        `${label} rules`,
+        `${String(rules.length)} rules of \`${pluginPackage.name}\`${TOPIC_DESCRIPTION_END}`,
+        rules.map((rule) => formatRuleSection(rule)).join(''),
+    );
     page.data.tableOfContents = { maxHeadingLevel: TABLE_HEADING_LEVEL };
     return page;
 }

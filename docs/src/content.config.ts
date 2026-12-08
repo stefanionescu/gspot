@@ -1,11 +1,11 @@
 import { z } from 'astro/zod';
 import { defineCollection } from 'astro:content';
 import { changelogLoader } from '#docs/changelog.ts';
-import { docsSchema } from '@astrojs/starlight/schema';
-import { docsLoader } from '@astrojs/starlight/loaders';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { buildCommandPage } from '#docs/reference/commands.ts';
 import { buildSettingsPage } from '#docs/reference/settings.ts';
+import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
+import { docsLoader, i18nLoader } from '@astrojs/starlight/loaders';
 import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 import { buildPluginPages } from '#docs/reference/eslint-plugin.ts';
 import { buildConfigurationPages } from '#docs/reference/configurations.ts';
@@ -80,6 +80,7 @@ function buildDocsSource(): Loader {
 
 export const collections = {
     docs: defineCollection({ loader: buildDocsSource(), schema: docsSchema({ extend: guideSchema }) }),
+    i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
     changelog: defineCollection({
         loader: changelogLoader,
         schema: z.object({

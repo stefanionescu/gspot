@@ -54,6 +54,10 @@ export const CODE_THEME_LIGHT = {
 // docs footer
 export const DOCS_FOOTER_LABELS = { edit: 'Edit on GitHub', version: 'Version' } as const;
 
+// head
+// The meta tags that hold the description of a page.
+export const DESCRIPTION_META: ReadonlySet<string> = new Set(['description', 'og:description']);
+
 // html escapes
 export const HTML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 export const HTML_SPECIAL_CHARACTER = /[&<>]/gu;
@@ -210,7 +214,7 @@ export const SIDEBAR = [
         items: [
             { slug: 'docs/reference/commands/index' },
             { slug: 'docs/reference/checks/index' },
-            { slug: 'docs/reference/gspot-toml/index', label: 'Settings' },
+            { slug: 'docs/reference/gspot-toml/index' },
             { slug: 'docs/reference/eslint-plugin/index', label: 'ESLint plugin' },
             { slug: 'docs/reference/configurations/index' },
             { slug: 'docs/reference/json-output' },
@@ -251,6 +255,8 @@ export const SITE_ICONS = [
 
 // site identity
 export const SITE_TITLE = 'gspot';
+// The docs pages join the page and the site in a title with the mark that the site pages use.
+export const TITLE_DELIMITER = '·';
 
 // site links
 export const REPOSITORY_URL = cliPackage.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, '');

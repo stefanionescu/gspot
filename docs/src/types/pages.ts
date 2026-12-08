@@ -12,6 +12,7 @@ export type ReferencePage = {
         description?: string;
         editUrl: false;
         tableOfContents?: false | { maxHeadingLevel: number };
+        head?: Array<{ tag: 'title'; content: string }>;
     };
     body: string;
     headings?: MarkdownHeading[];

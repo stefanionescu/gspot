@@ -93,29 +93,35 @@ export function formatCheckSection(reference: CliReference['checks'][number]): s
             ? ''
             : `It runs only in a scope that selects the \`${check.when.configuration}\` configuration.`,
     ];
-    const sections = [
-        formatSection('Why', formatText(check.why), MINOR_HEADING_LEVEL),
-        formatSection(HELP_HEADING, formatText(check.help), MINOR_HEADING_LEVEL),
-        formatSection('Example', formatText(check.example ?? ''), MINOR_HEADING_LEVEL),
-        formatSection(LINT_RULES_HEADING, formatRuleTable(reference), MINOR_HEADING_LEVEL),
-        formatSection(TURN_OFF_HEADING, formatTurnOff(reference), MINOR_HEADING_LEVEL),
-        formatSection(
+    const name = posix.basename(check.id);
+    const sections: Array<[string, string]> = [
+        ['Why', formatText(check.why)],
+        [HELP_HEADING, formatText(check.help)],
+        ['Example', formatText(check.example ?? '')],
+        [LINT_RULES_HEADING, formatRuleTable(reference)],
+        [TURN_OFF_HEADING, formatTurnOff(reference)],
+        [
             SUPPRESSION_FORMS_HEADING,
             check.id === SUPPRESSIONS_CHECK
                 ? formatTable(
                       ['Tool', 'Form'],
-                      CLI_REFERENCE.suppressions.map(({ name, form }) => [
-                          name,
+                      CLI_REFERENCE.suppressions.map(({ name: tool, form }) => [
+                          tool,
                           form.forbidden === true ? REFUSED_FORM_LABEL : `\`${form.example ?? ''}\``,
                       ]),
                   )
                 : '',
-            MINOR_HEADING_LEVEL,
-        ),
+        ],
     ];
+    // Each check repeats these headings, so the anchor of each starts with the name of its check.
+    const sectionText = sections
+        .map(([title, body]) =>
+            formatSection(title, body, MINOR_HEADING_LEVEL, `${name}-${title.toLowerCase().replaceAll(' ', '-')}`),
+        )
+        .join('');
     return formatSection(
-        `\`${posix.basename(check.id)}\``,
-        `${formatText(check.summary)}\n\n${facts.filter(Boolean).join(' ')}\n${sections.join('')}`,
+        `\`${name}\``,
+        `${formatText(check.summary)}\n\n${facts.filter(Boolean).join(' ')}\n${sectionText}`,
         SUBSECTION_HEADING_LEVEL,
     );
 }
