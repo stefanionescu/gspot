@@ -11,6 +11,12 @@ export const COMMIT_MESSAGES = [
 export const UNTYPED_MESSAGE_RULES = ['subject-empty', 'subject-full-stop', 'type-empty'] as const;
 
 // dependencies
+// katex 0.16.47 has advisory GHSA-238p-pmpm-9mq7, which 0.18.2 fixes.
+export const KATEX_ADVISORY = {
+    advisory: 'GHSA-238p-pmpm-9mq7',
+    fixed: { name: 'katex', version: '0.18.11' },
+    pulled: { name: 'katex', version: '0.16.47' },
+} as const;
 export const SYNCPACK_PACKAGE_FILES = {
     'package.json': '{"name":"root","private":true,"dependencies":{"shared-library":"1.0.0"}}\n',
     'packages/app/package.json': '{"name":"app","private":true,"dependencies":{"shared-library":"2.0.0"}}\n',

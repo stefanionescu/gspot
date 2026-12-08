@@ -6,14 +6,13 @@ import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { CAUGHT_EXAMPLE } from '#docs/config/home/mocks.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SYNCPACK_PACKAGE_FILES } from '#tests/config/integration/general.ts';
+import { KATEX_ADVISORY, SYNCPACK_PACKAGE_FILES } from '#tests/config/integration/general.ts';
 
 function writeKatexLockfile(root: string, version: string): void {
     const project = { name: 'katex-example', private: true, dependencies: { katex: version } };
@@ -62,16 +61,16 @@ test('dependencies/syncpack reports each mismatched package.json and passes once
     expect(correctedRows).toStrictEqual([]);
 });
 
-test('osv-scanner reports the katex advisory of the home example, and passes after the override', async () => {
+test('osv-scanner reports a katex advisory, and passes after the override', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['dependencies']) });
     const root = sandbox.path;
-    const { pulled, advisory, fix } = CAUGHT_EXAMPLE;
+    const { pulled, advisory, fixed } = KATEX_ADVISORY;
     writeKatexLockfile(root, pulled.version);
     using generationSession = await openSession(root);
     await writeEveryGeneratedFile(generationSession, openFiles(root));
     const cases: Array<{ version: string; code: number; advisories: string[] }> = [
         { version: pulled.version, code: 1, advisories: [advisory] },
-        { version: fix.version, code: 0, advisories: [] },
+        { version: fixed.version, code: 0, advisories: [] },
     ];
     for (const expected of cases) {
         writeKatexLockfile(root, expected.version);
