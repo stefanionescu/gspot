@@ -44,6 +44,9 @@ Messages:
 - The site has a new design, with a page for each of the 15 stacks, such as `/typescript/` and `/postgres/`, and pages
   for hooks, coding agents, checks, and CI. Each page reads its checks, tools, and settings from the CLI. (e950feb,
   eb23d4e, 306e848)
+- Each stack page opens with what gspot does for that stack and its install command, then shows its `gspot.toml`, two
+  real findings, and the lint rules, rule file, settings, and pinned tools that the CLI holds for it. (d61235b, 3b563f7,
+  0d0e3bf)
 - `/changelog/` lists the releases, with a page for each. (a785ebc)
 - `/setup.md` is a runbook that a coding agent follows to set up gspot in a repository. Each step gives its command,
   the exit codes, what success prints, and what to do on a failure. The setup prompt on the site asks the agent to
