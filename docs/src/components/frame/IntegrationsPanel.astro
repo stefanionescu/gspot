@@ -1,11 +1,12 @@
 ---
 import Icon from '#docs/components/Icon.astro';
+import { HEADER_LABELS } from '#docs/config/frame.ts';
 import Panel from '#docs/components/frame/Panel.astro';
 import StackLogo from '#docs/components/StackLogo.astro';
 import { INTEGRATIONS, INTEGRATIONS_INDEX } from '#docs/config/integrations.ts';
 ---
 
-<Panel id="integrations-panel">
+<Panel id="integrations-panel" label={HEADER_LABELS.integrationPages}>
     <ul class="panel-integrations">
         {
             INTEGRATIONS.map(({ slug, name, logo }) => (

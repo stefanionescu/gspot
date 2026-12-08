@@ -4,19 +4,18 @@ import hero from '#docs/assets/art/hero.jpg';
 import Orbit from '#docs/components/Orbit.astro';
 import Button from '#docs/components/Button.astro';
 import { DOCS_HOME_URL } from '#docs/config/frame.ts';
+import TitleLines from '#docs/components/TitleLines.astro';
 import { HERO, HERO_ART_WIDTHS } from '#docs/config/home/sections.ts';
 import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
-
-const [firstLine, secondLine] = HERO.title;
 ---
 
 <section class="hero" aria-labelledby="hero-title">
     <div class="hero-grid">
         <div class="hero-text">
-            <h1 class="hero-title" id="hero-title">{firstLine}<br />{secondLine}</h1>
+            <h1 class="hero-title" id="hero-title"><TitleLines lines={HERO.title} /></h1>
             <p class="hero-lead">{HERO.lead}</p>
             <div class="hero-actions">
-                <Button kind="primary" href={DOCS_HOME_URL} chevron>{HERO.docs}</Button>
+                <Button kind="primary" href={DOCS_HOME_URL} chevron>{HERO.docs}</Button>{' '}
                 <SetupPromptButton />
             </div>
         </div>

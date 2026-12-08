@@ -2,12 +2,13 @@
 import Icon from '#docs/components/Icon.astro';
 import PageLink from '#docs/components/PageLink.astro';
 import StackLogo from '#docs/components/StackLogo.astro';
+import InlineText from '#docs/components/InlineText.astro';
 import type { IconName, LogoName } from '#docs/types/frame.ts';
 
 type Props = {
     title: string;
     /**
-    Three columns, each with a line icon or a stack logo, a title, one sentence, and a link.
+    Three columns, each with a line icon or a stack logo, a title, one sentence, and a link. Backticks mark code.
     */
     columns: ReadonlyArray<{
         mark: { icon: IconName } | { logo: LogoName };
@@ -29,7 +30,7 @@ const { title, columns } = Astro.props;
                         {'icon' in mark ? <Icon name={mark.icon} size={24} /> : <StackLogo name={mark.logo} size={24} />}
                     </span>
                     <h3 class="column-title">{columnTitle}</h3>
-                    <p class="column-text">{text}</p>
+                    <p class="column-text"><InlineText text={text} /></p>
                     <PageLink class="column-link" href={link.href}>
                         {link.label}
                     </PageLink>
@@ -101,6 +102,11 @@ const { title, columns } = Astro.props;
         color: var(--color-text-secondary);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
+    }
+
+    .column-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
     }
 
     /* The links of a row share one line, also when one column runs longer. */

@@ -36,7 +36,7 @@ export const INTEGRATION_SECTIONS = {
     hero: { title: ['Lint {name}', 'with gspot'], docs: '{name} docs' },
     runs: {
         title: ['What gspot runs', 'for {name}'],
-        text: 'gspot init reads {reads}, writes this gspot.toml, and turns on these checks.',
+        text: '`gspot init` reads {reads}, writes this gspot.toml, and turns on these checks.',
         file: 'gspot.toml',
         fileLabel: 'gspot.toml for {name}',
         copyLabel: 'Copy gspot.toml',
@@ -63,18 +63,18 @@ export const INTEGRATION_SECTIONS = {
         title: 'All you need',
         quickstart: {
             title: 'Quickstart',
-            text: 'Add gspot, run gspot init, and commit the setup.',
-            link: 'Read the guide',
+            text: 'Add gspot, run `gspot init`, and commit the setup.',
+            link: 'Read the quickstart',
         },
         docs: {
             title: '{name} in the docs',
             text: 'What each {name} check reads, and the settings that change it.',
-            link: 'Read the docs',
+            link: '{name} docs',
         },
         checks: {
             title: 'Checks reference',
             text: 'Every check, the stage it runs at, and its level.',
-            link: 'See the checks',
+            link: 'Read the checks reference',
         },
     },
     pageTitle: '{name} · gspot',

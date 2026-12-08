@@ -1,6 +1,8 @@
 ---
 import Tile from '#docs/components/Tile.astro';
 import type { ArtFile } from '#docs/types/frame.ts';
+import InlineText from '#docs/components/InlineText.astro';
+import TitleLines from '#docs/components/TitleLines.astro';
 
 type Props = {
     /**
@@ -11,6 +13,9 @@ type Props = {
     The lines of the H2.
     */
     lines: readonly string[];
+    /**
+    The sentences under the heading. Backticks mark code.
+    */
     lead?: string;
     /**
     The 120 px tile above a centered heading.
@@ -24,9 +29,9 @@ const { id, lines, lead, art, align } = Astro.props;
 <div class:list={['intro', align]}>
     {art !== undefined && <Tile art={art} size={120} />}
     <h2 class:list={['intro-title', { 'under-tile': art !== undefined }]} id={id}>
-        {lines.map((line, index) => [index > 0 && <br />, line])}
+        <TitleLines lines={lines} />
     </h2>
-    {lead !== undefined && <p class="intro-lead">{lead}</p>}
+    {lead !== undefined && <p class="intro-lead"><InlineText text={lead} /></p>}
     <slot />
 </div>
 
@@ -53,6 +58,11 @@ const { id, lines, lead, art, align } = Astro.props;
         color: var(--color-text-secondary);
         font-size: var(--font-size-lead);
         line-height: var(--line-height-lead);
+    }
+
+    .intro-lead :global(code) {
+        color: var(--color-text);
+        font-size: 0.86em;
     }
 
     .start {

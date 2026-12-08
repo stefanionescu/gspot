@@ -15,18 +15,18 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
         class="install-manager"
         type="button"
         popovertarget="install-menu"
-        aria-expanded="false"
         data-popover-trigger
     >
-        <span class="sr-only">{CLOSING.managerLabel}:</span>
+        <span class="sr-only">{CLOSING.managerLabel}:</span>{' '}
         <span data-install-label>{first.name}</span>
         <Icon name="chevronDown" size={12} class="install-chevron" />
-    </button>
-    <code class="install-command" data-install-command>{first.add}</code>
+    </button>{' '}
+    <code class="install-command" data-install-command>{first.add}</code>{' '}
     <CopyButton label={CLOSING.copyLabel} text={first.add} />
     <div class="install-menu" id="install-menu" popover>
         {
-            options.map(({ name, add }) => (
+            options.map(({ name, add }, index) => [
+                index > 0 && ' ',
                 <button
                     class="install-option"
                     type="button"
@@ -34,10 +34,11 @@ if (first === undefined) throw new Error('No package manager adds gspot with one
                     data-install-option={add}
                     data-install-name={name}
                 >
-                    {name}
+                    {name}{' '}
+                    <code class="sr-only">{add}</code>
                     <Icon name="check" size={14} class="install-check" />
-                </button>
-            ))
+                </button>,
+            ])
         }
     </div>
 </div>

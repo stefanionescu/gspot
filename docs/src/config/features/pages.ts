@@ -17,14 +17,15 @@ export const DOCS_PAGES = {
 } as const;
 
 // guide columns
+// Each link names the page that it opens, so the links of a page tell their targets apart.
 export const CHECKS_COLUMN = {
     mark: { icon: 'list' },
     title: 'Checks reference',
     text: 'Every check, the stage it runs at, and its level.',
-    link: { label: 'See the checks', href: DOCS_ROUTES.checks },
+    link: { label: 'Read the checks reference', href: DOCS_ROUTES.checks },
 } as const satisfies GuideColumn;
-export const GUIDE_LINK_LABELS = { docs: 'Read the docs', guide: 'Read the guide' } as const;
 export const GUIDES_TITLE = 'All you need';
+export const QUICKSTART_LINK = { label: 'Read the quickstart', href: DOCS_ROUTES.quickstart } as const;
 
 // feature pages
 export const FEATURE_PAGES = {
@@ -55,14 +56,14 @@ export const FEATURE_PAGES = {
             {
                 mark: { icon: 'zap' },
                 title: 'Quickstart',
-                text: 'Add gspot, run gspot init, and commit the setup.',
-                link: { label: GUIDE_LINK_LABELS.guide, href: DOCS_ROUTES.quickstart },
+                text: 'Add gspot, run `gspot init`, and commit the setup.',
+                link: QUICKSTART_LINK,
             },
             {
                 mark: { icon: 'hook' },
                 title: HOOKS_FEATURE.name,
                 text: 'What each hook runs, and how to run the same checks by hand.',
-                link: { label: GUIDE_LINK_LABELS.docs, href: DOCS_PAGES.hooks },
+                link: { label: 'Hooks docs', href: DOCS_PAGES.hooks },
             },
             CHECKS_COLUMN,
         ],
@@ -76,7 +77,7 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: ['One setup', 'prompt'],
-                text: 'Paste the prompt into Claude Code, Codex, or Cursor. The agent runs gspot scan, asks which level to use, and waits for your answer.',
+                text: 'Paste the prompt into Claude Code, Codex, or Cursor. The agent runs `gspot scan`, asks which level to use, and waits for your answer.',
                 link: { label: 'Quickstart', href: DOCS_ROUTES.quickstart },
             },
             {
@@ -86,7 +87,7 @@ export const FEATURE_PAGES = {
             },
             {
                 title: ['The same checks,', 'before and after'],
-                text: 'The agent runs gspot check on its staged change before it finishes, and the hook runs the same checks at the commit.',
+                text: 'The agent runs `gspot check` on its staged change before it finishes, and the hook runs the same checks at the commit.',
                 link: { label: HOOKS_FEATURE.name, href: HOOKS_FEATURE.href },
             },
         ],
@@ -95,13 +96,13 @@ export const FEATURE_PAGES = {
                 mark: { icon: 'zap' },
                 title: 'Quickstart',
                 text: 'Set gspot up by hand or with the setup prompt.',
-                link: { label: GUIDE_LINK_LABELS.guide, href: DOCS_ROUTES.quickstart },
+                link: QUICKSTART_LINK,
             },
             {
                 mark: { icon: 'bot' },
                 title: 'Coding agents',
                 text: 'Which agents read AGENTS.md, and what the block tells them.',
-                link: { label: GUIDE_LINK_LABELS.docs, href: DOCS_PAGES.codingAgents },
+                link: { label: 'Agent rules docs', href: DOCS_PAGES.codingAgents },
             },
             CHECKS_COLUMN,
         ],
@@ -115,17 +116,17 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: ['Basic', 'or all'],
-                text: `Basic checks for bugs, security problems, code style, and formatting. All adds stricter rules and ${String(CLI_REFERENCE.allLevelTools.length)} more tools.`,
+                text: `Basic checks for bugs, security problems, code style, and formatting. All adds stricter rules and ${String(CLI_REFERENCE.allLevelTools.length)}\u{A0}more tools.`,
                 link: { label: 'Levels', href: DOCS_ROUTES.levels },
             },
             {
                 title: ['Fixes', 'in place'],
-                text: 'gspot check --fix runs the formatters and the lint fixers on the files that you name, then checks them again.',
+                text: '`gspot check --fix` runs the formatters and the lint fixers on the files that you name, then checks them again.',
                 link: { label: 'Fix findings', href: DOCS_PAGES.fixFindings },
             },
             {
                 title: ['Explain', 'any rule'],
-                text: 'gspot explain takes a check, a lint rule, or a setting, and says what it looks for, why, and how to fix it.',
+                text: '`gspot explain` takes a check, a lint rule, or a setting, and says what it looks for, why, and how to fix it.',
                 link: { label: 'Commands', href: DOCS_ROUTES.commands },
             },
         ],
@@ -133,14 +134,14 @@ export const FEATURE_PAGES = {
             {
                 mark: { icon: 'zap' },
                 title: 'Quickstart',
-                text: 'Try the checks on a copy with gspot scan.',
-                link: { label: GUIDE_LINK_LABELS.guide, href: DOCS_ROUTES.quickstart },
+                text: 'Try the checks on a copy with `gspot scan`.',
+                link: QUICKSTART_LINK,
             },
             {
                 mark: { icon: 'shield' },
                 title: 'Ignore a finding',
                 text: 'Let one finding pass, with a reason in gspot.toml.',
-                link: { label: GUIDE_LINK_LABELS.docs, href: DOCS_PAGES.ignore },
+                link: { label: 'Read the ignore guide', href: DOCS_PAGES.ignore },
             },
             CHECKS_COLUMN,
         ],
@@ -154,7 +155,7 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: ['One workflow', 'file'],
-                text: 'Run gspot set ci.enabled true, and gspot writes the workflow with each action and tool pinned.',
+                text: 'Run `gspot set ci.enabled true`, and gspot writes the workflow with each action and tool pinned.',
                 link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
             {
@@ -173,13 +174,13 @@ export const FEATURE_PAGES = {
                 mark: { icon: 'zap' },
                 title: 'Quickstart',
                 text: 'Clear the first findings before you turn on CI.',
-                link: { label: GUIDE_LINK_LABELS.guide, href: DOCS_ROUTES.quickstart },
+                link: QUICKSTART_LINK,
             },
             {
                 mark: { icon: 'workflow' },
                 title: CI_FEATURE.name,
                 text: 'The workflow gspot writes, and the steps for your own pipeline.',
-                link: { label: GUIDE_LINK_LABELS.docs, href: DOCS_ROUTES.ci },
+                link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
             CHECKS_COLUMN,
         ],

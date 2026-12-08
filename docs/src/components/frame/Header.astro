@@ -33,24 +33,22 @@ const { variant } = Astro.props;
                 class="header-nav-item"
                 type="button"
                 popovertarget="features-panel"
-                aria-expanded="false"
                 data-popover-trigger
                 data-hover-open
             >
                 {HEADER_LABELS.features}
                 <Icon name="chevronDown" size={12} class="header-chevron" />
-            </button>
+            </button>{' '}
             <button
                 class="header-nav-item"
                 type="button"
                 popovertarget="integrations-panel"
-                aria-expanded="false"
                 data-popover-trigger
                 data-hover-open
             >
                 {HEADER_LABELS.integrations}
                 <Icon name="chevronDown" size={12} class="header-chevron" />
-            </button>
+            </button>{' '}
             <a class="header-nav-item" href={CHANGELOG_URL}>{HEADER_LABELS.changelog}</a>
         </nav>
         <div class="header-actions">
@@ -64,7 +62,6 @@ const { variant } = Astro.props;
                 class="header-menu-button"
                 type="button"
                 popovertarget="site-menu"
-                aria-expanded="false"
                 aria-label={HEADER_LABELS.menu}
                 data-popover-trigger
             >

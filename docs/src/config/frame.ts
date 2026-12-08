@@ -28,7 +28,7 @@ export const FEATURES = [
     { name: 'Agent rules', line: 'AGENTS.md and a rule file for each language.', href: '/agents/', icon: 'bot' },
     {
         name: 'Checks',
-        line: `${String(CLI_REFERENCE.checks.length)} checks at two levels.`,
+        line: `${String(CLI_REFERENCE.checks.length)}\u{A0}checks at two levels.`,
         href: '/checks/',
         icon: 'layers',
     },
@@ -36,6 +36,7 @@ export const FEATURES = [
 ] as const satisfies readonly FeatureLink[];
 
 // footer
+// A docs link names its page as the page names itself.
 export const FOOTER_COLUMNS = [
     {
         title: 'Product',
@@ -48,8 +49,8 @@ export const FOOTER_COLUMNS = [
         title: 'Docs',
         links: [
             { label: 'Quickstart', href: DOCS_ROUTES.quickstart },
-            { label: 'Configure', href: DOCS_ROUTES.changeSettings },
-            { label: 'Reference', href: DOCS_ROUTES.checks },
+            { label: 'Change settings', href: DOCS_ROUTES.changeSettings },
+            { label: 'Checks reference', href: DOCS_ROUTES.checks },
             { label: 'Setup prompt', href: DOCS_ROUTES.setupPrompt },
         ],
     },
@@ -68,15 +69,18 @@ export const FOOTER_LABEL = 'Footer';
 export const FOOTER_LEGAL = `${cliPackage.license}. Version ${cliPackage.version}.`;
 
 // header
+// The header navigation and the docs sidebar are both navigation landmarks, so each carries its own name.
 export const HEADER_LABELS = {
     changelog: 'Changelog',
     docs: 'Docs',
     features: 'Features',
+    featurePages: 'Feature pages',
     github: 'gspot on GitHub',
     home: 'gspot home',
+    integrationPages: 'Integration pages',
     integrations: 'Integrations',
     menu: 'Menu',
-    navigation: 'Main',
+    navigation: 'Site',
     version: `Release notes of version ${cliPackage.version}`,
 } as const;
 

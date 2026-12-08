@@ -52,7 +52,7 @@ const docsColumn = {
     mark: { logo },
     title: columns.docs.title.replaceAll('{name}', () => name),
     text: columns.docs.text.replaceAll('{name}', () => name),
-    link: { label: columns.docs.link, href: docsHref },
+    link: { label: columns.docs.link.replaceAll('{name}', () => name), href: docsHref },
 };
 const timeline =
     longForm === undefined

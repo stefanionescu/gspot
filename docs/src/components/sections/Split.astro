@@ -1,6 +1,7 @@
 ---
 import PageLink from '#docs/components/PageLink.astro';
 import InlineText from '#docs/components/InlineText.astro';
+import TitleLines from '#docs/components/TitleLines.astro';
 
 type Props = {
     /**
@@ -18,12 +19,11 @@ type Props = {
     mirror?: boolean;
 };
 const { title, text, link, mirror = false } = Astro.props;
-const [firstLine, secondLine] = title;
 ---
 
 <section class:list={['split', { mirror }]}>
     <div class="split-text reveal">
-        <h2 class="split-title">{firstLine}<br />{secondLine}</h2>
+        <h2 class="split-title"><TitleLines lines={title} /></h2>
         <p class="split-lead"><InlineText text={text} /></p>
         {link !== undefined && <PageLink class="split-link" href={link.href}>{link.label}</PageLink>}
     </div>

@@ -54,7 +54,7 @@ export const RECORD_SECTION = {
 // setup section
 export const SETUP_SECTION = {
     title: ['Set up in one command'],
-    lead: 'gspot init finds your languages and frameworks, turns on the checks for each, and installs the hooks.',
+    lead: '`gspot init` finds your languages and frameworks, turns on the checks for each, and installs the hooks.',
     languagesLabel: 'Language',
     copyLabel: 'Copy gspot.toml',
     links: [

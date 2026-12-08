@@ -1,10 +1,10 @@
 ---
 import Icon from '#docs/components/Icon.astro';
-import { FEATURES } from '#docs/config/frame.ts';
 import Panel from '#docs/components/frame/Panel.astro';
+import { FEATURES, HEADER_LABELS } from '#docs/config/frame.ts';
 ---
 
-<Panel id="features-panel">
+<Panel id="features-panel" label={HEADER_LABELS.featurePages}>
     <ul class="panel-features">
         {
             FEATURES.map(({ name, line, href, icon }) => (
@@ -14,7 +14,7 @@ import Panel from '#docs/components/frame/Panel.astro';
                             <Icon name={icon} size={20} />
                         </span>
                         <span>
-                            <span class="panel-feature-name">{name}</span>
+                            <span class="panel-feature-name">{name}</span>{' '}
                             <span class="panel-feature-line">{line}</span>
                         </span>
                     </a>

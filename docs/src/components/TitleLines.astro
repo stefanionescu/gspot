@@ -1,0 +1,18 @@
+---
+type Props = {
+    /**
+    The lines of a heading, such as `Lint the code` and `agents write`.
+    */
+    lines: readonly string[];
+};
+const { lines } = Astro.props;
+---
+
+{/* Each line is a block, and a space joins the lines, so the text of the heading reads as one sentence. */}
+{lines.map((line, index) => [index > 0 && ' ', <span class="title-line">{line}</span>])}
+
+<style>
+    .title-line {
+        display: block;
+    }
+</style>

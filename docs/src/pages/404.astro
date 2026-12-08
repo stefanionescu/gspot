@@ -12,7 +12,7 @@ import { NOT_FOUND, DOCS_HOME_URL } from '#docs/config/frame.ts';
         <h1 class="not-found-title" id="not-found-title">{NOT_FOUND.title}</h1>
         <p class="not-found-lead">{NOT_FOUND.lead}</p>
         <div class="not-found-actions">
-            <Button kind="primary" href={DOCS_HOME_URL} chevron>{NOT_FOUND.docs}</Button>
+            <Button kind="primary" href={DOCS_HOME_URL} chevron>{NOT_FOUND.docs}</Button>{' '}
             <Button kind="ghost" href="/">{NOT_FOUND.home}</Button>
         </div>
     </section>
