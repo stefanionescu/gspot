@@ -1,4 +1,7 @@
+import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+import type { INTEGRATIONS, integrationPageSchema } from '#docs/config/integrations.ts';
 
 export type ReferencePage = {
     data: {
@@ -12,3 +15,43 @@ export type ReferencePage = {
 };
 
 export type ConfigurationGuide = { title: string; slug: string };
+
+export type IntegrationSlug = (typeof INTEGRATIONS)[number]['slug'];
+
+export type IntegrationPage = z.output<typeof integrationPageSchema>;
+
+export type SettingsTables = IntegrationPage['settings']['tables'];
+
+/**
+The facts of an integration page that the CLI reference gives: the gspot.toml of the stack, the stage of each check that
+the page lists, and the excerpt of the rule file of a long page.
+*/
+export type IntegrationFacts = {
+    page: IntegrationPage;
+    settingsFile: string;
+    checks: Array<{ id: string; stage: string }>;
+    ruleExcerpt: string | undefined;
+};
+
+export type IntegrationRoute = {
+    params: { integration: IntegrationSlug };
+    props: { integration: (typeof INTEGRATIONS)[number]; facts: IntegrationFacts; docsHref: string };
+};
+
+/**
+A release of CHANGELOG.md: its version, its title from src/config/changelog.ts, the first sentences of its intro, and
+its notes in Markdown.
+*/
+export type Release = { version: string; title: string; summary: string; notes: string };
+
+export type ReleaseRoute = { params: { version: string }; props: { release: CollectionEntry<'changelog'> } };
+
+/**
+The data URLs that the Open Graph cards share: the font, and each tile render by file name.
+*/
+export type OpenGraphAssets = { font: string; art: Map<string, string> };
+
+/**
+The image file of a page, and the HTML of the card that Chromium draws into it.
+*/
+export type OpenGraphCard = { output: URL; html: string };

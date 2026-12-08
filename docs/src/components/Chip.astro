@@ -1,11 +1,22 @@
 ---
 type Props = { text: string };
 const { text } = Astro.props;
-// A long path or rule wraps after a slash, so no word breaks in the middle.
-const segments = text.split('/').map((segment, index, all) => (index < all.length - 1 ? `${segment}/` : segment));
+// A long chip wraps at a space or after a slash, and nowhere else, so no word breaks at a hyphen.
+const words = text
+    .split(' ')
+    .map((word) => word.split('/').map((segment, index, all) => (index < all.length - 1 ? `${segment}/` : segment)));
 ---
 
-<span class="chip">{segments.map((segment, index) => (index === 0 ? segment : [<wbr />, segment]))}</span>
+<span class="chip">
+    <span class="chip-text">
+        {
+            words.map((segments, index) => [
+                index > 0 && ' ',
+                segments.map((segment, position) => [position > 0 && <wbr />, <span class="chip-segment">{segment}</span>]),
+            ])
+        }
+    </span>
+</span>
 
 <style>
     .chip {
@@ -18,5 +29,13 @@ const segments = text.split('/').map((segment, index, all) => (index < all.lengt
         border-radius: var(--radius-chip);
         color: var(--color-text);
         font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+
+    .chip-text {
+        min-inline-size: 0;
+    }
+
+    .chip-segment {
+        white-space: nowrap;
     }
 </style>

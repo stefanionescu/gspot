@@ -23,7 +23,7 @@ const { art, title, lead, action } = Astro.props;
 const [firstLine, secondLine] = title;
 ---
 
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero reveal" aria-labelledby="page-title">
     <Tile art={art} size={128} loading="eager" />
     <h1 class="page-hero-title" id="page-title">{firstLine}<br />{secondLine}</h1>
     {lead !== undefined && <p class="page-hero-lead">{lead}</p>}

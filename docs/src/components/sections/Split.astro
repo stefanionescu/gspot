@@ -22,12 +22,12 @@ const [firstLine, secondLine] = title;
 ---
 
 <section class:list={['split', { mirror }]}>
-    <div class="split-text">
+    <div class="split-text reveal">
         <h2 class="split-title">{firstLine}<br />{secondLine}</h2>
         <p class="split-lead"><InlineText text={text} /></p>
         {link !== undefined && <PageLink class="split-link" href={link.href}>{link.label}</PageLink>}
     </div>
-    <div class="split-mock">
+    <div class="split-mock reveal">
         <slot />
     </div>
 </section>

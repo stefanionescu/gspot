@@ -1,0 +1,229 @@
+---
+import { getCollection } from 'astro:content';
+import { DOCS_ROUTES } from '@gspothq/cli/reference';
+import Layout from '#docs/components/frame/Layout.astro';
+import Window from '#docs/components/mocks/Window.astro';
+import Split from '#docs/components/sections/Split.astro';
+import FileView from '#docs/components/mocks/FileView.astro';
+import MockCard from '#docs/components/mocks/MockCard.astro';
+import Timeline from '#docs/components/mocks/Timeline.astro';
+import type { IntegrationRoute } from '#docs/types/pages.ts';
+import Closing from '#docs/components/sections/Closing.astro';
+import Columns from '#docs/components/sections/Columns.astro';
+import Divider from '#docs/components/sections/Divider.astro';
+import PageHero from '#docs/components/sections/PageHero.astro';
+import { buildIntegrationFacts } from '#docs/reference/integrations.ts';
+import { INTEGRATIONS, RULE_FILE_FOLDER, INTEGRATION_SECTIONS } from '#docs/config/integrations.ts';
+
+export async function getStaticPaths(): Promise<IntegrationRoute[]> {
+    const guides = await getCollection('docs', ({ data }) => data.configurations.length > 0);
+    return INTEGRATIONS.map((integration) => {
+        const facts = buildIntegrationFacts(integration.slug);
+        const guide = guides.find(({ data }) => data.configurations.includes(integration.slug));
+        if (facts.page.docs === 'guide' && guide === undefined)
+            throw new Error(`No docs guide names the configuration ${integration.slug} in its frontmatter.`);
+        const docsHref =
+            facts.page.docs === 'guide' && guide !== undefined
+                ? `/${guide.id}/`
+                : `${DOCS_ROUTES.configurations}${integration.slug}/`;
+        return { params: { integration: integration.slug }, props: { integration, facts, docsHref } };
+    });
+}
+
+type Props = IntegrationRoute['props'];
+const { integration, facts, docsHref } = Astro.props;
+const { name, slug, logo } = integration;
+const { page, settingsFile, checks, ruleExcerpt } = facts;
+const { hero, runs, caught, rules, columns } = INTEGRATION_SECTIONS;
+const { longForm } = page;
+const ruleFile = longForm?.ruleFile ?? '';
+const changes = longForm?.changes ?? '';
+const pageTitle = INTEGRATION_SECTIONS.pageTitle.replaceAll('{name}', () => name);
+const description = INTEGRATION_SECTIONS.description.replaceAll('{name}', () => name).replaceAll('{runs}', () => page.runs);
+const heroTitle = [hero.title[0].replaceAll('{name}', () => name), hero.title[1]] as const;
+const docsLabel = hero.docs.replaceAll('{name}', () => name);
+const runsTitle = [runs.title[0], runs.title[1].replaceAll('{name}', () => name)] as const;
+const runsText = runs.text.replaceAll('{reads}', () => page.reads);
+const settingsLabel = runs.fileLabel.replaceAll('{name}', () => name);
+const rulesText = rules.text.replaceAll('{file}', () => ruleFile).replaceAll('{changes}', () => changes);
+const rulesCopyLabel = rules.copyLabel.replaceAll('{file}', () => ruleFile);
+const rulesLabel = rules.fileLabel.replaceAll('{file}', () => ruleFile);
+const docsColumn = {
+    mark: { logo },
+    title: columns.docs.title.replaceAll('{name}', () => name),
+    text: columns.docs.text.replaceAll('{name}', () => name),
+    link: { label: columns.docs.link, href: docsHref },
+};
+const timeline =
+    longForm === undefined
+        ? []
+        : [
+              ...longForm.findings.map((finding) => ({
+                  state: 'blocked' as const,
+                  time: caught.blockedTime,
+                  message: longForm.message,
+                  details: [
+                      [caught.fileLabel, { chip: finding.file }],
+                      [caught.ruleLabel, { chip: finding.rule }],
+                  ],
+                  note: finding.message,
+              })),
+              {
+                  state: 'passed' as const,
+                  time: caught.passedTime,
+                  message: longForm.message,
+                  details: [[caught.commitLabel, { chip: caught.commit }]],
+              },
+          ];
+---
+
+<Layout
+    title={pageTitle}
+    description={description}
+>
+    <div class="integration-page">
+        <PageHero
+            art={`tile-${slug}.png`}
+            title={heroTitle}
+            action={{ label: docsLabel, href: docsHref }}
+        />
+        <section class="runs reveal">
+            <Divider />
+            <p class="runs-line">{page.runs}</p>
+        </section>
+        <Split title={runsTitle} text={runsText}>
+            <Window file={runs.file} copy={{ label: runs.copyLabel }}>
+                <FileView code={settingsFile} lang="toml" label={settingsLabel} />
+                <ul class="stack-checks" aria-label={runs.checksLabel}>
+                    {
+                        checks.map(({ id, stage }) => (
+                            <li class="stack-check">
+                                <code>{id}</code>
+                                <span class="stack-check-stage">{stage}</span>
+                            </li>
+                        ))
+                    }
+                </ul>
+            </Window>
+        </Split>
+        {
+            ruleExcerpt !== undefined && (
+                <>
+                    <Split title={caught.title} text={caught.text} mirror>
+                        <MockCard label={caught.label}>
+                            <div class="caught-timeline">
+                                <Timeline rows={timeline} />
+                            </div>
+                        </MockCard>
+                    </Split>
+                    <Split
+                        title={rules.title}
+                        text={rulesText}
+                    >
+                        <Window
+                            file={`${RULE_FILE_FOLDER}${ruleFile}`}
+                            copy={{ label: rulesCopyLabel }}
+                        >
+                            <div class="rule-excerpt">
+                                <FileView
+                                    code={ruleExcerpt}
+                                    lang="markdown"
+                                    label={rulesLabel}
+                                />
+                            </div>
+                        </Window>
+                    </Split>
+                </>
+            )
+        }
+        <Columns
+            title={columns.title}
+            columns={[
+                {
+                    mark: { icon: 'zap' },
+                    title: columns.quickstart.title,
+                    text: columns.quickstart.text,
+                    link: { label: columns.quickstart.link, href: DOCS_ROUTES.quickstart },
+                },
+                docsColumn,
+                {
+                    mark: { icon: 'list' },
+                    title: columns.checks.title,
+                    text: columns.checks.text,
+                    link: { label: columns.checks.link, href: DOCS_ROUTES.checks },
+                },
+            ]}
+        />
+        <Closing />
+    </div>
+</Layout>
+
+<style>
+    .integration-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-section);
+        padding-block-end: var(--space-section);
+    }
+
+    .runs {
+        padding-inline: var(--space-gutter);
+    }
+
+    .runs-line {
+        max-inline-size: var(--width-text);
+        margin: 56px auto 0;
+        color: var(--color-text-secondary);
+        font-size: 1.25rem;
+        line-height: 1.6;
+        text-align: center;
+        text-wrap: pretty;
+    }
+
+    .stack-checks {
+        padding-block: 14px 10px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .stack-check {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        justify-content: space-between;
+        min-block-size: 36px;
+        padding-inline: 24px;
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+
+    .stack-check-stage {
+        color: var(--color-text-muted);
+    }
+
+    .caught-timeline {
+        padding: 36px 32px 0;
+    }
+
+    /* The excerpt continues past its last line, so it fades into the window. */
+    .rule-excerpt {
+        mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    }
+
+    @media (width < 64rem) {
+        .runs-line {
+            font-size: 1.125rem;
+            line-height: 1.56;
+        }
+    }
+
+    @media (width < 40rem) {
+        .stack-check {
+            padding-inline: 16px;
+        }
+
+        .caught-timeline {
+            padding: 28px 20px 0;
+        }
+    }
+</style>
