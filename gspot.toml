@@ -337,7 +337,7 @@ reason = "The plugin's types import their config values, as the CLI's types do."
 [[ignore]]
 check = "javascript/eslint"
 rule = "gspot/no-trivial-functions"
-paths = ["docs/src/pages/llms.txt.ts", "docs/src/pages/manifest.webmanifest.ts", "docs/src/pages/gspot.schema.json.ts"]
+paths = ["docs/src/pages/setup.md.ts", "docs/src/pages/manifest.webmanifest.ts", "docs/src/pages/gspot.schema.json.ts"]
 reason = "Astro serves this route by calling the exported GET."
 
 [[ignore]]

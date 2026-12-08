@@ -64,5 +64,6 @@ Leaving out a rule file, or turning rules off, is a
 
 ## Documentation for coding agents
 
-The docs site serves `/llms.txt` for coding agents. It lists the languages and frameworks that gspot supports, and
-gives the steps to try gspot and to set it up. It links the pages an agent reads when a step fails.
+The docs site serves `/setup.md` for coding agents. It lists the languages and frameworks that gspot supports, and
+gives the steps to try gspot and to set it up. It links the pages an agent reads when a step fails. `/llms.txt` lists the
+docs pages and points to `/setup.md`.

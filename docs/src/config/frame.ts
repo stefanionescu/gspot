@@ -1,3 +1,4 @@
+import { SETUP_FILE_URL } from '#docs/config/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { NPM_URL, REPOSITORY_URL } from '#docs/config/site.ts';
 import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
@@ -130,5 +131,5 @@ export const ORBIT_LAYERS = 20;
 export const SKIP_LINK_LABEL = 'Skip to content';
 
 // setup prompt
-export const SETUP_PROMPT = `Fetch and follow the instructions at ${cliPackage.homepage}/setup.md to set up gspot in this repository.`;
+export const SETUP_PROMPT = `Fetch and follow the instructions at ${SETUP_FILE_URL} to set up gspot in this repository.`;
 export const SETUP_PROMPT_LABELS = { idle: 'Setup prompt', copied: 'Prompt copied' } as const;

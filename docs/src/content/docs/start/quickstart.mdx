@@ -4,7 +4,8 @@ title: Quickstart
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { AGENT_PROMPT, LANGUAGE_LIST, EVALUATION_PROMPT } from '#docs/config/setup.ts';
+import { SETUP_PROMPT } from '#docs/config/frame.ts';
+import { LANGUAGE_LIST, EVALUATION_PROMPT } from '#docs/config/setup.ts';
 
 {import.meta.env.PUBLIC_GSPOT_README_OPENING}
 
@@ -105,9 +106,9 @@ the whole repository, such as `structure/lone-files`, which fail the setup commi
 
 Paste this prompt into a coding agent that can run commands, such as Claude Code, Codex, or Cursor:
 
-<Code code={AGENT_PROMPT} lang="text" />
+<Code code={SETUP_PROMPT} lang="text" />
 
-The agent reads the setup steps from `llms.txt`. It runs `gspot scan`, asks you which level to use, and waits for your
+The agent reads the setup steps from `setup.md`. It runs `gspot scan`, asks you which level to use, and waits for your
 answer. Then it runs `gspot init`, deletes the old tool settings that gspot reports, commits the setup, and lists the
 remaining findings and what it ignored.
 
