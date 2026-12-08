@@ -1,9 +1,11 @@
 import type { Session } from '#cli/types/tools.ts';
+import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
-import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
+import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
@@ -13,8 +15,20 @@ import {
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 /**
+Count the lines of a PL/pgSQL body that only open, label, or close a block, such as DECLARE, BEGIN, or END. A string or
+a comment that holds such a word counts as no such line.
+*/
+function countFrameLines(body: string): number {
+    const blank = body.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
+    const code = replaceRanges(body, blank, listSqlTokens(body).toArray());
+    return code.split('\n').filter((line) => BLOCK_FRAME_LINE.test(line.trim())).length;
+}
+
+/**
 Read the final definition of each function in the migrations of the check. Without `frozen`, a function whose last
-CREATE sits at or before `postgres.frozen_through` is left out: changing its code takes a new migration.
+CREATE sits at or before `postgres.frozen_through` is left out: changing its code takes a new migration. The code lines
+of a PL/pgSQL body leave out the lines that only frame a block. A SQL body has no blocks, and an END alone there closes
+a CASE.
 */
 export async function readFunctionBodies(
     session: Session,
@@ -49,7 +63,11 @@ export async function readFunctionBodies(
                 inputs: listNodeFields(statement.fields.parameters, 'FunctionParameter')
                     .filter(({ mode }) => mode !== 'FUNC_PARAM_OUT' && mode !== 'FUNC_PARAM_TABLE')
                     .map(({ name = '' }) => name),
-                codeLines: body === undefined ? 0 : await countCodeLines(body.text, 'sql', session),
+                codeLines:
+                    body === undefined
+                        ? 0
+                        : (await countCodeLines(body.text, 'sql', session)) -
+                          (language === 'plpgsql' ? countFrameLines(body.text) : 0),
             };
         }),
     );

@@ -60,7 +60,8 @@ At level `basic`, gspot turns off six SQLFluff rules about joins, casts, subquer
 The `postgres` configuration reads the functions that your migrations define. At level `all`:
 
 - `postgres/function-size` allows each function 100 code lines, 30 statements, 3 levels of nesting, and 7 parameters.
-  A code line is a line of the body that holds more than a blank or a comment.
+  A code line holds more than a blank or a comment, and in PL/pgSQL more than `DECLARE`, `BEGIN`, `EXCEPTION`, a
+  `<<label>>`, or the `END` of a block.
 - `postgres/trivial-functions` reports each function of `limits.sql.trivial_function_statements` statements or fewer.
   It counts each statement of a `LANGUAGE sql` body, and each statement between `BEGIN` and `END` of a PL/pgSQL body,
   nested ones included.

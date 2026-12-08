@@ -159,6 +159,10 @@ export const STRING_LITERAL_START = /^E?'/iu;
 export const UNUSED_PARAMETER_PREFIX = '_';
 
 // function-size check
+// A PL/pgSQL line that only opens, labels, or closes a block, read with its strings and comments blank, so that a quoted
+// label leaves only its angle brackets. END IF, END LOOP, and END CASE close a statement and stay code.
+export const BLOCK_FRAME_LINE =
+    /^(?!end\s+(?:if|loop|case)\b)(?:declare|begin|exception|<<[\s\w$]*>>|end\b[\s\w$]*;?)$/iu;
 export const NESTING_STATEMENTS: ReadonlySet<string> = new Set([
     'block',
     'if',

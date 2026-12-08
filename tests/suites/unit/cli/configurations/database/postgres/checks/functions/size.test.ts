@@ -5,9 +5,11 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     SMALL_SETTLE_SQL,
+    FRAMED_BLOCKS_SQL,
     FUNCTION_SIZE_SQL,
     TWO_STATEMENT_SQL,
     FUNCTION_SIZE_LIMITS,
+    FRAMED_BLOCKS_MESSAGE,
     FUNCTION_SIZE_FINDINGS,
 } from '#tests/config/configurations/database/postgres/functions.ts';
 
@@ -19,6 +21,20 @@ test('function-size reports each limit that a PL/pgSQL function passes', async (
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-size');
     expect(findings.map(({ line, rule, message }) => ({ line, rule, message }))).toStrictEqual([
         ...FUNCTION_SIZE_FINDINGS,
+    ]);
+});
+
+test('function-size leaves out the lines that only open, label, or close a block, in nested blocks too', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            level: 'all',
+            tables: '[limits.sql]\nmax_function_lines = 10\n',
+        }),
+        'migrations/1_total.sql': FRAMED_BLOCKS_SQL,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/function-size');
+    expect(findings.filter(({ rule }) => rule === 'function-lines').map(({ message }) => message)).toStrictEqual([
+        FRAMED_BLOCKS_MESSAGE,
     ]);
 });
 

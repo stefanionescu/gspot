@@ -176,6 +176,30 @@ END $$;
 ] as const;
 
 // function size
+export const FRAMED_BLOCKS_MESSAGE =
+    'app.total has 11 code lines, over the limit of 10 in limits.sql.max_function_lines.';
+export const FRAMED_BLOCKS_SQL = `CREATE FUNCTION app.total(p_count int) RETURNS int LANGUAGE plpgsql AS $$
+<<outer>>
+DECLARE
+    v_total int := 0;
+BEGIN
+    FOR i IN 1..p_count LOOP
+        DECLARE
+            v_step int := i * 2;
+        BEGIN
+            IF v_step > 10 THEN
+                EXIT;
+            END IF;
+            v_total := v_total + v_step;
+        EXCEPTION
+            WHEN numeric_value_out_of_range THEN
+                v_total := 0;
+        END;
+    END LOOP;
+    RETURN v_total;
+END outer;
+$$;
+`;
 export const FUNCTION_SIZE_LIMITS = `[limits.sql]
 max_function_lines = 7
 max_function_statements = 4
@@ -186,7 +210,7 @@ export const FUNCTION_SIZE_FINDINGS = [
     {
         line: 1,
         rule: 'function-lines',
-        message: 'app.settle has 11 code lines, over the limit of 7 in limits.sql.max_function_lines.',
+        message: 'app.settle has 8 code lines, over the limit of 7 in limits.sql.max_function_lines.',
     },
     {
         line: 1,
