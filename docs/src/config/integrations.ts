@@ -82,7 +82,7 @@ export const INTEGRATION_SECTIONS = {
     },
     rules: {
         title: ['Rules for', 'your agent'],
-        text: 'gspot writes `{file}` into `.gspot/rules/` and lists it in AGENTS.md. It has these sections: {headings}.',
+        text: 'gspot writes `{file}` to `.gspot/rules/` and lists it in AGENTS.md. Its sections: {headings}.',
         copyLabel: 'Copy {file}',
         fileLabel: 'The first lines of {file}',
     },
@@ -100,7 +100,7 @@ export const INTEGRATION_SECTIONS = {
     },
     tools: {
         title: 'Tools and versions',
-        text: '`gspot install` installs each tool at the version shown. A tool that is not pinned comes from your project or your machine.',
+        text: '`gspot install` installs each tool at the version shown. Unpinned tools come from your project or your machine.',
         unpinned: 'not pinned',
         more: '{count} more tools',
     },

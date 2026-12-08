@@ -38,17 +38,17 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: ['Only what', 'you staged'],
-                text: 'The pre-commit hook runs the commit checks on the files as you staged them. A change that you did not stage waits for its own commit.',
+                text: 'The pre-commit hook checks the staged version of each file. Unstaged changes wait for their own commit.',
                 link: { label: 'Run checks', href: DOCS_PAGES.runChecks },
             },
             {
                 title: ['Whole-project', 'checks at push'],
-                text: 'The pre-push hook runs the checks that read the whole project, such as tsc, Knip, the tests, and OSV-Scanner. It checks the newest commit of each branch, so a later commit can fix an earlier one.',
+                text: 'The pre-push hook runs the whole-project checks, such as tsc, Knip, the tests, and OSV-Scanner. It checks the newest commit of each branch, so a later commit can fix an earlier one.',
                 link: { label: 'Stages', href: DOCS_ROUTES.stage },
             },
             {
                 title: ['No session links', 'in the history'],
-                text: 'The commit-msg hook stops a message that holds an AI session link, a plan step, a home folder path, or a `Refs:` footer with no issue number.',
+                text: 'The commit-msg hook blocks AI session links, plan steps, home folder paths, and `Refs:` footers with no issue number.',
                 link: { label: 'Commit checks', href: DOCS_ROUTES.checks },
             },
         ],
@@ -82,12 +82,12 @@ export const FEATURE_PAGES = {
             },
             {
                 title: ['Only the rules', 'your stack needs'],
-                text: '`REACT.md` comes with a dependency on react, and `TAILWIND.md` only in the scopes that use Tailwind. AGENTS.md gives each file one line that says when to read it.',
+                text: 'A repository that depends on react gets `REACT.md`, and only the scopes that use Tailwind get `TAILWIND.md`. AGENTS.md says when to read each file.',
                 link: { label: 'Rule files', href: DOCS_PAGES.codingAgents },
             },
             {
                 title: ['Same checks', 'as the hook'],
-                text: 'AGENTS.md tells the agent to run `gspot check --staged --only commit` before it finishes, which runs what the pre-commit hook runs. It also tells the agent to run `gspot ignore` only after you agree.',
+                text: 'AGENTS.md tells the agent to run `gspot check --staged --only commit`, the pre-commit checks, before it finishes, and to ask you before it runs `gspot ignore`.',
                 link: { label: HOOKS_FEATURE.name, href: HOOKS_FEATURE.href },
             },
         ],
@@ -121,7 +121,7 @@ export const FEATURE_PAGES = {
             },
             {
                 title: ['One command,', 'every fixer'],
-                text: '`gspot check --fix` runs the formatters and lint fixers on the files you name, then checks them again. If a file no longer parses, gspot restores its old text.',
+                text: '`gspot check --fix` runs the formatters and lint fixers on the files you name, then checks them again. A fix that breaks a file is undone.',
                 link: { label: 'Fix findings', href: DOCS_PAGES.fixFindings },
             },
             {
@@ -155,17 +155,17 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: ['Actions pinned', 'to a commit'],
-                text: 'This workflow pins each action to a commit hash, and its token can only read the repository. Copy it, or run `gspot set ci.enabled true` and gspot writes one.',
+                text: 'Each action is pinned to a commit hash, and the token can only read the repository. Copy this workflow, or run `gspot set ci.enabled true` to have gspot write it.',
                 link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
             {
                 title: ['Only what', 'changed'],
-                text: 'The lint job runs `gspot check --base` with the base of the pull request, so it checks the commits and files after it. The tests run in their own job, in full.',
+                text: 'The lint job runs `gspot check --base` against the base of the pull request, so it checks only what changed. The tests run in full in their own job.',
                 link: { label: 'Run checks', href: DOCS_PAGES.runChecks },
             },
             {
                 title: ['Findings on', 'the pull request'],
-                text: 'On GitHub, the findings print as error annotations on their file and line, up to the number that GitHub shows for one step.',
+                text: 'On GitHub, each finding shows as an annotation on its file and line, up to the limit GitHub sets for one step.',
                 link: { label: 'CI docs', href: DOCS_ROUTES.ci },
             },
         ],
