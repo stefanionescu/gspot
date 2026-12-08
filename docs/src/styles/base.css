@@ -12,7 +12,7 @@
         margin: 0;
     }
 
-    .site :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre) {
+    .site :where(h1, h2, h3, h4, p, ul, ol, figure, pre) {
         margin: 0;
     }
 
@@ -94,23 +94,23 @@ html {
 }
 
 /* The copy script adds is-copied for a moment after a copy. */
-[data-copy-button].is-copied .copy-icon,
-[data-copy-button]:not(.is-copied) .copied-icon,
-[data-copy-button].is-copied .copy-label,
-[data-copy-button]:not(.is-copied) .copied-label {
+.copy-button.is-copied .copy-icon,
+.copy-button:not(.is-copied) .copied-icon,
+.copy-button.is-copied .copy-label,
+.copy-button:not(.is-copied) .copied-label {
     display: none;
 }
 
 /* The fade script marks the side of a scroll region that holds more content. */
-[data-scroll-fade].has-overflow-start {
+.scroll-fade.has-overflow-start {
     mask-image: linear-gradient(to right, transparent, #000 48px);
 }
 
-[data-scroll-fade].has-overflow-end {
+.scroll-fade.has-overflow-end {
     mask-image: linear-gradient(to left, transparent, #000 48px);
 }
 
-[data-scroll-fade].has-overflow-start.has-overflow-end {
+.scroll-fade.has-overflow-start.has-overflow-end {
     mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
 }
 

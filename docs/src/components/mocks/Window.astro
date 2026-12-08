@@ -37,7 +37,7 @@ const hasFooter = Astro.slots.has('footer');
         {file !== undefined && <span class="window-file">{file}</span>}
         {
             hasTabs ? (
-                <div class="window-tabs" data-scroll-fade>
+                <div class="window-tabs scroll-fade">
                     <slot name="tabs" />
                 </div>
             ) : (

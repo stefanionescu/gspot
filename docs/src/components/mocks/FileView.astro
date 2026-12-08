@@ -27,7 +27,7 @@ const { code, lang, label, marks = [], start = 1 } = Astro.props;
         code={code}
         lang={lang}
         theme={CODE_THEME}
-        data-scroll-fade
+        class="scroll-fade"
         style={`counter-reset: line ${String(start - 1)}`}
         transformers={[
             {

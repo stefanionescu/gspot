@@ -6,7 +6,7 @@ const status = document.querySelector<HTMLElement>('[data-copy-status]');
 const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLElement>('[data-copy-button]');
+    const button = event.target.closest<HTMLElement>('.copy-button');
     if (button === null) return;
     const code = [...(button.closest('[data-window]')?.querySelectorAll('pre') ?? [])].find((pre) =>
         pre.checkVisibility(),

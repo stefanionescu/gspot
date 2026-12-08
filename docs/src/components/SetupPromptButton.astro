@@ -4,7 +4,7 @@ import Button from '#docs/components/Button.astro';
 import { SETUP_PROMPT, SETUP_PROMPT_LABELS } from '#docs/config/frame.ts';
 ---
 
-<Button kind="ghost" data-copy-button data-copy={SETUP_PROMPT}>
+<Button kind="ghost" class="copy-button" data-copy={SETUP_PROMPT}>
     <Icon name="copy" size={16} class="copy-icon" />
     <Icon name="check" size={16} class="copied-icon" />
     <span class="copy-label">{SETUP_PROMPT_LABELS.idle}</span>
