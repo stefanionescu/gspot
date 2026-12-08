@@ -5,6 +5,7 @@ import { NODE_MODULES, GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/co
 
 // bash scripts
 export const BASH_SOURCE_COMMANDS = new Set(['source', '.']);
+export const MAIN_FUNCTION = 'main';
 
 // deno
 export const DENO_CONFIG_FILES = ['deno.json', 'deno.jsonc'] as const;

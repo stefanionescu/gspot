@@ -6,6 +6,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import {
     CALLER_CASES,
     TRIVIAL_FILES,
+    BASH_MAIN_CASES,
     ACCESSOR_FINDINGS,
     PYTHON_INTERFACES,
     ACCESSOR_DECLARATIONS,
@@ -133,6 +134,18 @@ test.each([...STATEMENT_COUNT_CASES])(
         ]);
     },
 );
+
+test.each([...BASH_MAIN_CASES])('Bash with %s reports the function on line 1 alone', async (_name, source) => {
+    await using sandbox = await createGitSandbox({
+        'run.sh': source,
+        'gspot.toml': buildSandboxSettings(['bash'], {
+            level: 'all',
+            tables: `[limits.bash]\ntrivial_function_statements = ${String(2)}\n`,
+        }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
+    expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([{ line: 1, rule: 'trivial-function' }]);
+});
 
 test.each([...CALLER_CASES])(
     '$language reports a trivial function that two places call',

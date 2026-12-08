@@ -82,6 +82,13 @@ export const ACCESSOR_FINDINGS = [
     { line: 7, message: `method has 1 statement. ${TWO_STATEMENT_ADVICE}` },
 ] as const;
 const TOTAL_MESSAGE = `total has 1 statement. ${TWO_STATEMENT_ADVICE}`;
+export const BASH_MAIN_CASES = [
+    [
+        'a main of two statements beside a helper of two',
+        'greet() { echo hello; echo world; }\nmain() { greet; greet; }\n',
+    ],
+    ['a main of two statements as the only function', 'main() { echo hello; echo world; }\n'],
+] as const;
 export const CALLER_CASES = [
     {
         language: 'python',

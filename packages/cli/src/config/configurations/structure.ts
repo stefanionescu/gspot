@@ -173,7 +173,7 @@ export const TRIVIAL_FUNCTION_RULES = { trivialFunction: 'trivial-function', tri
 export const TRIVIAL_FUNCTION_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULES.trivialFunction]: {
         description:
-            'A Python, Swift, or Bash function has `limits.<language>.trivial_function_statements` statements or fewer, nested functions included.',
+            'A Python, Swift, or Bash function has `limits.<language>.trivial_function_statements` statements or fewer, nested functions included. The `main` of a Bash script that defines other functions is left out, as `bash/script-layout` asks for it.',
         why: 'A function of one or two statements adds a name to read and hides the code that it calls.',
         fix: 'Inline the function into each of its callers, and delete it.',
         example:

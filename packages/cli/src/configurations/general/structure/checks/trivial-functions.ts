@@ -7,8 +7,8 @@ import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
 import type { ParsedSource } from '#cli/types/configurations/structure.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { PYTHON_PACKAGE_FILE, BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 import { visitQueriedSources } from '#cli/configurations/general/structure/checks/parsed-sources.ts';
+import { MAIN_FUNCTION, PYTHON_PACKAGE_FILE, BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 
 import {
     FUNCTION_LABEL,
@@ -118,23 +118,32 @@ function formatAccessorName(node: Node, label: string): string {
     return name === undefined ? label : `${label} of ${name}`;
 }
 
+/**
+List the functions of a source at the statement limit. A Bash script that defines other functions keeps its main, as
+bash/script-layout asks such a script to end with `main "$@"`.
+*/
 function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): CheckFinding[] {
     const limit = getLimit(planned.scope.settings, 'trivial_function_statements', source.language);
-    return (source.captures.get(FUNCTION_LABEL) ?? []).flatMap((node) => {
-        const count = countExecutableStatements(listBodyStatements(node, source.language), source.language);
-        if (count > limit) return [];
-        const label = node.childForFieldName('name')?.text ?? SWIFT_FUNCTION_LABELS[node.type] ?? FUNCTION_LABEL;
-        const name = SWIFT_ACCESSOR_NODES.has(node.type) ? formatAccessorName(node, label) : label;
-        return [
-            {
-                file: source.path,
-                line: node.startPosition.row + 1,
-                column: node.startPosition.column + 1,
-                rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
-                message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
-            },
-        ];
-    });
+    const functions = source.captures.get(FUNCTION_LABEL) ?? [];
+    const isMainKept =
+        source.language === 'bash' && functions.some((node) => node.childForFieldName('name')?.text !== MAIN_FUNCTION);
+    return functions
+        .filter((node) => !isMainKept || node.childForFieldName('name')?.text !== MAIN_FUNCTION)
+        .flatMap((node) => {
+            const count = countExecutableStatements(listBodyStatements(node, source.language), source.language);
+            if (count > limit) return [];
+            const label = node.childForFieldName('name')?.text ?? SWIFT_FUNCTION_LABELS[node.type] ?? FUNCTION_LABEL;
+            const name = SWIFT_ACCESSOR_NODES.has(node.type) ? formatAccessorName(node, label) : label;
+            return [
+                {
+                    file: source.path,
+                    line: node.startPosition.row + 1,
+                    column: node.startPosition.column + 1,
+                    rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
+                    message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
+                },
+            ];
+        });
 }
 
 /**

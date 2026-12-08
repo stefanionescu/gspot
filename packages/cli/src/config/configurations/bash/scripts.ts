@@ -75,9 +75,6 @@ export const RUNTIME_EMBEDS = [
 ] as const;
 export const RUNTIME_EMBED_RULE = 'runtime-embed';
 
-// main function
-export const MAIN_FUNCTION = 'main';
-
 // script-layout check
 export const BASH_SHEBANGS: ReadonlySet<string> = new Set(['#!/usr/bin/env bash', '#!/bin/bash']);
 export const EXECUTABLE_BIT_MESSAGE =
