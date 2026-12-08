@@ -12,6 +12,7 @@ flowchart LR
     accDescr: gspot init writes gspot.toml and generated files that you commit, installs tools into folders that Git ignores, and fills caches outside the repository.
     init["gspot init"]
     subgraph commit["Files to commit"]
+        direction LR
         settings["gspot.toml"]
         folder[".gspot/: tool configs, rules, hooks, tool pins"]
         outside["Small config files, and the gspot blocks of AGENTS.md and .gitattributes"]

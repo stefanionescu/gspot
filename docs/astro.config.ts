@@ -12,14 +12,15 @@ import { type HastNode, defineHastPlugin, type HastPluginEntry } from 'satteri';
 
 import {
     FAVICON,
-    PALETTE,
     SIDEBAR,
     EDIT_URL,
     SITE_ICONS,
     CODE_THEME,
     SITE_TITLE,
+    MERMAID_THEME,
     REPOSITORY_URL,
     CODE_THEME_LIGHT,
+    SCROLL_FADE_CLASS,
     CODE_LANGUAGE_TITLES,
 } from '#docs/config/site.ts';
 
@@ -27,25 +28,6 @@ import {
 // and the shared Starlight and code block styles stay files that the browser caches.
 const INLINE_STYLESHEET_BYTES = 12_288;
 
-const MERMAID_THEMES = Object.fromEntries(
-    Object.entries(PALETTE).map(([theme, colors]) => [
-        theme,
-        {
-            background: colors.black,
-            mainBkg: colors['accent-low'],
-            primaryColor: colors['accent-low'],
-            primaryTextColor: colors.white,
-            primaryBorderColor: colors.accent,
-            secondaryColor: colors['gray-6'],
-            tertiaryColor: colors['gray-6'],
-            lineColor: colors['gray-3'],
-            textColor: colors.white,
-            edgeLabelBackground: colors.black,
-            clusterBkg: colors['gray-6'],
-            clusterBorder: colors['gray-4'],
-        },
-    ]),
-);
 const MERMAID_FONT = '"Schibsted Grotesk Variable", sans-serif';
 const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/schibsted-grotesk/index.css', import.meta.url);
 const PLAYWRIGHT_CLI = fileURLToPath(new URL('node_modules/playwright/cli.js', import.meta.url));
@@ -58,6 +40,7 @@ const TABLE_SCROLL_BOX = {
     children: [],
 };
 const MERMAID_SOURCE = /<pre class="mermaid-source" data-diagram="([A-Za-z0-9+/=]*)"[^>]*>[^<]*<\/pre>/gu;
+const MERMAID_LABEL = /aria-labelledby="(?<id>[^"]+)"/u;
 
 type HastElement = Extract<HastNode, { type: 'element' }>;
 type HastText = Extract<HastNode, { type: 'text' }>;
@@ -117,21 +100,10 @@ const TABLE_SCROLL_PLUGIN = defineHastPlugin({
     },
 });
 
-async function drawMermaidTheme(diagrams: string[], theme: keyof typeof PALETTE): Promise<string[]> {
-    const drawDiagrams = createMermaidRenderer({ browserType: chromium });
-    const results = await drawDiagrams(diagrams, {
-        css: MERMAID_FONT_STYLES,
-        prefix: `mermaid-${theme}`,
-        mermaidConfig: { theme: 'base', fontFamily: MERMAID_FONT, themeVariables: MERMAID_THEMES[theme] },
-    });
-    const failure = results.find((result) => result.status === 'rejected');
-    if (failure !== undefined) throw new Error(`Mermaid could not draw a diagram: ${String(failure.reason)}`);
-    return results.flatMap((result) => (result.status === 'fulfilled' ? [result.value.svg] : []));
-}
-
 /**
-Replace each Mermaid marker in the built pages with a light and a dark SVG. The stylesheet shows the one that matches
-the `data-theme` of the page. Chromium draws them, so the build installs it first, as Playwright pins it.
+Replace each Mermaid marker in the built pages with its diagram. Chromium draws each one at its own size, so its labels
+keep the size of the text, in a box that scrolls sideways on a narrow screen. The light theme inverts the dark drawing,
+so the page holds one copy of each label. Playwright pins the Chromium that the build installs first.
 
 @param folder the build output
 */
@@ -148,12 +120,26 @@ async function replaceMermaidMarkers(folder: URL): Promise<void> {
     );
     if (diagrams.length === 0) return;
     await promisify(execFile)(process.execPath, [PLAYWRIGHT_CLI, 'install', '--only-shell', 'chromium']);
-    const [light, dark] = await Promise.all([drawMermaidTheme(diagrams, 'light'), drawMermaidTheme(diagrams, 'dark')]);
-    const figures = light
+    const drawDiagrams = createMermaidRenderer({ browserType: chromium });
+    const results = await drawDiagrams(diagrams, {
+        css: MERMAID_FONT_STYLES,
+        prefix: 'mermaid',
+        mermaidConfig: {
+            theme: 'base',
+            fontFamily: MERMAID_FONT,
+            themeVariables: MERMAID_THEME,
+            flowchart: { useMaxWidth: false },
+        },
+    });
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure !== undefined) throw new Error(`Mermaid could not draw a diagram: ${String(failure.reason)}`);
+    // The box takes its name from the title of its diagram.
+    const figures = results
+        .flatMap((result) => (result.status === 'fulfilled' ? [result.value.svg] : []))
         .map(
-            (svg, position) =>
-                `<div class="mermaid-diagram"><div class="mermaid-diagram-light">${svg}</div>` +
-                `<div class="mermaid-diagram-dark">${dark[position] ?? ''}</div></div>`,
+            (svg) =>
+                `<section class="mermaid-diagram ${SCROLL_FADE_CLASS}" tabindex="0" ` +
+                `aria-labelledby="${MERMAID_LABEL.exec(svg)?.groups?.['id'] ?? ''}">${svg}</section>`,
         )
         .values();
     for (const { file, html } of pages)

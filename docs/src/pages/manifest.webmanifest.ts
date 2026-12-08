@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { PALETTE, SITE_TITLE } from '#docs/config/site.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { SITE_TITLE, CANVAS_COLOR } from '#docs/config/site.ts';
 
 export const GET: APIRoute = () =>
     Response.json({
@@ -9,7 +9,7 @@ export const GET: APIRoute = () =>
         description: cliPackage.description,
         start_url: '/',
         display: 'browser',
-        background_color: PALETTE.dark.black,
-        theme_color: PALETTE.dark.black,
+        background_color: CANVAS_COLOR,
+        theme_color: CANVAS_COLOR,
         icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
     });

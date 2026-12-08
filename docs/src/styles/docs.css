@@ -758,7 +758,8 @@ starlight-tabs .expressive-code .frame pre {
     line-height: 24px;
 }
 
-/* Mermaid diagrams, drawn once for each theme */
+/* A Mermaid diagram keeps its own size, so its labels stay as large as the text, and it scrolls on a narrow screen. The
+light theme inverts the dark drawing, whose colors are all gray. */
 .mermaid-diagram {
     margin-block: 24px;
     overflow-x: auto;
@@ -766,19 +767,12 @@ starlight-tabs .expressive-code .frame pre {
 
 .mermaid-diagram svg {
     display: block;
+    max-inline-size: none;
     margin-inline: auto;
 }
 
-.mermaid-diagram-light {
-    display: none;
-}
-
-:root[data-theme='light'] .mermaid-diagram-light {
-    display: block;
-}
-
-:root[data-theme='light'] .mermaid-diagram-dark {
-    display: none;
+[data-theme='light'] .mermaid-diagram svg {
+    filter: invert(1) hue-rotate(180deg);
 }
 
 /* The page stops scrolling while the drawer is open. */

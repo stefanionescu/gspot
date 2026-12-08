@@ -2,7 +2,7 @@ import type { LogoName } from '#docs/types/frame.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 
 // canvas
-// The logo contrast reads a literal color, so this repeats the canvas of src/styles/tokens.css.
+// The logo contrast and the web manifest read a literal color, so this repeats the canvas of src/styles/tokens.css.
 export const CANVAS_COLOR = '#06070a';
 
 // code blocks
@@ -61,6 +61,24 @@ export const HTML_SPECIAL_CHARACTER = /[&<>]/gu;
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
 
+// mermaid diagrams
+// Mermaid computes its derived colors from literal values, so these repeat the dark colors of src/styles/tokens.css,
+// mixed onto the canvas.
+export const MERMAID_THEME = {
+    background: '#06070a',
+    mainBkg: '#141518',
+    primaryColor: '#141518',
+    primaryTextColor: '#ebebec',
+    primaryBorderColor: '#5e5f61',
+    secondaryColor: '#0f1013',
+    tertiaryColor: '#0f1013',
+    lineColor: '#a1a2a3',
+    textColor: '#ebebec',
+    edgeLabelBackground: '#06070a',
+    clusterBkg: '#0f1013',
+    clusterBorder: '#2f3033',
+} as const;
+
 // open graph
 // Each page names its Open Graph image after its path, in the folder that the build writes.
 export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
@@ -83,29 +101,9 @@ export const OPEN_GRAPH_TABS = 6;
 // Starlight links the table of contents to the page title by this id.
 export const PAGE_TITLE_ID = '_top';
 
-// palette
-// Mermaid computes its derived colors from literal values, so these repeat the colors of src/styles/tokens.css, mixed
-// onto the canvas of each theme.
-export const PALETTE = {
-    light: {
-        accent: '#a3a3a3',
-        'accent-low': '#f2f2f2',
-        black: '#ffffff',
-        'gray-3': '#575757',
-        'gray-4': '#d6d6d6',
-        'gray-6': '#f5f5f5',
-        white: '#1f1f1f',
-    },
-    dark: {
-        accent: '#5e5f61',
-        'accent-low': '#141518',
-        black: '#06070a',
-        'gray-3': '#a1a2a3',
-        'gray-4': '#2f3033',
-        'gray-6': '#0f1013',
-        white: '#ebebec',
-    },
-} as const;
+// scroll boxes
+// The fade script fades the side of a box of this class that holds more of its content.
+export const SCROLL_FADE_CLASS = 'scroll-fade';
 
 // sidebar
 export const OVERVIEW_LABEL = 'Overview';

@@ -13,7 +13,7 @@ code from your repository, as [Trust](/docs/concepts/#trust) describes.
 | `commit-msg` | The `message` checks, on the new commit message: `commits/references`, and at level `all` also `commits/commitlint` and `prose/commit-message`. |
 
 ```mermaid
-flowchart LR
+flowchart TD
     accTitle: What the hooks check
     accDescr: git commit runs the commit checks in the pre-commit hook, then the message checks in the commit-msg hook, and a failed check stops the commit. git push runs the push checks in the pre-push hook, and a failed check stops the push.
     commit["git commit"] --> precommit["pre-commit hook: commit checks on the staged files"]
