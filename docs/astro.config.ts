@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { execFile } from 'node:child_process';
+import { buildSitemap } from '#docs/page-dates.ts';
 import { openGraphImages } from '#docs/open-graph.ts';
 import { markdownCopies } from '#docs/markdown-copies.ts';
 import { createMermaidRenderer } from 'mermaid-isomorphic';
@@ -332,5 +333,6 @@ export default defineConfig({
             sidebar: SIDEBAR,
         }),
         openGraphImages,
+        buildSitemap(new URL('../', import.meta.url)),
     ],
 });

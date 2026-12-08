@@ -111,6 +111,76 @@ export const OPEN_GRAPH_MARKUP = /<[^<>]+>/gu;
 // The build draws this many images at once, each in its own tab of one browser.
 export const OPEN_GRAPH_TABS = 6;
 
+// page dates
+// The log of the whole repository names each file of each commit, which takes a few megabytes.
+export const GIT_LOG_BYTES = 64 * 1024 * 1024;
+// The sitemap dates a page by the newest commit that changed one of its sources. The first route that matches the page
+// names them, from the root folder of the repository. A source that ends with a slash names a folder, `*` stands for one
+// folder name, and `<name>` for the part of the path that the route captures as name.
+export const PAGE_SOURCES: ReadonlyArray<{ route: RegExp; sources: readonly string[] }> = [
+    { route: /^\/$/u, sources: ['docs/src/pages/index.astro', 'docs/src/config/home/', 'docs/src/components/home/'] },
+    {
+        route: /^\/(?<page>hooks|agents|checks|ci)\/$/u,
+        sources: ['docs/src/pages/<page>.astro', 'docs/src/config/features/'],
+    },
+    {
+        route: /^\/changelog\/$/u,
+        sources: ['docs/src/pages/changelog/index.astro', 'docs/src/config/changelog.ts', 'CHANGELOG.md'],
+    },
+    {
+        route: /^\/changelog\/[^/]+\/$/u,
+        sources: ['docs/src/pages/changelog/[version].astro', 'docs/src/config/changelog.ts', 'CHANGELOG.md'],
+    },
+    {
+        route: /^\/docs\/reference\/commands\/$/u,
+        sources: [
+            'docs/src/reference/commands.ts',
+            'packages/cli/src/main.ts',
+            'packages/cli/src/commands/',
+            'packages/cli/src/config/commands/',
+        ],
+    },
+    {
+        route: /^\/docs\/reference\/gspot-toml\/$/u,
+        sources: ['docs/src/reference/settings.ts', 'packages/cli/src/settings/', 'packages/cli/src/schemas/settings/'],
+    },
+    {
+        route: /^\/docs\/reference\/checks\/$/u,
+        sources: ['docs/src/reference/checks.ts', 'packages/cli/src/configurations/*/*/manifest.toml'],
+    },
+    {
+        route: /^\/docs\/reference\/configurations\/$/u,
+        sources: ['docs/src/reference/configurations.ts', 'packages/cli/src/configurations/*/*/manifest.toml'],
+    },
+    {
+        route: /^\/docs\/reference\/configurations\/(?<name>[^/]+)\/$/u,
+        sources: ['docs/src/reference/configurations.ts', 'packages/cli/src/configurations/*/<name>/'],
+    },
+    {
+        route: /^\/docs\/reference\/eslint-plugin\/$/u,
+        sources: ['docs/src/reference/eslint-plugin.ts', 'packages/eslint-plugin/src/rules/'],
+    },
+    {
+        route: /^\/docs\/reference\/eslint-plugin\/(?<topic>[^/]+)\/$/u,
+        sources: ['docs/src/reference/eslint-plugin.ts', 'packages/eslint-plugin/src/rules/<topic>/'],
+    },
+    { route: /^\/docs\/$/u, sources: ['docs/src/content/docs/docs/index.md', 'docs/src/content/docs/docs/index.mdx'] },
+    {
+        route: /^\/docs\/(?<page>.+)\/$/u,
+        sources: ['docs/src/content/docs/docs/<page>.md', 'docs/src/content/docs/docs/<page>.mdx'],
+    },
+    {
+        route: /^\/[^/]+\/$/u,
+        sources: [
+            'docs/src/pages/[integration].astro',
+            'docs/src/config/integrations.ts',
+            'docs/src/config/integration-pages.ts',
+        ],
+    },
+];
+export const SOURCE_GROUP = /<(\w+)>/gu;
+export const SOURCE_PATTERN_SPECIAL = /[.+?^${}()|[\]\\]/gu;
+
 // page title
 // Starlight links the table of contents to the page title by this id.
 export const PAGE_TITLE_ID = '_top';
