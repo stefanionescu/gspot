@@ -1,3 +1,5 @@
+import { DOCS_PATHS } from '@gspothq/cli/reference';
+import { EVALUATION_START } from '#docs/config/setup.ts';
 import type { CodeLine, StagedFile, CheckRunRow, MockFinding, TimelineSpan } from '#docs/types/mocks.ts';
 
 // agents mocks
@@ -17,23 +19,15 @@ export const RULE_TREE = {
         '.gspot/rules/WRITING.md',
     ],
 } as const;
-// The first steps of the runbook that the setup prompt points to.
+// The window shows the text of the runbook that the setup prompt points to, from the start of "Try gspot" to its scan,
+// and a last line that marks the cut.
 export const SETUP_RUNBOOK = {
-    file: 'generativespotting.com/setup.md',
-    label: 'The first steps of setup.md',
+    file: DOCS_PATHS.setup.replace(/^https:\/\//u, ''),
+    label: 'The first steps of Try gspot in setup.md',
     promptTitle: 'Prompt',
     promptLabel: 'The setup prompt',
     copyLabel: 'Copy the setup prompt',
-    excerpt: `# Set up gspot
-
-Run each step in the root folder of the repository.
-
-1. Run \`npx @gspothq/cli scan\` and show the report.
-2. Ask the user which level to use, basic or all, and wait.
-3. Run \`gspot init\` at that level.
-4. Delete the old tool settings that \`gspot/conflicting-configs\` reports.
-5. Commit the setup.
-6. List the findings that remain, and each ignore with its reason.`,
+    excerpt: `${EVALUATION_START}\n\n…`,
     // The prompt and the runbook break into lines this wide, so each line fits its window on a wide screen.
     promptWidth: 56,
     excerptWidth: 60,

@@ -39,7 +39,8 @@ const DOCUMENTATION = `## Documentation
 - [JSON output](${DOCS_PATHS.jsonOutput})
 - [Uninstall](${DOCS_PATHS.install}#uninstall)`;
 const EVALUATION_HEADING = 'Try gspot';
-const EVALUATION_START = `## ${EVALUATION_HEADING}
+// The /agents page shows this opening of "Try gspot" as the first steps of the runbook.
+export const EVALUATION_START = `## ${EVALUATION_HEADING}
 
 \`gspot scan\` sets gspot up in a temporary copy of the committed and staged files, runs the checks there, and changes
 no file in the user's repository.
