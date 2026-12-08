@@ -1,6 +1,6 @@
 ---
-import { wrapMarkdown } from '#docs/mock-text.ts';
 import Button from '#docs/components/Button.astro';
+import { excerptMarkdown } from '#docs/mock-text.ts';
 import Intro from '#docs/components/home/Intro.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import Section from '#docs/components/home/Section.astro';
@@ -13,7 +13,6 @@ import { AGENTS_FILE, AGENT_SESSION } from '#docs/config/home/mocks.ts';
 
 // AGENTS.md shows its opening and the sentence of each rule file, broken to fit the window. The copy keeps the lines.
 const agentsText = [...AGENTS_FILE.opening, ...buildRuleIndex(AGENTS_FILE.rules)].join('\n');
-const agentsView = wrapMarkdown(agentsText, AGENTS_FILE.width).split('\n').slice(0, AGENTS_FILE.lines).join('\n');
 ---
 
 <Section labelledby="agents-title">
@@ -29,9 +28,7 @@ const agentsView = wrapMarkdown(agentsText, AGENTS_FILE.width).split('\n').slice
     <div class="agents-windows">
         <AgentSession {...AGENT_SESSION} />
         <Window file={AGENTS_FILE.name} copy={{ label: AGENTS_FILE.copyLabel, text: agentsText }}>
-            <div class="agents-file">
-                <FileView code={agentsView} lang="markdown" label={AGENTS_FILE.label} />
-            </div>
+            <FileView {...excerptMarkdown(agentsText, AGENTS_FILE)} lang="markdown" label={AGENTS_FILE.label} />
         </Window>
     </div>
 </Section>
@@ -73,10 +70,6 @@ const agentsView = wrapMarkdown(agentsText, AGENTS_FILE.width).split('\n').slice
     .agents-windows > :global(.window) {
         display: flex;
         flex-direction: column;
-    }
-
-    .agents-file {
-        mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
 
     @media (width < 64rem) {

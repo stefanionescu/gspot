@@ -19,8 +19,8 @@ type Props = {
 const { file, lines, line, finding } = Astro.props;
 // The lines run in order, and the annotation splits them after the line that it names.
 const start = lines[0]?.number ?? line;
-const before = lines.filter(({ number }) => number <= line).map(({ text }) => text);
-const after = lines.filter(({ number }) => number > line).map(({ text }) => text);
+const before = lines.filter(({ number }) => number <= line);
+const after = lines.filter(({ number }) => number > line);
 ---
 
 <Window file={file}>
@@ -29,10 +29,10 @@ const after = lines.filter(({ number }) => number > line).map(({ text }) => text
     </span>
     <div class="annotation">
         <FileView
-            code={before.join('\n')}
+            code={before.map(({ text }) => text).join('\n')}
             lang="typescript"
             label={`${file}, lines ${String(start)} to ${String(line)}`}
-            start={start}
+            numbers={before.map(({ number }) => number)}
             marks={[before.length]}
         />
         <div class="annotation-note">
@@ -44,10 +44,10 @@ const after = lines.filter(({ number }) => number > line).map(({ text }) => text
             <p class="annotation-message"><InlineText text={finding.message} /></p>
         </div>
         <FileView
-            code={after.join('\n')}
+            code={after.map(({ text }) => text).join('\n')}
             lang="typescript"
             label={`${file}, from line ${String(line + 1)}`}
-            start={line + 1}
+            numbers={after.map(({ number }) => number)}
         />
     </div>
 </Window>

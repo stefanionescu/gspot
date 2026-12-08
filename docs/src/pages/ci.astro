@@ -1,4 +1,5 @@
 ---
+import { excerptFile } from '#docs/mock-text.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
@@ -17,7 +18,6 @@ const [workflow, changes, annotations] = sections;
 // The first pipeline is the one of the first package manager, Bun, which the install pill also shows first.
 const [pipeline] = CLI_REFERENCE.ci.pipelines;
 if (pipeline === undefined) throw new Error('The CLI reference holds no CI pipeline.');
-const excerpt = pipeline.github.split('\n').slice(0, WORKFLOW_FILE.lines).join('\n');
 ---
 
 <Layout title={title} description={lead}>
@@ -25,9 +25,7 @@ const excerpt = pipeline.github.split('\n').slice(0, WORKFLOW_FILE.lines).join('
         <PageHero art={art} title={heading} lead={lead} action={docs} />
         <Split {...workflow}>
             <Window file={WORKFLOW_FILE.file} copy={{ label: WORKFLOW_FILE.copyLabel, text: pipeline.github }}>
-                <div class="workflow">
-                    <FileView code={excerpt} lang="yaml" label={WORKFLOW_FILE.label} />
-                </div>
+                <FileView {...excerptFile(pipeline.github, WORKFLOW_FILE)} lang="yaml" label={WORKFLOW_FILE.label} />
             </Window>
         </Split>
         <Split {...changes} mirror>
@@ -47,9 +45,5 @@ const excerpt = pipeline.github.split('\n').slice(0, WORKFLOW_FILE.lines).join('
         flex-direction: column;
         gap: var(--space-section);
         padding-block-end: var(--space-section);
-    }
-
-    .workflow {
-        mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
 </style>

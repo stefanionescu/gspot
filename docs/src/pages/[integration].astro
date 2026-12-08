@@ -33,7 +33,7 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
 type Props = IntegrationRoute['props'];
 const { integration, facts, docsHref } = Astro.props;
 const { name, slug, logo } = integration;
-const { page, settingsFile, checks, ruleExcerpt } = facts;
+const { page, settingsFile, checks, rule } = facts;
 const { hero, runs, caught, rules, columns } = INTEGRATION_SECTIONS;
 const { longForm } = page;
 const ruleFile = longForm?.ruleFile ?? '';
@@ -107,7 +107,7 @@ const timeline =
             </Window>
         </Split>
         {
-            ruleExcerpt !== undefined && (
+            rule !== undefined && (
                 <>
                     <Split title={caught.title} text={caught.text} mirror>
                         <MockCard label={caught.label}>
@@ -122,15 +122,9 @@ const timeline =
                     >
                         <Window
                             file={`${RULE_FILE_FOLDER}${ruleFile}`}
-                            copy={{ label: rulesCopyLabel }}
+                            copy={{ label: rulesCopyLabel, text: rule.text }}
                         >
-                            <div class="rule-excerpt">
-                                <FileView
-                                    code={ruleExcerpt}
-                                    lang="markdown"
-                                    label={rulesLabel}
-                                />
-                            </div>
+                            <FileView {...rule.excerpt} lang="markdown" label={rulesLabel} />
                         </Window>
                     </Split>
                 </>
@@ -203,11 +197,6 @@ const timeline =
 
     .caught-timeline {
         padding: 36px 32px 0;
-    }
-
-    /* The excerpt continues past its last line, so it fades into the window. */
-    .rule-excerpt {
-        mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }
 
     @media (width < 64rem) {

@@ -104,8 +104,7 @@ export const INTEGRATIONS = [
 export const INTEGRATIONS_INDEX = { label: 'All integrations', href: '/docs/#integrations' } as const;
 
 // rule excerpt
-// A rule file excerpt shows its first lines, rewrapped to this many characters so a window shows each line whole.
+// A rule file excerpt shows at most this many of its first lines, rewrapped to this many characters so a window shows
+// each line whole.
 export const RULE_EXCERPT = { lines: 18, width: 56 } as const;
-// A table or a code block cannot rewrap, so the excerpt ends before the first one.
-export const RULE_EXCERPT_STOP = /^\s*(?:\||```)/u;
 export const RULE_FILE_FOLDER = '.gspot/rules/';

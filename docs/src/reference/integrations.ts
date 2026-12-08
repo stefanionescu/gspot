@@ -1,9 +1,9 @@
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { INTEGRATION_PAGES } from '#docs/config/integration-pages.ts';
-import { wrapMarkdown, formatSettingsFile } from '#docs/mock-text.ts';
+import { excerptMarkdown, formatSettingsFile } from '#docs/mock-text.ts';
 import { readRuleFile, findRuleConfiguration } from '#docs/reference/rule-files.ts';
 import type { IntegrationPage, IntegrationSlug, IntegrationFacts } from '#docs/types/pages.ts';
-import { RULE_EXCERPT, RULE_FILE_FOLDER, RULE_EXCERPT_STOP, integrationPageSchema } from '#docs/config/integrations.ts';
+import { RULE_EXCERPT, RULE_FILE_FOLDER, integrationPageSchema } from '#docs/config/integrations.ts';
 
 /**
 List the configurations that a gspot.toml turns on: the ones it names, the ones they require, and the ones every
@@ -52,23 +52,19 @@ function assertFindings(page: IntegrationPage, selected: Set<string>): void {
 }
 
 /**
-Read the first lines of a rule file that the stack turns on, up to its first table or code block, which do not rewrap,
-and rewrap them to the width of a window.
+Read a rule file that the stack turns on.
 */
-function readRuleExcerpt(file: string, selected: Set<string>): string {
+function readStackRuleFile(file: string, selected: Set<string>): string {
     const target = `${RULE_FILE_FOLDER}${file}`;
     if (!selected.has(findRuleConfiguration(target).name))
         throw new Error(`The integration page shows ${file}, which none of its configurations ships.`);
-    const lines = readRuleFile(target).split('\n');
-    const stop = lines.findIndex((line) => RULE_EXCERPT_STOP.test(line));
-    const head = (stop === -1 ? lines : lines.slice(0, stop)).join('\n').trimEnd();
-    return wrapMarkdown(head, RULE_EXCERPT.width).split('\n').slice(0, RULE_EXCERPT.lines).join('\n');
+    return readRuleFile(target);
 }
 
 /**
 Build the facts of an integration page from the CLI reference: the gspot.toml of the stack, the stage of each check it
-lists, and the excerpt of its rule file. A check, setting, finding, or rule file that the stack does not turn on fails
-the build.
+lists, and its rule file with the excerpt that a window shows. A check, setting, finding, or rule file that the stack
+does not turn on fails the build.
 */
 export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
     const page = integrationPageSchema.parse(INTEGRATION_PAGES[slug]);
@@ -81,10 +77,11 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
     });
     assertSettings(page);
     assertFindings(page, selected);
+    const ruleText = page.longForm === undefined ? undefined : readStackRuleFile(page.longForm.ruleFile, selected);
     return {
         page,
         settingsFile: formatSettingsFile(page.settings),
         checks,
-        ruleExcerpt: page.longForm === undefined ? undefined : readRuleExcerpt(page.longForm.ruleFile, selected),
+        rule: ruleText === undefined ? undefined : { text: ruleText, excerpt: excerptMarkdown(ruleText, RULE_EXCERPT) },
     };
 }

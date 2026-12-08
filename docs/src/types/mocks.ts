@@ -87,6 +87,17 @@ A line of code that a mock shows with its line number.
 export type CodeLine = { number: number; text: string };
 
 /**
+The lines that a file view shows, and the number of each line in its file. A line without a number stands for lines
+that the view leaves out.
+*/
+export type FileExcerpt = { code: string; numbers: ReadonlyArray<number | undefined> };
+
+/**
+A line of a file view and its number in the file. A row without a number is a gap, where the view leaves out lines.
+*/
+export type FileRow = { text: string; number?: number };
+
+/**
 A finding that a mock shows: the check, the rule, and the message.
 */
 export type MockFinding = { check: string; rule: string; message: string };

@@ -1,5 +1,6 @@
 ---
 import { Code } from 'astro:components';
+import { FILE_GAP } from '#docs/config/frame.ts';
 import { CODE_THEME } from '#docs/config/site.ts';
 import type { FileLanguage } from '#docs/types/mocks.ts';
 
@@ -15,11 +16,13 @@ type Props = {
     */
     marks?: readonly number[];
     /**
-    The number of the first line, for an excerpt.
+    The number of each line of `code` in its file, for an excerpt. A line without a number stands for lines that the view
+    leaves out. Without it, the lines count from 1.
     */
-    start?: number;
+    numbers?: ReadonlyArray<number | undefined>;
 };
-const { code, lang, label, marks = [], start = 1 } = Astro.props;
+const { code, lang, label, marks = [], numbers } = Astro.props;
+const lineNumbers = numbers ?? code.split('\n').map((_, index) => index + 1);
 ---
 
 <section class="file-view" aria-label={label}>
@@ -28,11 +31,13 @@ const { code, lang, label, marks = [], start = 1 } = Astro.props;
         lang={lang}
         theme={CODE_THEME}
         class="scroll-fade"
-        style={`counter-reset: line ${String(start - 1)}`}
         transformers={[
             {
-                line(node: { properties: Record<string, unknown> }, line: number) {
+                line(node: { properties: Record<string, unknown>; children: unknown[] }, line: number) {
+                    const number = lineNumbers[line - 1];
                     if (marks.includes(line)) node.properties['data-mark'] = '';
+                    node.properties[number === undefined ? 'data-gap' : 'data-line'] = String(number ?? '');
+                    if (number === undefined) node.children = [{ type: 'text', value: FILE_GAP }];
                 },
             },
         ]}
@@ -65,15 +70,19 @@ const { code, lang, label, marks = [], start = 1 } = Astro.props;
         padding-inline-end: 24px;
     }
 
+    /* Each line shows its number in the file, and a gap shows none. */
     .file-view :global(.line::before) {
         display: inline-block;
         inline-size: 52px;
         padding-inline-end: 20px;
         color: var(--color-code-gutter);
         text-align: end;
-        content: counter(line);
-        counter-increment: line;
+        content: attr(data-line);
         user-select: none;
+    }
+
+    .file-view :global(.line[data-gap]) {
+        color: var(--color-text-muted);
     }
 
     .file-view :global(.line[data-mark]) {

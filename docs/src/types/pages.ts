@@ -2,6 +2,7 @@ import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
 import type { LogoName } from '#docs/types/frame.ts';
 import type { CollectionEntry } from 'astro:content';
+import type { FileExcerpt } from '#docs/types/mocks.ts';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import type { INTEGRATIONS, integrationPageSchema } from '#docs/config/integrations.ts';
 
@@ -26,13 +27,13 @@ export type SettingsTables = IntegrationPage['settings']['tables'];
 
 /**
 The facts of an integration page that the CLI reference gives: the gspot.toml of the stack, the stage of each check that
-the page lists, and the excerpt of the rule file of a long page.
+the page lists, and the rule file of a long page with the excerpt that its window shows.
 */
 export type IntegrationFacts = {
     page: IntegrationPage;
     settingsFile: string;
     checks: Array<{ id: string; stage: string }>;
-    ruleExcerpt: string | undefined;
+    rule: { text: string; excerpt: FileExcerpt } | undefined;
 };
 
 export type IntegrationRoute = {

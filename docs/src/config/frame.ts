@@ -100,14 +100,22 @@ export const MENU_LABELS = { github: 'GitHub', navigation: 'Site' } as const;
 export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;
 
 // mock text
+// A file view shows this line where it leaves out lines of the file.
+export const FILE_GAP = '…';
 // A mock breaks prose into lines at spaces, and keeps a code span with the punctuation after it on one line. Markdown
 // keeps its headings and comments as they are, and each list item starts a new block that hangs under its marker.
 export const MARKDOWN_BLOCK_START = /^\s*(?:#|<!--|[-*]\s|\d+\.\s)/u;
 export const MARKDOWN_KEPT_LINE = /^\s*(?:#|<!--)/u;
 export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
+// A table or a code block cannot rewrap, so an excerpt of Markdown ends before the first one.
+export const MARKDOWN_UNWRAPPED = /^\s*(?:\||```)/u;
 export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
 // A rule file opens with this phrase, which AGENTS.md leaves out of the sentence that it lists for the file.
 export const RULE_OPENING = /^Read this rule /u;
+// A gspot.toml array that makes its line longer than this many characters moves its values to a line of their own,
+// indented this far, so the file fits a window at every desktop width.
+export const TOML_ARRAY_INDENT = '  ';
+export const TOML_LINE_WIDTH = 56;
 
 // not found
 export const NOT_FOUND = {

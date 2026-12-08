@@ -27,7 +27,8 @@ export const AGENTS_FILE = {
         '.gspot/rules/TESTING.md',
         '.gspot/rules/TYPESCRIPT.md',
     ],
-    // The view breaks the Markdown into lines this wide, so each line fits the window on a wide screen.
+    // The view breaks the Markdown into lines this wide, so each line fits the window on a desktop, and shows at most
+    // this many lines.
     width: 56,
     lines: 16,
 } as const;
