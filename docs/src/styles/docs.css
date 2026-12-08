@@ -1,0 +1,35 @@
+/* Starlight reads its own variables. These map the site tokens onto them, in both docs themes. */
+:root,
+:root[data-theme='light'] {
+    --sl-font: var(--font-sans);
+    --sl-font-mono: var(--font-mono);
+    --sl-nav-height: var(--header-height);
+    --sl-color-white: var(--color-text-strong);
+    --sl-color-gray-1: var(--color-text);
+    --sl-color-gray-2: var(--color-text-secondary);
+    --sl-color-gray-3: var(--color-text-muted);
+    --sl-color-gray-4: var(--color-hairline-strong);
+    --sl-color-gray-5: var(--color-hairline);
+    --sl-color-gray-6: var(--color-fill);
+    --sl-color-gray-7: var(--color-window);
+    --sl-color-black: var(--color-canvas);
+    --sl-color-accent-low: var(--color-fill-strong);
+    --sl-color-accent: var(--color-text-secondary);
+    --sl-color-accent-high: var(--color-text-strong);
+    --sl-color-text: var(--color-text-secondary);
+    --sl-color-text-accent: var(--color-text-strong);
+    --sl-color-bg: var(--color-canvas);
+    --sl-color-bg-nav: var(--color-canvas);
+    --sl-color-bg-sidebar: var(--color-canvas);
+    --sl-color-bg-inline-code: var(--color-fill);
+    --sl-color-hairline: var(--color-hairline);
+    --sl-color-hairline-light: var(--color-hairline);
+    --sl-color-hairline-shade: var(--color-hairline);
+    --sl-color-backdrop-overlay: var(--color-veil);
+}
+
+/* The site header draws its own background and hairline. */
+header.header {
+    padding: 0;
+    border-block-end: 0;
+}

@@ -1,0 +1,126 @@
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+
+/* The first layer has the lowest priority, so component styles and Starlight's own layers override this reset. */
+@layer reset {
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+    }
+
+    .site :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre) {
+        margin: 0;
+    }
+
+    .site :where(ul, ol) {
+        padding: 0;
+        list-style: none;
+    }
+
+    .site :where(a) {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .site :where(img, svg, picture) {
+        display: block;
+        max-inline-size: 100%;
+    }
+
+    .site :where(button) {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+}
+
+html {
+    background: var(--color-canvas);
+    scrollbar-color: var(--color-scrollbar) transparent;
+    scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--color-scrollbar);
+}
+
+::selection {
+    background: var(--color-selection);
+    color: var(--color-text-strong);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.site {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font: 400 var(--font-size-body) / var(--line-height-body) var(--font-sans);
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.site :where(code, kbd, pre) {
+    font-family: var(--font-mono);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The copy script adds is-copied for a moment after a copy. */
+[data-copy-button].is-copied .copy-icon,
+[data-copy-button]:not(.is-copied) .copied-icon,
+[data-copy-button].is-copied .copy-label,
+[data-copy-button]:not(.is-copied) .copied-label {
+    display: none;
+}
+
+/* The fade script marks the side of a scroll region that holds more content. */
+[data-scroll-fade].has-overflow-start {
+    mask-image: linear-gradient(to right, transparent, #000 48px);
+}
+
+[data-scroll-fade].has-overflow-end {
+    mask-image: linear-gradient(to left, transparent, #000 48px);
+}
+
+[data-scroll-fade].has-overflow-start.has-overflow-end {
+    mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+        animation-iteration-count: 1 !important;
+    }
+}

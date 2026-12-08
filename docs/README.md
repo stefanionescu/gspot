@@ -23,5 +23,5 @@ Keep the required notices with every distributed copy of the assets.
 - The OSV-Scanner icon, from its repository: [OSV-Scanner license notice](public/licenses/osv-scanner.txt).
 - The ShellCheck icon: [ShellCheck license notice](public/licenses/shellcheck.txt).
 - The home page layout adapts the Turborepo homepage: [Turborepo license notice](public/licenses/turborepo.txt).
-- The site self-hosts Geist Sans and Geist Mono from pinned Fontsource packages. The build keeps each font license
-  under `licenses/` in the output.
+- The site self-hosts Schibsted Grotesk from a pinned Fontsource package, under the Open Font License:
+  [Schibsted Grotesk license](public/licenses/schibsted-grotesk.txt).

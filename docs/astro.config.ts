@@ -2,22 +2,28 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
 import { execFile } from 'node:child_process';
 import { createMermaidRenderer } from 'mermaid-isomorphic';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { defineConfig, passthroughImageService } from 'astro/config';
 import { type HastNode, defineHastPlugin, type HastPluginEntry } from 'satteri';
-import { PALETTE, SIDEBAR, EDIT_URL, SITE_TITLE, REPOSITORY_URL, README_OPENING_BLOCKS } from '#docs/config/site.ts';
 
-const FAVICON = '/favicon.ico';
+import {
+    FAVICON,
+    PALETTE,
+    SIDEBAR,
+    EDIT_URL,
+    SITE_ICONS,
+    CODE_THEME,
+    SITE_TITLE,
+    REPOSITORY_URL,
+    README_OPENING_BLOCKS,
+} from '#docs/config/site.ts';
+
 // A stylesheet up to this size goes into the page, so the first paint does not wait for it. The home page styles fit,
 // and the shared Starlight and code block styles stay files that the browser caches.
 const INLINE_STYLESHEET_BYTES = 12_288;
-const ICONS = [
-    { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-    { rel: 'manifest', href: '/manifest.webmanifest' },
-] as const;
 
 function readReadmeSentence(): string {
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -52,8 +58,8 @@ const MERMAID_THEMES = Object.fromEntries(
         },
     ]),
 );
-const MERMAID_FONT = '"Geist Variable", sans-serif';
-const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/geist/index.css', import.meta.url);
+const MERMAID_FONT = '"Schibsted Grotesk Variable", sans-serif';
+const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/schibsted-grotesk/index.css', import.meta.url);
 const PLAYWRIGHT_CLI = fileURLToPath(new URL('node_modules/playwright/cli.js', import.meta.url));
 const MERMAID_CLASS = 'language-mermaid';
 const MERMAID_SOURCE_CLASS = 'mermaid-source';
@@ -144,7 +150,6 @@ async function replaceMermaidMarkers(folder: URL): Promise<void> {
 
 export default defineConfig({
     site: cliPackage.homepage,
-    image: { service: passthroughImageService() },
     prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
     vite: {
         build: {
@@ -184,7 +189,7 @@ export default defineConfig({
             description: cliPackage.description,
             favicon: FAVICON,
             disable404Route: true,
-            head: ICONS.map((attrs) => ({ tag: 'link', attrs })),
+            head: SITE_ICONS.map((attrs) => ({ tag: 'link', attrs })),
             components: {
                 Head: './src/components/starlight/Head.astro',
                 Header: './src/components/starlight/Header.astro',
@@ -197,6 +202,7 @@ export default defineConfig({
                 Sidebar: './src/components/starlight/Sidebar.astro',
             },
             expressiveCode: {
+                themes: [CODE_THEME],
                 defaultProps: { frame: 'code', wrap: true, hangingIndent: 2 },
                 styleOverrides: {
                     borderRadius: '0.5rem',
@@ -210,7 +216,7 @@ export default defineConfig({
                 },
             },
             editLink: { baseUrl: EDIT_URL },
-            customCss: ['./src/theme.css'],
+            customCss: ['./src/styles/tokens.css', './src/styles/base.css', './src/theme.css', './src/styles/docs.css'],
             social: [{ icon: 'github', label: 'GitHub', href: REPOSITORY_URL }],
             sidebar: SIDEBAR,
         }),

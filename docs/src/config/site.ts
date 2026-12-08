@@ -1,5 +1,40 @@
 import cliPackage from '#cli-package' with { type: 'json' };
 
+// canvas
+// The logo contrast reads a literal color, so this repeats the canvas of src/styles/tokens.css.
+export const CANVAS_COLOR = '#06070a';
+
+// code theme
+// One grayscale theme serves the file views of the site pages and the code blocks of the docs. Shiki and Expressive
+// Code read literal colors, so these repeat the window and code colors of src/styles/tokens.css.
+export const CODE_THEME = {
+    name: 'gspot-grayscale',
+    type: 'dark' as const,
+    colors: { 'editor.background': '#0b0c0f', 'editor.foreground': '#ffffffeb' },
+    tokenColors: [
+        {
+            scope: ['comment', 'punctuation', 'meta.brace', 'keyword.operator'],
+            settings: { foreground: '#ffffff80' },
+        },
+        {
+            scope: ['keyword', 'storage', 'entity.name.tag', 'variable.other.key', 'support.type.property-name'],
+            settings: { foreground: '#ffffff9e' },
+        },
+        {
+            scope: [
+                'string',
+                'constant',
+                'entity.name.section',
+                'markup.heading',
+                'punctuation.definition.string',
+                'punctuation.definition.section',
+                'punctuation.definition.heading',
+            ],
+            settings: { foreground: '#ffffffeb' },
+        },
+    ],
+};
+
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
 
@@ -127,6 +162,13 @@ export const SIDEBAR = [
     },
 ];
 export const WIDE_SCREEN_QUERY = '(min-width: 50em)';
+
+// site icons
+export const FAVICON = '/favicon.ico';
+export const SITE_ICONS = [
+    { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+    { rel: 'manifest', href: '/manifest.webmanifest' },
+] as const;
 
 // site identity
 export const SITE_TITLE = 'gspot';
