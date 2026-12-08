@@ -14,6 +14,14 @@ export const TILE_ART_SCALE = 1.71;
 export const CHANGELOG_URL = '/changelog/';
 export const DOCS_HOME_URL = '/docs/';
 
+// closing
+export const CLOSING = {
+    title: 'Lint your next commit',
+    docs: { label: 'Read the docs', href: DOCS_HOME_URL },
+    managerLabel: 'Package manager',
+    copyLabel: 'Copy the install command',
+} as const;
+
 // features
 export const FEATURES = [
     { name: 'Hooks', line: 'Checks before every commit and push.', href: '/hooks/', icon: 'hook' },
@@ -95,8 +103,8 @@ export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed
 // A mock breaks prose into lines at spaces, and keeps a code span with the punctuation after it on one line. Markdown
 // keeps its headings and comments as they are, and each list item starts a new block that hangs under its marker.
 export const MARKDOWN_BLOCK_START = /^\s*(?:#|<!--|[-*]\s|\d+\.\s)/u;
-export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
 export const MARKDOWN_KEPT_LINE = /^\s*(?:#|<!--)/u;
+export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
 export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
 // A rule file opens with this phrase, which AGENTS.md leaves out of the sentence that it lists for the file.
 export const RULE_OPENING = /^Read this rule /u;

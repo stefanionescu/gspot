@@ -91,6 +91,7 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
     --duration-hover: 150ms;
     --duration-panel: 200ms;
     --duration-reveal: 600ms;
+    --duration-row: 400ms;
     --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 

@@ -4,5 +4,6 @@
     "is-paused",
     "has-art",
     "has-overflow-start",
-    "has-overflow-end"
+    "has-overflow-end",
+    "is-waiting"
 ]

@@ -1,0 +1,173 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import { CLOSING } from '#docs/config/frame.ts';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import CopyButton from '#docs/components/CopyButton.astro';
+
+// The pill offers the package managers that add gspot with one command.
+const options = CLI_REFERENCE.setup.filter(({ prerequisites }) => prerequisites.length === 0);
+const [first] = options;
+if (first === undefined) throw new Error('No package manager adds gspot with one command.');
+---
+
+<div class="install-pill" data-install-pill>
+    <button
+        class="install-manager"
+        type="button"
+        popovertarget="install-menu"
+        aria-expanded="false"
+        data-popover-trigger
+    >
+        <span class="sr-only">{CLOSING.managerLabel}:</span>
+        <span data-install-label>{first.name}</span>
+        <Icon name="chevronDown" size={12} class="install-chevron" />
+    </button>
+    <code class="install-command" data-install-command>{first.add}</code>
+    <CopyButton label={CLOSING.copyLabel} text={first.add} />
+    <div class="install-menu" id="install-menu" popover>
+        {
+            options.map(({ name, add }) => (
+                <button
+                    class="install-option"
+                    type="button"
+                    aria-pressed={name === first.name ? 'true' : 'false'}
+                    data-install-option={add}
+                    data-install-name={name}
+                >
+                    {name}
+                    <Icon name="check" size={14} class="install-check" />
+                </button>
+            ))
+        }
+    </div>
+</div>
+
+<script>
+    import '#docs/scripts/install.ts';
+</script>
+
+<style>
+    /* On a phone the menu and the copy button share the first row, and the command wraps at its spaces below them. */
+    .install-pill {
+        display: inline-grid;
+        grid-template-areas: 'manager command copy';
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        max-inline-size: 100%;
+        min-block-size: 56px;
+        padding-inline: 8px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-install);
+        background: color-mix(in srgb, var(--color-canvas) 60%, transparent);
+        text-align: start;
+    }
+
+    .install-manager {
+        display: inline-flex;
+        grid-area: manager;
+        gap: 6px;
+        align-items: center;
+        min-block-size: 40px;
+        padding-inline: 12px;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: none;
+        color: var(--color-text-secondary);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+        cursor: pointer;
+        anchor-name: --install-manager;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .install-manager:hover,
+    .install-manager:global([aria-expanded='true']) {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .install-manager :global(.install-chevron) {
+        opacity: 0.7;
+    }
+
+    .install-command {
+        grid-area: command;
+        margin-inline-start: 4px;
+        padding-inline: 12px 16px;
+        border-inline-start: 1px solid var(--color-hairline);
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 24px var(--font-mono);
+        white-space: nowrap;
+    }
+
+    .install-pill :global(.copy-button) {
+        grid-area: copy;
+    }
+
+    /* The menu opens under its button. */
+    .install-menu {
+        position-anchor: --install-manager;
+        position-area: block-end span-inline-end;
+        min-inline-size: 160px;
+        margin: 8px 0 0;
+        padding: 6px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 14px;
+        background: var(--color-raised);
+        color: var(--color-text);
+    }
+
+    .install-option {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        inline-size: 100%;
+        min-block-size: 32px;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: var(--radius-tab);
+        background: none;
+        color: var(--color-text-secondary);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+        cursor: pointer;
+    }
+
+    .install-option:hover,
+    .install-option[aria-pressed='true'] {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .install-option[aria-pressed='false'] :global(.install-check) {
+        visibility: hidden;
+    }
+
+    @media (width < 64rem) {
+        .install-manager,
+        .install-option {
+            min-block-size: var(--target-size);
+        }
+    }
+
+    @media (width < 40rem) {
+        .install-pill {
+            display: grid;
+            grid-template-areas:
+                'manager copy'
+                'command command';
+            grid-template-columns: minmax(0, 1fr) auto;
+            justify-items: start;
+            inline-size: 100%;
+            padding: 6px 6px 14px;
+        }
+
+        .install-command {
+            margin: 6px 0 0;
+            padding-inline: 12px;
+            border-inline-start: 0;
+            white-space: normal;
+        }
+    }
+</style>

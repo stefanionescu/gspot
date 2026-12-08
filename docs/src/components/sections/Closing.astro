@@ -1,0 +1,80 @@
+---
+import Tile from '#docs/components/Tile.astro';
+import { CLOSING } from '#docs/config/frame.ts';
+import Button from '#docs/components/Button.astro';
+import InstallPill from '#docs/components/InstallPill.astro';
+import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
+---
+
+<section class="closing reveal" aria-labelledby="closing-title">
+    <span class="closing-mark">
+        <span class="closing-pool" aria-hidden="true"></span>
+        <Tile art="mark-tile.png" size={120} />
+    </span>
+    <h2 class="closing-title" id="closing-title">{CLOSING.title}</h2>
+    <InstallPill />
+    <div class="closing-actions">
+        <Button kind="primary" href={CLOSING.docs.href} chevron>{CLOSING.docs.label}</Button>
+        <SetupPromptButton />
+    </div>
+</section>
+
+<style>
+    .closing {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+        text-align: center;
+    }
+
+    .closing-mark {
+        position: relative;
+        display: block;
+    }
+
+    /* A soft pool of the mark's blue lies on the floor under the tile. */
+    .closing-pool {
+        position: absolute;
+        inset: auto -30% -26%;
+        block-size: 46%;
+        background: radial-gradient(
+            50% 50% at 50% 50%,
+            rgb(36 87 255 / 30%),
+            rgb(36 87 255 / 10%) 40%,
+            rgb(255 122 26 / 6%) 55%,
+            transparent 75%
+        );
+        filter: blur(20px);
+        pointer-events: none;
+    }
+
+    .closing-title {
+        margin-block: 48px -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h2);
+        font-weight: 500;
+        line-height: var(--line-height-h2);
+        letter-spacing: var(--tracking-h2);
+        text-wrap: balance;
+    }
+
+    .closing :global(.install-pill) {
+        margin-block-start: 40px;
+    }
+
+    .closing-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin-block-start: 28px;
+    }
+</style>
