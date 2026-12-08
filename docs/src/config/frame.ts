@@ -109,6 +109,15 @@ export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
 // A rule file opens with this phrase, which AGENTS.md leaves out of the sentence that it lists for the file.
 export const RULE_OPENING = /^Read this rule /u;
 
+// not found
+export const NOT_FOUND = {
+    pageTitle: 'Page not found · gspot',
+    title: 'Page not found',
+    lead: 'The page moved or never existed.',
+    docs: 'Read the docs',
+    home: 'Home',
+} as const;
+
 // open graph
 // Each page names its Open Graph image after its path, in the folder that the build writes.
 export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
