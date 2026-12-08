@@ -45,10 +45,21 @@ Messages:
   for hooks, coding agents, checks, and CI. Each page reads its checks, tools, and settings from the CLI. (e950feb,
   eb23d4e, 306e848)
 - `/changelog/` lists the releases, with a page for each. (a785ebc)
-- `/setup.md` is a runbook that a coding agent follows to set up gspot in a repository, and `/llms.txt` lists the docs
-  and points to it. The setup prompt on the site asks the agent to fetch it. (4fcbd2e)
+- `/setup.md` is a runbook that a coding agent follows to set up gspot in a repository. Each step gives its command,
+  the exit codes, what success prints, and what to do on a failure. The setup prompt on the site asks the agent to
+  fetch it. (4fcbd2e, 42c27c3)
+- Each page has a Markdown copy at its path with `.md`, such as `/typescript.md`, which the page links.
+  `/llms.txt` says when to use gspot, then lists every docs page in sidebar order with a link to its copy. (9939afa,
+  57d8abc, d61f2fe)
+- `/docs/compare/` compares gspot with Husky and lint-staged, Lefthook, pre-commit, MegaLinter, and Trunk Code Quality.
+  (2f25000)
+- The sitemap dates each page by the last commit that changed its sources. (e2d7f0b)
 - The docs have a sidebar tree with a logo for each stack, and on phones and tablets a menu with search and the site
   links. (6e25e3c)
+- Tables, code, and diagrams fit each width from phones up, or scroll inside their own box, and code blocks keep their
+  line breaks when a tool reads the page as text. (319fc9a, 29f4604, 6ec31f3, 4485b81)
+- The reference page of the `docker` configuration says that a Dockerfile selects it, where it read "a Swift file that
+  imports ``". (a49e76e)
 
 #### Postgres
 
@@ -76,6 +87,8 @@ Messages:
 
 This repository runs gspot 0.4.8, and inlines the helpers that it reports as trivial. Its `gspot.toml` ignores
 `site/purgecss` until it runs 0.4.9. (6ed845d, a2abf8d, c5c5504)
+
+`mise run docs:deploy` sends the sitemap to IndexNow after it deploys the site. (5cbb51e)
 
 `mise run docs:audit` builds the site, opens every page at 390, 768, 1024, and 1440 px, and fails on overflow, clipped
 text, overlap, small targets, small text, broken images, and console errors. It writes a screenshot of each page and
