@@ -119,10 +119,6 @@ export const NOT_FOUND = {
     home: 'Home',
 } as const;
 
-// open graph
-// Each page names its Open Graph image after its path, in the folder that the build writes.
-export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
-
 // orbit
 // Each arc of the hero orbit is a stack of this many flat layers, from its far wall to its face.
 export const ORBIT_LAYERS = 20;

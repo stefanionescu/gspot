@@ -35,8 +35,30 @@ export const CODE_THEME = {
     ],
 };
 
+// html escapes
+export const HTML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+export const HTML_SPECIAL_CHARACTER = /[&<>]/gu;
+
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
+
+// open graph
+// Each page names its Open Graph image after its path, in the folder that the build writes.
+export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
+// The code line of an image: an integration page adds its configuration, a release entry scans with that version, and
+// every other page scans with the latest one.
+export const OPEN_GRAPH_CODE = {
+    integration: 'gspot add <slug>',
+    page: `npx ${cliPackage.name} scan`,
+    release: `npx ${cliPackage.name}@<version> scan`,
+} as const;
+// A card takes the H1 of its page, with its line breaks and without its other markup.
+export const OPEN_GRAPH_HEADING = /<h1\b[^>]*>(?<heading>.*?)<\/h1>/su;
+export const OPEN_GRAPH_IMAGE_META = /<meta property="og:image" content="(?<url>[^"]+)"/u;
+export const OPEN_GRAPH_LINE_BREAK = /<br\b[^>]*>/gu;
+export const OPEN_GRAPH_MARKUP = /<[^<>]+>/gu;
+// The build draws this many images at once, each in its own tab of one browser.
+export const OPEN_GRAPH_TABS = 6;
 
 // palette
 // Mermaid computes its derived colors from literal values, so these repeat the colors of src/theme.css.
