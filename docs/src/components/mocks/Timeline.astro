@@ -1,0 +1,141 @@
+---
+import Chip from '#docs/components/Chip.astro';
+import Icon from '#docs/components/Icon.astro';
+import Pill from '#docs/components/Pill.astro';
+import type { TimelineRow } from '#docs/types/mocks.ts';
+
+type Props = { rows: readonly TimelineRow[] };
+const { rows } = Astro.props;
+---
+
+<ol class="timeline">
+    {
+        rows.map((row) => (
+            <li class="timeline-row">
+                <span class:list={['timeline-icon', row.state]}>
+                    <Icon name={row.state} size={16} />
+                </span>
+                <div class="timeline-main">
+                    <p class="timeline-head">
+                        <Pill state={row.state} />
+                        <time class="timeline-time" datetime={row.time}>
+                            {row.time}
+                        </time>
+                    </p>
+                    <p class:list={['timeline-message', { command: row.command }]}>{row.message}</p>
+                    {row.details.map((line) => (
+                        <p class="timeline-detail">
+                            {line.map((span) => (typeof span === 'string' ? <span>{span}</span> : <Chip text={span.chip} />))}
+                        </p>
+                    ))}
+                    {row.note !== undefined && <p class="timeline-note">{row.note}</p>}
+                </div>
+            </li>
+        ))
+    }
+</ol>
+
+<style>
+    .timeline {
+        container: timeline / inline-size;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .timeline-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        column-gap: 20px;
+        padding-block-end: 28px;
+    }
+
+    .timeline-row::before {
+        position: absolute;
+        inset-block: 40px 6px;
+        inset-inline-start: 15.5px;
+        inline-size: 1px;
+        background: var(--color-hairline);
+        content: '';
+    }
+
+    .timeline-row:last-child::before {
+        display: none;
+    }
+
+    .timeline-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 32px;
+        block-size: 32px;
+        border: 1px solid var(--color-hairline);
+        border-radius: 9px;
+        background: var(--color-raised);
+    }
+
+    .timeline-icon.blocked {
+        color: var(--color-blocked);
+    }
+
+    .timeline-icon.fixed {
+        color: var(--color-fixed);
+    }
+
+    .timeline-icon.passed {
+        color: var(--color-passed);
+    }
+
+    .timeline-main {
+        min-inline-size: 0;
+    }
+
+    .timeline-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        min-block-size: 32px;
+        margin: 0;
+    }
+
+    .timeline-time {
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 1 var(--font-mono);
+    }
+
+    .timeline-message {
+        margin: 10px 0 0;
+        color: var(--color-text);
+        font-size: var(--font-size-ui);
+        line-height: 1.47;
+    }
+
+    .timeline-message.command {
+        font-family: var(--font-mono);
+        font-size: var(--font-size-small);
+    }
+
+    .timeline-detail {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 10px 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .timeline-note {
+        margin: 10px 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    @container timeline (width < 22rem) {
+        .timeline-row {
+            column-gap: 14px;
+        }
+    }
+</style>

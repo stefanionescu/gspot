@@ -1,0 +1,59 @@
+---
+import Icon from '#docs/components/Icon.astro';
+
+type Props = {
+    /**
+    The accessible name, such as `Copy gspot.toml`.
+    */
+    label: string;
+    /**
+    The text to copy. Without it, the button copies the code that its window shows.
+    */
+    text?: string | undefined;
+};
+const { label, text } = Astro.props;
+---
+
+<button class="copy-button" type="button" aria-label={label} data-copy-button data-copy={text}>
+    <Icon name="copy" size={16} class="copy-icon" />
+    <Icon name="check" size={16} class="copied-icon" />
+</button>
+
+<script>
+    import '#docs/scripts/copy.ts';
+</script>
+
+<style>
+    .copy-button {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        inline-size: var(--target-size);
+        block-size: var(--target-size);
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: none;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .copy-button:hover {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .copy-button :global(.copied-icon) {
+        color: var(--color-text);
+    }
+
+    @media (width >= 64rem) {
+        .copy-button {
+            inline-size: 32px;
+            block-size: 32px;
+        }
+    }
+</style>

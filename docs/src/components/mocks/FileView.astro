@@ -1,0 +1,83 @@
+---
+import { Code } from 'astro:components';
+import { CODE_THEME } from '#docs/config/site.ts';
+import type { FileLanguage } from '#docs/types/mocks.ts';
+
+type Props = {
+    code: string;
+    lang: FileLanguage;
+    /**
+    The accessible name of the file region, such as `gspot.toml for a Next.js project`.
+    */
+    label: string;
+    /**
+    The numbers of the lines to highlight.
+    */
+    marks?: readonly number[];
+    /**
+    The number of the first line, for an excerpt.
+    */
+    start?: number;
+};
+const { code, lang, label, marks = [], start = 1 } = Astro.props;
+---
+
+<section class="file-view" aria-label={label}>
+    <Code
+        code={code}
+        lang={lang}
+        theme={CODE_THEME}
+        data-scroll-fade
+        style={`counter-reset: line ${String(start - 1)}`}
+        transformers={[
+            {
+                line(node: { properties: Record<string, unknown> }, line: number) {
+                    if (marks.includes(line)) node.properties['data-mark'] = '';
+                },
+            },
+        ]}
+    />
+</section>
+
+<script>
+    import '#docs/scripts/fade.ts';
+</script>
+
+<style>
+    /* Lines keep their breaks and scroll sideways, so no line wraps, clips, or breaks inside a word. */
+    .file-view :global(pre) {
+        margin: 0;
+        padding-block: 20px;
+        font: 400 var(--font-size-code) / var(--line-height-code) var(--font-mono);
+        white-space: pre;
+        tab-size: 4;
+    }
+
+    .file-view :global(code) {
+        display: block;
+        inline-size: max-content;
+        min-inline-size: 100%;
+    }
+
+    .file-view :global(.line) {
+        display: inline-block;
+        min-inline-size: 100%;
+        padding-inline-end: 24px;
+    }
+
+    .file-view :global(.line::before) {
+        display: inline-block;
+        inline-size: 52px;
+        padding-inline-end: 20px;
+        color: var(--color-code-gutter);
+        text-align: end;
+        content: counter(line);
+        counter-increment: line;
+        user-select: none;
+    }
+
+    .file-view :global(.line[data-mark]) {
+        background: var(--color-code-mark);
+        box-shadow: inset 2px 0 0 var(--color-code-mark-line);
+    }
+</style>

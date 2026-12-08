@@ -1,0 +1,60 @@
+---
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { ArtFile } from '#docs/types/frame.ts';
+import { ART_DENSITIES, TILE_ART_SCALE } from '#docs/config/frame.ts';
+
+type Props = {
+    art: ArtFile;
+    /**
+    The side of the tile in pixels, such as 120 for a section tile or 128 for a page hero.
+    */
+    size: number;
+    /**
+    The text alternative. A tile beside a heading that names it is decorative and keeps the empty default.
+    */
+    alt?: string;
+    /**
+    A tile on the first screen loads at once.
+    */
+    loading?: 'eager' | 'lazy';
+};
+const { art, size, alt = '', loading = 'lazy' } = Astro.props;
+const images = import.meta.glob<ImageMetadata>('../assets/art/*.{jpg,png}', { eager: true, import: 'default' });
+const image = images[`../assets/art/${art}`];
+if (image === undefined) throw new Error(`The art ${art} is missing from src/assets/art.`);
+---
+
+<span class="icon-tile" style={`--tile-size: ${String(size)}px`}>
+    <Picture
+        src={image}
+        width={Math.round(size * TILE_ART_SCALE)}
+        densities={ART_DENSITIES}
+        formats={['avif', 'webp']}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+    />
+</span>
+
+<style>
+    .icon-tile {
+        position: relative;
+        display: block;
+        flex: none;
+        inline-size: var(--tile-size);
+        block-size: var(--tile-size);
+    }
+
+    /* The render holds the tile in the middle of a black square. Lighten drops the black onto the canvas. */
+    .icon-tile :global(img) {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+        max-inline-size: none;
+        block-size: auto;
+        translate: -50% -50%;
+        mix-blend-mode: lighten;
+        pointer-events: none;
+    }
+</style>

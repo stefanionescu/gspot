@@ -1,0 +1,182 @@
+---
+import CopyButton from '#docs/components/CopyButton.astro';
+
+type Props = {
+    /**
+    The file name that the bar shows.
+    */
+    file?: string;
+    /**
+    The name beside three hollow circles, such as the name of an app.
+    */
+    title?: string;
+    /**
+    The copy button. Without `text`, it copies the code that the window shows.
+    */
+    copy?: { label: string; text?: string };
+};
+const { file, title, copy } = Astro.props;
+const hasTabs = Astro.slots.has('tabs');
+const hasFooter = Astro.slots.has('footer');
+---
+
+<div class="window" data-window>
+    <div class="window-bar">
+        {
+            title !== undefined && (
+                <>
+                    <span class="window-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                    </span>
+                    <span class="window-title">{title}</span>
+                </>
+            )
+        }
+        {file !== undefined && <span class="window-file">{file}</span>}
+        {
+            hasTabs ? (
+                <div class="window-tabs" data-scroll-fade>
+                    <slot name="tabs" />
+                </div>
+            ) : (
+                <span class="window-spacer" />
+            )
+        }
+        {copy !== undefined && <CopyButton label={copy.label} text={copy.text} />}
+    </div>
+    <slot />
+    {
+        hasFooter && (
+            <div class="window-footer">
+                <slot name="footer" />
+            </div>
+        )
+    }
+</div>
+
+<script>
+    import '#docs/scripts/tabs.ts';
+    import '#docs/scripts/fade.ts';
+</script>
+
+<style>
+    .window {
+        container: window / inline-size;
+        overflow: hidden;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-window);
+        background: var(--color-window);
+    }
+
+    .window-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-block-size: 48px;
+        padding-inline: 16px 6px;
+        border-block-end: 1px solid var(--color-hairline);
+    }
+
+    .window-dots {
+        display: flex;
+        flex: none;
+        gap: 6px;
+    }
+
+    .window-dots span {
+        inline-size: 10px;
+        block-size: 10px;
+        border: 1px solid var(--color-scrollbar);
+        border-radius: 50%;
+    }
+
+    .window-title,
+    .window-file {
+        overflow: hidden;
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .window-title {
+        margin-inline-start: 6px;
+        color: var(--color-text-muted);
+    }
+
+    .window-file {
+        color: var(--color-text-secondary);
+    }
+
+    .window-spacer {
+        flex: 1;
+    }
+
+    /* Tabs that do not fit scroll sideways, and the fade script marks the side that holds more tabs. */
+    .window-tabs {
+        display: flex;
+        flex: 1;
+        min-inline-size: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .window-tabs :global([role='tablist']) {
+        display: flex;
+        gap: 2px;
+    }
+
+    .window-tabs :global([role='tab']) {
+        flex: none;
+        min-block-size: 30px;
+        padding-inline: 12px;
+        border: 0;
+        border-radius: var(--radius-tab);
+        background: none;
+        color: var(--color-text-muted);
+        font: 400 var(--font-size-small) / 1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .window-tabs :global([role='tab']:hover) {
+        color: var(--color-text-secondary);
+    }
+
+    .window-tabs :global([role='tab'][aria-selected='true']) {
+        background: var(--color-fill-strong);
+        color: var(--color-text);
+    }
+
+    .window-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        padding: 18px 20px;
+        border-block-start: 1px solid var(--color-hairline);
+    }
+
+    @media (width < 64rem) {
+        .window-tabs :global([role='tab']) {
+            min-block-size: var(--target-size);
+        }
+
+        .window-bar {
+            min-block-size: 56px;
+        }
+    }
+
+    @container window (width < 30rem) {
+        .window-bar {
+            padding-inline-start: 12px;
+        }
+
+        .window-footer {
+            padding-inline: 16px;
+        }
+    }
+</style>

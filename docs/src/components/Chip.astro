@@ -1,0 +1,22 @@
+---
+type Props = { text: string };
+const { text } = Astro.props;
+// A long path or rule wraps after a slash, so no word breaks in the middle.
+const segments = text.split('/').map((segment, index, all) => (index < all.length - 1 ? `${segment}/` : segment));
+---
+
+<span class="chip">{segments.map((segment, index) => (index === 0 ? segment : [<wbr />, segment]))}</span>
+
+<style>
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        max-inline-size: 100%;
+        min-block-size: 26px;
+        padding: 2px 8px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-chip);
+        color: var(--color-text);
+        font: 400 var(--font-size-small) / 1.4 var(--font-mono);
+    }
+</style>

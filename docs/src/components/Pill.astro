@@ -1,0 +1,37 @@
+---
+import { PILL_LABELS } from '#docs/config/frame.ts';
+import type { PillState } from '#docs/types/mocks.ts';
+
+type Props = { state: PillState };
+const { state } = Astro.props;
+---
+
+<span class:list={['pill', state]}>{PILL_LABELS[state]}</span>
+
+<style>
+    .pill {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        min-block-size: 22px;
+        padding-inline: 8px;
+        border-radius: var(--radius-pill);
+        font: 500 var(--font-size-small) / 1 var(--font-sans);
+        white-space: nowrap;
+    }
+
+    .blocked {
+        background: var(--color-blocked-fill);
+        color: var(--color-blocked);
+    }
+
+    .fixed {
+        background: var(--color-fixed-fill);
+        color: var(--color-fixed);
+    }
+
+    .passed {
+        background: var(--color-passed-fill);
+        color: var(--color-passed);
+    }
+</style>

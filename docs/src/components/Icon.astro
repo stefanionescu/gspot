@@ -1,0 +1,25 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { IconName } from '#docs/types/frame.ts';
+import { ICONS, ICON_VIEW_BOX, ICON_STROKE_WIDTH } from '#docs/config/icons.ts';
+
+type Props = HTMLAttributes<'svg'> & { name: IconName; size: number };
+const { name, size, ...attributes } = Astro.props;
+---
+
+<svg
+    width={size}
+    height={size}
+    viewBox={ICON_VIEW_BOX}
+    fill="none"
+    stroke="currentColor"
+    stroke-width={ICON_STROKE_WIDTH}
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    {...attributes}
+>
+    {ICONS[name].map((path) => (
+        <path d={path} />
+    ))}
+</svg>

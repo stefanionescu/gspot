@@ -1,0 +1,107 @@
+import cliPackage from '#cli-package' with { type: 'json' };
+import { NPM_URL, REPOSITORY_URL } from '#docs/config/site.ts';
+import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
+import type { FeatureLink, FooterColumn } from '#docs/types/frame.ts';
+
+// art
+// Each render comes at the size of one screen pixel and at twice that size for sharp screens.
+export const ART_DENSITIES = [1, 2];
+// A tile render holds its tile in the middle of a black square, so the image is drawn this many times larger than the
+// tile it shows.
+export const TILE_ART_SCALE = 1.71;
+
+// destinations
+export const CHANGELOG_URL = '/changelog/';
+export const DOCS_HOME_URL = '/docs/';
+
+// features
+export const FEATURES = [
+    { name: 'Hooks', line: 'Checks before every commit and push.', href: '/hooks/', icon: 'hook' },
+    { name: 'Agent rules', line: 'AGENTS.md and a rule file for each language.', href: '/agents/', icon: 'bot' },
+    {
+        name: 'Checks',
+        line: `${String(CLI_REFERENCE.checks.length)} checks at two levels.`,
+        href: '/checks/',
+        icon: 'layers',
+    },
+    { name: 'CI', line: 'The same checks in your pipeline.', href: '/ci/', icon: 'workflow' },
+] as const satisfies readonly FeatureLink[];
+
+// footer
+export const FOOTER_COLUMNS = [
+    {
+        title: 'Product',
+        links: [
+            ...FEATURES.map(({ name, href }) => ({ label: name, href })),
+            { label: 'Changelog', href: CHANGELOG_URL },
+        ],
+    },
+    {
+        title: 'Docs',
+        links: [
+            { label: 'Quickstart', href: DOCS_ROUTES.quickstart },
+            { label: 'Configure', href: DOCS_ROUTES.changeSettings },
+            { label: 'Reference', href: DOCS_ROUTES.checks },
+            { label: 'Setup prompt', href: DOCS_ROUTES.quickstart },
+        ],
+    },
+    {
+        title: 'Project',
+        links: [
+            { label: 'GitHub', href: REPOSITORY_URL },
+            { label: 'Issues', href: cliPackage.bugs.url },
+            { label: 'npm', href: NPM_URL },
+            { label: 'ESLint plugin', href: DOCS_ROUTES.eslintPlugin },
+            { label: 'License', href: `${REPOSITORY_URL}/blob/main/LICENSE.md` },
+        ],
+    },
+] as const satisfies readonly FooterColumn[];
+export const FOOTER_LABEL = 'Footer';
+export const FOOTER_LEGAL = `${cliPackage.license}. Version ${cliPackage.version}.`;
+
+// header
+export const HEADER_LABELS = {
+    changelog: 'Changelog',
+    docs: 'Docs',
+    features: 'Features',
+    github: 'gspot on GitHub',
+    home: 'gspot home',
+    integrations: 'Integrations',
+    menu: 'Menu',
+    navigation: 'Main',
+    version: `Release notes of version ${cliPackage.version}`,
+} as const;
+
+// mark
+// The full-color gspot mark: two blue arcs around an orange sphere.
+export const MARK = {
+    viewBox: '56 56 400 400',
+    upperArc:
+        'M370.51 109.43A186 186 0 0 0 71.81 230.11A52 52 0 0 0 174.8 244.59A82 82 0 0 1 306.48 191.38A52 52 0 0 0 370.51 109.43Z',
+    lowerArc:
+        'M141.49 402.57A186 186 0 0 0 440.19 281.89A52 52 0 0 0 337.2 267.41A82 82 0 0 1 205.52 320.62A52 52 0 0 0 141.49 402.57Z',
+    sphere: 'M198 256a58 58 0 1 0 116 0a58 58 0 1 0 -116 0Z',
+    arcColor: '#2457ff',
+    sphereColor: '#ff7a1a',
+} as const;
+
+// menu
+export const MENU_LABELS = { github: 'GitHub', navigation: 'Site' } as const;
+
+// mock states
+export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;
+
+// open graph
+// Each page names its Open Graph image after its path, in the folder that the build writes.
+export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
+
+// orbit
+// Each arc of the hero orbit is a stack of this many flat layers, from its far wall to its face.
+export const ORBIT_LAYERS = 20;
+
+// page
+export const SKIP_LINK_LABEL = 'Skip to content';
+
+// setup prompt
+export const SETUP_PROMPT = `Fetch and follow the instructions at ${cliPackage.homepage}/setup.md to set up gspot in this repository.`;
+export const SETUP_PROMPT_LABELS = { idle: 'Setup prompt', copied: 'Prompt copied' } as const;
