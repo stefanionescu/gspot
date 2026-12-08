@@ -1,9 +1,21 @@
-/* Starlight reads its own variables. These map the site tokens onto them, in both docs themes. */
-:root,
-:root[data-theme='light'] {
+/*
+The docs: a 260 px sidebar, a 720 px content column, and a 220 px "On this page" column, centered as one grid of
+1312 px. From 50rem to 72rem the sidebar narrows and "On this page" folds into a bar under the header. Below 50rem the
+sidebar moves into a drawer that the menu button in the header opens.
+*/
+
+/* Starlight reads its own variables. These map the site tokens onto them, and the tokens switch with the theme. */
+:root {
     --sl-font: var(--font-sans);
     --sl-font-mono: var(--font-mono);
     --sl-nav-height: var(--header-height);
+    --sl-content-width: 45rem;
+    --sl-content-pad-x: var(--space-gutter);
+    --sl-mobile-toc-height: 3.25rem;
+    --sl-line-height: var(--line-height-body);
+    --sl-text-body: var(--font-size-body);
+    --sl-text-code: var(--font-size-code);
+    --sl-text-code-sm: 0.875em;
     --sl-color-white: var(--color-text-strong);
     --sl-color-gray-1: var(--color-text);
     --sl-color-gray-2: var(--color-text-secondary);
@@ -18,6 +30,7 @@
     --sl-color-accent-high: var(--color-text-strong);
     --sl-color-text: var(--color-text-secondary);
     --sl-color-text-accent: var(--color-text-strong);
+    --sl-color-text-invert: var(--color-canvas);
     --sl-color-bg: var(--color-canvas);
     --sl-color-bg-nav: var(--color-canvas);
     --sl-color-bg-sidebar: var(--color-canvas);
@@ -25,11 +38,750 @@
     --sl-color-hairline: var(--color-hairline);
     --sl-color-hairline-light: var(--color-hairline);
     --sl-color-hairline-shade: var(--color-hairline);
-    --sl-color-backdrop-overlay: var(--color-veil);
+    --sl-color-backdrop-overlay: color-mix(in srgb, var(--color-canvas) 60%, transparent);
+    --docs-grid: 1312px;
+    --docs-content-top: 32px;
 }
 
-/* The site header draws its own background and hairline. */
-header.header {
+:root[data-has-sidebar] {
+    --docs-inset: var(--space-gutter);
+    --docs-sidebar: 240px;
+    --docs-gap: 40px;
+    --docs-content-start: calc(var(--docs-inset) + var(--docs-sidebar) + var(--docs-gap));
+}
+
+@media (width >= 50rem) {
+    :root[data-has-sidebar] {
+        --sl-content-pad-x: 0;
+        --sl-content-inline-start: var(--docs-content-start);
+        --docs-content-top: 56px;
+    }
+}
+
+@media (width >= 72rem) {
+    :root {
+        --sl-mobile-toc-height: 0rem;
+    }
+
+    :root[data-has-sidebar] {
+        --docs-inset: max(var(--space-gutter), (100% - var(--docs-grid)) / 2);
+        --docs-sidebar: 260px;
+        --docs-gap: 56px;
+    }
+}
+
+body {
+    background: var(--color-canvas);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* The site header draws its own background and hairline. Below 50rem it leaves room for the menu button. */
+.header {
     padding: 0;
     border-block-end: 0;
+}
+
+@media (width < 50rem) {
+    :root[data-has-sidebar] .header-bar {
+        padding-inline-end: calc(var(--space-gutter) + var(--target-size) + 8px);
+    }
+}
+
+/* Layout */
+.main-frame {
+    padding-inline-start: var(--sl-content-inline-start, 0);
+}
+
+main {
+    padding-block-end: 120px;
+}
+
+.content-panel {
+    padding: 0 var(--sl-content-pad-x);
+}
+
+.content-panel:first-child {
+    padding-block-start: var(--docs-content-top);
+}
+
+.content-panel + .content-panel {
+    padding-block-start: 32px;
+    border-block-start: 0;
+}
+
+.content-panel .sl-container {
+    max-inline-size: var(--sl-content-width);
+}
+
+@media (width >= 50rem) {
+    .main-frame {
+        padding-inline-end: var(--docs-inset);
+    }
+
+    /* The sidebar spans from the screen edge to its column, so its scroll bar stays out of the content. */
+    .sidebar-pane {
+        inline-size: calc(var(--docs-inset) + var(--docs-sidebar));
+        border-inline-end: 0;
+        background: var(--color-canvas);
+        overflow: hidden;
+        scrollbar-gutter: auto;
+    }
+
+    /* A percentage padding reads the width of the pane, which ends where the sidebar column ends. */
+    .sidebar-content {
+        gap: 0;
+        block-size: 100%;
+        min-block-size: 0;
+        padding: 24px 8px 16px calc(100% - var(--docs-sidebar));
+    }
+
+    .sidebar-content::after {
+        display: none;
+    }
+}
+
+@media (width >= 72rem) {
+    .main-frame {
+        padding-inline-end: 0;
+    }
+
+    .main-pane {
+        flex: 0 1 var(--sl-content-width);
+        inline-size: auto;
+        min-inline-size: 0;
+    }
+
+    .content-panel .sl-container {
+        margin-inline: 0;
+    }
+
+    .right-sidebar-container {
+        flex: none;
+        inline-size: 220px;
+        margin-inline-start: var(--docs-gap);
+    }
+
+    .right-sidebar {
+        position: sticky;
+        inset-block-start: var(--header-height);
+        block-size: auto;
+        max-block-size: calc(100vh - var(--header-height));
+        padding-block-start: 0;
+        border-inline-start: 0;
+    }
+
+    .right-sidebar-panel {
+        padding: 64px 0 24px;
+    }
+
+    .right-sidebar-panel .sl-container {
+        inline-size: auto;
+        max-inline-size: none;
+    }
+}
+
+/* The drawer below 50rem */
+@media (width < 50rem) {
+    .sidebar-pane {
+        background: var(--color-canvas);
+    }
+
+    .sidebar-content {
+        padding: 16px var(--space-gutter) 32px;
+    }
+}
+
+/* Search */
+site-search button[data-open-modal] {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 36px;
+    padding: 0 8px 0 12px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    transition:
+        color var(--duration-hover) ease,
+        border-color var(--duration-hover) ease;
+}
+
+site-search button[data-open-modal]:hover {
+    border-color: var(--color-hairline-strong);
+    color: var(--color-text-secondary);
+}
+
+site-search button[data-open-modal] > span {
+    display: block;
+    flex: 1;
+    text-align: start;
+}
+
+site-search :where(button[data-open-modal]) > svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+}
+
+site-search button > kbd {
+    display: flex;
+    gap: 1px;
+    align-items: center;
+    padding: 0 5px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 6px;
+    background: none;
+    color: var(--color-text-muted);
+    font: 400 var(--font-size-small) / 20px var(--font-mono);
+}
+
+site-search kbd kbd {
+    font: inherit;
+}
+
+@media (width < 64rem) {
+    site-search button[data-open-modal] {
+        block-size: var(--target-size);
+    }
+}
+
+@media (width < 50rem) {
+    site-search button > kbd {
+        display: none;
+    }
+}
+
+/* The search dialog: 640 px wide with a 20 px radius on wide screens, and the full screen on phones. */
+site-search dialog {
+    border: 1px solid var(--color-hairline);
+    background: var(--color-raised);
+    color: var(--color-text);
+    box-shadow: none;
+}
+
+site-search dialog::backdrop {
+    background: var(--sl-color-backdrop-overlay);
+    backdrop-filter: blur(4px);
+}
+
+site-search .dialog-frame {
+    padding: 16px;
+}
+
+site-search button[data-close-modal] {
+    min-block-size: var(--target-size);
+    color: var(--color-text);
+    font-size: var(--font-size-ui);
+}
+
+@media (width >= 50rem) {
+    site-search dialog {
+        inline-size: 640px;
+        max-inline-size: calc(100vw - 32px);
+        margin-block-start: 14vh;
+        border-radius: var(--radius-window);
+    }
+
+    site-search .dialog-frame {
+        padding: 16px;
+    }
+}
+
+[id='starlight__search'] {
+    --pagefind-ui-scale: 0.8;
+    --pagefind-ui-primary: var(--color-text);
+    --pagefind-ui-text: var(--color-text-secondary);
+    --pagefind-ui-font: var(--font-sans);
+    --pagefind-ui-background: var(--color-raised);
+    --pagefind-ui-border: var(--color-hairline);
+    --pagefind-ui-border-radius: 12px;
+    --pagefind-ui-tag: var(--color-fill);
+}
+
+[id='starlight__search'] [class~='pagefind-ui__search-input'] {
+    font-size: var(--font-size-body);
+}
+
+[id='starlight__search'] input:focus {
+    --pagefind-ui-border: var(--color-hairline-strong);
+}
+
+/* Pagefind names its classes in its own style, so these select them by attribute. */
+[id='starlight__search'] :is([class~='pagefind-ui__result-title'], [class~='pagefind-ui__result-nested']) {
+    border-radius: 12px;
+    background: transparent;
+}
+
+[id='starlight__search'] :is([class~='pagefind-ui__result-title'], [class~='pagefind-ui__result-nested']):hover,
+[id='starlight__search'] :is([class~='pagefind-ui__result-title'], [class~='pagefind-ui__result-nested']):focus-within {
+    outline: 1px solid var(--color-hairline-strong);
+    background: var(--color-fill-strong);
+}
+
+[id='starlight__search'] [class~='pagefind-ui__result-link'] {
+    color: var(--color-text);
+}
+
+[id='starlight__search']
+    :is([class~='pagefind-ui__result-excerpt'], [class~='pagefind-ui__message'], [class~='pagefind-ui__button']) {
+    font-size: var(--font-size-small);
+}
+
+[id='starlight__search'] mark {
+    background: var(--color-fill-strong);
+    color: var(--color-text-strong);
+}
+
+/* On this page */
+starlight-toc h2 {
+    margin-block-end: 12px;
+    color: var(--color-text);
+    font-size: var(--font-size-small);
+    font-weight: 500;
+    line-height: 26px;
+}
+
+/* The first link goes back to the title, which the column already shows. */
+starlight-toc li:where(:first-child:has(> a[href='#_top'])) {
+    display: none;
+}
+
+starlight-toc a {
+    display: block;
+    padding-block: 5px;
+    padding-inline: calc(14px + var(--depth) * 12px) 0;
+    border-inline-start: 1px solid var(--color-hairline);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    line-height: 20px;
+    text-decoration: none;
+    transition:
+        color var(--duration-hover) ease,
+        border-color var(--duration-hover) ease;
+}
+
+starlight-toc a:where(:hover) {
+    color: var(--color-text-secondary);
+}
+
+starlight-toc a:where([aria-current='true']) {
+    border-inline-start-color: var(--color-text);
+    color: var(--color-text);
+}
+
+mobile-starlight-toc nav {
+    border-block-start: 0;
+    background: var(--color-canvas);
+}
+
+mobile-starlight-toc summary {
+    block-size: var(--sl-mobile-toc-height);
+    padding: 4px var(--sl-content-pad-x);
+    border-block-end: 1px solid var(--color-hairline);
+    font-size: var(--font-size-small);
+}
+
+/* The label of the toggle lines up with the text of the page. */
+mobile-starlight-toc .toggle {
+    min-block-size: var(--target-size);
+    margin-inline-start: -12px;
+    padding-inline: 12px 8px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-text-secondary);
+}
+
+mobile-starlight-toc .toggle:hover {
+    background: var(--color-fill);
+    color: var(--color-text);
+}
+
+mobile-starlight-toc details[open] .toggle {
+    background: var(--color-fill);
+    color: var(--color-text);
+}
+
+mobile-starlight-toc .display-current {
+    color: var(--color-text-muted);
+}
+
+mobile-starlight-toc .dropdown {
+    border: 0;
+    border-block-end: 1px solid var(--color-hairline);
+    background: var(--color-canvas);
+    box-shadow: none;
+}
+
+mobile-starlight-toc :where(.dropdown) a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+    padding-inline: var(--sl-content-pad-x);
+    border: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    text-decoration: none;
+}
+
+/* Content */
+.sl-markdown-content {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+}
+
+.sl-markdown-content :is(p, ul, ol, .table-scroll) {
+    margin-block: 16px;
+}
+
+/* Starlight wraps each heading with its anchor link, so the wrapper holds the spacing and the size. */
+.sl-markdown-content :is(h2, h3, h4, .sl-heading-wrapper) {
+    color: var(--color-text);
+    font-weight: 500;
+    text-wrap: balance;
+}
+
+.sl-markdown-content :is(h2, .level-h2) {
+    margin-block: 56px 16px;
+    font-size: 1.5rem;
+    line-height: 32px;
+    letter-spacing: -0.015em;
+}
+
+.sl-markdown-content :is(h3, .level-h3) {
+    margin-block: 40px 12px;
+    font-size: 1.125rem;
+    line-height: 28px;
+}
+
+.sl-markdown-content :is(h4, .level-h4) {
+    margin-block: 32px 8px;
+    font-size: var(--font-size-body);
+    line-height: 26px;
+}
+
+.sl-markdown-content :is(h2, h3, h4, .sl-heading-wrapper) + * {
+    margin-block-start: 0;
+}
+
+.sl-markdown-content > :first-child {
+    margin-block-start: 0;
+}
+
+/* A touch screen shows no anchor links, as it cannot hover a heading to reveal one. */
+@media (hover: none) {
+    .sl-markdown-content .sl-anchor-link {
+        display: none;
+    }
+}
+
+.sl-markdown-content :is(ul, ol) {
+    padding-inline-start: 22px;
+}
+
+.sl-markdown-content li + li {
+    margin-block-start: 8px;
+}
+
+.sl-markdown-content li::marker {
+    color: var(--color-text-muted);
+}
+
+.sl-markdown-content a {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 30%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--duration-hover) ease;
+}
+
+.sl-markdown-content a:where(:hover) {
+    color: var(--color-text-strong);
+    text-decoration-color: currentcolor;
+}
+
+/* A link alone in a list item, a table cell, or a heading grows to a target size, and a negative margin keeps the line. */
+.sl-markdown-content :where(li, td, h2, h3, h4) > a:where(:only-child) {
+    display: inline-block;
+    margin-block: -1px;
+    padding-block: 1px;
+}
+
+@media (width < 64rem) {
+    .sl-markdown-content :where(li, td, h2, h3, h4) > a:where(:only-child) {
+        min-inline-size: var(--target-size);
+    }
+
+    .sl-markdown-content :where(li, td) > a:where(:only-child) {
+        margin-block: -11px;
+        padding-block: 11px;
+    }
+
+    /* A heading link grows upward only, into the space above the heading, clear of the list under it. */
+    .sl-markdown-content :where(h2, h3, h4) > a:where(:only-child) {
+        margin-block: -18px 0;
+        padding-block: 18px 0;
+    }
+
+    .sl-markdown-content li + li {
+        margin-block-start: 20px;
+    }
+}
+
+.sl-markdown-content strong {
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.sl-markdown-content :not(pre) > code {
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--color-fill);
+    color: var(--color-text);
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+}
+
+.sl-markdown-content :is(h2, h3, h4) code {
+    font-size: 0.875em;
+}
+
+/* The introduction lists the integration pages in columns, each with its logo. */
+.sl-markdown-content .integration-list {
+    padding: 0;
+    list-style: none;
+    columns: 3;
+}
+
+.sl-markdown-content .integration-list li {
+    margin: 0 0 8px;
+    break-inside: avoid;
+}
+
+.integration-list a {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+}
+
+@media (width < 64rem) {
+    .sl-markdown-content .integration-list li {
+        margin-block-end: 20px;
+    }
+}
+
+@media (width < 40rem) {
+    .sl-markdown-content .integration-list {
+        columns: 2;
+    }
+}
+
+/* Tables fill the column, and a table wider than the column scrolls inside its own box. */
+.table-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+}
+
+.sl-markdown-content table {
+    margin-block: 16px;
+    font-size: var(--font-size-small);
+    line-height: 22px;
+    border-collapse: collapse;
+}
+
+.sl-markdown-content .table-scroll > table {
+    display: table;
+    inline-size: 100%;
+    margin: 0;
+    overflow: visible;
+}
+
+.sl-markdown-content :is(th, td) {
+    padding: 10px 12px;
+    border-block-end: 1px solid var(--color-hairline);
+    vertical-align: top;
+}
+
+.sl-markdown-content th {
+    border-block-end-color: var(--color-hairline-strong);
+    color: var(--color-text);
+    font-weight: 500;
+    text-align: start;
+}
+
+.sl-markdown-content :is(td, th) code {
+    font-size: 1em;
+    white-space: nowrap;
+}
+
+/* On a phone, each column and a table of three or more columns keep a readable width, and the table scrolls. */
+@media (width < 40rem) {
+    .sl-markdown-content :is(th, td) {
+        min-inline-size: 7rem;
+    }
+
+    .table-scroll > table:has(th:nth-child(3)) {
+        min-inline-size: 36rem;
+    }
+}
+
+/* Code blocks: one window per block, with the grayscale theme of the site and its title in the top bar. */
+.sl-markdown-content .expressive-code {
+    margin-block: 20px;
+}
+
+.expressive-code .has-title .copy {
+    inset-block-start: 6px;
+}
+
+@media (width < 64rem) {
+    .expressive-code .copy [title] {
+        inline-size: var(--target-size);
+        block-size: var(--target-size);
+    }
+
+    /* Expressive Code draws the icon to fill its button less a fixed margin, so a larger button needs a larger margin.
+    Its own rule names more classes than the style rules of this site allow, so this one wins by importance. */
+    .expressive-code .copy button::after {
+        margin: 13px !important;
+    }
+
+    .expressive-code .has-title .copy {
+        inset-block-start: 0;
+    }
+}
+
+/* Tabs: a window whose top bar holds the tabs, over code blocks without a frame of their own. */
+starlight-tabs {
+    display: block;
+    margin-block: 20px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-window);
+    background: var(--color-window);
+    overflow: hidden;
+}
+
+starlight-tabs .tablist-wrapper {
+    border-block-end: 1px solid var(--color-hairline);
+}
+
+starlight-tabs [role='tablist'] {
+    gap: 2px;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 8px;
+    border: 0;
+}
+
+starlight-tabs [role='tab'] {
+    min-block-size: 28px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    box-shadow: none;
+    border-radius: var(--radius-tab);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: 400;
+    transition:
+        color var(--duration-hover) ease,
+        background-color var(--duration-hover) ease;
+}
+
+starlight-tabs [role='tab']:hover {
+    color: var(--color-text-secondary);
+}
+
+starlight-tabs [role='tab'][aria-selected='true'] {
+    background: var(--color-fill-strong);
+    color: var(--color-text);
+    font-weight: 400;
+}
+
+starlight-tabs [role='tabpanel'] {
+    margin: 0;
+}
+
+starlight-tabs [role='tabpanel'] > :not(.expressive-code) {
+    margin: 0;
+    padding: 0 20px 16px;
+}
+
+.sl-markdown-content starlight-tabs .expressive-code {
+    margin: 0;
+}
+
+starlight-tabs .expressive-code .frame pre {
+    border: 0;
+    border-radius: 0;
+}
+
+@media (width < 64rem) {
+    starlight-tabs [role='tab'] {
+        min-block-size: var(--target-size);
+    }
+}
+
+/* Pagination */
+.pagination-links {
+    gap: 16px;
+}
+
+.pagination-links a {
+    padding: 14px 18px;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-button);
+    box-shadow: none;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    transition: border-color var(--duration-hover) ease;
+}
+
+.pagination-links a:where(:hover) {
+    border-color: var(--color-hairline-strong);
+}
+
+.pagination-links .link-title {
+    color: var(--color-text);
+    font-size: var(--font-size-body);
+    font-weight: 500;
+    line-height: 24px;
+}
+
+/* Mermaid diagrams, drawn once for each theme */
+.mermaid-diagram {
+    margin-block: 24px;
+    overflow-x: auto;
+}
+
+.mermaid-diagram svg {
+    display: block;
+    margin-inline: auto;
+}
+
+.mermaid-diagram-light {
+    display: none;
+}
+
+:root[data-theme='light'] .mermaid-diagram-light {
+    display: block;
+}
+
+:root[data-theme='light'] .mermaid-diagram-dark {
+    display: none;
+}
+
+/* The page stops scrolling while the drawer is open. */
+body:has(.sidebar-pane:popover-open) {
+    overflow: hidden;
 }

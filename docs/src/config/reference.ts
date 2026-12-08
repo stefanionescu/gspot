@@ -2,6 +2,8 @@ import type { CheckNeed } from '#docs/types/reference.ts';
 import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 
 // check pages
+export const CHECKS_DESCRIPTION =
+    'Every check that gspot ships, with the stage it runs at and the level that turns it on.';
 export const CHECKS_OPENING = `The [stage](${DOCS_ROUTES.stage}) says when a check runs, and the [level](${
     DOCS_ROUTES.levels
 }) says which setting of \`level\` turns it on. \`gspot explain <check>\` shows its state in your repository.\n`;
@@ -54,6 +56,8 @@ export const CI_BASE_ROWS = [
 ];
 
 // command pages
+export const COMMANDS_DESCRIPTION =
+    'Every gspot command, with its options, its exit codes, and the environment variables that gspot reads.';
 export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](${DOCS_ROUTES.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
@@ -90,6 +94,7 @@ export const EXIT_CODE_HEADING = 'Exit code';
 export const GLOBAL_OPTIONS_HEADING = 'Global options';
 
 // configuration pages
+export const CONFIGURATIONS_DESCRIPTION = 'Every configuration that gspot ships, grouped by what it checks.';
 export const ALL_FILES_LABEL = 'All files in the scope';
 export const ALWAYS_SELECTED_MESSAGE = 'Always.';
 export const CONDITION_SEPARATOR = ', or ';
@@ -200,6 +205,7 @@ export const SCHEMA_TYPE_LABELS: Readonly<Record<string, string>> = {
 export const SENTENCE_END = /[.\n]$/u;
 
 // settings pages
+export const SETTINGS_DESCRIPTION = 'Every key of `gspot.toml`, and the values that it takes.';
 export const ANGLE_BRACKETS = /[<>]/gu;
 export const BANNED_NAME_MESSAGE = `See [Accept a banned name](${DOCS_ROUTES.changeSettings}#accept-a-banned-name) for an exact-name exception.\n\n`;
 export const CATEGORY_PLACEHOLDER = '<category>';

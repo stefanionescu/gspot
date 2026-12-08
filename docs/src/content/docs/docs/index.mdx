@@ -1,0 +1,50 @@
+---
+title: Introduction
+description: gspot is a command-line tool that lints AI-generated code and installs rules for AI coding agents.
+---
+
+import StackLogo from '#docs/components/StackLogo.astro';
+import { INTEGRATIONS } from '#docs/config/integrations.ts';
+
+gspot finds the languages and frameworks in your repository and turns on linters, formatters, and type checkers for
+them. It pins each tool that it installs, so every machine runs the same version.
+
+Git hooks run the checks before each commit and each push, and stop on a problem. For coding agents, gspot writes
+`AGENTS.md` and rule files that say how to write code that passes the checks.
+
+## Try it
+
+Install your project's dependencies and commit your lockfile, then run this command in the root folder of your Git
+repository. The scan works on a copy of your files, so your repository does not change:
+
+```shell
+npx @gspothq/cli scan
+```
+
+## Set it up
+
+- [Quickstart](/docs/quickstart/): try gspot on a copy of your repository, then set it up with one command.
+- [Setup prompt](/docs/setup-prompt/): let a coding agent set gspot up and clean up the first findings.
+- [Migrate your linters](/docs/migrate/): move the settings of the tools that you run now into `gspot.toml`.
+
+## Learn how it works
+
+- [Concepts](/docs/concepts/): configurations, checks, levels, stages, and scopes.
+- [Run checks](/docs/run-checks/): read a finding, explain it, and fix it.
+- [Ignore findings](/docs/ignore/): let a finding pass, with a reason in `gspot.toml`.
+- [Checks](/docs/reference/checks/): every check, the stage it runs at, and the level that turns it on.
+
+## Integrations
+
+Each language and framework has a page that shows what gspot runs for it:
+
+<ul class="integration-list">
+    {INTEGRATIONS.map(({ slug, name, logo }) => (
+        <li>
+            <a href={`/${slug}/`}>
+                <StackLogo name={logo} size={16} />
+                {name}
+            </a>
+        </li>
+    ))}
+</ul>

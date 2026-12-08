@@ -1,12 +1,18 @@
+import type { LogoName } from '#docs/types/frame.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 
 // canvas
 // The logo contrast reads a literal color, so this repeats the canvas of src/styles/tokens.css.
 export const CANVAS_COLOR = '#06070a';
 
+// code blocks
+// A shell block without a file name is labeled as a terminal, as the window of the site pages labels it.
+export const CODE_LANGUAGE_TITLES = { shell: 'Terminal' } as const;
+
 // code theme
-// One grayscale theme serves the file views of the site pages and the code blocks of the docs. Shiki and Expressive
-// Code read literal colors, so these repeat the window and code colors of src/styles/tokens.css.
+// One grayscale theme serves the file views of the site pages and the code blocks of the docs, with a light variant for
+// the light docs theme. Shiki and Expressive Code read literal colors, so these repeat the window and code colors of
+// src/styles/tokens.css.
 export const CODE_THEME = {
     name: 'gspot-grayscale',
     type: 'dark' as const,
@@ -34,6 +40,19 @@ export const CODE_THEME = {
         },
     ],
 };
+export const CODE_THEME_LIGHT = {
+    ...CODE_THEME,
+    name: 'gspot-grayscale-light',
+    type: 'light' as const,
+    colors: { 'editor.background': '#fafafa', 'editor.foreground': '#000000e0' },
+    tokenColors: CODE_THEME.tokenColors.map(({ scope, settings }) => ({
+        scope,
+        settings: { foreground: settings.foreground.replace('#ffffff', '#000000') },
+    })),
+};
+
+// docs footer
+export const DOCS_FOOTER_LABELS = { edit: 'Edit on GitHub', version: 'Version' } as const;
 
 // html escapes
 export const HTML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
@@ -60,49 +79,90 @@ export const OPEN_GRAPH_MARKUP = /<[^<>]+>/gu;
 // The build draws this many images at once, each in its own tab of one browser.
 export const OPEN_GRAPH_TABS = 6;
 
+// page title
+// Starlight links the table of contents to the page title by this id.
+export const PAGE_TITLE_ID = '_top';
+
 // palette
-// Mermaid computes its derived colors from literal values, so these repeat the colors of src/theme.css.
+// Mermaid computes its derived colors from literal values, so these repeat the colors of src/styles/tokens.css, mixed
+// onto the canvas of each theme.
 export const PALETTE = {
     light: {
-        accent: '#2457ff',
-        'accent-low': '#edf1ff',
-        black: '#fafafa',
-        'gray-3': '#606060',
-        'gray-4': '#a3a3a3',
+        accent: '#a3a3a3',
+        'accent-low': '#f2f2f2',
+        black: '#ffffff',
+        'gray-3': '#575757',
+        'gray-4': '#d6d6d6',
         'gray-6': '#f5f5f5',
-        white: '#141b30',
+        white: '#1f1f1f',
     },
     dark: {
-        accent: '#88a5ff',
-        'accent-low': '#192754',
-        black: '#0b1020',
-        'gray-3': '#a3a3a3',
-        'gray-4': '#525252',
-        'gray-6': '#141b30',
-        white: '#fafafa',
+        accent: '#5e5f61',
+        'accent-low': '#141518',
+        black: '#06070a',
+        'gray-3': '#a1a2a3',
+        'gray-4': '#2f3033',
+        'gray-6': '#0f1013',
+        white: '#ebebec',
     },
 } as const;
 
-// readme opening
-export const README_OPENING_BLOCKS = 2;
-
 // sidebar
+export const OVERVIEW_LABEL = 'Overview';
+// A language group opens to its own page, labeled Overview, then to the pages of its frameworks.
 export const SIDEBAR = [
     {
-        label: 'Start',
-        collapsed: false,
+        label: 'Getting started',
         items: [
+            { slug: 'docs' },
             { slug: 'docs/quickstart' },
-            { slug: 'docs/concepts' },
+            { slug: 'docs/setup-prompt' },
             { slug: 'docs/install' },
+            { slug: 'docs/concepts' },
             { slug: 'docs/migrate' },
             { slug: 'docs/copy-settings' },
             { slug: 'docs/upgrade' },
         ],
     },
     {
-        label: 'Use',
-        collapsed: false,
+        label: 'Languages',
+        items: [
+            {
+                label: 'JavaScript and TypeScript',
+                collapsed: true,
+                items: [
+                    { slug: 'docs/javascript-typescript' },
+                    { slug: 'docs/nextjs' },
+                    { slug: 'docs/react' },
+                    { slug: 'docs/astro' },
+                    { slug: 'docs/svelte' },
+                    { slug: 'docs/vue' },
+                    { slug: 'docs/express' },
+                    { slug: 'docs/nestjs' },
+                    { slug: 'docs/expo' },
+                    { slug: 'docs/react-native' },
+                ],
+            },
+            {
+                label: 'Python',
+                collapsed: true,
+                items: [
+                    { slug: 'docs/python' },
+                    { slug: 'docs/django' },
+                    { slug: 'docs/fastapi' },
+                    { slug: 'docs/flask' },
+                ],
+            },
+            { slug: 'docs/swift' },
+            { slug: 'docs/sql' },
+            { slug: 'docs/css' },
+            { slug: 'docs/html' },
+            { slug: 'docs/markdown' },
+            { slug: 'docs/bash' },
+        ],
+    },
+    {
+        label: 'Use gspot',
         items: [
             { slug: 'docs/run-checks' },
             { slug: 'docs/ignore' },
@@ -115,7 +175,6 @@ export const SIDEBAR = [
     },
     {
         label: 'Configure',
-        collapsed: false,
         items: [
             { slug: 'docs/gspot-toml' },
             { slug: 'docs/lint-rules' },
@@ -125,40 +184,7 @@ export const SIDEBAR = [
         ],
     },
     {
-        label: 'Languages',
-        collapsed: false,
-        items: [
-            { slug: 'docs/javascript-typescript' },
-            { slug: 'docs/python' },
-            { slug: 'docs/swift' },
-            { slug: 'docs/css' },
-            { slug: 'docs/bash' },
-            { slug: 'docs/html' },
-            { slug: 'docs/markdown' },
-            { slug: 'docs/sql' },
-        ],
-    },
-    {
-        label: 'Frameworks',
-        collapsed: false,
-        items: [
-            { slug: 'docs/astro' },
-            { slug: 'docs/django' },
-            { slug: 'docs/expo' },
-            { slug: 'docs/express' },
-            { slug: 'docs/fastapi' },
-            { slug: 'docs/flask' },
-            { slug: 'docs/nestjs' },
-            { slug: 'docs/nextjs' },
-            { slug: 'docs/react' },
-            { slug: 'docs/react-native' },
-            { slug: 'docs/svelte' },
-            { slug: 'docs/vue' },
-        ],
-    },
-    {
         label: 'Topics',
-        collapsed: false,
         items: [
             { slug: 'docs/security' },
             { slug: 'docs/dependencies' },
@@ -171,19 +197,40 @@ export const SIDEBAR = [
     },
     {
         label: 'Reference',
-        collapsed: false,
         items: [
             { slug: 'docs/reference/commands/index' },
-            { slug: 'docs/reference/gspot-toml/index', label: 'Settings' },
-            { slug: 'docs/reference/configurations/index' },
             { slug: 'docs/reference/checks/index' },
+            { slug: 'docs/reference/gspot-toml/index', label: 'Settings' },
             { slug: 'docs/reference/eslint-plugin/index', label: 'ESLint plugin' },
+            { slug: 'docs/reference/configurations/index' },
             { slug: 'docs/reference/json-output' },
             { slug: 'docs/reference/generated-files' },
         ],
     },
 ];
-export const WIDE_SCREEN_QUERY = '(min-width: 50em)';
+// The sidebar shows the logo of each language and framework beside its page, and beside the group of a language.
+export const SIDEBAR_LOGOS: Readonly<Record<string, LogoName>> = {
+    '/docs/astro/': 'astro',
+    '/docs/bash/': 'gnubash',
+    '/docs/css/': 'css',
+    '/docs/django/': 'django',
+    '/docs/expo/': 'expo',
+    '/docs/express/': 'express',
+    '/docs/fastapi/': 'fastapi',
+    '/docs/flask/': 'flask',
+    '/docs/html/': 'html5',
+    '/docs/javascript-typescript/': 'typescript',
+    '/docs/markdown/': 'markdown',
+    '/docs/nestjs/': 'nestjs',
+    '/docs/nextjs/': 'nextdotjs',
+    '/docs/python/': 'python',
+    '/docs/react/': 'react',
+    '/docs/react-native/': 'react',
+    '/docs/sql/': 'postgresql',
+    '/docs/svelte/': 'svelte',
+    '/docs/swift/': 'swift',
+    '/docs/vue/': 'vuedotjs',
+};
 
 // site icons
 export const FAVICON = '/favicon.ico';
@@ -201,24 +248,10 @@ export const EDIT_URL = `${REPOSITORY_URL}/edit/main/docs/`;
 export const NPM_URL = `https://www.npmjs.com/package/${cliPackage.name}`;
 export const RELEASES_URL = `${REPOSITORY_URL}/releases`;
 
-// social images
-export const SECTION_IMAGES = new Map([
-    ['start', { name: 'Start', path: '/social/start.png' }],
-    ['use', { name: 'Use', path: '/social/use.png' }],
-    ['configure', { name: 'Configure', path: '/social/configure.png' }],
-    ['languages', { name: 'Languages', path: '/social/languages.png' }],
-    ['frameworks', { name: 'Frameworks', path: '/social/frameworks.png' }],
-    ['topics', { name: 'Topics', path: '/social/topics.png' }],
-    ['reference', { name: 'Reference', path: '/social/reference.png' }],
-]);
-export const SECTION_SEGMENT = /^\/(?<section>[^/]+)\//u;
-export const SOCIAL_IMAGE = {
-    path: '/open-graph.png',
-    alt: 'The gspot name and logo.',
-    width: 1200,
-    height: 630,
-} as const;
-
 // theme switch
-export const THEME_STORAGE_KEY = 'starlight-theme';
-export const THEME_SWITCH_LABELS = { dark: 'Switch to light theme', light: 'Switch to dark theme' } as const;
+export const THEME_CHOICES = [
+    { value: 'system', label: 'System theme', icon: 'monitor' },
+    { value: 'light', label: 'Light theme', icon: 'sun' },
+    { value: 'dark', label: 'Dark theme', icon: 'moon' },
+] as const;
+export const THEME_SWITCH_LABEL = 'Theme';

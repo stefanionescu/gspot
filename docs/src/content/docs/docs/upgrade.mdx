@@ -1,5 +1,6 @@
 ---
 title: Upgrade
+description: "Move a repository to a new gspot version, and check that it still passes."
 ---
 
 import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
@@ -12,7 +13,7 @@ the <a href={RELEASES_URL}>releases page</a>, then take a version from it and pu
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.setup.map(({ label, start, add }) => (
         <TabItem label={label}>
-            <Code lang="shell" code={[`${add}@<version>`, `${start} install`, `${start} check`].join('\n')} />
+            <Code lang="shell" code={[`${add}@<version>`, `${start} install`, `${start} check`].join('\n')} frame="none" />
         </TabItem>
     ))}
 </Tabs>

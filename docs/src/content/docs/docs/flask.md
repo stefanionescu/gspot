@@ -1,9 +1,10 @@
 ---
 title: Flask
+description: "The `flask` configuration adds Semgrep rules for the routes and settings of a Flask application."
 configurations: [flask]
 ---
 
-The `flask` configuration adds Semgrep rules for the routes and settings of a Flask application. gspot turns it on when
+gspot turns it on when
 the project depends on `flask`.
 
 ## Semgrep rules

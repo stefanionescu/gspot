@@ -1,0 +1,118 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import { buildSidebarList } from '#docs/sidebar.ts';
+import StackLogo from '#docs/components/StackLogo.astro';
+import type { SidebarEntry, SidebarPlace } from '#docs/types/pages.ts';
+
+type Props = {
+    entries: readonly SidebarEntry[];
+    /**
+    How deep the list sits in a language group: 0 for the links of a section, 1 for the pages of a language.
+    */
+    depth: number;
+    place: SidebarPlace | undefined;
+};
+const { entries, depth, place } = Astro.props;
+const items = buildSidebarList(entries, depth, place);
+---
+
+<ul class="side-list" style={`--side-depth: ${String(depth)}`}>
+    {
+        items.map((item) =>
+            item.type === 'link' ? (
+                <li>
+                    <a class="side-link" href={item.href} aria-current={item.state}>
+                        <span class="side-label">
+                            {item.logo !== undefined && <StackLogo name={item.logo} size={15} />}
+                            {item.label}
+                        </span>
+                    </a>
+                </li>
+            ) : (
+                <li>
+                    <details class="side-group" open={item.isOpen} data-current={item.current}>
+                        <summary class="side-link">
+                            <span class="side-label">
+                                {item.logo !== undefined && <StackLogo name={item.logo} size={15} />}
+                                {item.label}
+                            </span>
+                            <Icon name="chevronRight" size={12} class="side-chevron" />
+                        </summary>
+                        <Astro.self entries={item.entries} depth={depth + 1} place={place} />
+                    </details>
+                </li>
+            ),
+        )
+    }
+</ul>
+
+<style>
+    .side-list {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .side-link {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        min-block-size: 34px;
+        padding-block: 6px;
+        padding-inline: calc(12px + var(--side-depth) * 14px) 12px;
+        border-radius: var(--radius-control);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    .side-link:hover {
+        background: var(--color-fill);
+        color: var(--color-text);
+    }
+
+    .side-link[aria-current],
+    .side-group[data-current] > summary {
+        background: var(--color-fill-strong);
+        color: var(--color-text);
+        font-weight: 500;
+    }
+
+    .side-label {
+        display: inline-flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    summary.side-link {
+        list-style: none;
+    }
+
+    summary.side-link::-webkit-details-marker {
+        display: none;
+    }
+
+    .side-group :global(.side-chevron) {
+        flex: none;
+        opacity: 0.6;
+        transition: rotate var(--duration-hover) ease;
+    }
+
+    [open] > summary :global(.side-chevron) {
+        rotate: 90deg;
+    }
+
+    @media (width < 64rem) {
+        .side-link {
+            min-block-size: var(--target-size);
+        }
+    }
+</style>

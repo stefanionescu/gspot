@@ -1,10 +1,10 @@
 ---
 title: NestJS
+description: "The `nestjs` configuration adds the rules of eslint-plugin-nestjs-typed, two patterns for the response object and module cycles, and the compiler options that decorators need."
 configurations: [nestjs]
 ---
 
-The `nestjs` configuration adds the rules of eslint-plugin-nestjs-typed, two patterns for the response object and
-module cycles, and the compiler options that decorators need. Its rules run in `javascript/eslint` and
+The rules run in `javascript/eslint` and
 `typescript/tsconfig`.
 
 ## Compiler options

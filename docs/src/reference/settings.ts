@@ -17,6 +17,7 @@ import {
     CATEGORY_PLACEHOLDER,
     LANGUAGE_PLACEHOLDER,
     REASONED_VALUE_LABEL,
+    SETTINGS_DESCRIPTION,
     MONOREPOS_SCOPE_MESSAGE,
 } from '#docs/config/reference.ts';
 
@@ -202,7 +203,7 @@ export function buildSettingsPage(): ReferencePage {
         );
     const page = buildReferencePage(
         'gspot.toml settings',
-        undefined,
+        SETTINGS_DESCRIPTION,
         `[gspot.toml](${DOCS_ROUTES.changeSettings}) says how to change these settings, and the [JSON Schema](${DOCS_ROUTES.schema}) gives your editor the same keys.\n${formatSection(
             TOP_LEVEL_HEADING,
             formatSettingKeys(topLevelKeys, TABLE_HEADING_LEVEL + 1),

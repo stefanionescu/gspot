@@ -1,9 +1,9 @@
 ---
 title: Lint rules
+description: "Set the options of lint rules in `gspot.toml`, and gspot writes them into the config file of each tool."
 ---
 
-Set the options of lint rules in `gspot.toml`, and gspot writes them into the config file of each tool. The level
-decides which rules run, so you set only options, not a severity such as `off` or `warn`. To turn a rule off,
+The level decides which rules run, so you set only options, not a severity such as `off` or `warn`. To turn a rule off,
 [ignore it](/docs/ignore/) with a reason. To add rules, use a [plugin record](#plugins), or add Ruff rule codes in
 `tools.ruff.rules`.
 

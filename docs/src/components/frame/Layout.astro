@@ -4,6 +4,7 @@ import '#docs/styles/base.css';
 import { SKIP_LINK_LABEL } from '#docs/config/frame.ts';
 import Footer from '#docs/components/frame/Footer.astro';
 import Header from '#docs/components/frame/Header.astro';
+import { buildSocialImageUrl } from '#docs/social-image.ts';
 import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
@@ -16,13 +17,7 @@ type Props = {
 };
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-// The home page takes the image name index, and every other page its path, such as changelog-0.4.9.
-const pathName = Astro.url.pathname
-    .split('/')
-    .filter((segment) => segment !== '')
-    .join('-');
-const imageName = pathName === '' ? 'index' : pathName;
-const image = new URL(`${OPEN_GRAPH.folder}${imageName}${OPEN_GRAPH.extension}`, Astro.site).href;
+const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>

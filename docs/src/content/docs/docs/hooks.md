@@ -1,5 +1,6 @@
 ---
 title: Git hooks
+description: "gspot runs its checks from Git hooks before each commit and each push, and checks each new commit message."
 ---
 
 `gspot init` installs these hooks and turns them on, and in a new clone, `gspot install` turns them on. The hooks run

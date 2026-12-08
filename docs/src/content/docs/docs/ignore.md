@@ -1,8 +1,9 @@
 ---
 title: Ignore findings
+description: "Fix the code first. To let something pass, use the narrowest ignore that works, and give it a reason."
 ---
 
-Fix the code first. To let something pass, use the narrowest row that works:
+Use the narrowest row that works:
 
 | You want to let pass                                        | Do this                                                                                               | Where the reason goes                                                                       |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

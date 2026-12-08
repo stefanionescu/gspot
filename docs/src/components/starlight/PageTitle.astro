@@ -1,0 +1,59 @@
+---
+import { findSidebarPlace } from '#docs/sidebar.ts';
+import { PAGE_TITLE_ID } from '#docs/config/site.ts';
+import InlineText from '#docs/components/InlineText.astro';
+
+const { entry, sidebar } = Astro.locals.starlightRoute;
+const { title, description } = entry.data;
+const section = findSidebarPlace(sidebar, Astro.url.pathname)?.section ?? '';
+---
+
+<div class="page-title">
+    {section !== '' && <p class="page-section">{section}</p>}
+    <h1 id={PAGE_TITLE_ID}>{title}</h1>
+    {
+        description !== undefined && (
+            <p class="page-lead">
+                <InlineText text={description} />
+            </p>
+        )
+    }
+</div>
+
+<style>
+    .page-section {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+        line-height: 26px;
+    }
+
+    h1 {
+        margin: 10px 0 0;
+        color: var(--color-text);
+        font-size: 2.5rem;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+    }
+
+    .page-title > h1:first-child {
+        margin-block-start: 0;
+    }
+
+    .page-lead {
+        margin: 12px 0 0;
+        color: var(--color-text-secondary);
+        font-size: 1.125rem;
+        line-height: 28px;
+        text-wrap: pretty;
+    }
+
+    @media (width < 50rem) {
+        h1 {
+            font-size: 2rem;
+            line-height: 1.25;
+        }
+    }
+</style>

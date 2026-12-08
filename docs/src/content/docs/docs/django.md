@@ -1,9 +1,10 @@
 ---
 title: Django
+description: "The `django` configuration adds Semgrep rules for the views and settings of a Django project."
 configurations: [django]
 ---
 
-The `django` configuration adds Semgrep rules for the views and settings of a Django project. gspot turns it on when the
+gspot turns it on when the
 project depends on `django`.
 
 ## Semgrep rules

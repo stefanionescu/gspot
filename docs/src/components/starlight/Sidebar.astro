@@ -1,16 +1,92 @@
 ---
-import { WIDE_SCREEN_QUERY } from '#docs/config/site.ts';
-import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { findSidebarPlace } from '#docs/sidebar.ts';
+import type { SidebarEntry } from '#docs/types/pages.ts';
+import Search from '@astrojs/starlight/components/Search.astro';
+import TreeList from '#docs/components/starlight/TreeList.astro';
+import MenuFooter from '#docs/components/starlight/MenuFooter.astro';
+import { HEADER_LABELS, CHANGELOG_URL } from '#docs/config/frame.ts';
+
+const { sidebar } = Astro.locals.starlightRoute;
+const place = findSidebarPlace(sidebar, Astro.url.pathname);
+// The changelog is a site page, so Starlight leaves it out of the pages that the docs step through.
+const changelog: SidebarEntry = {
+    type: 'link',
+    label: HEADER_LABELS.changelog,
+    href: CHANGELOG_URL,
+    isCurrent: false,
+    badge: undefined,
+    attrs: {},
+};
 ---
 
-<Default />
-<script is:inline define:vars={{ WIDE_SCREEN_QUERY }}>
-    (() => {
-        if (!matchMedia(WIDE_SCREEN_QUERY).matches) return;
-        const pane = document.querySelector('#starlight__sidebar');
-        if (pane === null) return;
-        const link = pane.querySelector('a[aria-current="page"]');
-        if (link === null || pane.scrollTop > 0) return;
-        if (link.getBoundingClientRect().bottom > innerHeight) link.scrollIntoView({ block: 'center' });
-    })();
+<div class="docs-sidebar">
+    <div class="docs-search">
+        <Search />
+    </div>
+    <div class="docs-tree" data-sidebar-tree>
+        {
+            sidebar.map((section) => (
+                <div class="docs-tree-section">
+                    {section.type === 'group' && <p class="docs-tree-title">{section.label}</p>}
+                    <TreeList
+                        entries={section.type === 'group' ? section.entries : [section]}
+                        depth={0}
+                        place={place}
+                    />
+                </div>
+            ))
+        }
+        <TreeList entries={[changelog]} depth={0} place={place} />
+    </div>
+    <MenuFooter />
+</div>
+
+<script>
+    // The tree scrolls on its own, so a page low in it would open out of view.
+    const tree = document.querySelector<HTMLElement>('[data-sidebar-tree]');
+    const link = tree === null ? null : tree.querySelector<HTMLElement>('[aria-current]');
+    if (tree !== null && link !== null && link.getBoundingClientRect().bottom > tree.getBoundingClientRect().bottom)
+        link.scrollIntoView({ block: 'center' });
 </script>
+
+<style>
+    .docs-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-block-size: 100%;
+    }
+
+    .docs-tree {
+        display: grid;
+        gap: 24px;
+    }
+
+    .docs-tree-title {
+        margin: 0 0 6px;
+        padding-inline: 12px;
+        color: var(--color-text);
+        font-size: var(--font-size-small);
+        font-weight: 500;
+        line-height: 26px;
+    }
+
+    @media (width >= 50rem) {
+        .docs-sidebar {
+            block-size: 100%;
+            min-block-size: 0;
+        }
+
+        /* The tree scrolls between the search field and the theme switch, and fades out at its end. */
+        .docs-tree {
+            flex: 1;
+            align-content: start;
+            margin-inline-end: -8px;
+            padding-block-end: 24px;
+            padding-inline-end: 8px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+        }
+    }
+</style>

@@ -1,0 +1,26 @@
+---
+title: Setup prompt
+description: Paste one prompt into a coding agent, and it sets gspot up in your repository.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { SETUP_PROMPT } from '#docs/config/frame.ts';
+
+Paste this prompt into a coding agent that can run commands in your repository, such as Claude Code, Codex, or Cursor:
+
+<Code code={SETUP_PROMPT} lang="text" />
+
+The prompt points the agent to [`setup.md`](/setup.md), the setup steps written for coding agents. The agent runs
+`gspot scan`, asks you which level to use, and waits for your answer. Then it runs `gspot init`, deletes the old tool
+settings that gspot reports, commits the setup, and lists the findings that remain and what it ignored.
+
+## Before you paste it
+
+- Commit your work, because `gspot init` deletes the tool config files that it replaces.
+- Install your project's dependencies and commit your lockfile, as [Quickstart](/docs/quickstart/) says.
+- Run the agent in the root folder of your Git repository.
+
+## After the agent finishes
+
+Read the commit that the agent made, and each ignore that it added to `gspot.toml`. An ignore names a rule, the paths it
+covers, and a reason. Remove one with `gspot unignore` once you fix the code. [Ignore findings](/docs/ignore/) shows how.

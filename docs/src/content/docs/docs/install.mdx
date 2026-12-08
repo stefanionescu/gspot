@@ -1,5 +1,6 @@
 ---
 title: Install
+description: "What gspot needs on your machine, and how to add it to a project, set up a clone, and uninstall it."
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -81,7 +82,7 @@ Without a `package.json`, `mise.toml` sets it. Then run `gspot install`, because
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.setup.map(({ label, clone }) => (
         <TabItem label={label}>
-            <Code lang="shell" code={clone.join('\n')} />
+            <Code lang="shell" code={clone.join('\n')} frame="none" />
             {label === 'Yarn' && (
                 <p>
                     Yarn Classic installs with <code>{CLI_REFERENCE.yarnClassicInstall}</code>.

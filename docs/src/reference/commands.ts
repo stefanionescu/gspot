@@ -9,6 +9,7 @@ import {
     EXIT_CODE_HEADING,
     DEFINITION_HEADING,
     EXIT_CODES_HEADING,
+    COMMANDS_DESCRIPTION,
     ENVIRONMENT_VARIABLES,
     GLOBAL_OPTIONS_HEADING,
     ENVIRONMENT_VARIABLES_HEADING,
@@ -60,7 +61,7 @@ export function buildCommandPage(): ReferencePage {
     const exitCodes = CLI_REFERENCE.exitCodes.map(([codes, meaning]) => [`\`${codes}\``, meaning]);
     return buildReferencePage(
         'Commands',
-        undefined,
+        COMMANDS_DESCRIPTION,
         `${COMMANDS_OPENING + formatTable(['Command', PURPOSE_HEADING], commandRows)}\n${commands
             .map((command) => formatCommand(command))
             .join('')}${formatSection(

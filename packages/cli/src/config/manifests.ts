@@ -22,6 +22,7 @@ export const DETECTION_LABELS = {
 // docs links
 export const DOCS_ROUTES = {
     quickstart: '/docs/quickstart/',
+    setupPrompt: '/docs/setup-prompt/',
     install: '/docs/install/',
     stage: '/docs/concepts/#stages',
     levels: '/docs/concepts/#levels',

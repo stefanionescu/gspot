@@ -18,6 +18,7 @@ import {
     CHECK_RUN_LABELS,
     TURN_OFF_HEADING,
     CHECK_FIX_MESSAGE,
+    CHECKS_DESCRIPTION,
     CHECK_NEEDS_LABELS,
     LINT_RULES_HEADING,
     REFUSED_FORM_LABEL,
@@ -123,7 +124,7 @@ export function buildCheckIndex(): ReferencePage {
     const { checks } = CLI_REFERENCE;
     return buildReferencePage(
         'Checks',
-        undefined,
+        CHECKS_DESCRIPTION,
         CHECKS_OPENING +
             Object.entries(CLI_REFERENCE.groups)
                 .map(([group, title]) => {

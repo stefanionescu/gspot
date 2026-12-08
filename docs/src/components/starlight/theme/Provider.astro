@@ -1,16 +1,22 @@
 ---
-import { THEME_STORAGE_KEY } from '#docs/config/site.ts';
+import { THEME_CHOICES } from '#docs/config/site.ts';
+import { DEFAULT_THEME, THEME_STORAGE_KEY, THEME_SCHEME_QUERY } from '#docs/config/scripts.ts';
+
+const choices = THEME_CHOICES.map(({ value }) => value);
 ---
 
-<meta name="color-scheme" content="dark" />
-<script is:inline define:vars={{ THEME_STORAGE_KEY }}>
+<meta name="color-scheme" content={DEFAULT_THEME} />
+<script is:inline define:vars={{ choices, DEFAULT_THEME, THEME_STORAGE_KEY, THEME_SCHEME_QUERY }}>
     let stored;
     try {
         stored = localStorage.getItem(THEME_STORAGE_KEY);
     } catch (error) {
         if (!(error instanceof DOMException)) throw error;
     }
-    const theme = stored === 'light' ? 'light' : 'dark';
+    const choice = choices.includes(stored) ? stored : DEFAULT_THEME;
+    const isLight = choice === 'light' || (choice === 'system' && matchMedia(THEME_SCHEME_QUERY).matches);
+    const theme = isLight ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.themeChoice = choice;
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme);
 </script>

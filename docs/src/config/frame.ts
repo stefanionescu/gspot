@@ -1,8 +1,7 @@
-import { SETUP_FILE_URL } from '#docs/config/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { NPM_URL, REPOSITORY_URL } from '#docs/config/site.ts';
-import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { FeatureLink, FooterColumn } from '#docs/types/frame.ts';
+import { DOCS_PATHS, DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 
 // art
 // Each render comes at the size of one screen pixel and at twice that size for sharp screens.
@@ -51,7 +50,7 @@ export const FOOTER_COLUMNS = [
             { label: 'Quickstart', href: DOCS_ROUTES.quickstart },
             { label: 'Configure', href: DOCS_ROUTES.changeSettings },
             { label: 'Reference', href: DOCS_ROUTES.checks },
-            { label: 'Setup prompt', href: DOCS_ROUTES.quickstart },
+            { label: 'Setup prompt', href: DOCS_ROUTES.setupPrompt },
         ],
     },
     {
@@ -127,5 +126,5 @@ export const ORBIT_LAYERS = 20;
 export const SKIP_LINK_LABEL = 'Skip to content';
 
 // setup prompt
-export const SETUP_PROMPT = `Fetch and follow the instructions at ${SETUP_FILE_URL} to set up gspot in this repository.`;
+export const SETUP_PROMPT = `Fetch and follow the instructions at ${DOCS_PATHS.setup} to set up gspot in this repository.`;
 export const SETUP_PROMPT_LABELS = { idle: 'Setup prompt', copied: 'Prompt copied' } as const;

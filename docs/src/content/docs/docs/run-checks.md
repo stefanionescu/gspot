@@ -1,5 +1,6 @@
 ---
 title: Run checks
+description: "Read the report of `gspot check`, explain a finding, choose what to check, and fix findings."
 ---
 
 This report from `gspot check` has two failed checks:

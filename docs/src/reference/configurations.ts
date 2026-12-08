@@ -3,14 +3,8 @@ import { formatCheckSection } from '#docs/reference/checks.ts';
 import { formatSettingLink } from '#docs/reference/settings.ts';
 import { CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
+import { formatTable, formatSection, buildReferencePage, formatConfigurationLink } from '#docs/reference/markdown.ts';
 
-import {
-    formatText,
-    formatTable,
-    formatSection,
-    buildReferencePage,
-    formatConfigurationLink,
-} from '#docs/reference/markdown.ts';
 import {
     SETS_HEADING,
     CHECKS_HEADING,
@@ -32,6 +26,7 @@ import {
     CONFIGURATIONS_OPENING,
     TOOLS_VERSIONS_HEADING,
     ALWAYS_SELECTED_MESSAGE,
+    CONFIGURATIONS_DESCRIPTION,
 } from '#docs/config/reference.ts';
 
 function formatRuleFiles(configuration: CliReference['configurations'][number]): string {
@@ -145,8 +140,7 @@ function buildConfigurationPage(
         configuration.requires.map((name) => formatConfigurationLink(name)),
     );
     const opening = [
-        formatText(configuration.description),
-        required === '' ? '' : `It requires ${required}.`,
+        required === '' ? '' : `\`${configuration.name}\` requires ${required}.`,
         formatConfigurationGuide(configuration.name, guides),
     ]
         .filter(Boolean)
@@ -167,7 +161,7 @@ export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>)
     });
     const index = buildReferencePage(
         'Configurations',
-        undefined,
+        CONFIGURATIONS_DESCRIPTION,
         CONFIGURATIONS_OPENING +
             formatSection('Core checks', new Intl.ListFormat('en', { type: 'conjunction' }).format(alwaysSelected)) +
             groupSections.join(''),

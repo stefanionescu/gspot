@@ -28,3 +28,9 @@ export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 // tabs
 // A tab belongs to the tab list that holds it directly, so a panel can hold a tab list of its own.
 export const TAB_SELECTOR = '[data-tabs] > [role="tab"]';
+
+// theme switch
+// The docs open dark until a reader picks another theme, as the site pages are dark.
+export const DEFAULT_THEME = 'dark';
+export const THEME_SCHEME_QUERY = '(prefers-color-scheme: light)';
+export const THEME_STORAGE_KEY = 'starlight-theme';

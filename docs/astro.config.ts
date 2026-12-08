@@ -19,26 +19,13 @@ import {
     CODE_THEME,
     SITE_TITLE,
     REPOSITORY_URL,
-    README_OPENING_BLOCKS,
+    CODE_THEME_LIGHT,
+    CODE_LANGUAGE_TITLES,
 } from '#docs/config/site.ts';
 
 // A stylesheet up to this size goes into the page, so the first paint does not wait for it. The home page styles fit,
 // and the shared Starlight and code block styles stay files that the browser caches.
 const INLINE_STYLESHEET_BYTES = 12_288;
-
-function readReadmeSentence(): string {
-    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-    const [, paragraph] = readme.split('\n\n', README_OPENING_BLOCKS);
-    if (paragraph === undefined || paragraph === '')
-        throw new Error('README.md must open with a paragraph after its title.');
-    const [first] = new Intl.Segmenter('en', { granularity: 'sentence' }).segment(
-        paragraph.replaceAll('\n', ' ').trim(),
-    );
-    if (first === undefined) throw new Error('README.md must contain an opening sentence.');
-    return first.segment.trim();
-}
-
-const README_OPENING = readReadmeSentence();
 
 const MERMAID_THEMES = Object.fromEntries(
     Object.entries(PALETTE).map(([theme, colors]) => [
@@ -64,6 +51,12 @@ const MERMAID_FONT_STYLES = new URL('node_modules/@fontsource-variable/schibsted
 const PLAYWRIGHT_CLI = fileURLToPath(new URL('node_modules/playwright/cli.js', import.meta.url));
 const MERMAID_CLASS = 'language-mermaid';
 const MERMAID_SOURCE_CLASS = 'mermaid-source';
+const TABLE_SCROLL_BOX = {
+    type: 'element' as const,
+    tagName: 'div',
+    properties: { className: ['table-scroll'], tabIndex: 0 },
+    children: [],
+};
 const MERMAID_SOURCE = /<pre class="mermaid-source" data-diagram="([A-Za-z0-9+/=]*)"[^>]*>[^<]*<\/pre>/gu;
 
 type HastElement = Extract<HastNode, { type: 'element' }>;
@@ -99,6 +92,27 @@ const MERMAID_SOURCE_PLUGIN = defineHastPlugin({
                 },
                 children: [text],
             };
+        },
+    },
+});
+
+/**
+Wrap each table of the docs, from Markdown or from MDX markup, in a box that scrolls sideways, so a table fills the
+column and a wider one scrolls inside the box instead of the page. The box takes keyboard focus, so a keyboard can
+scroll it too.
+*/
+const TABLE_SCROLL_PLUGIN = defineHastPlugin({
+    name: 'gspot-table-scroll',
+    element: {
+        filter: ['table'],
+        visit: (node, context) => {
+            context.wrapNode(node, TABLE_SCROLL_BOX);
+        },
+    },
+    mdxJsxFlowElement: {
+        filter: ['table'],
+        visit: (node, context) => {
+            context.wrapNode(node, TABLE_SCROLL_BOX);
         },
     },
 });
@@ -157,7 +171,6 @@ export default defineConfig({
             assetsInlineLimit: (filePath, content) =>
                 filePath.endsWith('.css') ? content.length <= INLINE_STYLESHEET_BYTES : undefined,
         },
-        define: { 'import.meta.env.PUBLIC_GSPOT_README_OPENING': JSON.stringify(README_OPENING) },
         resolve: {
             tsconfigPaths: true,
             alias: {
@@ -172,14 +185,17 @@ export default defineConfig({
     },
     integrations: [
         {
-            name: 'gspot-mermaid',
+            name: 'gspot-markdown',
             hooks: {
                 'astro:config:setup': ({ config }) => {
                     const { processor } = config.markdown;
                     if (processor.name !== 'satteri')
-                        throw new Error('The Mermaid diagrams need the satteri Markdown processor.');
+                        throw new Error(
+                            'The Mermaid diagrams and the table boxes need the satteri Markdown processor.',
+                        );
                     (processor.options as { hastPlugins: HastPluginEntry[] }).hastPlugins.unshift(
                         MERMAID_SOURCE_PLUGIN,
+                        TABLE_SCROLL_PLUGIN,
                     );
                 },
                 'astro:build:done': ({ dir }) => replaceMermaidMarkers(dir),
@@ -195,29 +211,55 @@ export default defineConfig({
                 Head: './src/components/starlight/Head.astro',
                 Header: './src/components/starlight/Header.astro',
                 Footer: './src/components/starlight/Footer.astro',
-                Hero: './src/components/starlight/Hero.astro',
-                SiteTitle: './src/components/starlight/SiteTitle.astro',
+                PageTitle: './src/components/starlight/PageTitle.astro',
                 ThemeProvider: './src/components/starlight/theme/Provider.astro',
-                ThemeSelect: './src/components/starlight/theme/Select.astro',
                 MobileMenuToggle: './src/components/starlight/MobileMenuToggle.astro',
                 Sidebar: './src/components/starlight/Sidebar.astro',
             },
             expressiveCode: {
-                themes: [CODE_THEME],
-                defaultProps: { frame: 'code', wrap: true, hangingIndent: 2 },
+                themes: [CODE_THEME, CODE_THEME_LIGHT],
+                defaultProps: {
+                    frame: 'code',
+                    wrap: true,
+                    hangingIndent: 2,
+                    overridesByLang: { shell: { title: CODE_LANGUAGE_TITLES.shell } },
+                },
                 styleOverrides: {
-                    borderRadius: '0.5rem',
-                    codePaddingBlock: '0.875rem',
+                    borderRadius: 'var(--radius-window)',
+                    borderColor: 'var(--color-hairline)',
+                    codeFontFamily: 'var(--font-mono)',
+                    codeFontSize: 'var(--font-size-code)',
+                    codeLineHeight: 'var(--line-height-code)',
+                    codePaddingBlock: '16px',
+                    codePaddingInline: '20px',
+                    uiFontFamily: 'var(--font-mono)',
+                    uiFontSize: 'var(--font-size-small)',
+                    uiLineHeight: '22px',
+                    uiPaddingBlock: '11px',
+                    uiPaddingInline: '16px',
                     frames: {
-                        editorTabBarBackground: 'var(--sl-color-gray-7, var(--sl-color-gray-6))',
-                        editorActiveTabForeground: 'var(--sl-color-gray-3)',
+                        frameBoxShadowCssValue: 'none',
+                        editorActiveTabBackground: 'transparent',
+                        editorActiveTabForeground: 'var(--color-text-secondary)',
+                        editorActiveTabBorderColor: 'transparent',
+                        editorActiveTabIndicatorHeight: '0px',
                         editorActiveTabIndicatorTopColor: 'transparent',
-                        editorTabBarBorderBottomColor: 'var(--sl-color-gray-5)',
+                        editorActiveTabIndicatorBottomColor: 'transparent',
+                        editorTabsMarginInlineStart: '0px',
+                        editorTabsMarginBlockStart: '0px',
+                        editorTabBorderRadius: '0px',
+                        editorTabBarBackground: 'transparent',
+                        editorTabBarBorderColor: 'var(--color-hairline)',
+                        editorTabBarBorderBottomColor: 'var(--color-hairline)',
+                        inlineButtonForeground: 'var(--color-text-secondary)',
+                        inlineButtonBorderOpacity: '0',
+                        inlineButtonBackgroundIdleOpacity: '0',
+                        inlineButtonBackgroundHoverOrFocusOpacity: '0.1',
                     },
                 },
             },
             editLink: { baseUrl: EDIT_URL },
-            customCss: ['./src/styles/tokens.css', './src/styles/base.css', './src/theme.css', './src/styles/docs.css'],
+            customCss: ['./src/styles/tokens.css', './src/styles/base.css', './src/styles/docs.css'],
             social: [{ icon: 'github', label: 'GitHub', href: REPOSITORY_URL }],
             sidebar: SIDEBAR,
         }),

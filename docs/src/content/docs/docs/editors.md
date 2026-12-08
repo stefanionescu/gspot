@@ -1,8 +1,9 @@
 ---
 title: Editors
+description: "Editor extensions read the same generated config files as gspot."
 ---
 
-Editor extensions read the same generated config files as gspot. The ESLint and Prettier extensions run the packages of
+The ESLint and Prettier extensions run the packages of
 your project, not the copies that gspot installs, so their versions can differ, as the output of each extension shows.
 
 ## Before you open the editor

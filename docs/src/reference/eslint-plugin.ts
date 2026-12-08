@@ -138,14 +138,18 @@ export function buildPluginPages(): Map<string, ReferencePage> {
     const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
     for (const heading of ['## Install\n', '## Use\n', '## Rule reference'])
         if (!readme.includes(heading)) throw new Error(`The plugin README lost its heading ${heading.trim()}.`);
-    const introduction = readme
+    // The first paragraph of the README leads the page, and the rest of it opens the body.
+    const [lead = '', ...paragraphs] = readme
         .slice(readme.indexOf('\n'), readme.indexOf('## Rule reference'))
         .trim()
+        .split('\n\n');
+    const introduction = paragraphs
+        .join('\n\n')
         .replace('## Install\n', () => `## Install\n\n${requirements}\n`)
         .replace('## Use\n', () => `## Use\n\n${formatPluginPresets()}\n`);
     const index = buildReferencePage(
         pluginPackage.name,
-        pluginPackage.description,
+        lead,
         introduction +
             formatSection(
                 'Rules',

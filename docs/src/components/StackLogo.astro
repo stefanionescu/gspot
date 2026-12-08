@@ -2,15 +2,15 @@
 import { CANVAS_COLOR } from '#docs/config/site.ts';
 import { measureContrast } from '#docs/contrast.ts';
 import type { LogoName } from '#docs/types/frame.ts';
-import { LOGOS, LOGO_LIGHT_COLOR, LOGO_MIN_CONTRAST } from '#docs/config/logos.ts';
+import { LOGOS, LOGO_TEXT_COLOR, LOGO_MIN_CONTRAST } from '#docs/config/logos.ts';
 
 type Props = { name: LogoName; size: number };
 const { name, size } = Astro.props;
 const { hex, path } = LOGOS[name];
-const color = measureContrast(hex, CANVAS_COLOR) < LOGO_MIN_CONTRAST ? LOGO_LIGHT_COLOR : `#${hex}`;
+const color = measureContrast(hex, CANVAS_COLOR) < LOGO_MIN_CONTRAST ? LOGO_TEXT_COLOR : `#${hex}`;
 ---
 
-<svg class="stack-logo" width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden="true">
+<svg class="stack-logo" width={size} height={size} viewBox="0 0 24 24" style={`fill: ${color}`} aria-hidden="true">
     <path d={path} />
 </svg>
 

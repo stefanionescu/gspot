@@ -76,6 +76,7 @@ Starlight keeps its own 50rem and 72rem widths inside the docs.
     --space-gutter: 20px;
     --space-section: clamp(96px, 24px + 10vw, 160px);
     --width-content: 1200px;
+    --width-docs: 1344px;
     --width-text: 640px;
     --header-height: 64px;
     --target-size: 44px;

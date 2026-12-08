@@ -120,8 +120,9 @@ const { variant } = Astro.props;
         padding-inline: var(--space-gutter);
     }
 
+    /* The docs header is wider than the site header, as the three docs columns need. */
     .site-header[data-variant='docs'] .header-bar {
-        max-inline-size: none;
+        max-inline-size: calc(var(--width-docs) + 2 * var(--space-gutter));
     }
 
     .header-brand {

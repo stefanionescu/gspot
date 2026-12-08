@@ -1,22 +1,19 @@
 ---
 import { DOCS_ROUTES } from '@gspothq/cli/reference';
 import Head from '@astrojs/starlight/components/Head.astro';
+import { buildSocialImageUrl } from '#docs/social-image.ts';
+import { OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
 import RuleRedirect from '#docs/components/starlight/RuleRedirect.astro';
-import { SOCIAL_IMAGE, SECTION_IMAGES, SECTION_SEGMENT } from '#docs/config/site.ts';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 
-const section = SECTION_SEGMENT.exec(Astro.url.pathname)?.groups?.['section'] ?? '';
-const sectionImage = SECTION_IMAGES.get(section);
-const image =
-    sectionImage === undefined
-        ? SOCIAL_IMAGE
-        : { path: sectionImage.path, alt: `The gspot name and logo, with the section name ${sectionImage.name}.` };
+const { title } = Astro.locals.starlightRoute.entry.data;
 ---
 
 <Head />
-<meta property="og:image" content={new URL(image.path, Astro.site).href} />
-<meta property="og:image:width" content={String(SOCIAL_IMAGE.width)} />
-<meta property="og:image:height" content={String(SOCIAL_IMAGE.height)} />
-<meta property="og:image:alt" content={image.alt} />
+<meta name="theme-color" content={CANVAS_COLOR} />
+<meta property="og:image" content={buildSocialImageUrl(Astro.url.pathname, Astro.site)} />
+<meta property="og:image:width" content={String(OPEN_GRAPH.width)} />
+<meta property="og:image:height" content={String(OPEN_GRAPH.height)} />
+<meta property="og:image:alt" content={title} />
 <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
 {Astro.url.pathname === DOCS_ROUTES.eslintPlugin && <RuleRedirect />}

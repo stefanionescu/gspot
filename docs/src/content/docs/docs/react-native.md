@@ -1,10 +1,10 @@
 ---
 title: React Native
+description: "The `react-native` configuration adds the rules of `@react-native/eslint-plugin`, and patterns for lists, touch targets, the window size, and secrets in AsyncStorage."
 configurations: [react-native]
 ---
 
-The `react-native` configuration adds the rules of `@react-native/eslint-plugin`, and patterns for lists, touch targets,
-the window size, and secrets in AsyncStorage. Its rules run in `javascript/eslint`, along with the
+The rules run in `javascript/eslint`, along with the
 [React](/docs/react/) rules, and the browser accessibility rules of `react-dom` stay off.
 
 React Native sources get the React Native globals, with `process` and `require` but no other Node.js globals, such as

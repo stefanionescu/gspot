@@ -1,6 +1,8 @@
 import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
+import type { LogoName } from '#docs/types/frame.ts';
 import type { CollectionEntry } from 'astro:content';
+import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import type { INTEGRATIONS, integrationPageSchema } from '#docs/config/integrations.ts';
 
 export type ReferencePage = {
@@ -55,3 +57,34 @@ export type OpenGraphAssets = { font: string; art: Map<string, string> };
 The image file of a page, and the HTML of the card that Chromium draws into it.
 */
 export type OpenGraphCard = { output: URL; html: string };
+
+export type SidebarEntry = StarlightRouteData['sidebar'][number];
+
+/**
+The sidebar link of a page, or of the index page that holds it, with the label of its top-level group. Its state is
+`page` for the link of the page itself and `true` for the index page that holds it.
+*/
+export type SidebarPlace = { href: string; section: string; state: 'page' | 'true' };
+
+export type SidebarTreeLink = {
+    type: 'link';
+    href: string;
+    label: string;
+    logo: LogoName | undefined;
+    state: SidebarPlace['state'] | undefined;
+};
+
+/**
+A language group of the sidebar, which opens to its own page and the pages of its frameworks.
+*/
+export type SidebarTreeGroup = {
+    type: 'group';
+    label: string;
+    logo: LogoName | undefined;
+    entries: SidebarEntry[];
+    isOpen: boolean;
+    /**
+    An empty string when the page of the language is the current page, which marks the group as current.
+    */
+    current: '' | undefined;
+};

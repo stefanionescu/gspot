@@ -1,9 +1,9 @@
 ---
 title: Import rules
+description: "Import rules keep the layers of your code apart, so that code in `src/core/` cannot import code from `src/app/`."
 ---
 
-Import rules keep the layers of your code apart, so that code in `src/core/` cannot import code from `src/app/`. You
-list the layers in `gspot.toml`, lowest first, and gspot reports each import that reaches a higher layer. ESLint checks
+You list the layers in `gspot.toml`, lowest first, and gspot reports each import that reaches a higher layer. ESLint checks
 the imports of JavaScript and TypeScript files, and the check `structure/import-rules` checks those of Python and Swift
 files.
 

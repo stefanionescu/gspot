@@ -1,59 +1,93 @@
 ---
-import { Icon } from '@astrojs/starlight/components';
-import { THEME_STORAGE_KEY, THEME_SWITCH_LABELS } from '#docs/config/site.ts';
+import Icon from '#docs/components/Icon.astro';
+import { THEME_CHOICES, THEME_SWITCH_LABEL } from '#docs/config/site.ts';
 ---
 
-<theme-toggle
-    data-storage-key={THEME_STORAGE_KEY}
-    data-dark-label={THEME_SWITCH_LABELS.dark}
-    data-light-label={THEME_SWITCH_LABELS.light}
->
-    <button type="button" class="icon-button" aria-label={THEME_SWITCH_LABELS.dark} title={THEME_SWITCH_LABELS.dark}>
-        <span class="moon">
-            <Icon name="moon" size="1.25rem" />
-        </span>
-        <span class="sun">
-            <Icon name="sun" size="1.25rem" />
-        </span>
-    </button>
-</theme-toggle>
+<theme-switch class="theme-switch" role="group" aria-label={THEME_SWITCH_LABEL}>
+    {
+        THEME_CHOICES.map(({ value, label, icon }) => (
+            <button type="button" aria-label={label} aria-pressed="false" data-theme-choice={value}>
+                <Icon name={icon} size={15} />
+            </button>
+        ))
+    }
+</theme-switch>
 
 <script>
-    class ThemeToggle extends HTMLElement {
+    import { DEFAULT_THEME, THEME_STORAGE_KEY, THEME_SCHEME_QUERY } from '#docs/config/scripts.ts';
+
+    class ThemeSwitch extends HTMLElement {
         connectedCallback(): void {
-            const button = this.querySelector('button') as HTMLButtonElement;
             const root = document.documentElement;
-            const darkLabel = this.dataset['darkLabel'] as string;
-            const lightLabel = this.dataset['lightLabel'] as string;
-            const refreshLabel = (): void => {
-                const text = root.dataset['theme'] === 'light' ? lightLabel : darkLabel;
-                button.setAttribute('aria-label', text);
-                button.title = text;
+            const buttons = [...this.querySelectorAll<HTMLButtonElement>('button[data-theme-choice]')];
+            const scheme = matchMedia(THEME_SCHEME_QUERY);
+            const applyChoice = (choice: string): void => {
+                const isLight = choice === 'light' || (choice === 'system' && scheme.matches);
+                const theme = isLight ? 'light' : 'dark';
+                root.dataset['theme'] = theme;
+                root.dataset['themeChoice'] = choice;
+                document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme);
+                for (const button of buttons)
+                    button.setAttribute('aria-pressed', String(button.dataset['themeChoice'] === choice));
             };
-            refreshLabel();
-            button.addEventListener('click', () => {
-                const next = root.dataset['theme'] === 'light' ? 'dark' : 'light';
-                root.dataset['theme'] = next;
-                refreshLabel();
-                try {
-                    localStorage.setItem(this.dataset['storageKey'] as string, next);
-                } catch (error) {
-                    if (!(error instanceof DOMException)) throw error;
-                }
+            applyChoice(root.dataset['themeChoice'] ?? DEFAULT_THEME);
+            scheme.addEventListener('change', () => {
+                if (root.dataset['themeChoice'] === 'system') applyChoice('system');
             });
+            for (const button of buttons)
+                button.addEventListener('click', () => {
+                    const choice = button.dataset['themeChoice'] ?? DEFAULT_THEME;
+                    applyChoice(choice);
+                    try {
+                        localStorage.setItem(THEME_STORAGE_KEY, choice);
+                    } catch (error) {
+                        if (!(error instanceof DOMException)) throw error;
+                    }
+                });
         }
     }
-    customElements.define('theme-toggle', ThemeToggle);
+    customElements.define('theme-switch', ThemeSwitch);
 </script>
 
 <style>
-    .moon,
-    .sun {
-        display: contents;
+    .theme-switch {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-control);
     }
 
-    :global([data-theme='light']) .moon,
-    :global([data-theme='dark']) .sun {
-        display: none;
+    button {
+        display: grid;
+        place-items: center;
+        inline-size: 28px;
+        block-size: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: var(--color-text-muted);
+        cursor: pointer;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    button:hover {
+        color: var(--color-text-secondary);
+    }
+
+    /* The script sets aria-pressed on the button of the chosen theme. */
+    button:global([aria-pressed='true']) {
+        background: var(--color-fill-strong);
+        color: var(--color-text);
+    }
+
+    @media (width < 64rem) {
+        button {
+            inline-size: var(--target-size);
+            block-size: var(--target-size);
+        }
     }
 </style>

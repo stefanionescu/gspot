@@ -1,8 +1,9 @@
 ---
 title: Files and caches
+description: "gspot writes its files from the settings in `gspot.toml`."
 ---
 
-gspot writes its files from the settings in `gspot.toml`. To change a generated file, change the setting with `gspot set`,
+To change a generated file, change the setting with `gspot set`,
 `gspot add`, or `gspot ignore`, which rewrite the files. After you edit `gspot.toml` by hand, run `gspot install`.
 
 ```mermaid

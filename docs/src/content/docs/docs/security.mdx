@@ -1,11 +1,12 @@
 ---
 title: Security
+description: "gspot scans each commit and each push for secrets."
 configurations: [security, docker, github-actions, secrets, pyjwt, machine-learning]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-gspot scans each commit and each push for secrets. A push that changes a lockfile also looks up the locked packages for
+A push that changes a lockfile also looks up the locked packages for
 known vulnerabilities, as [Dependencies](/docs/dependencies/) describes, and Semgrep runs when a configuration or your
 settings give it rules.
 

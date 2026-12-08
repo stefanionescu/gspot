@@ -1,5 +1,6 @@
 ---
 title: Monorepos
+description: "A scope gives one folder of a monorepo its own configurations and settings."
 ---
 
 `gspot init` plans a [scope](/docs/concepts/#scopes) for each folder with a tracked project file, such as `package.json`,

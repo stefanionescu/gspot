@@ -1,20 +1,27 @@
 import {
+    siCss,
+    siExpo,
     siRuff,
     siYaml,
-    siBiome,
     siAstro,
+    siBiome,
+    siFlask,
+    siHtml5,
     siReact,
     siSwift,
-    siEslint,
     siDjango,
     siDocker,
+    siEslint,
+    siNestjs,
     siPython,
     siSvelte,
-    siGnubash,
+    siExpress,
     siFastapi,
+    siGnubash,
+    siMarkdown,
     siPrettier,
-    siVuedotjs,
     siSupabase,
+    siVuedotjs,
     siNextdotjs,
     siJavascript,
     siPostgresql,
@@ -23,23 +30,30 @@ import {
 } from 'simple-icons';
 
 // logo contrast
-// A logo color under the WCAG contrast of essential graphics on the canvas draws the logo in white, as Next.js and
-// Django draw their own logos on dark backgrounds.
-export const LOGO_LIGHT_COLOR = '#fff';
 export const LOGO_MIN_CONTRAST = 3;
+// A logo color under the WCAG contrast of essential graphics on the dark canvas draws the logo in the strong text color:
+// white on dark pages, as Next.js and Django draw their own logos on dark backgrounds, and black in the light docs theme.
+export const LOGO_TEXT_COLOR = 'var(--color-text-strong)';
 
 // logos
 // Simple Icons names each logo by its slug, and the site uses the same names.
 export const LOGOS = {
     astro: siAstro,
     biome: siBiome,
+    css: siCss,
     django: siDjango,
     docker: siDocker,
     eslint: siEslint,
+    expo: siExpo,
+    express: siExpress,
     fastapi: siFastapi,
+    flask: siFlask,
     githubactions: siGithubactions,
     gnubash: siGnubash,
+    html5: siHtml5,
     javascript: siJavascript,
+    markdown: siMarkdown,
+    nestjs: siNestjs,
     nextdotjs: siNextdotjs,
     postgresql: siPostgresql,
     prettier: siPrettier,

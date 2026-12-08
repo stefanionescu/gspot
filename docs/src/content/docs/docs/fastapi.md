@@ -1,10 +1,10 @@
 ---
 title: FastAPI
+description: "The `fastapi` configuration adds the FastAPI rules of Ruff, and three Semgrep rules for the settings and errors of a FastAPI application."
 configurations: [fastapi]
 ---
 
-The `fastapi` configuration adds the FastAPI rules of Ruff, and three Semgrep rules for the settings and errors of a
-FastAPI application. To check an OpenAPI description of the service, add the
+To check an OpenAPI description of the service, add the
 [`openapi` configuration](/docs/reference/configurations/openapi/).
 
 ## Ruff rules

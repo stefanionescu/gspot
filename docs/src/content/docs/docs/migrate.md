@@ -1,8 +1,8 @@
 ---
 title: Migrate your linters
+description: "gspot replaces the config files of the tools that it runs, and `gspot.toml` then holds the settings of all those tools."
 ---
 
-gspot replaces the config files of the tools that it runs, and `gspot.toml` then holds the settings of all those tools.
 To move your repository to gspot, follow these steps:
 
 1. Install your project's dependencies, then run `npx @gspothq/cli scan`, which works on a copy of your files. Only the

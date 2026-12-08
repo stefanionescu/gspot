@@ -4,8 +4,6 @@ import { LEVEL_SUGGESTION } from '#docs/config/reference.ts';
 import { DOCS_PATHS, CLI_REFERENCE, MISE_RELEASE_HOSTS } from '@gspothq/cli/reference';
 
 // setup runbook
-// The setup prompt sends a coding agent to this file, which the site serves as Markdown.
-export const SETUP_FILE_URL = `${cliPackage.homepage}/setup.md`;
 const DOCUMENTATION = `## Documentation
 
 - [Troubleshooting](${DOCS_PATHS.troubleshooting})
@@ -34,7 +32,7 @@ copy of the user's repository and changes no file in it.
 7. Tell the user the numbers: the findings of each kind, the files that need formatting, the number of tools, the
    megabytes, and the seconds that each tool took. Name the tool configs that \`gspot init\` deletes.
    Then recommend ${LEVEL_SUGGESTION}.`;
-export const EVALUATION_PROMPT = `Show me what gspot would find in my repository. Fetch ${SETUP_FILE_URL}, follow "${EVALUATION_HEADING}", and change nothing until I answer.`;
+export const EVALUATION_PROMPT = `Show me what gspot would find in my repository. Fetch ${DOCS_PATHS.setup}, follow "${EVALUATION_HEADING}", and change nothing until I answer.`;
 const LANGUAGE_CONFIGURATIONS = CLI_REFERENCE.configurations.filter(({ group }) => group === 'language');
 export const LANGUAGE_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).format(
     LANGUAGE_CONFIGURATIONS.map(({ title }) => title),
@@ -138,7 +136,7 @@ export const LLMS_OPENING = `# ${SITE_TITLE}
 
 gspot sets up linters, formatters, and type checkers for the languages and frameworks in a repository, runs them before
 each commit and push, and writes rules that coding agents follow. To set up gspot in a repository, fetch
-[setup.md](${SETUP_FILE_URL}) and follow its steps.`;
+[setup.md](${DOCS_PATHS.setup}) and follow its steps.`;
 export const LLMS_SECTIONS = { guides: 'Docs', reference: 'Reference' } as const;
 // A page under the folder of one reference page, such as the page of one configuration, is listed by that page.
 export const REFERENCE_INDEX = /\/index$/u;

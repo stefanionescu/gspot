@@ -9,6 +9,7 @@ const tables = buildJsonTables(command, links);
 ---
 
 {tables.map(({ label, rows }) => (
+    <div class="table-scroll">
     <table>
         <thead>
             <tr>
@@ -38,4 +39,5 @@ const tables = buildJsonTables(command, links);
             ))}
         </tbody>
     </table>
+    </div>
 ))}

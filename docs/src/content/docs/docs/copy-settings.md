@@ -1,5 +1,6 @@
 ---
 title: Copy settings
+description: "Start a new repository with the settings of a repository that already uses gspot."
 ---
 
 To set up a new repository with the settings of a repository that already uses gspot, pass the path of its `gspot.toml`

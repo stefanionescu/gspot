@@ -1,9 +1,10 @@
 ---
 title: Express
+description: "The `express` configuration adds ESLint rules for the code of an Express service."
 configurations: [express]
 ---
 
-The `express` configuration adds ESLint rules for the code of an Express service. They report request data written into
+The rules report request data written into
 the SQL text of a call, and values or stack traces in the error that a client gets. Its rules run in
 `javascript/eslint`, before each commit. To check an OpenAPI description of the service, add the
 [`openapi` configuration](/docs/reference/configurations/openapi/).

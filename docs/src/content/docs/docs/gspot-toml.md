@@ -1,9 +1,9 @@
 ---
 title: Change settings
+description: "gspot writes every generated file from `gspot.toml`, so to change how a tool runs, change `gspot.toml`, not the config file of the tool."
 ---
 
-gspot writes every generated file from `gspot.toml`, so to change how a tool runs, change `gspot.toml`, not the config
-file of the tool. `gspot add`, `remove`, `set`, `unset`, `ignore`, and `unignore` edit `gspot.toml` and write the
+`gspot add`, `remove`, `set`, `unset`, `ignore`, and `unignore` edit `gspot.toml` and write the
 generated files again, and they keep your comments and the order of your settings.
 
 ## See the current settings
