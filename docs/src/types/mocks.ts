@@ -27,3 +27,16 @@ export type TimelineRow = {
 A language that a file view highlights.
 */
 export type FileLanguage = 'markdown' | 'shellscript' | 'toml' | 'typescript' | 'yaml';
+
+/**
+A value of `gspot.toml` that a mock writes.
+*/
+export type TomlValue = string | number | boolean | readonly string[];
+
+/**
+The `gspot.toml` that `gspot init` writes for one stack: its configurations, then its tables of settings.
+*/
+export type SetupSettings = {
+    configurations: readonly string[];
+    tables?: Readonly<Record<string, Readonly<Record<string, TomlValue>>>>;
+};

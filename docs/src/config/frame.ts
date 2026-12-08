@@ -91,6 +91,16 @@ export const MENU_LABELS = { github: 'GitHub', navigation: 'Site' } as const;
 // mock states
 export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;
 
+// mock text
+// A mock breaks prose into lines at spaces, and keeps a code span with the punctuation after it on one line. Markdown
+// keeps its headings and comments as they are, and each list item starts a new block that hangs under its marker.
+export const MARKDOWN_BLOCK_START = /^\s*(?:#|<!--|[-*]\s|\d+\.\s)/u;
+export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
+export const MARKDOWN_KEPT_LINE = /^\s*(?:#|<!--)/u;
+export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
+// A rule file opens with this phrase, which AGENTS.md leaves out of the sentence that it lists for the file.
+export const RULE_OPENING = /^Read this rule /u;
+
 // open graph
 // Each page names its Open Graph image after its path, in the folder that the build writes.
 export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, height: 630 } as const;
