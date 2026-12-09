@@ -470,7 +470,7 @@ mobile-starlight-toc :where(.dropdown) a {
     line-height: 28px;
 }
 
-.sl-markdown-content :is(h4, .level-h4) {
+.sl-markdown-content h4 {
     margin-block: 32px 8px;
     font-size: var(--font-size-body);
     line-height: 26px;
