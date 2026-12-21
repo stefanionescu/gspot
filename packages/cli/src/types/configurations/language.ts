@@ -74,6 +74,9 @@ export type YamlFinding = Pick<CheckFinding, 'rule' | 'message'> & { offset: num
 
 export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 
+export type PostgresRange = TextRange & { kind: 'parameter' | 'operator' };
+export type SqlCopy = { text: string; replacements: Map<string, string> };
+
 // The text that SQLFluff read, split into lines with the offset where each starts, and with its tokens masked by spaces.
 export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string };
 

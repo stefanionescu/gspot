@@ -76,28 +76,6 @@ function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], name
         .toArray();
 }
 
-/**
-List the edits of a SQL file: those of its statements, and those of each body of a function or of a DO block between dollar quotes. Two
-edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a bracket, count once.
-*/
-async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[]> {
-    const { statements } = await parseSqlFile(text, cache);
-    const edits = listCodeEdits(replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()), 0);
-    for (const statement of statements) {
-        if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
-        const body = findFunctionBody(text, statement);
-        if (body === undefined) continue;
-        const maskedBody = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
-        edits.push(...listCodeEdits(maskedBody, body.start));
-        if (getFunctionLanguage(statement) !== 'plpgsql') continue;
-        const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
-        if (parsed === undefined) continue;
-        const names = new Set(parsed.names.map((name) => name.toLowerCase()));
-        edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, body, cache), names));
-    }
-    return new Map(edits.map((edit) => [edit.range.start, edit])).values().toArray();
-}
-
 async function checkKeywords(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     // The check reads the Postgres dialects, whose parser it uses.
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect))
@@ -139,6 +117,28 @@ async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promis
         }),
     );
     return changed.flat();
+}
+
+/**
+List the edits of a SQL file: those of its statements, and those of each body of a function or of a DO block between dollar quotes. Two
+edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a bracket, count once.
+*/
+export async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[]> {
+    const { statements } = await parseSqlFile(text, cache);
+    const edits = listCodeEdits(replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()), 0);
+    for (const statement of statements) {
+        if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
+        const body = findFunctionBody(text, statement);
+        if (body === undefined) continue;
+        const maskedBody = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
+        edits.push(...listCodeEdits(maskedBody, body.start));
+        if (getFunctionLanguage(statement) !== 'plpgsql') continue;
+        const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
+        if (parsed === undefined) continue;
+        const names = new Set(parsed.names.map((name) => name.toLowerCase()));
+        edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, body, cache), names));
+    }
+    return new Map(edits.map((edit) => [edit.range.start, edit])).values().toArray();
 }
 
 export const SQL_KEYWORD_CHECKS: Readonly<Record<string, CheckCode>> = {

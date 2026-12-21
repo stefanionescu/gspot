@@ -4,17 +4,19 @@ import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { PRIVATE_FILE, NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import { fixSqlfluff } from '#cli/configurations/language/sql/fix.ts';
+import type { BodyCopy } from '#cli/types/configurations/language.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import type { BodyCopy, SqlfluffSource } from '#cli/types/configurations/language.ts';
+import { runSqlFiles, buildSqlCopy } from '#cli/configurations/language/sql/copies.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
-import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
 import {
     SQLFLUFF_EXCLUDE_FLAG,
@@ -71,7 +73,8 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
                     start < source.start ? [{ start, end: source.end }] : [],
                 ),
             };
-            return [{ file, copy: buildBodyCopy(source, body), bodies }];
+            const copy = await buildSqlCopy(buildBodyCopy(source, body), session.cache, 'lint');
+            return [{ file, copy: copy.text, bodies }];
         }),
     );
     return copies.flat();
@@ -108,26 +111,13 @@ function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[
 }
 
 /**
-Run SQLFluff on the SQL files, then, for the Postgres dialect, on copies that hold only the SQL inside function bodies:
+Run SQLFluff on the SQL files, protecting Postgres names and operators in a copy. Then check body queries separately.
 SQLFluff reads a dollar-quoted body as one string. The fixer runs on the files, where a body stays a string, so a
 finding inside a body has no fix.
 */
 async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const ran = await runCommandCheck(session, planned);
-    const sources = new Map<string, SqlfluffSource>();
-    const readSource = (path: string): SqlfluffSource => {
-        let source = sources.get(path);
-        if (source === undefined) {
-            const bytes = readOptionalBytes(session.cache, path, path);
-            source = buildSqlfluffSource(bytes === undefined ? '' : decodeCachedText(session.cache, bytes, path));
-        }
-        sources.set(path, source);
-        return source;
-    };
-    const result = {
-        ...ran,
-        findings: ran.findings.filter((finding) => isSqlfluffFindingKept(finding, readSource(finding.file))),
-    };
+    const sources = new Map(planned.files.map(({ path }) => [path, readTrackedText(session.cache, path)]));
+    const result = await runSqlFiles(session, planned, sources);
     const { dialect } = getTable(planned.scope.settings, 'sql');
     if (!RAN_STATUSES.has(result.status) || !POSTGRES_PARSER_DIALECTS.has(dialect)) return result;
     const copies = await listBodyCopies(session, planned);
@@ -153,5 +143,5 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
 }
 
 export const SQL_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'sql/sqlfluff': { run: checkSqlfluff },
+    'sql/sqlfluff': { run: checkSqlfluff, fixCommand: fixSqlfluff },
 };

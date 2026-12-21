@@ -247,3 +247,12 @@ preferred_not_equal_style = ansi
 [sqlfluff:rules:ambiguous.column_references]
 group_by_and_order_by_style = explicit
 `;
+export const UNSAFE_SQL_FIXES = [
+    { name: 'a syntax error', sql: 'SELECT 1;\n', written: 'SELECT FROM;\n' },
+    {
+        name: 'a lost parameter',
+        sql: 'CREATE FUNCTION app.pick(p_id INT) RETURNS INT LANGUAGE sql RETURN p_id;\n',
+        written: 'CREATE FUNCTION app.pick(p_id INT) RETURNS INT LANGUAGE sql RETURN 1;\n',
+    },
+    { name: 'a new SQLFluff finding', sql: 'SELECT 1;\n', written: 'SELECT * FROM app.orders;\n' },
+] as const;

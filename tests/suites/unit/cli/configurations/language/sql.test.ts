@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { chmod, readFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { EXECUTABLE_FILE } from '#cli/config/system.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
+import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -20,6 +20,7 @@ import {
     BODY_EXPRESSIONS_FUNCTION,
 } from '#tests/config/configurations/language/sql/keywords.ts';
 import {
+    UNSAFE_SQL_FIXES,
     INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
     BODY_RULES_SETTINGS,
@@ -245,4 +246,29 @@ test('sql/keywords skips a scope without the postgres dialect, with a note that 
     expect(report.checks).toMatchObject([
         { check: 'sql/keywords', status: 'skipped', note: expect.stringContaining('sql.dialect') as string },
     ]);
+});
+
+test.each([...UNSAFE_SQL_FIXES])('SQLFluff leaves the source intact after $name', async ({ sql, written }) => {
+    await using sandbox = await createGitSandbox({});
+    await writeSqlProject(sandbox.path, 'postgres', sql);
+    using _pins = fakeToolExecutables(['sqlfluff']);
+    using _run = fakeCommands('sqlfluff', async (command, options) => {
+        const file = command.at(-1) ?? '';
+        const path = join(options.cwd, file);
+        if (command.includes('fix')) await writeFile(path, written);
+        const source = await readFile(path, 'utf8');
+        const findings = source.includes('SELECT *')
+            ? [{ code: 'AM04', description: 'Unknown column count', start_line_no: 1, start_line_pos: 1 }]
+            : [];
+        return {
+            code: 0,
+            stdout: JSON.stringify([{ filepath: file, violations: findings }]),
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        };
+    });
+    const run = await runSandboxChecks(sandbox.path, { only: ['sql/sqlfluff'], fix: true });
+    expect(run.fixes?.results).toMatchObject([{ status: 'failed', changed: [] }]);
+    expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(sql);
 });

@@ -160,6 +160,28 @@ WHEN (OLD.id IS DISTINCT FROM new.id)
 EXECUTE FUNCTION app.touch();
 `;
 
+// postgres
+export const PROTECTED_SQL = `CREATE FUNCTION app.find_ids(p_id INT, p_ids INT[]) RETURNS INT LANGUAGE sql
+RETURN (
+    SELECT t.id
+    FROM app.things AS t
+    WHERE t.id = p_id AND t.id = ANY ($2) AND EXISTS (SELECT 1)
+);
+
+SELECT a.id
+FROM app.areas AS a
+WHERE a.box OPERATOR (extensions.&&) a.bounds;
+
+SELECT a.id
+FROM app.areas AS a
+WHERE a.box OPERATOR (extensions.@>) a.bounds AND a.bounds OPERATOR (extensions.<@) a.box;
+`;
+export const REFERENCE_SQL = `CREATE FUNCTION app.find_id("Key" INT) RETURNS INT LANGUAGE sql
+BEGIN ATOMIC
+    SELECT t.id FROM app.things AS t INNER JOIN app.users AS u ON t.id = u.id WHERE u.id = "Key" AND t.id = p_missing;
+END;
+`;
+
 // sqlfluff
 export const SQL_FUNCTION_SOURCE = `CREATE FUNCTION get_user_name() RETURNS TEXT AS $$ SELECT 'Alex'; $$ LANGUAGE sql;
 SELECT get_user_name();

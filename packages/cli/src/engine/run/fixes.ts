@@ -66,16 +66,16 @@ function mergeFixResults(first: FixResult | undefined, next: FixResult): FixResu
 async function runFixTool(
     session: CheckSession,
     planned: PlannedCheck,
-    { command, tool }: { command: string[]; tool: Tool },
+    { command, tool, root }: { command: string[]; tool: Tool; root: string },
 ): Promise<FixRun> {
     const selected = { ...planned, tool };
-    const setup = await prepareCommandLaunch(session, selected, { tool, command });
+    const setup = await prepareCommandLaunch(session, selected, { tool, command, root });
     if ('status' in setup)
         return { result: { check: planned.check.id, status: 'failed', changed: [], note: setup.note } };
     using launch = setup;
     const run = await runFixCommands(session, selected, launch);
-    if (launch.root === session.root) return run;
-    const files = openFiles(session.root);
+    if (launch.root === root) return run;
+    const files = openFiles(root);
     const corrected = openFiles(launch.root);
     for (const path of run.result.changed) {
         const value = corrected.read(path);
@@ -109,7 +109,8 @@ async function runFixer(session: CheckSession, planned: FixerPlannedCheck): Prom
                   system: true,
                   installers: {},
               });
-    return runFixTool(session, planned, { command, tool });
+    if (planned.fixCommand === undefined) return runFixTool(session, planned, { command, tool, root: session.root });
+    return planned.fixCommand(session, planned, (root) => runFixTool(session, planned, { command, tool, root }));
 }
 
 async function runBuiltInFix(session: CheckSession, planned: PlannedCheck, fix: BuiltInFix): Promise<FixResult> {
@@ -245,6 +246,7 @@ export async function runFixers(
     ]);
     const checks = fixable.map((check) => ({
         ...check,
+        fixCommand: codes.get(check.check.id)?.fixCommand,
         files: check.files.filter((file) => !conflicted.includes(file.path)),
         triggerPaths: check.triggerPaths.filter((path) => !conflicted.includes(path)),
     }));

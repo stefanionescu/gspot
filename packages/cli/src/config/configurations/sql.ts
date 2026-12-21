@@ -260,6 +260,13 @@ export const SPECIAL_NAME = new RegExp(
     'giu',
 );
 
+// postgres copies
+export const PARAMETER_WORD = /^(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)/u;
+export const QUALIFIED_OPERATOR =
+    /(?<![\w$])OPERATOR\s*\(\s*(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)\s*\.\s*[+*/<>=~!@#%^&|\u{60}?-]+\s*\)/giu;
+export const SQL_COPY_WORD = /\$\d+|OPERATOR \(g\d*\.=\)/gu;
+export const SQL_FIX_REFUSAL = 'SQLFluff changed protected SQL or introduced a finding. The file remains unchanged.';
+
 // sqlfluff check
 // The words that may stand between the start of a join and its ROWS FROM, where SQLFluff anchors AM08.
 // The alias that ends a column of a select list.

@@ -93,7 +93,15 @@ export type PlannedCheck = ScopeCheck & {
 
 export type ShippedPlannedCheck = PlannedCheck & { configuration: Configuration };
 
-export type FixerPlannedCheck = PlannedCheck & { check: Omit<Check, 'fix'> & { fix: [string, ...string[]] } };
+export type CommandFix = (
+    session: CheckSession,
+    planned: PlannedCheck,
+    run: (root: string) => Promise<FixRun>,
+) => Promise<FixRun>;
+export type FixerPlannedCheck = PlannedCheck & {
+    fixCommand?: CommandFix | undefined;
+    check: Omit<Check, 'fix'> & { fix: [string, ...string[]] };
+};
 
 export type StageFilter = (typeof STAGE_FILTERS)[number];
 
@@ -211,6 +219,7 @@ export type PrerequisiteFailure = {
 export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {
+    fixCommand?: CommandFix;
     explanations?: RuleExplanations;
     // The shape of the fingerprint that names the object of each finding. `gspot ignore --rule` takes a value of this
     // shape in place of a rule, and a run of every file reports an ignore of such a value that hid no finding.
