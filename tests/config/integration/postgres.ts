@@ -178,6 +178,50 @@ ${BANNER_LINE}
 INSERT INTO app.items (id, title, price) VALUES (1, 'one', 10), (2, 'two', 20);
 `;
 
+// sqlfluff
+export const OFFSET_SQL = `SELECT id FROM app.things OFFSET 0;
+SELECT id FROM app.things LIMIT 1 OFFSET 0;
+SELECT id FROM app.things OFFSET 1;
+SELECT id FROM app.things OFFSET $1;
+SELECT id FROM (SELECT id FROM app.things OFFSET 0) AS t LIMIT 1;
+SELECT id FROM app.things OFFSET 0 FETCH FIRST 1 ROW ONLY;
+CREATE FUNCTION app.all_ids() RETURNS SETOF INT LANGUAGE sql AS $$
+    SELECT id FROM app.things OFFSET 0;
+$$;
+`;
+export const PROTECTED_SQL = `CREATE FUNCTION app.same_id(p_left INT, p_right INT) RETURNS BOOLEAN LANGUAGE sql
+RETURN p_left = p_right;
+
+CREATE FUNCTION app.find_ids(p_id INT, p_ids INT[]) RETURNS INT LANGUAGE sql
+RETURN (
+    SELECT t.id
+    FROM app.things AS t
+    WHERE t.id = p_id AND t.id = ANY ($2) AND EXISTS (SELECT 1)
+);
+
+SELECT a.id
+FROM app.areas AS a
+WHERE a.box OPERATOR (extensions.&&) a.bounds;
+
+SELECT a.id
+FROM app.areas AS a
+WHERE a.box OPERATOR (extensions.@>) a.bounds AND a.bounds OPERATOR (extensions.<@) a.box;
+`;
+export const REFERENCE_SQL = `CREATE FUNCTION app.find_id("Key" INT) RETURNS INT LANGUAGE sql
+BEGIN ATOMIC
+    SELECT t.id FROM app.things AS t INNER JOIN app.users AS u ON t.id = u.id WHERE u.id = "Key" AND t.id = p_missing;
+END;
+`;
+
+export const SAVEPOINT_SQL = `BEGIN;
+SAVEPOINT "one";
+SELECT 1;
+ROLLBACK TO SAVEPOINT "one";
+ROLLBACK TO "one";
+RELEASE SAVEPOINT "one";
+COMMIT;
+`;
+
 // squawk migrations
 export const SQUAWK_CHILD_MIGRATION_PATH = 'transactional/child/supabase/migrations/0001_initial.sql';
 export const SQUAWK_ROOT_MIGRATION_PATH = 'supabase/migrations/0001_initial.sql';

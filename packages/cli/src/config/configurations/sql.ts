@@ -261,10 +261,13 @@ export const SPECIAL_NAME = new RegExp(
 );
 
 // postgres copies
+export const OFFSET_ZERO = /\bOFFSET\s+0\b/giu;
+export const PARAMETER_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 export const PARAMETER_WORD = /^(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)/u;
 export const QUALIFIED_OPERATOR =
     /(?<![\w$])OPERATOR\s*\(\s*(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)\s*\.\s*[+*/<>=~!@#%^&|\u{60}?-]+\s*\)/giu;
-export const SQL_COPY_WORD = /\$\d+|OPERATOR \(g\d*\.=\)/gu;
+export const SAVEPOINT_KINDS = new Set(['TRANS_STMT_SAVEPOINT', 'TRANS_STMT_ROLLBACK_TO', 'TRANS_STMT_RELEASE']);
+export const SQL_COPY_WORD = /SELECT \d+|\$\d+|OPERATOR \(g\d*\.=\)/gu;
 export const SQL_FIX_REFUSAL = 'SQLFluff changed protected SQL or introduced a finding. The file remains unchanged.';
 
 // sqlfluff check
@@ -310,6 +313,7 @@ export const SQLFLUFF_IGNORE_PARSING_ARGUMENTS = ['--ignore', 'parsing'] as cons
 export const SQLFLUFF_JOIN_RULE = 'AM08';
 // These rules read the names of the columns of a select list, which a positional list does not give.
 export const SQLFLUFF_NAME_RULES: ReadonlySet<string> = new Set(['AL03', 'AL08']);
+export const SQLFLUFF_OFFSET_RULE = 'AM09';
 export const SQLFLUFF_PARSE_RULE = 'PRS';
 export const SQLFLUFF_REFERENCE_RULE = 'RF01';
 // These rules read the names and the count of the columns of a select list. A query that fills PL/pgSQL variables or

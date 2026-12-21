@@ -15,8 +15,8 @@ import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import { runSqlFiles, buildSqlCopy } from '#cli/configurations/language/sql/copies.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
+import { runSqlFiles, buildSqlCopy, listPlanningOffsets } from '#cli/configurations/language/sql/copies.ts';
 
 import {
     SQLFLUFF_EXCLUDE_FLAG,
@@ -65,6 +65,7 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
             if (body.length === 0) return [];
             const bodies = {
                 starts: buildSqlfluffSource(source).starts,
+                planning: new Set<number>(),
                 // The spaces in front of a placed query are blanked source text too, as between two expressions of
                 // one line.
                 gaps: body.flatMap(({ start, blanked }) => [...blanked, { start: start - 1, end: start }]),
@@ -74,6 +75,10 @@ async function listBodyCopies(session: CheckSession, planned: PlannedCheck): Pro
                 ),
             };
             const copy = await buildSqlCopy(buildBodyCopy(source, body), session.cache, 'lint');
+            for (const query of body) {
+                const offsets = await listPlanningOffsets(query.text, session.cache);
+                for (const offset of offsets) bodies.planning.add(query.start + offset);
+            }
             return [{ file, copy: copy.text, bodies }];
         }),
     );
@@ -135,7 +140,13 @@ async function checkSqlfluff(session: CheckSession, planned: PlannedCheck): Prom
         findings: checked.findings
             .filter((finding) => {
                 const source = copySources.get(finding.file) ?? buildSqlfluffSource('');
-                const bodies = copiedBodies.get(finding.file) ?? { starts: [], gaps: [], selects: [], expressions: [] };
+                const bodies = copiedBodies.get(finding.file) ?? {
+                    planning: new Set<number>(),
+                    starts: [],
+                    gaps: [],
+                    selects: [],
+                    expressions: [],
+                };
                 return isSqlfluffFindingKept(finding, source) && isCopyFindingKept(finding, source.lines, bodies);
             })
             .map((finding) => ({ ...finding, fixable: false })),

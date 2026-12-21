@@ -29,6 +29,7 @@ import {
     SQLFLUFF_NAME_RULES,
     SQLFLUFF_PARSE_RULE,
     SQLFLUFF_SPACE_RULE,
+    SQLFLUFF_OFFSET_RULE,
     OPENING_BRACKET_NEXT,
     POSITIONAL_SET_BRANCH,
     ROWS_FROM_TABLE_RULES,
@@ -129,6 +130,7 @@ function findTopWord(masked: string, pattern: RegExp, from: number): number | un
 }
 
 const MISREADS: ReadonlyArray<(place: SqlfluffFindingPlace) => boolean> = [
+    ({ rule, source, offset }) => rule === SQLFLUFF_OFFSET_RULE && source.planning.has(offset),
     // SQLFluff reads `ANY (`, `EXISTS (`, and the other keywords before a bracket as function calls. sql/keywords
     // checks the space before the bracket.
     ({ rule, lineText, column }) =>
@@ -165,6 +167,7 @@ const MISREADS: ReadonlyArray<(place: SqlfluffFindingPlace) => boolean> = [
 ];
 
 const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
+    (rule, offset, _run, { planning }) => rule === SQLFLUFF_OFFSET_RULE && planning.has(offset),
     (rule, _offset, run, { gaps }) =>
         rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
     (rule, offset, _run, { selects }) =>
@@ -182,7 +185,12 @@ export function buildSqlfluffSource(text: string): SqlfluffSource {
         starts.push(offset);
         offset += line.length + 1;
     }
-    return { lines, starts, masked: replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()) };
+    return {
+        lines,
+        starts,
+        planning: new Set(),
+        masked: replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()),
+    };
 }
 
 /**

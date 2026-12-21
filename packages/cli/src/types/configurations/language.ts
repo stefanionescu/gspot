@@ -74,11 +74,11 @@ export type YamlFinding = Pick<CheckFinding, 'rule' | 'message'> & { offset: num
 
 export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 
-export type PostgresRange = TextRange & { kind: 'parameter' | 'operator' };
+export type PostgresRange = TextRange & { kind: 'parameter' | 'operator' | 'savepoint'; position?: number };
 export type SqlCopy = { text: string; replacements: Map<string, string> };
 
 // The text that SQLFluff read, split into lines with the offset where each starts, and with its tokens masked by spaces.
-export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string };
+export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string; planning: Set<number> };
 
 // A ROWS FROM clause: the offsets of its ROWS word and of its closing bracket, its alias, and the statement that holds
 // it.
@@ -87,7 +87,13 @@ export type RowsFromClause = { start: number; close: number; alias: string; stat
 // The function bodies of a file as the copy places them: the offset where each file line starts, the source text that
 // the placed queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
 // the expressions that the copy writes behind a SELECT of its own.
-export type CopiedBodies = { starts: number[]; gaps: TextRange[]; selects: TextRange[]; expressions: TextRange[] };
+export type CopiedBodies = {
+    starts: number[];
+    gaps: TextRange[];
+    selects: TextRange[];
+    expressions: TextRange[];
+    planning: Set<number>;
+};
 
 export type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
 
