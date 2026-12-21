@@ -95,6 +95,29 @@ export const SQL_LANGUAGE_FUNCTION = 'CREATE FUNCTION app.one() RETURNS integer 
 // its keyword, and an expression, such as the initial value of a variable, list no statement.
 export const BODY_STATEMENT_CASES = [
     {
+        name: 'an array of a table row type as the return type',
+        sql: `CREATE FUNCTION app.rows() RETURNS app.orders[] LANGUAGE plpgsql AS $$
+BEGIN
+    SELECT 1;
+    RETURN NULL;
+END $$;
+`,
+        statements: [{ kind: 'SelectStmt', line: 3, column: 5 }],
+    },
+    {
+        name: 'an array of a table row type in a multiple target list',
+        sql: `CREATE FUNCTION app.total() RETURNS int LANGUAGE plpgsql AS $$
+DECLARE
+    v_rows app.orders[];
+    v_count int;
+BEGIN
+    SELECT array_agg(o), count(*) INTO v_rows, v_count FROM app.orders AS o;
+    RETURN v_count;
+END $$;
+`,
+        statements: [{ kind: 'SelectStmt', line: 6, column: 5 }],
+    },
+    {
         name: 'a PL/pgSQL body',
         sql: PLPGSQL_FUNCTION_SQL,
         statements: [

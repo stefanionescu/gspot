@@ -2,6 +2,7 @@ import { remember } from '#cli/system/cache.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
+import { buildArraySource } from '#cli/parsers/code/composite-arrays.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
@@ -16,6 +17,7 @@ import type {
 import {
     RECORD_TYPE_NAME,
     ASSIGNMENT_TARGET,
+    ARRAY_PARSE_ERRORS,
     PLPGSQL_QUERY_FIELDS,
     PLPGSQL_DYNAMIC_FIELDS,
     PLPGSQL_NUMBERED_READS,
@@ -244,6 +246,19 @@ function getBodySource(statement: CodeBlock): string | undefined {
     return ('String' in body ? body.String.sval : undefined) ?? listed?.sval;
 }
 
+async function parseBlock(text: string): Promise<unknown> {
+    const { parsePlPgSQL } = await import('libpg-query');
+    try {
+        return await parsePlPgSQL(text);
+    } catch (error) {
+        // The parser throws a plain Error for a body that Postgres refuses, and a subclass for a fault.
+        if (!(error instanceof Error) || error.constructor !== Error) throw error;
+        if (!ARRAY_PARSE_ERRORS.has(error.message)) return undefined;
+        const copy = buildArraySource(text);
+        return copy === text ? undefined : parseBlock(copy);
+    }
+}
+
 /**
 Visit every statement of a body, nested blocks and exception catches included.
 */
@@ -285,15 +300,8 @@ export function findFunctionBody(text: string, statement: CodeBlock): BodyStatem
 
 export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunction | undefined> {
     return remember(cache, PARSED_PLPGSQL, text, async (): Promise<PlpgsqlFunction | undefined> => {
-        const { parsePlPgSQL } = await import('libpg-query');
-        let result: unknown;
-        try {
-            result = await parsePlPgSQL(text);
-        } catch (error) {
-            // The parser throws a plain Error for a body that Postgres refuses, and a subclass for a fault.
-            if (!(error instanceof Error) || error.constructor !== Error) throw error;
-            return undefined;
-        }
+        const result = await parseBlock(text);
+        if (result === undefined) return undefined;
         const [parsedFunction] = plpgsqlResultSchema.parse(result).plpgsql_funcs;
         if (parsedFunction === undefined) return undefined;
         const { datums, action } = parsedFunction.PLpgSQL_function;

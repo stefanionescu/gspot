@@ -195,6 +195,12 @@ export const TAG_GRAMMARS: Readonly<Record<string, (typeof GRAMMAR_NAMES)[number
 };
 
 // plpgsql
+export const ARRAY_DECLARATION = /(?:\bDECLARE|;)\s+[\w$]+\s+(?:CONSTANT\s+)?(?<type>[\w$]+\.[\w$]+)\s*\[\s*\]/giu;
+export const ARRAY_PARSE_ERRORS = new Set([
+    'PL/pgSQL functions cannot return type record[]',
+    'record variable cannot be part of multiple-item INTO list',
+]);
+export const ARRAY_RETURN = /\bRETURNS\s+(?:SETOF\s+)?(?<type>[\w$]+\.[\w$]+)\s*\[\s*\]/giu;
 export const ASSIGNMENT_TARGET = /^[^:=]*(?::=|=)/u;
 // PERFORM runs a query and discards its rows. The parser hands its query back as SELECT, one character shorter.
 export const DISCARDED_QUERY_SHIFT = 'PERFORM'.length - 'SELECT'.length;
