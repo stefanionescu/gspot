@@ -6,6 +6,7 @@ import type { Removal, TrapScript, TrapCleanup, TemporaryPath, ScriptTemporaryPa
 import {
     END_OF_OPTIONS,
     EXPANSION_NODES,
+    EMPTY_ASSIGNMENT,
     REMOVE_FILE_COMMAND,
     TEMPORARY_VALUE_NODES,
     TEMPORARY_FILE_COMMAND,
@@ -44,17 +45,31 @@ function listLocalNames(syntaxRoot: Node): Set<string> {
     );
 }
 
+/**
+An empty initial value at the top of the script precedes the one allocation. A later assignment, even an empty
+one, changes the path that the trap removes.
+*/
+function hasOneAllocation(writes: Node[], assignment: Node): boolean {
+    if (writes.length === 1) return true;
+    const [first, last, later] = writes;
+    return (
+        later === undefined &&
+        last === assignment &&
+        first?.parent?.type === 'program' &&
+        EMPTY_ASSIGNMENT.test(first.text)
+    );
+}
+
 function buildScriptTemporaryPaths(syntaxRoot: Node): ScriptTemporaryPaths {
     const assignments = syntaxRoot.descendantsOfType('variable_assignment');
     const locals = listLocalNames(syntaxRoot);
     const counts = new Map<string, number>();
-    const names = new Map<string, number>();
+    const names = Map.groupBy(assignments, (assignment) => assignment.childForFieldName('name')?.text);
     for (const assignment of assignments) {
         const name = assignment.childForFieldName('name')?.text;
         if (name === undefined) continue;
         const key = JSON.stringify([findFunctionNode(assignment)?.id, name]);
         counts.set(key, (counts.get(key) ?? 0) + 1);
-        names.set(name, (names.get(name) ?? 0) + 1);
     }
     const targets = new Map<string, TemporaryPath>();
     const paths = assignments.flatMap((assignment) => {
@@ -67,7 +82,7 @@ function buildScriptTemporaryPaths(syntaxRoot: Node): ScriptTemporaryPaths {
             cleanupLines: [],
             removalLines: [],
         };
-        const isUnique = (locals.has(key) ? counts.get(key) : names.get(name)) === 1;
+        const isUnique = locals.has(key) ? counts.get(key) === 1 : hasOneAllocation(names.get(name) ?? [], assignment);
         if (isUnique) targets.set(key, path);
         return [path];
     });

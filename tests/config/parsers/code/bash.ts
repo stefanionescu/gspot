@@ -30,6 +30,24 @@ export const FORWARDING_CALL_CASES = [
 ] as const;
 export const MKTEMP_CLEANUP_CASES = [
     {
+        name: 'a global initialised before a function creates the file and registers cleanup with logging',
+        source: `inventory=""
+prepare() {
+    inventory="$(mktemp)" || return 1
+    trap 'rm -f -- "\${inventory}"; print_line "log: $log_file"' EXIT
+}
+`,
+        expected: [{ name: 'inventory', line: 3, cleanupLines: [4] }],
+    },
+    {
+        name: 'a later assignment clears the path before the trap runs',
+        source: `tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+tmp=""
+`,
+        expected: [{ name: 'tmp', line: 1, cleanupLines: [] }],
+    },
+    {
         name: 'a literal double-quoted cleanup with escaped quotes and a delayed variable',
         source: String.raw`tmp=$(mktemp)
 trap "rm -f \"\$tmp\"" EXIT

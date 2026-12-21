@@ -19,6 +19,7 @@ export const BASH_COMPOUND_NODES: readonly string[] = [
     'c_style_for_statement',
     'case_statement',
 ];
+export const EMPTY_ASSIGNMENT = /^[a-z_]\w*=(?:""|'')?$/iu;
 export const END_OF_OPTIONS = '--';
 export const EXPANSION_NODES: readonly string[] = ['simple_expansion', 'expansion'];
 export const FLAG_PREFIX = /^(?:--[^=]+=|-+)/u;
