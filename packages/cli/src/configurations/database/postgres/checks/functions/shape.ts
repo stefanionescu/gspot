@@ -203,8 +203,8 @@ function listLostErrorFindings(context: ShapeContext): CheckFinding[] {
 }
 
 /**
-Report a function whose AS clause holds its body between single quotes. findFunctionBody finds a body only between
-dollar quotes, so neither the function checks nor SQLFluff read any other.
+Report a function whose AS clause holds its body between single quotes. The function checks and SQLFluff skip
+the code in a single-quoted string.
 */
 function listQuotedBodyFindings({ migration, statement, language = '', body }: FunctionBody): CheckFinding[] {
     const hasSource = listNodeFields(statement.fields.options, 'DefElem').some(({ defname }) => defname === 'as');

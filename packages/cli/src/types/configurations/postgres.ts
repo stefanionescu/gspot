@@ -9,6 +9,7 @@ import type {
     SqlFile,
     SqlToken,
     SqlStatement,
+    StandardBody,
     BodyStatement,
     SqlNodeFields,
     PlpgsqlFunction,
@@ -136,6 +137,7 @@ export type FunctionBody = {
     firstLine: number;
     plpgsql: PlpgsqlFunction | undefined;
     inputs: string[];
+    standard: StandardBody | undefined;
     codeLines: number;
 };
 

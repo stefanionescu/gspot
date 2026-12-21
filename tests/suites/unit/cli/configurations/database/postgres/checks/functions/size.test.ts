@@ -4,6 +4,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
+    STANDARD_BODIES,
     SMALL_SETTLE_SQL,
     FRAMED_BLOCKS_SQL,
     FUNCTION_SIZE_SQL,
@@ -73,4 +74,20 @@ test('function-size leaves out a function whose last definition sits in a frozen
         'migrations/1_settle.sql': FUNCTION_SIZE_SQL,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/function-size')).toStrictEqual([]);
+});
+
+test('function-size counts RETURN and the statements inside atomic blocks without their frame', async () => {
+    const { file, sql, sizes } = STANDARD_BODIES;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], {
+            level: 'all',
+            tables: `[limits.sql]
+max_function_lines = 2
+max_function_statements = 2
+`,
+        }),
+        [file]: sql,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/function-size');
+    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(sizes);
 });

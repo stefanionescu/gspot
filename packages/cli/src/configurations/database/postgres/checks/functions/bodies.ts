@@ -2,6 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
+import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
 import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
@@ -27,8 +28,7 @@ function countFrameLines(body: string): number {
 /**
 Read the final definition of each function in the migrations of the check. Without `frozen`, a function whose last
 CREATE sits at or before `postgres.frozen_through` is left out: changing its code takes a new migration. The code lines
-of a PL/pgSQL body leave out the lines that only frame a block. A SQL body has no blocks, and an END alone there closes
-a CASE.
+of a PL/pgSQL body leave out the lines that only frame a block. An atomic body leaves out its outer frame but counts the END of a CASE.
 */
 export async function readFunctionBodies(
     session: Session,
@@ -48,7 +48,8 @@ export async function readFunctionBodies(
         .toArray();
     return Promise.all(
         defined.map(async ({ migration, statement, ...state }) => {
-            const body = findFunctionBody(migration.text, statement);
+            const standard = findStandardBody(migration, statement);
+            const body = standard ?? findFunctionBody(migration.text, statement);
             const language = getFunctionLanguage(statement);
             const text = migration.text.slice(statement.start, statement.end);
             return {
@@ -57,6 +58,7 @@ export async function readFunctionBodies(
                 statement,
                 language,
                 body,
+                standard,
                 firstLine: getPosition(migration.text, body?.start ?? statement.start).line,
                 plpgsql:
                     language === 'plpgsql' && body !== undefined ? await parsePlpgsql(text, session.cache) : undefined,
@@ -75,10 +77,11 @@ export async function readFunctionBodies(
 
 /**
 Count the statements of a function body: each statement of a `LANGUAGE sql` body, or each PL/pgSQL statement between
-BEGIN and END, nested ones included. A body in another language, outside dollar quotes, or that does not parse has no
-count.
+BEGIN and END, nested ones included. A SQL-standard body gets its count from the tree of the definition. A body in another language or
+one that fails to parse has no count.
 */
 export async function countBodyStatements(entry: FunctionBody, session: Session): Promise<number | undefined> {
+    if (entry.standard !== undefined) return entry.standard.statements;
     if (entry.plpgsql !== undefined) return walkStatements(entry.plpgsql.body).reduce((count) => count + 1, 0);
     if (entry.language !== 'sql' || entry.body === undefined) return undefined;
     const parsed = await parseSqlFile(entry.body.text, session.cache);

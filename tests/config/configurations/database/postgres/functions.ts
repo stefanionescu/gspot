@@ -1,158 +1,3 @@
-// function shape
-export const IMMEDIATE_RETURN_FINDING = {
-    fingerprint: 'app.is_valid(text)',
-    message: 'app.is_valid(text): Return the expression directly instead of assigning it to v_valid first.',
-} as const;
-export const SHAPE_CASES = [
-    {
-        rule: 'immediate-return',
-        line: 5,
-        sql: `CREATE FUNCTION app.is_valid(p_text text) RETURNS boolean LANGUAGE plpgsql AS $$
-DECLARE
-    v_valid boolean;
-BEGIN
-    v_valid := p_text ~* '^[a-z]+$';
-    RETURN v_valid;
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.is_valid(p_text text) RETURNS boolean LANGUAGE plpgsql AS $$
-BEGIN
-    RETURN p_text ~* '^[a-z]+$';
-END $$;
-`,
-    },
-    {
-        rule: 'copied-parameter',
-        line: 3,
-        sql: `CREATE FUNCTION app.has_text(p_value text) RETURNS boolean LANGUAGE plpgsql AS $$
-DECLARE
-    v_text text := p_value;
-BEGIN
-    RETURN v_text IS NOT NULL;
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.has_text(p_value text) RETURNS boolean LANGUAGE plpgsql AS $$
-BEGIN
-    RETURN p_value IS NOT NULL;
-END $$;
-`,
-    },
-    {
-        rule: 'literal-variable',
-        line: 3,
-        sql: `CREATE FUNCTION app.title(p_user uuid) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE
-    v_title text;
-BEGIN
-    v_title := '*Call Started*';
-    RETURN format('%s %s', v_title, p_user);
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.title(p_user uuid) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE
-    v_title CONSTANT text := '*Call Started*';
-BEGIN
-    RETURN format('%s %s', v_title, p_user);
-END $$;
-`,
-    },
-    {
-        rule: 'unused-variable',
-        line: 3,
-        sql: `CREATE FUNCTION app.count_orders(p_user uuid) RETURNS integer LANGUAGE plpgsql AS $$
-DECLARE
-    v_count integer;
-BEGIN
-    SELECT count(*) INTO v_count FROM app.orders WHERE user_id = p_user;
-    RETURN 1;
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.count_orders(p_user uuid) RETURNS integer LANGUAGE plpgsql AS $$
-DECLARE
-    v_count integer;
-BEGIN
-    SELECT count(*) INTO v_count FROM app.orders WHERE user_id = p_user;
-    RETURN v_count;
-END $$;
-`,
-    },
-    {
-        rule: 'unused-parameter',
-        line: 1,
-        sql: `CREATE FUNCTION app.greet(p_name text, p_note text) RETURNS text LANGUAGE plpgsql AS $$
-BEGIN
-    RETURN 'Hello ' || p_name;
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.greet(p_name text, _p_note text) RETURNS text LANGUAGE plpgsql AS $$
-BEGIN
-    RETURN 'Hello ' || p_name;
-END $$;
-`,
-    },
-    {
-        rule: 'lost-error',
-        line: 6,
-        sql: `CREATE FUNCTION app.notify(p_user uuid) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    PERFORM app.send(p_user);
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE WARNING 'Failed to send';
-END $$;
-`,
-        fixed: `CREATE FUNCTION app.notify(p_user uuid) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    PERFORM app.send(p_user);
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE WARNING 'Failed to send: % (%)', SQLERRM, SQLSTATE;
-END $$;
-`,
-    },
-    {
-        rule: 'quoted-body',
-        line: 1,
-        sql: "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT p::text';\n",
-        fixed: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n',
-    },
-] as const;
-export const SHAPE_PASSES = [
-    {
-        name: 'a handler that re-raises the error',
-        sql: `CREATE FUNCTION app.retry(p_user uuid) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    PERFORM app.send(p_user);
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE;
-END $$;
-`,
-    },
-    {
-        name: 'a handler that reads the stacked diagnostics, and a variable read in a RAISE parameter',
-        sql: `CREATE FUNCTION app.report(p_user uuid) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE
-    v_message text;
-BEGIN
-    PERFORM app.send(p_user);
-EXCEPTION
-    WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
-        RAISE WARNING 'Failed: %', v_message;
-END $$;
-`,
-    },
-    {
-        name: 'a C function, whose AS clause names its object file and symbol',
-        sql: "CREATE FUNCTION app.add_one(int) RETURNS int LANGUAGE c STRICT AS '$libdir/app', 'add_one';\n",
-    },
-    {
-        name: 'a function with a SQL-standard body, which has no AS clause',
-        sql: 'CREATE FUNCTION app.one() RETURNS int LANGUAGE sql IMMUTABLE RETURN 1;\n',
-    },
-] as const;
-
 // function size
 export const FRAMED_BLOCKS_MESSAGE =
     'app.total(int4) has 11 code lines, over the limit of 10 in limits.sql.max_function_lines.';
@@ -230,6 +75,26 @@ END $$;
 `;
 export const SMALL_SETTLE_SQL =
     'CREATE OR REPLACE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;\n';
+export const STANDARD_BODIES = {
+    file: 'migrations/1_bodies.sql',
+    sql: `CREATE FUNCTION app.one() RETURNS int RETURN (
+    -- A comment with END.
+    SELECT 1
+);
+CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql BEGIN ATOMIC
+    SELECT 1;
+    SELECT 2;
+END;
+CREATE FUNCTION app.many() RETURNS int BEGIN ATOMIC
+    SELECT 1; SELECT 2;
+    SELECT CASE WHEN TRUE THEN 3
+    END;
+END;
+CREATE PROCEDURE app.empty() BEGIN ATOMIC END;
+`.replaceAll('\n', '\r\n'),
+    sizes: ['app.one()', 'app.many()', 'app.many()'],
+    short: ['app.one()', 'app.pair()', 'app.empty()'],
+};
 export const TWO_STATEMENT_SQL = `CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$
 SELECT 1;
 SELECT 2;

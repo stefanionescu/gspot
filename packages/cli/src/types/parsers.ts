@@ -208,6 +208,8 @@ export type PlpgsqlFunction = {
 // A statement that holds code in a body: a function, a procedure, or a DO block.
 export type CodeBlock = SqlStatement<'CreateFunctionStmt'> | SqlStatement<'DoStmt'>;
 
+export type StandardBody = BodyStatement & { opener: number; statements: number };
+
 export type BodyStatement = { start: number; text: string };
 
 // A source of a body with the facts of its statement that decide how it is placed: the text that the body holds for

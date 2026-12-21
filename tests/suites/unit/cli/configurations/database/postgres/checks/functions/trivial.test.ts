@@ -4,6 +4,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
+    STANDARD_BODIES,
     BUMP_FUNCTION_SQL,
     TWO_STATEMENT_SQL,
     CLAMP_FUNCTION_SQL,
@@ -80,4 +81,11 @@ test('trivial-functions skips a body in another language, compiled code, and a S
         'migrations/1_uncounted.sql': UNCOUNTED_FUNCTIONS_SQL,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/trivial-functions')).toStrictEqual([]);
+});
+
+test('trivial-functions measures SQL-standard functions and empty procedures', async () => {
+    const { file, sql, short } = STANDARD_BODIES;
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [file]: sql });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/trivial-functions');
+    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(short);
 });

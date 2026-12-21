@@ -228,6 +228,8 @@ export const RECORD_TYPE_NAME = 'record';
 export const TOKEN_INSIDE = '\u{0}';
 
 // sql
+export const ATOMIC_FRAME = /(?<![\w$])(?:BEGIN\s+ATOMIC|END)(?![\w$])/giu;
+export const BODY_RETURN = /(?<![\w$])RETURN(?![\w$])/giu;
 export const DOLLAR_TAG_BLOCKER = /[\p{L}\p{N}_$]/u;
 export const IDENTIFIER_START = /[A-Za-z_]/u;
 export const WORD_CHARACTER = /\w/u;

@@ -1,10 +1,11 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
 import type { Migration, FunctionHeader } from '#cli/types/configurations/postgres.ts';
+import { listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { buildClauseLine } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
-import { walkSqlNodes, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 
 import {
     maskNestedText,
@@ -27,12 +28,10 @@ kind has no header.
 */
 export function parseFunctionHeader(migration: Migration, statement: SqlStatement): FunctionHeader | undefined {
     if (statement.kind !== 'CreateFunctionStmt') return undefined;
-    const { returnType, options, sql_body: sqlBody } = statement.fields;
+    const { returnType, options } = statement.fields;
     const source = migration.text.slice(statement.start, statement.end);
     const top = maskNestedText(source);
-    const bodyLocations = walkSqlNodes(sqlBody).flatMap(([, node]) =>
-        typeof node['location'] === 'number' && node['location'] >= 0 ? [node['location']] : [],
-    );
+    const standardBody = findStandardBody(migration, statement)?.opener ?? source.length;
     const anchors = [
         ...(returnType?.location === undefined
             ? []
@@ -40,17 +39,6 @@ export function parseFunctionHeader(migration: Migration, statement: SqlStatemen
         ...listNodeFields(options, 'DefElem').flatMap(({ defname = '', location }) =>
             location === undefined ? [] : [{ name: defname, location, opener: undefined }],
         ),
-        ...(sqlBody === undefined
-            ? []
-            : [
-                  {
-                      name: 'body',
-                      // An empty BEGIN ATOMIC holds no location, so the search for its BEGIN starts at the end.
-                      location: Math.min(...bodyLocations),
-                      // A statement inside BEGIN ATOMIC can start with RETURN, so the kind of the body picks the word.
-                      opener: 'List' in sqlBody ? 'BEGIN' : 'RETURN',
-                  },
-              ]),
     ];
     // The parse tree counts the bytes of the parsed source, which blanks the psql syntax.
     const offsets = listTextOffsets(
@@ -64,10 +52,11 @@ export function parseFunctionHeader(migration: Migration, statement: SqlStatemen
             return { name, start: words.findLast(([word]) => word.toUpperCase() === opener)?.index ?? at };
         })
         .toSorted((left, right) => left.start - right.start);
-    const standardBody = starts.find(({ name }) => name === 'body')?.start ?? source.length;
-    const clauses = starts
-        .filter(({ name }) => name !== 'body')
-        .map(({ name, start }, index, ordered) => ({ name, start, end: ordered[index + 1]?.start ?? standardBody }));
+    const clauses = starts.map(({ name, start }, index, ordered) => ({
+        name,
+        start,
+        end: ordered[index + 1]?.start ?? standardBody,
+    }));
     // A comment between AS and its string stays in the text, as the fix cannot tell which clause it belongs to.
     const strings = listSqlTokens(source.slice(0, standardBody)).filter(
         ({ kind, start }) =>

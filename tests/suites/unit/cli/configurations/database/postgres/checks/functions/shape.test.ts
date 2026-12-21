@@ -7,7 +7,7 @@ import {
     SHAPE_CASES,
     SHAPE_PASSES,
     IMMEDIATE_RETURN_FINDING,
-} from '#tests/config/configurations/database/postgres/functions.ts';
+} from '#tests/config/configurations/database/postgres/shape.ts';
 
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 

@@ -150,8 +150,8 @@ export const FUNCTION_SHAPE_EXPLANATIONS = {
     },
     [FUNCTION_SHAPE_RULES.quotedBody]: {
         description:
-            'A function after the frozen migrations writes its body between dollar quotes, such as `$$`. A function in `LANGUAGE c` or `LANGUAGE internal` names compiled code instead, and is exempt.',
-        why: 'gspot and SQLFluff read only a body between dollar quotes, so they skip every line of a body between single quotes.',
+            'A function after the frozen migrations uses dollar quotes, such as `$$`, or a SQL-standard body with `RETURN` or `BEGIN ATOMIC`. A function in `LANGUAGE c` or `LANGUAGE internal` names compiled code instead, and is exempt.',
+        why: 'gspot and SQLFluff skip a function body in single quotes.',
         fix: "Write the body between `$$` quotes, and turn each doubled quote `''` inside it back into one quote.",
         example:
             "`CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS 'SELECT 1';` reports `quoted-body`. Write `AS $$ SELECT 1 $$`.",
