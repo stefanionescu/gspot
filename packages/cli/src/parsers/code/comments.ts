@@ -126,21 +126,23 @@ async function parseStyleComments({ grammar, source }: ComponentBlock, cache?: P
     return [...blocks, ...lines];
 }
 
+/**
+In Astro and MDX the braces belong to the expression. Keep them in the range and omit them from the comment text.
+*/
+function listExpressionComments(text: string, source = text): SourceComment[] {
+    return source
+        .matchAll(COMMENT_EXPRESSION)
+        .map(({ 0: match, index }) => {
+            const comment = buildComment(text, index, index + match.length, getPosition(text, index).line);
+            return { ...comment, text: comment.text.slice(1, -1) };
+        })
+        .toArray();
+}
+
 async function parseComponentComments(text: string, path: string, cache?: ParseCache): Promise<SourceComment[]> {
     const { markup, scripts, styles } = await parseComponentSources(path, text, cache);
     const comments = await parseGrammarComments(markup.grammar, markup.source, { cache });
-    if (getExtension(path) === ASTRO_EXTENSION)
-        comments.push(
-            ...markup.source
-                .matchAll(COMMENT_EXPRESSION)
-                .map(({ 0: match, index }) =>
-                    buildComment(markup.source, index, index + match.length, getPosition(markup.source, index).line),
-                )
-                .map((comment) => ({
-                    ...comment,
-                    text: comment.text.slice(1, -1),
-                })),
-        );
+    if (getExtension(path) === ASTRO_EXTENSION) comments.push(...listExpressionComments(markup.source));
     for (const { grammar, source } of scripts)
         comments.push(...(await parseGrammarComments(grammar, source, { cache })));
     for (const style of styles) comments.push(...(await parseStyleComments(style, cache)));
@@ -161,18 +163,7 @@ async function parseMdxComments(text: string, cache?: ParseCache): Promise<Sourc
         ranges,
     ).replaceAll(MDX_ESM, (segment) => segment.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)));
     const markup = await parseGrammarComments('html', text, { source: buildMarkdownHtmlSource(text), cache });
-    return [
-        ...masked
-            .matchAll(COMMENT_EXPRESSION)
-            .map(({ 0: match, index }) =>
-                buildComment(text, index, index + match.length, getPosition(text, index).line),
-            )
-            .map((comment) => ({
-                ...comment,
-                text: comment.text.slice(1, -1),
-            })),
-        ...markup,
-    ];
+    return [...listExpressionComments(text, masked), ...markup];
 }
 
 /**
