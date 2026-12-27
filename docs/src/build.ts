@@ -245,11 +245,17 @@ function convertPage(html: string, url: URL): string {
 }
 
 /**
-Starlight search buttons can submit a form. Expressive Code puts block elements inside code and buttons,
-and gives the copy button only a tooltip. Fix those components before generating the Markdown copies.
+Starlight wraps the named contents navigation in an unnamed landmark and leaves search buttons able to
+submit a form. Expressive Code puts block elements inside code and buttons and gives the copy button only
+a tooltip. Fix those components before generating the Markdown copies.
 */
 function finishPages({ dir }: { dir: URL }): void {
     const markup = new HTMLRewriter()
+        .on('aside.right-sidebar-container', {
+            element: (node) => {
+                node.tagName = 'div';
+            },
+        })
         .on('site-search button[data-open-modal], site-search button[data-close-modal]', {
             element: (button) => {
                 button.setAttribute('type', 'button');

@@ -59,6 +59,21 @@ async function checkContents(page: Page): Promise<PageFailure[]> {
     });
     if (last === undefined) return [{ rule: 'contents', selector: CONTENTS, text: 'Missing links', measure: '' }];
     const failures = await checkActiveHeading(page, last, 'End of the page');
+    const navigation = page.locator(CONTENTS).getByRole('navigation', { name: /\S/u });
+    const [navigationCount, unnamedSidebarCount] = await Promise.all([
+        navigation.count(),
+        page.getByRole('complementary', { name: '', exact: true }).filter({ has: navigation }).count(),
+    ]);
+    if (navigationCount !== 1 || unnamedSidebarCount > 0)
+        failures.push({
+            rule: 'contents',
+            selector: CONTENTS,
+            text: 'The contents list needs one named navigation landmark.',
+            measure:
+                unnamedSidebarCount > 0
+                    ? 'An unnamed sidebar contains the list.'
+                    : `Expected 1 named landmark. Found ${navigationCount}.`,
+        });
     if (!straight)
         failures.push({ rule: 'contents', selector: CONTENTS, text: 'The indicator bends or has gaps.', measure: '' });
     await page.evaluate(() => {
