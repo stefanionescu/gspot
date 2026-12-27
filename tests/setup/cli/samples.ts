@@ -30,8 +30,8 @@ export async function runCheckOnChanges(
     await using resources = new AsyncDisposableStack();
     const change = changes.apply === true ? writeSandboxChanges : changeSandbox;
     resources.use(await change(sandbox, changes));
-    const output = await sandbox.run(sandbox.root, ['check', '--only', changes.check, '--json', '--verbose']);
-    return { code: output.code, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await sandbox.run(sandbox.root, ['check', '--only', changes.check, '--json', '--verbose']);
+    return { code: result.code, report: runReportSchema.parse(JSON.parse(result.stdout)) };
 }
 
 /**

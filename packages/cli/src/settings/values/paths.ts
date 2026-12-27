@@ -34,12 +34,12 @@ function escapeLiteralPath(root: string, path: string, files: ReadonlyArray<{ pa
 }
 
 function mapTablePaths(schema: z.ZodType, value: object, visit: PathVisitor, location: SettingLocation): unknown {
-    const { keys, names } = location;
+    const { keyPath, names } = location;
     if (schema instanceof z.ZodRecord) {
         const role = (schema.keyType as z.ZodType).meta()?.path_role;
         return Object.fromEntries(
             Object.entries(value).map(([key, child]) => {
-                const next = { keys: [...keys, key], names: [...names, key] };
+                const next = { keyPath: [...keyPath, key], names: [...names, key] };
                 return [
                     role === undefined ? key : visit(key, next, role),
                     mapSettingPaths(schema.valueType as z.ZodType, child, visit, next),
@@ -54,7 +54,7 @@ function mapTablePaths(schema: z.ZodType, value: object, visit: PathVisitor, loc
                 const isUnnamed =
                     key === RECORD_PATHS_KEY ||
                     (key === REASONED_VALUE_KEY && Object.hasOwn(value, 'value') && Object.hasOwn(value, 'reason'));
-                const next = { keys: [...keys, key], names: isUnnamed ? names : [...names, key] };
+                const next = { keyPath: [...keyPath, key], names: isUnnamed ? names : [...names, key] };
                 return [key, field === undefined ? child : mapSettingPaths(field, child, visit, next)];
             }),
         );
@@ -62,14 +62,14 @@ function mapTablePaths(schema: z.ZodType, value: object, visit: PathVisitor, loc
 }
 
 function mapNestedPaths(schema: z.ZodType, value: unknown, visit: PathVisitor, location: SettingLocation): unknown {
-    const { keys, names } = location;
+    const { keyPath, names } = location;
     if (schema instanceof z.ZodUnion) {
         const branch = schema.options.find((option) => z.safeParse(option, value).success) as z.ZodType;
         return mapSettingPaths(branch, value, visit, location);
     }
     if (schema instanceof z.ZodArray && Array.isArray(value))
         return value.map((element: unknown, index) =>
-            mapSettingPaths(schema.element as z.ZodType, element, visit, { keys: [...keys, index], names }),
+            mapSettingPaths(schema.element as z.ZodType, element, visit, { keyPath: [...keyPath, index], names }),
         );
     if (!isTable(value)) return value;
     return mapTablePaths(schema, value, visit, location);
@@ -92,7 +92,7 @@ export function visitWrittenPaths(
 ): void {
     const written = Object.entries(table.written).filter(([key]) => key !== 'scope');
     mapSettingPaths(scopePath === '' ? settingsSchema : scopeSchema, Object.fromEntries(written), visit, {
-        keys: [],
+        keyPath: [],
         names: [],
     });
 }
@@ -138,7 +138,7 @@ export function joinSettingPaths(key: string, value: unknown, scopePath: string)
                       scopePath,
                       role,
                   ),
-              { keys: key.split('.'), names: key.split('.') },
+              { keyPath: key.split('.'), names: key.split('.') },
           );
 }
 

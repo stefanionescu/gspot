@@ -21,7 +21,7 @@ test('--skip repeats, takes commas, and leaves the paths after it as paths', asy
         'selected.ts': 'selected',
         'other.ts': 'other',
     });
-    const output = await runGspot(sandbox.path, [
+    const result = await runGspot(sandbox.path, [
         'check',
         '--skip',
         'sandbox/one,sandbox/two',
@@ -30,7 +30,7 @@ test('--skip repeats, takes commas, and leaves the paths after it as paths', asy
         'sandbox/three',
         '--json',
     ]);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     const kept = report.checks.filter(({ check }) => ids.includes(check));
     expect(kept.map(({ check }) => check)).toStrictEqual(['sandbox/kept']);
     expect(kept[0]?.findings.map(({ message }) => message)).toStrictEqual(['selected.ts']);

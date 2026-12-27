@@ -5,8 +5,8 @@ import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
-import type { Tool, Check, Config } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
+import type { Tool, Check, ConfigFile } from '#cli/types/manifests.ts';
 import type { Repository, TrackedFile } from '#cli/types/repository.ts';
 import { hostPlatform, findMissingBuild } from '#cli/manifests/tools.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
@@ -84,7 +84,7 @@ function findLocalRulesSkip(settings: Settings, scope: Scope, check: Check): Ski
 function findConfigurationSkip(scope: Scope, check: Check, scopes: readonly Scope[] = [scope]): Skip | undefined {
     const configuration = check.when?.configuration;
     const selected = check.runs === 'once' ? scopes : [scope];
-    if (configuration === undefined || selected.some((each) => each.settings.configurations.includes(configuration)))
+    if (configuration === undefined || selected.some(({ settings }) => settings.configurations.includes(configuration)))
         return undefined;
     return { cause: 'condition', note: `Needs the ${configuration} configuration, which this scope does not select.` };
 }
@@ -140,7 +140,7 @@ function listLimitReaders(scope: Scope, key: string): Check[] {
 /**
 List the rule files that the selected configurations of a scope ship for a tool at a level.
 */
-export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): Config[] {
+export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): ConfigFile[] {
     return scope.configurations.flatMap((configuration) =>
         configuration.configs.filter(
             (file) =>

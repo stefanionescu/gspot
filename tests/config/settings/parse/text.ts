@@ -196,7 +196,7 @@ export const SEMGREP_IGNORE = {
 export const CONFIGURATION_CONFLICTS = [
     {
         text: 'configurations = ["bash"]\nremoved_configurations = { bash = "External checks cover Bash." }\n',
-        path: ['configurations'],
+        keyPath: ['configurations'],
     },
     {
         text: `[[scope]]
@@ -204,18 +204,18 @@ path = "app"
 configurations = ["bash"]
 removed_configurations = { bash = "External checks cover Bash." }
 `,
-        path: ['scope', 0, 'configurations'],
+        keyPath: ['scope', 0, 'configurations'],
     },
 ] as const;
 export const UNKNOWN_TABLE_FIELDS = [
-    { text: '[format]\nlevel = true\n', path: ['format', 'level'], setting: 'format.level' },
+    { text: '[format]\nlevel = true\n', keyPath: ['format', 'level'], setting: 'format.level' },
     {
         text: `[[scope]]
 path = "app"
 [scope.format]
 level = true
 `,
-        path: ['scope', 0, 'format', 'level'],
+        keyPath: ['scope', 0, 'format', 'level'],
         setting: 'format.level',
     },
     {
@@ -223,7 +223,7 @@ level = true
 paths = ["src/**"]
 level = true
 `,
-        path: ['tools', 'eslint', 'override', 0, 'level'],
+        keyPath: ['tools', 'eslint', 'override', 0, 'level'],
         setting: 'tools.eslint.override.level',
     },
 ] as const;

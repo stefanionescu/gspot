@@ -98,7 +98,7 @@ async function planSettings(root: string, options: InitOptions, rerun: string, c
 function assertConfigurations(session: PlannedInit['session']): void {
     const missing = listDetectedAdditions(session).flatMap(({ scopePath, configurations, evidence }) =>
         configurations.map((name) => {
-            const detail = evidence.find((row) => row.configuration.name === name)?.evidence;
+            const detail = evidence.find(({ configuration }) => configuration.name === name)?.evidence;
             const place = scopePath === '' ? '' : ` in ${scopePath}`;
             return detail === undefined ? `${name}${place}` : `${name}${place} (${detail})`;
         }),

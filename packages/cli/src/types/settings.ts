@@ -115,11 +115,11 @@ export type SettingMatch = { setting: Setting; language?: string; category?: str
 
 export type WrittenSetting = Pick<InheritedSetting, 'value' | 'reason'>;
 
-export type WrittenScopeTable = { table: SettingsTable; scopePath: string; path: KeyPath };
+export type WrittenScopeTable = { table: SettingsTable; scopePath: string; keyPath: KeyPath };
 
 export type SettingDefault = { value: unknown; configuration: string };
 
-export type SettingLocation = { keys: KeyPath; names: string[] };
+export type SettingLocation = { keyPath: KeyPath; names: string[] };
 
 export type PathVisitor = (path: string, location: SettingLocation, role: NonNullable<Setting['path_role']>) => string;
 
@@ -174,7 +174,7 @@ export type UnselectedIgnore = { index: number; check: string; configuration: st
 
 export type ParsedSettingValue = { type: 'list'; value: unknown[] } | { type: 'scalar'; value: unknown };
 
-export type SettingsError = { path: KeyPath; message: string };
+export type SettingsError = { keyPath: KeyPath; message: string };
 
 export type WrittenKeyLookup = {
     availableSettings: AvailableSettings;

@@ -70,7 +70,7 @@ test('a format override of a scope reaches the tool configs of that scope', asyn
         'api/source.py': 'value = 1\n',
     });
     using session = await openSession(sandbox.path);
-    const scope = session.scopes.find((each) => each.path === 'api')!;
+    const scope = session.scopes.find((scope) => scope.path === 'api')!;
     expect(selectFormat(scope.settings.tables.format, ['**/*.py'], 'api').indent_width).toBe(2);
 });
 

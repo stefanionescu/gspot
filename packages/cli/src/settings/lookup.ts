@@ -77,9 +77,9 @@ export function unwrapSchemaPipes(schema: z.ZodType): z.ZodType {
     return inner;
 }
 
-export function findSchemaAt(keys: KeyPath, root: z.ZodType = settingsSchema): z.ZodType | undefined {
+export function findSchemaAt(keyPath: KeyPath, root: z.ZodType = settingsSchema): z.ZodType | undefined {
     let schema: z.ZodType | undefined = root;
-    for (const segment of keys) schema = findChildSchema(schema, segment);
+    for (const segment of keyPath) schema = findChildSchema(schema, segment);
     return schema;
 }
 

@@ -179,7 +179,7 @@ function listRowSecurityStatements(layout: MigrationLayout): SqlStatement[] {
     return layout.sections.filter(({ name }) => name === ROW_SECURITY_SECTION).flatMap(({ statements }) => statements);
 }
 
-function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
+function listSecurityLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
     const runs = listRuns(migration.text, statements, selectRowSecuritySubtype);
     return listShorterStatements(migration.text, runs).map((statement) => ({
         file: migration.path,
@@ -213,6 +213,6 @@ export function listStatementFindings(migration: Migration, layout: MigrationLay
         ...listCheckFunctionFindings(migration, layout),
         ...listAlterationFindings(migration, new Set(order)),
         ...listRowSecurityFindings(migration, rowSecurity, order),
-        ...listLengthFindings(migration, rowSecurity),
+        ...listSecurityLengthFindings(migration, rowSecurity),
     ];
 }

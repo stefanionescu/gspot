@@ -23,16 +23,16 @@ export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
 /**
 Reject empty reports and skipped checks before testing the selected checks and scopes.
 */
-export function parsePassingReport(output: ProcessOutput): RunReport {
-    if (output.code !== 0) throw new Error(`Check exited ${String(output.code)}. ${output.stderr}${output.stdout}`);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+export function parsePassingReport(result: ProcessOutput): RunReport {
+    if (result.code !== 0) throw new Error(`Check exited ${String(result.code)}. ${result.stderr}${result.stdout}`);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     if (
         report.exitCode !== 0 ||
         report.failed.length > 0 ||
         report.checks.length === 0 ||
         report.checks.some(({ status, findings }) => status !== 'passed' || findings.length > 0)
     )
-        throw new Error(`Expected only passing checks. ${output.stdout}`);
+        throw new Error(`Expected only passing checks. ${result.stdout}`);
     const checks = report.checks.toSorted(
         (left, right) => compareText(left.check, right.check) || compareText(left.scope, right.scope),
     );
@@ -109,13 +109,13 @@ export async function runPushCommand(
     command: readonly string[],
     stdin: string,
 ): Promise<ProcessOutput & { tree: { head: string | undefined; settings: string; changed: string } }> {
-    const output = await runGspot(root, command, {}, { stdin });
+    const result = await runGspot(root, command, {}, { stdin });
     const tree = {
         head: readHeadCommit(root),
         settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),
         changed: await readFile(join(root, 'changed.sh'), 'utf8'),
     };
-    return { ...output, tree };
+    return { ...result, tree };
 }
 
 export async function assertRefusalWithoutWrites(

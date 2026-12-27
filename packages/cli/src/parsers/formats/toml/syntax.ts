@@ -33,10 +33,10 @@ function buildTablePath(
     node: Exclude<TomlBlock, TomlKeyValue | TomlCommentNode>,
     positions: TomlTablePositions,
 ): KeyPath {
-    const path: Array<KeyPath[number]> = [];
+    const keyPath: Array<KeyPath[number]> = [];
     for (const [index, key] of node.key.item.value.entries()) {
-        path.push(key);
-        if (!Array.isArray(findValueAt(positions.value, path))) continue;
+        keyPath.push(key);
+        if (!Array.isArray(findValueAt(positions.value, keyPath))) continue;
         const name = JSON.stringify(node.key.item.value.slice(0, index + 1));
         let position = positions.active.get(name) ?? 0;
         if (TOML_KINDS.get(node.type) === 'table-array' && index === node.key.item.value.length - 1) {
@@ -44,22 +44,22 @@ function buildTablePath(
             positions.counts.set(name, position + 1);
             positions.active.set(name, position);
         }
-        path.push(position);
+        keyPath.push(position);
     }
-    return path;
+    return keyPath;
 }
 
-function listNestedNodes(node: TomlValue, keys: KeyPath): TomlSyntax['pathNodes'] {
+function listNestedNodes(node: TomlValue, keyPath: KeyPath): TomlSyntax['pathNodes'] {
     if (!('items' in node)) return [];
     // Each item of an inline table is a pair with a key, and each item of an inline array is a value.
     return node.items.flatMap(({ item }, index): TomlSyntax['pathNodes'] => {
         if ('key' in item) {
-            const child = [...keys, ...item.key.value];
-            return [{ kind: 'key', path: child, node: item }, ...listNestedNodes(item.value, child)];
+            const child = [...keyPath, ...item.key.value];
+            return [{ kind: 'key', keyPath: child, node: item }, ...listNestedNodes(item.value, child)];
         }
         const value = item as TomlValue;
-        const child = [...keys, index];
-        return [{ kind: 'item', path: child, node: value }, ...listNestedNodes(value, child)];
+        const child = [...keyPath, index];
+        return [{ kind: 'item', keyPath: child, node: value }, ...listNestedNodes(value, child)];
     });
 }
 
@@ -82,8 +82,8 @@ export function parseTomlSyntax(source: string, parsed: Record<string, unknown>)
             return [];
         }
         if ('value' in node)
-            return [{ kind: 'key', path: node.key.value, node }, ...listNestedNodes(node.value, node.key.value)];
-        const path = buildTablePath(node, positions);
+            return [{ kind: 'key', keyPath: node.key.value, node }, ...listNestedNodes(node.value, node.key.value)];
+        const keyPath = buildTablePath(node, positions);
         const children = node.items.flatMap((child): TomlSyntax['pathNodes'] => {
             if ('raw' in child) {
                 comments.push(child);
@@ -92,13 +92,13 @@ export function parseTomlSyntax(source: string, parsed: Record<string, unknown>)
             return [
                 {
                     kind: 'key',
-                    path: [...path, ...child.key.value],
+                    keyPath: [...keyPath, ...child.key.value],
                     node: child,
                 },
-                ...listNestedNodes(child.value, [...path, ...child.key.value]),
+                ...listNestedNodes(child.value, [...keyPath, ...child.key.value]),
             ];
         });
-        return [{ kind: 'header', path, node: node.key }, ...children];
+        return [{ kind: 'header', keyPath, node: node.key }, ...children];
     });
     return {
         document,

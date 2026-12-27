@@ -48,7 +48,7 @@ function buildWorkspaces(cache: RunCache, scopes: Scope[]) {
     const paths = [...new Set(['', ...listWorkspaceMembers(cache)])];
     return Object.fromEntries(
         paths.map((path) => {
-            const workspace = selected.find((each) => each.path === path);
+            const workspace = selected.find((scope) => scope.path === path);
             const ignored =
                 workspace === undefined
                     ? undefined

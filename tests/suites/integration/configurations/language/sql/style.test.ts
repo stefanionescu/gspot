@@ -174,9 +174,9 @@ test.each([100, 120, 160])('SQLFluff allows exactly %i columns and reports the n
             'over.sql': buildSqlLine(width + 1),
         },
     });
-    const output = await sandbox.run(sandbox.root, ['check', '--only', 'sql/sqlfluff', '--json']);
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const result = await sandbox.run(sandbox.root, ['check', '--only', 'sql/sqlfluff', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 3, status: 'failed' }]);
     expect(listFindingRows(report)).toStrictEqual([{ file: 'over.sql', rule: 'LT05', line: 1 }]);
 });

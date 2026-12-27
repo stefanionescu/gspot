@@ -40,8 +40,8 @@ test.each([
     expect(findings.map(({ rule, fixable }) => ({ rule, fixable }))).toStrictEqual(
         rules.map((rule) => ({ rule, fixable: true })),
     );
-    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
     expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toStrictEqual([]);
     const again = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
@@ -80,8 +80,8 @@ test.each([...TABLE_FINDING_CASES])('statement-layout reports $name, without a f
     expect(reported.map(({ rule, line, fixable }) => ({ rule, line, fixable }))).toStrictEqual(
         findings.map((finding) => ({ ...finding, fixable: false })),
     );
-    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
 });
 
 test.each([
@@ -122,8 +122,8 @@ test.each([
         [MIGRATION]: sql,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/statement-layout')).toHaveLength(reported);
-    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
-    expect(run.report.checks).toMatchObject([{ status: 'passed' }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/statement-layout'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    expect(result.report.checks).toMatchObject([{ status: 'passed' }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(sql);
 });

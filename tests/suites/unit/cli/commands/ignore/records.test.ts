@@ -145,9 +145,9 @@ test('ignore takes the fingerprint of one finding of a command check whose findi
     const reason = ['--reason', 'The token is a test value.'];
     const ignored = await runGspot(sandbox.path, ['ignore', 'project/tokens', '--rule', 'accepted', ...reason]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']);
+    const result = await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']);
     const fingerprints = runReportSchema
-        .parse(JSON.parse(output.stdout))
+        .parse(JSON.parse(result.stdout))
         .checks.flatMap(({ findings }) => findings.map(({ fingerprint }) => fingerprint));
     expect(fingerprints).toStrictEqual(['kept']);
 });

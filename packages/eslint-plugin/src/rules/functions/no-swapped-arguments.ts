@@ -79,7 +79,10 @@ function listComparedSides(condition: TSESTree.Expression): TSESTree.Node[] {
         : [];
 }
 
-function getOperand(node: TSESTree.Node, source: TSESLint.SourceCode): TSESLint.Scope.Variable | string | undefined {
+function findOperandVariable(
+    node: TSESTree.Node,
+    source: TSESLint.SourceCode,
+): TSESLint.Scope.Variable | string | undefined {
     let operand = node;
     while (operand.type === AST_NODE_TYPES.CallExpression || operand.type === AST_NODE_TYPES.MemberExpression)
         operand = operand.type === AST_NODE_TYPES.CallExpression ? operand.callee : operand.object;
@@ -88,10 +91,10 @@ function getOperand(node: TSESTree.Node, source: TSESLint.SourceCode): TSESLint.
         : undefined;
 }
 
-function isCompared(call: CallNode, [first, second]: SwappedPair, source: TSESLint.SourceCode): boolean {
+function isPairCompared(call: CallNode, [first, second]: SwappedPair, source: TSESLint.SourceCode): boolean {
     const condition = getIfCondition(call, source);
     const sides = condition === undefined ? [] : listComparedSides(condition);
-    const [left, right] = sides.map((side) => getOperand(side, source));
+    const [left, right] = sides.map((side) => findOperandVariable(side, source));
     if (left === undefined || right === undefined) return false;
     const scope = source.getScope(call);
     const [one, two] = [first, second].map((name) => ASTUtils.findVariable(scope, name) ?? name);
@@ -116,7 +119,7 @@ function isExcused(call: CallNode, pair: SwappedPair, source: TSESLint.SourceCod
                 ancestor.type === AST_NODE_TYPES.Property &&
                 DIRECTIONAL_KEY.test(String(ASTUtils.getPropertyName(ancestor))),
         );
-    return isCompared(call, pair, source) || isDirectional || isComparatorReversal(call, pair, source);
+    return isPairCompared(call, pair, source) || isDirectional || isComparatorReversal(call, pair, source);
 }
 
 function findSwap(call: CallNode, source: TSESLint.SourceCode, types: TypeReader | undefined): SwappedPair | undefined {

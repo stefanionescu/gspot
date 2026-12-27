@@ -52,14 +52,14 @@ test.skipIf(isWindows)(
         await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
         const path = join(sandbox.path, '.editorconfig');
         await chmod(path, 0o600);
-        const output = await runGspot(sandbox.path, [
+        const result = await runGspot(sandbox.path, [
             'check',
             '--only',
             'gspot/generated-files',
             '--verbose',
             '--json',
         ]);
-        const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+        const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
         expect(checked.code).toBe(1);
         expect(
             checked.report.checks.flatMap(({ findings }) => findings).find(({ file }) => file === '.editorconfig'),
@@ -126,8 +126,8 @@ test('generated-files reports an edit inside a managed block with the diff of th
         text.replace('<!-- <<< gspot managed <<< -->', 'Edited inside.\n<!-- <<< gspot managed <<< -->'),
     );
     const before = await readTree(sandbox.path);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'gspot/generated-files', '--verbose', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'gspot/generated-files', '--verbose', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code).toBe(1);
     expect(
         checked.report.checks.flatMap(({ findings }) => findings).find(({ file }) => file === 'AGENTS.md'),
@@ -170,8 +170,8 @@ test('a plain check reports the stale generated file as fixable and leaves every
     const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const before = await readTree(sandbox.path);
 
-    const output = await runGspot(sandbox.path, GENERATED_FILES_CHECK);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, GENERATED_FILES_CHECK);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
 
     expect(checked.code).toBe(1);
     expect(
@@ -189,8 +189,8 @@ test('check --fix leaves a stale tool lockfile to gspot install', async () => {
     await writeFile(join(sandbox.path, lockfile), '{}\n');
     const before = await readTree(sandbox.path);
 
-    const output = await runGspot(sandbox.path, [...GENERATED_FILES_CHECK, '--fix']);
-    const fixed = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, [...GENERATED_FILES_CHECK, '--fix']);
+    const fixed = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
 
     expect(fixed.code).toBe(1);
     expect(

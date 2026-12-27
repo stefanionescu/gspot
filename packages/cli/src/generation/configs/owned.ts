@@ -6,16 +6,16 @@ import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
-import type { Config, Configuration } from '#cli/types/manifests.ts';
 import type { UsedNames, OwnedConfig } from '#cli/types/generation.ts';
+import type { ConfigFile, Configuration } from '#cli/types/manifests.ts';
 
 const OWNED_CONFIGS = Symbol('owned configs');
 
-function isConfigWritten(session: Session, file: Config, usedNames: UsedNames): boolean {
-    if (file.level === 'all' && session.settings.level !== 'all') return false;
+function isConfigWritten(session: Session, config: ConfigFile, usedNames: UsedNames): boolean {
+    if (config.level === 'all' && session.settings.level !== 'all') return false;
     const constraints = [
-        [file.tool, usedNames.tools],
-        [file.check, usedNames.checks],
+        [config.tool, usedNames.tools],
+        [config.check, usedNames.checks],
     ] as const;
     return constraints.every(([names, available]) => names.length === 0 || names.some((name) => available.has(name)));
 }
@@ -25,7 +25,7 @@ Tell whether a check of the scope that the config serves reads a file of the sco
 configuration, or a check that runs one of its tools.
 */
 function hasCheckedFiles(
-    file: Config,
+    config: ConfigFile,
     configuration: Configuration,
     {
         scope,
@@ -35,7 +35,7 @@ function hasCheckedFiles(
 ): boolean {
     return checks.some(
         ({ planned, tools }) =>
-            (planned.configuration?.name === configuration.name || tools.some((tool) => file.tool.includes(tool))) &&
+            (planned.configuration?.name === configuration.name || tools.some((tool) => config.tool.includes(tool))) &&
             listCheckedFiles({ ...planned, scope, files: ownFiles, children: [] }).length > 0,
     );
 }
@@ -57,12 +57,12 @@ function listScopeConfigs(
     };
     return scope.configurations.flatMap((configuration) =>
         configuration.configs
-            .filter((file) => isConfigWritten(session, file, file.per_scope ? used : usedNames))
+            .filter((config) => isConfigWritten(session, config, config.per_scope ? used : usedNames))
             .filter(
-                (file) =>
-                    !file.per_scope ||
+                (config) =>
+                    !config.per_scope ||
                     scope.path === '' ||
-                    hasCheckedFiles(file, configuration, { scope, checks, ownFiles }),
+                    hasCheckedFiles(config, configuration, { scope, checks, ownFiles }),
             )
             .map((config) => ({
                 config,

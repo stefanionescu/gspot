@@ -36,7 +36,7 @@ export function buildBunScannerEdits(session: Session): ManagedKeys[] {
             ? []
             : {
                   path: posix.join(scope.path, BUNFIG_FILE),
-                  keys: [{ key: SCANNER_KEY, value: scanner }],
+                  keys: [{ keyPath: SCANNER_KEY, value: scanner }],
               };
     });
 }

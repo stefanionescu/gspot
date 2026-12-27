@@ -191,7 +191,7 @@ export function selectSettingToEdit(
     const match = findSetting(availableSettings, key);
     if (match === undefined) {
         const selectedScope = session.scopes.find(
-            (each) => settings.scopes.has(each.path) && findSetting(each.availableSettings, key) !== undefined,
+            (scope) => settings.scopes.has(scope.path) && findSetting(scope.availableSettings, key) !== undefined,
         )?.path;
         if (selectedScope !== undefined) {
             const quotedScope = quoteArgument(selectedScope);
@@ -200,7 +200,7 @@ export function selectSettingToEdit(
                 `A configuration has the setting ${key} in the scope ${selectedScope}; add --scope ${quotedScope}.`,
             );
         }
-        const offered = new Set(session.scopes.flatMap((each) => each.availableSettings.settings.keys().toArray()));
+        const offered = new Set(session.scopes.flatMap((scope) => scope.availableSettings.settings.keys().toArray()));
         const unknown = formatUnknownSetting(key, { available: availableSettings.settings.keys().toArray(), offered });
         throw new GspotError('arguments', `${unknown} ${SETTINGS_PAGE_SENTENCE}`);
     }

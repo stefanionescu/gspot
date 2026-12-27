@@ -11,10 +11,10 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
 import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
+import type { ConfigFile, ConfigTargets } from '#cli/types/manifests.ts';
 import { getPointerPath, getConfigTarget } from '#cli/manifests/configs.ts';
 import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
@@ -39,17 +39,17 @@ function fillTarget(body: string, pointerPath: string, targetPath: string): stri
 }
 
 function buildPointerLocation(
-    file: Config,
+    config: ConfigFile,
     target: string,
     scopePath: string,
     scopes: PlannedPointerField['scopes'],
 ): { scopePath: string; children: string[]; target: string } {
-    const pointerScopePath = file.per_scope ? scopePath : '';
-    const children = file.per_scope ? listNestedScopePaths(scopes, pointerScopePath) : [];
+    const pointerScopePath = config.per_scope ? scopePath : '';
+    const children = config.per_scope ? listNestedScopePaths(scopes, pointerScopePath) : [];
     const pointerPath =
-        pointerScopePath !== '' && file.pointer?.overrides === true
+        pointerScopePath !== '' && config.pointer?.overrides === true
             ? target
-            : (getPointerPath(file, scopePath, '') ?? target);
+            : (getPointerPath(config, scopePath, '') ?? target);
     return { scopePath: pointerScopePath, children, target: pointerPath };
 }
 
@@ -98,7 +98,7 @@ function listPointerFieldTools(session: Session) {
 List the paths where a config file writes its pointer for a scope: the path that the file classification marks
 generated, or, for a pointer with folders, the path in each folder that matches and holds files of the configuration.
 */
-export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
+export function listPointerPaths(owner: ConfigOwner, config: ConfigFile): string[] {
     const { scope, configuration } = owner;
     const { scopes, repository } = owner.session;
     const { pointer } = config;
@@ -170,7 +170,7 @@ export function buildPointerFieldEdits(
                     (paths.has(row.target) || isDeepStrictEqual(document[row.key], { extends: row.extends })),
             )
             .map((row) => ({
-                key: [row.key],
+                keyPath: [row.key],
                 value: paths.has(row.target) ? { extends: row.extends } : undefined,
             }))
             .toArray();
@@ -185,7 +185,7 @@ it extends the config file of that scope. Parents come first, so the config of a
 */
 export function buildPointerFiles(
     owner: ConfigOwner,
-    config: Config,
+    config: ConfigFile,
     targets: ReadonlyMap<string, string>,
 ): GeneratedFile[] {
     const { pointer } = config;

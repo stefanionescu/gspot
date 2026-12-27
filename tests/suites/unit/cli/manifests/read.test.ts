@@ -71,21 +71,24 @@ function readManifestFields({ folder, text }: ManifestSource): Record<string, un
 /**
 List the copies of a value that each leave out one field, with the path of that field.
 */
-function listOmissions(value: unknown, path: KeyPath = []): Array<{ path: KeyPath; value: unknown }> {
+function listOmissions(value: unknown, keyPath: KeyPath = []): Array<{ keyPath: KeyPath; value: unknown }> {
     if (Array.isArray(value)) {
         const elements: unknown[] = value;
         return elements.flatMap((element, index) =>
-            listOmissions(element, [...path, index]).map((omission) => ({
-                path: omission.path,
+            listOmissions(element, [...keyPath, index]).map((omission) => ({
+                keyPath: omission.keyPath,
                 value: elements.with(index, omission.value),
             })),
         );
     }
     if (typeof value !== 'object' || value === null || value instanceof Date) return [];
     return Object.entries(value).flatMap(([key, child]) => [
-        { path: [...path, key], value: Object.fromEntries(Object.entries(value).filter(([name]) => name !== key)) },
-        ...listOmissions(child, [...path, key]).map((omission) => ({
-            path: omission.path,
+        {
+            keyPath: [...keyPath, key],
+            value: Object.fromEntries(Object.entries(value).filter(([name]) => name !== key)),
+        },
+        ...listOmissions(child, [...keyPath, key]).map((omission) => ({
+            keyPath: omission.keyPath,
             value: { ...value, [key]: omission.value },
         })),
     ]);
@@ -167,7 +170,7 @@ test('no field of a shipped manifest holds the value that the reader falls back 
         const parsed = manifestSchema.parse(fields);
         return listOmissions(fields)
             .filter(({ value }) => isDeepStrictEqual(manifestSchema.safeParse(value).data, parsed))
-            .map(({ path }) => `${manifest.folder} ${path.join('.')}`);
+            .map(({ keyPath }) => `${manifest.folder} ${keyPath.join('.')}`);
     });
     expect(repeatedDefaults).toStrictEqual([]);
 });

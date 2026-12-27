@@ -70,8 +70,8 @@ async function listSystemExecutablePaths(
         }),
     );
     return {
-        paths: selected.flatMap((list) => list.paths),
-        failure: selected.find((list) => list.failure !== undefined)?.failure,
+        paths: selected.flatMap((programs) => programs.paths),
+        failure: selected.find((programs) => programs.failure !== undefined)?.failure,
     };
 }
 

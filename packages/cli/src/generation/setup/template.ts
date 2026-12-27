@@ -163,7 +163,7 @@ export function readTemplate(file: string, cwd: string): Template {
     const syntax = parseTomlSyntax(text, written);
     const errors = result.success
         ? listUnknownConfigurations(
-              result.data.configurations.map((name, index) => ({ name, path: ['configurations', index] })),
+              result.data.configurations.map((name, index) => ({ name, keyPath: ['configurations', index] })),
           )
         : result.error.issues.flatMap((issue) => formatSettingsIssue(issue, syntax));
     if (!result.success || errors.length > 0)

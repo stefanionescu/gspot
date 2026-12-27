@@ -38,8 +38,8 @@ function findCommentAnchor(syntax: TomlSyntax, comment: TomlCommentNode): TomlPa
     return next?.node.loc.start.line === end + 1 ? next : undefined;
 }
 
-function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath): string {
-    const id = JSON.stringify([kind, ...keys]);
+function insertTomlComments(comments: TomlComments, kind: string, keyPath: KeyPath): string {
+    const id = JSON.stringify([kind, ...keyPath]);
     const block = comments.get(id);
     if (block === undefined) return '';
     comments.delete(id);
@@ -52,7 +52,7 @@ function insertTomlComments(comments: TomlComments, kind: string, keys: KeyPath)
 function listAnchoredComments(syntax: TomlSyntax): TomlAnchoredComment[] {
     return syntax.comments.map((comment) => {
         const anchor = findCommentAnchor(syntax, comment);
-        const identity = anchor === undefined ? 'free' : JSON.stringify([anchor.kind, ...anchor.path]);
+        const identity = anchor === undefined ? 'free' : JSON.stringify([anchor.kind, ...anchor.keyPath]);
         return { comment, anchor, identity };
     });
 }
@@ -71,19 +71,19 @@ function pairChangedComments(previous: TomlSyntax, reparsed: TomlSyntax): TomlCo
 function setTomlValue({
     document,
     path,
-    keys,
+    keyPath,
     value,
 }: {
     document: Record<string, unknown>;
     path: string;
-    keys: KeyPath;
+    keyPath: KeyPath;
     value: unknown;
 }): void {
-    if (keys.some((key) => typeof key !== 'string')) throw new Error(`${path} requires TOML table keys.`);
-    const key = keys.at(-1);
+    if (keyPath.some((key) => typeof key !== 'string')) throw new Error(`${path} requires TOML table keys.`);
+    const key = keyPath.at(-1);
     if (key === undefined) throw new Error(`${path} has an empty key path.`);
-    const parents = keys.slice(0, -1);
-    const table = findTomlTable(document, { keys: parents, create: value !== undefined });
+    const parents = keyPath.slice(0, -1);
+    const table = findTomlTable(document, { keyPath: parents, create: value !== undefined });
     if (table === undefined) {
         if (value === undefined) return;
         const field = parents.find((_, index) => {
@@ -105,7 +105,7 @@ missing table without create, or a value along the keys that is not a table, giv
 */
 export function findTomlTable(document: Record<string, unknown>, options: TomlTableOptions): object | undefined {
     let table: object = document;
-    for (const key of options.keys) {
+    for (const key of options.keyPath) {
         if (!Object.hasOwn(table, key)) {
             if (!options.create) return undefined;
             Object.defineProperty(table, key, {
@@ -127,7 +127,7 @@ export function buildPatchedToml(
 ): string {
     const patched = patch(previous.document.toTomlString, values, format);
     const reparsed = parseTomlSyntax(patched, values);
-    const kept = new Set(reparsed.pathNodes.map(({ kind, path }) => JSON.stringify([kind, ...path])));
+    const kept = new Set(reparsed.pathNodes.map(({ kind, keyPath }) => JSON.stringify([kind, ...keyPath])));
     const comments: TomlComments = new Map();
     const changed = pairChangedComments(previous, reparsed);
     const chunks = changed.flatMap(({ source: { comment, anchor, identity }, found }): TomlTextChunk[] => {
@@ -141,7 +141,7 @@ export function buildPatchedToml(
         return [{ start, end: patched.startsWith('\n', end) ? end + 1 : end, text: '' }];
     });
     for (const pathNode of reparsed.pathNodes) {
-        const text = insertTomlComments(comments, pathNode.kind, pathNode.path);
+        const text = insertTomlComments(comments, pathNode.kind, pathNode.keyPath);
         if (text === '') continue;
         const start = getTomlRange(pathNode.node)[0];
         chunks.push({ start, end: start, text: `${text}\n` });
@@ -165,9 +165,9 @@ export function openTomlFile(path: string, text: string): EditableFile {
     const document: Record<string, unknown> = parseTomlFile(path, lfText);
     const previous = parseTomlSyntax(lfText, document);
     return {
-        getValue: (keys) => findValueAt(document, keys),
-        set: (keys, value) => {
-            setTomlValue({ document, path, keys, value });
+        getValue: (keyPath) => findValueAt(document, keyPath),
+        set: (keyPath, value) => {
+            setTomlValue({ document, path, keyPath, value });
         },
 
         getText: () => {

@@ -54,12 +54,12 @@ function fillTableValues(tables: Record<string, unknown>, rows: InheritedSetting
         );
     const empty = valueRows.filter(({ row }) => row.value === undefined);
     for (const { row, name } of empty) {
-        if (findTomlTable(tables, { keys: [name], create: true }) === undefined)
+        if (findTomlTable(tables, { keyPath: [name], create: true }) === undefined)
             throw new Error(`The setting ${row.key} runs through a non-table value.`);
     }
     const written = valueRows.filter(({ row }) => row.value !== undefined);
     for (const { row, name, path, field } of written) {
-        const table = findTomlTable(tables, { keys: [name, ...path], create: true });
+        const table = findTomlTable(tables, { keyPath: [name, ...path], create: true });
         if (table === undefined) throw new Error(`The setting ${row.key} runs through a non-table value.`);
         Reflect.set(table, field, row.reason === undefined ? row.value : { value: row.value, reason: row.reason });
     }

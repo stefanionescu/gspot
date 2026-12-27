@@ -4,7 +4,7 @@ import { SETTING_REASON } from '#tests/config/setup/sandboxes.ts';
 export const BUN_SCANNER_KEYS = [
     {
         path: 'apps/api/bunfig.toml',
-        keys: [{ key: ['install', 'security', 'scanner'], value: '@socketsecurity/bun-security-scanner' }],
+        keys: [{ keyPath: ['install', 'security', 'scanner'], value: '@socketsecurity/bun-security-scanner' }],
     },
 ];
 

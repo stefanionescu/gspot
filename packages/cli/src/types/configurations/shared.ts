@@ -1,7 +1,7 @@
 import type { Substitutions } from '#cli/types/engine.ts';
 import type { RunCache, TextEdit } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
-import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
+import type { Check, ConfigFile, Configuration } from '#cli/types/manifests.ts';
 import type { SqlStatement, SqlNodeFields, ParsedTsconfig } from '#cli/types/parsers.ts';
 import type { IGNORE_SYNTAXES, IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import type { Level, Scope, TomlTable, DetectedScopes, ScopeConfigurations } from '#cli/types/settings.ts';
@@ -53,7 +53,7 @@ export type IgnoreSection = { key: keyof typeof IGNORE_SECTION_TITLES | 'setting
 
 export type IgnoreSyntax = keyof typeof IGNORE_SYNTAXES;
 
-export type SourcedConfig = Extract<Config, { source: string }>;
+export type SourcedConfig = Extract<ConfigFile, { source: string }>;
 
 export type GeneratorOutput = NonNullable<Check['generator_outputs']>[number];
 

@@ -29,11 +29,11 @@ function readPathStats(fileSystem: FileSystem, path: string): ReturnType<FileSys
     }
 }
 
-function listWrittenPlugins(table: SettingsTable, keys: KeyPath) {
+function listWrittenPlugins(table: SettingsTable, keyPath: KeyPath) {
     return (['eslint', 'stylelint'] as const).flatMap((tool) =>
         (table.tools?.[tool]?.plugins ?? []).map((plugin, index) => ({
             plugin,
-            location: [...keys, 'tools', tool, 'plugins', index],
+            pluginPath: [...keyPath, 'tools', tool, 'plugins', index],
         })),
     );
 }
@@ -55,13 +55,13 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
         .toArray();
     const fileSystem = openFileSystem(root);
     return paths.flatMap((path, index) => {
-        const location: KeyPath = ['scope', index, 'path'];
+        const keyPath: KeyPath = ['scope', index, 'path'];
         const stats = readPathStats(fileSystem, stripTrailingSlashes(path));
-        if (stats instanceof Error) return [{ path: location, message: stats.message }];
+        if (stats instanceof Error) return [{ keyPath, message: stats.message }];
         if (stats === undefined || stats.isDirectory()) return [];
         return [
             {
-                path: location,
+                keyPath,
                 message: `The scope ${path} names a file. Name a folder under the repository root.`,
             },
         ];
@@ -71,21 +71,21 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
 export function validateRuleFilePaths(root: string, settings: Settings): SettingsError[] {
     const fileSystem = openFileSystem(root);
     return listWrittenScopes(settings).flatMap((settingsTable) =>
-        listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
-            const path = [...settingsTable.path, ...keys];
+        listFilePaths(settingsTable).flatMap(({ value, location: { keyPath: fieldPath, names } }) => {
+            const keyPath = [...settingsTable.keyPath, ...fieldPath];
             const key = String(names.at(-1));
             const stats = readPathStats(fileSystem, joinScopeSelector(value, settingsTable.scopePath, 'file'));
             if (stats instanceof Error)
                 return [
                     {
-                        path,
+                        keyPath,
                         message: stats.message,
                     },
                 ];
             if (stats?.isFile() === true) return [];
             return [
                 {
-                    path,
+                    keyPath,
                     message: `${value} names no file. Point ${key} at a file, relative to its table.`,
                 },
             ];
@@ -98,16 +98,16 @@ Return an error for each plugin record that names a package at another version t
 The tool project installs one version of each package.
 */
 export function validatePluginVersions(settings: Settings): SettingsError[] {
-    const records = listWrittenScopes(settings).flatMap(({ table, path }) =>
-        listWrittenPlugins(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
-            name === undefined ? [] : [{ name, version, path: [...location, 'version'] }],
+    const records = listWrittenScopes(settings).flatMap(({ table, keyPath }) =>
+        listWrittenPlugins(table, keyPath).flatMap(({ plugin: { package: name, version }, pluginPath }) =>
+            name === undefined ? [] : [{ name, version, keyPath: [...pluginPath, 'version'] }],
         ),
     );
     const firstVersions = new Map(records.toReversed().map(({ name, version }) => [name, version]));
     return records
         .filter(({ name, version }) => firstVersions.get(name) !== version)
-        .map(({ name, path }) => ({
-            path,
+        .map(({ name, keyPath }) => ({
+            keyPath,
             message: `The plugin records name ${name} at two versions. Use one version.`,
         }));
 }
@@ -119,7 +119,7 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         .flatMap((configuration) => listRuleFiles(configuration).map((file) => file.path))
         .toArray();
     return exclude.flatMap((excluded, index) => {
-        const location: KeyPath = ['rule_files', 'exclude', index];
+        const keyPath: KeyPath = ['rule_files', 'exclude', index];
         const hasFirstRead = FIRST_READ.some((file) => {
             const rulePath = `${GSPOT_PATHS.rules}/${file}`;
             const folder = stripTrailingSlashes(excluded);
@@ -128,7 +128,7 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         if (hasFirstRead)
             return [
                 {
-                    path: location,
+                    keyPath,
                     message: `[rule_files] exclude names ${formatCodeList([excluded])}, which holds a file every agent opens first (${formatCodeList(FIRST_READ)}). Remove the entry.`,
                 },
             ];
@@ -145,7 +145,7 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         const suggestion = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
         return [
             {
-                path: location,
+                keyPath,
                 message: `[rule_files] exclude names ${formatCodeList([excluded])}, which matches no rule.${suggestion}`,
             },
         ];

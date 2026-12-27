@@ -11,7 +11,7 @@ import type { InitPlan, FormatSources, ConflictSearch, ConflictingConfigs } from
 
 function isEditedInPlace(config: ConflictingConfig, fileEdits: ManagedKeys[]): boolean {
     return fileEdits.some(
-        (output) => output.path === config.path && output.keys.some((field) => field.key[0] === config.key),
+        (output) => output.path === config.path && output.keys.some((field) => field.keyPath[0] === config.key),
     );
 }
 
@@ -53,7 +53,7 @@ export function readConflictingConfigs(
         conflicts.reviewed.set(edit.path, fileSystem.read(edit.path));
         conflicts.changed.push({
             path: edit.path,
-            note: `managed ${edit.keys.map((field) => field.key.join('.')).join(', ')} fields; other content stays`,
+            note: `managed ${edit.keys.map((field) => field.keyPath.join('.')).join(', ')} fields; other content stays`,
         });
     }
     for (const file of owned) {

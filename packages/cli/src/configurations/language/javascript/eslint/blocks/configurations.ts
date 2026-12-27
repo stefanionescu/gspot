@@ -101,7 +101,7 @@ function buildScopeConfigurationBlocks(
     const result: ConfigurationScopeBlocks[] = [];
     for (const { configuration, builder } of configurations) {
         const scopeBlocks = planned.session.scopes
-            .filter((each) => each.configurations.includes(configuration))
+            .filter((scope) => scope.configurations.includes(configuration))
             .map((scope) => ({
                 path: scope.path,
                 blocks: buildConfigurationBlocks(builder, scope, planned),
@@ -110,7 +110,7 @@ function buildScopeConfigurationBlocks(
         for (const { path, blocks } of scopeBlocks) {
             if (matching.has(path) || blocks.length === 0) continue;
             const excluded = listNestedScopeGlobs(
-                planned.session.scopes.filter((each) => !matching.has(each.path)),
+                planned.session.scopes.filter((scope) => !matching.has(scope.path)),
                 path,
             );
             result.push({

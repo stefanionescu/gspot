@@ -31,7 +31,7 @@ test('managed JSON keys survive reopening and updates and keep other bytes and t
     const previous = STYLELINT_PACKAGE_JSON.replaceAll('\n', '\r\n');
     await createFileTree(sandbox.path, { [path]: previous });
     await chmod(join(sandbox.path, path), 0o640);
-    const changes = [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }];
+    const changes = [{ keyPath: ['stylelint'], value: { extends: './.stylelintrc.yml' } }];
     const firstFileSystem = openFileSystem(sandbox.path);
     writePlans(firstFileSystem, [planManagedKeys(firstFileSystem, path, changes)]);
     expect(planManagedKeys(firstFileSystem, path, changes).status).toBe('unchanged');
@@ -42,7 +42,7 @@ test('managed JSON keys survive reopening and updates and keep other bytes and t
     await writeFile(join(sandbox.path, path), installed.replace('native-project', 'edited-project'));
     const fileSystem = openFileSystem(sandbox.path);
     writePlans(fileSystem, [
-        planManagedKeys(fileSystem, path, [{ key: ['stylelint'], value: { extends: './next.json' } }]),
+        planManagedKeys(fileSystem, path, [{ keyPath: ['stylelint'], value: { extends: './next.json' } }]),
     ]);
     expect(planManagedKeys(fileSystem, path, changes).status).toBe('changed');
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(
@@ -61,8 +61,8 @@ test('tool.jsonc key edits keep comments, containers and array order', async () 
     await createFileTree(sandbox.path, { [path]: previous });
     const fileSystem = openFileSystem(sandbox.path);
     const fields = [
-        { key: ['created', 'nested', 'owned'], value: 0 },
-        { key: ['kept', 'owned'], value: false },
+        { keyPath: ['created', 'nested', 'owned'], value: 0 },
+        { keyPath: ['kept', 'owned'], value: false },
     ];
     writePlans(fileSystem, [planManagedKeys(fileSystem, path, fields)]);
     expect(planManagedKeys(fileSystem, path, fields).status).toBe('unchanged');
@@ -92,7 +92,7 @@ test('a managed key that a two-space JSON file lacks goes on its own line at tha
     await createFileTree(sandbox.path, { [path]: text });
     const fileSystem = openFileSystem(sandbox.path);
     writePlans(fileSystem, [
-        planManagedKeys(fileSystem, path, [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }]),
+        planManagedKeys(fileSystem, path, [{ keyPath: ['stylelint'], value: { extends: './.stylelintrc.yml' } }]),
     ]);
     expect(fileSystem.read(path)!.bytes.toString('utf8')).toBe(written);
 });
@@ -101,7 +101,7 @@ test('managed TOML keys refuse a malformed file, create missing tables, and writ
     await using sandbox = await testdir({ 'broken.toml': UNCLOSED_TABLE });
 
     const fileSystem = openFileSystem(sandbox.path);
-    const changes = [{ key: ['tasks', 'gspot:check', 'run'], value: GSPOT_CHECK }];
+    const changes = [{ keyPath: ['tasks', 'gspot:check', 'run'], value: GSPOT_CHECK }];
     expect(() => planManagedKeys(fileSystem, 'broken.toml', changes)).toThrow(
         expect.objectContaining({
             name: 'GspotError',
@@ -124,13 +124,13 @@ test('a managed TOML key update keeps the edits next to it', async () => {
     await createFileTree(sandbox.path, { 'compiler.toml': previous });
     const firstFileSystem = openFileSystem(sandbox.path);
     writePlans(firstFileSystem, [
-        planManagedKeys(firstFileSystem, 'compiler.toml', [{ key: ['extends'], value: './.gspot/first.json' }]),
+        planManagedKeys(firstFileSystem, 'compiler.toml', [{ keyPath: ['extends'], value: './.gspot/first.json' }]),
     ]);
     const installed = firstFileSystem.read('compiler.toml')!.bytes.toString('utf8');
     const edited = installed.replace('strict = false', 'strict = true');
     await writeFile(join(sandbox.path, 'compiler.toml'), edited);
     writePlans(firstFileSystem, [
-        planManagedKeys(firstFileSystem, 'compiler.toml', [{ key: ['extends'], value: './.gspot/second.json' }]),
+        planManagedKeys(firstFileSystem, 'compiler.toml', [{ keyPath: ['extends'], value: './.gspot/second.json' }]),
     ]);
     expect(firstFileSystem.read('compiler.toml')!.bytes.toString('utf8')).toBe(
         edited.replace('./.gspot/first.json', './.gspot/second.json'),
@@ -144,7 +144,7 @@ test('setting a TOML key to the value it holds keeps the bytes and mode', async 
     await chmod(join(sandbox.path, 'package.toml'), 0o640);
     const fileSystem = openFileSystem(sandbox.path);
     writePlans(fileSystem, [
-        planManagedKeys(fileSystem, 'package.toml', [{ key: ['scripts', 'check'], value: GSPOT_CHECK }]),
+        planManagedKeys(fileSystem, 'package.toml', [{ keyPath: ['scripts', 'check'], value: GSPOT_CHECK }]),
     ]);
     expect(await readFile(join(sandbox.path, 'package.toml'), 'utf8')).toBe(content);
     const metadata = await stat(join(sandbox.path, 'package.toml'));

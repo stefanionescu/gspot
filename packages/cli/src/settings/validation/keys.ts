@@ -38,8 +38,8 @@ function validateWrittenReason(
     const joined = joinSettingPaths(key, written.value, folder);
     if (written.reason !== undefined || !isWeakening(setting, joined, shipped)) return [];
     if (setting.type === 'list' && !Array.isArray(written.value)) return [];
-    const path = setting.type === 'list' ? [...key.split('.'), 'reason'] : key.split('.');
-    return [{ path, message: formatWeakeningError(key, written, weakening) }];
+    const keyPath = setting.type === 'list' ? [...key.split('.'), 'reason'] : key.split('.');
+    return [{ keyPath, message: formatWeakeningError(key, written, weakening) }];
 }
 
 function validateWrittenKey(
@@ -51,7 +51,7 @@ function validateWrittenKey(
     if (!match)
         return [
             {
-                path: key.split('.'),
+                keyPath: key.split('.'),
                 message: formatUnknownSetting(key, { available: availableSettings.settings.keys().toArray(), offered }),
             },
         ];
@@ -68,7 +68,7 @@ function validateWrittenKey(
             const relative = page.slice(prefix.length + 1);
             return [
                 {
-                    path: [...key.split('.'), ...(written.reason === undefined ? [] : ['value']), index],
+                    keyPath: [...key.split('.'), ...(written.reason === undefined ? [] : ['value']), index],
                     message: `Write ${relative} relative to ${folder} instead of ${page}. If the page is under a second ${prefix} folder, write ./${page}.`,
                 },
             ];
@@ -85,18 +85,18 @@ function listUnsettledConflicts(
 ): SettingsError[] {
     const errors: SettingsError[] = [];
     const availableByScope = [
-        { selected: availableSettings, scopePath: '', path: ['configurations'] },
+        { selected: availableSettings, scopePath: '', keyPath: ['configurations'] },
         ...[...scopeAvailable].map(([scopePath, selected], index) => ({
             selected,
             scopePath,
-            path: ['scope', index, 'configurations'],
+            keyPath: ['scope', index, 'configurations'],
         })),
     ];
-    for (const { selected, scopePath, path } of availableByScope) {
+    for (const { selected, scopePath, keyPath } of availableByScope) {
         const tables = listApplicableTables(settings, scopePath);
         for (const { key, message: text } of selected.errors)
             if (tables.every(({ table }) => findWrittenSetting(table, key) === undefined))
-                errors.push({ path, message: text });
+                errors.push({ keyPath, message: text });
     }
     return errors;
 }
@@ -190,7 +190,7 @@ export function validateKeys(
         errors: availableSettings.errors,
     };
     const offered = new Set(everywhere.settings.keys());
-    for (const { table, scopePath, path } of listWrittenScopes(settings)) {
+    for (const { table, scopePath, keyPath } of listWrittenScopes(settings)) {
         const active = scopePath === '' ? everywhere : getRequired(scopeAvailable, scopePath, 'scope settings');
         const selectedAvailable: AvailableSettings = {
             settings: new Map([...alwaysAccepted.settings, ...active.settings]),
@@ -200,7 +200,7 @@ export function validateKeys(
         const found = listWrittenKeys(table, selectedAvailable).flatMap((key) =>
             validateWrittenKey(key, table, { availableSettings: selectedAvailable, settings, scopePath, offered }),
         );
-        errors.push(...found.map((error) => ({ ...error, path: [...path, ...error.path] })));
+        errors.push(...found.map((error) => ({ ...error, keyPath: [...keyPath, ...error.keyPath] })));
     }
     return errors;
 }

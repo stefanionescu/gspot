@@ -18,47 +18,53 @@ import {
 
 function validateReasonValue(
     reason: unknown,
-    keys: KeyPath,
+    settingPath: KeyPath,
     suggestion?: string,
-    path: KeyPath = keys,
+    keyPath: KeyPath = settingPath,
 ): SettingsError[] {
     const written = typeof reason === 'string' ? reason : undefined;
-    const message = validateReason(keys.map(String).join('.'), written, suggestion);
-    return message === undefined ? [] : [{ path, message }];
+    const message = validateReason(settingPath.map(String).join('.'), written, suggestion);
+    return message === undefined ? [] : [{ keyPath, message }];
 }
 
-function validateReasonTable(table: unknown, keys: KeyPath): SettingsError[] {
+function validateReasonTable(table: unknown, keyPath: KeyPath): SettingsError[] {
     if (!isTable(table)) return [];
-    const suggestion = keys.at(-1) === REMOVED_CONFIGURATIONS ? REMOVAL_REASON_SUGGESTION : undefined;
-    return Object.entries(table).flatMap(([name, reason]) => validateReasonValue(reason, [...keys, name], suggestion));
+    const suggestion = keyPath.at(-1) === REMOVED_CONFIGURATIONS ? REMOVAL_REASON_SUGGESTION : undefined;
+    return Object.entries(table).flatMap(([name, reason]) =>
+        validateReasonValue(reason, [...keyPath, name], suggestion),
+    );
 }
 
 function validateFieldReasons({
     field,
     key,
     child,
-    keys,
+    keyPath,
 }: {
     field: z.ZodType | undefined;
     key: string;
     child: unknown;
-    keys: KeyPath;
+    keyPath: KeyPath;
 }): SettingsError[] {
     if (field === undefined) return [];
-    if (key === 'reason') return validateReasonValue(child, keys, undefined, [...keys, key]);
+    if (key === 'reason') return validateReasonValue(child, keyPath, undefined, [...keyPath, key]);
     return key === REMOVED_CONFIGURATIONS || field.meta()?.reason_values === true
-        ? validateReasonTable(child, [...keys, key])
-        : validateSettingReasons(field, child, [...keys, key]);
+        ? validateReasonTable(child, [...keyPath, key])
+        : validateSettingReasons(field, child, [...keyPath, key]);
 }
 
-export function validateSettingReasons(schema: z.ZodType | undefined, value: unknown, keys: KeyPath): SettingsError[] {
+export function validateSettingReasons(
+    schema: z.ZodType | undefined,
+    value: unknown,
+    keyPath: KeyPath,
+): SettingsError[] {
     if (Array.isArray(value))
         return value.flatMap((element, index) =>
-            validateSettingReasons(findChildSchema(schema, index), element, [...keys, index]),
+            validateSettingReasons(findChildSchema(schema, index), element, [...keyPath, index]),
         );
     if (!isTable(value)) return [];
     return Object.entries(value).flatMap(([key, child]) =>
-        validateFieldReasons({ field: findChildSchema(schema, key), key, child, keys }),
+        validateFieldReasons({ field: findChildSchema(schema, key), key, child, keyPath }),
     );
 }
 
@@ -90,7 +96,7 @@ export function validateSwiftTargets(settings: Settings, availableSettings: Avai
                 target.reason === undefined,
         )
         .map(({ index }) => ({
-            path: ['coverage', 'swift_target', index, 'reason'],
+            keyPath: ['coverage', 'swift_target', index, 'reason'],
             message: SWIFT_TARGET_MESSAGE,
         }));
 }

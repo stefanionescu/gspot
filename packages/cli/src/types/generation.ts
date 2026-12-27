@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { TextRange, FileContents } from '#cli/types/system.ts';
 import type { PRINTED_RULE_TOOLS } from '#cli/config/generation/setup.ts';
 import type { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
-import type { Tool, Config, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
+import type { Tool, ConfigFile, Configuration, ConfigTargets } from '#cli/types/manifests.ts';
 import type { Session, Generation, GeneratedFile, ExecutableSearch } from '#cli/types/tools.ts';
 import type { Level, Scope, Settings, TomlTable, AvailableSettings } from '#cli/types/settings.ts';
 import type { ConfigOwner, IgnoreSection, SourcedConfig } from '#cli/types/configurations/shared.ts';
@@ -31,7 +31,7 @@ import type {
     ProposedConfigurations,
 } from '#cli/types/repository.ts';
 
-export type OwnedConfig = { config: Config; owner: ConfigOwner };
+export type OwnedConfig = { config: ConfigFile; owner: ConfigOwner };
 
 export type PlannedPointerField = {
     scope: Scope;

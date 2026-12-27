@@ -110,7 +110,7 @@ export function safeParseSettings(
     if (!result.success) {
         const syntax = parseTomlSyntax(text, written);
         const errors = result.error.issues.flatMap((issue) => formatSettingsIssue(issue, syntax));
-        const distinct = new Map(errors.map((error) => [JSON.stringify([error.path, error.message]), error]));
+        const distinct = new Map(errors.map((error) => [JSON.stringify([error.keyPath, error.message]), error]));
         return { errors: distinct.values().toArray(), syntax };
     }
     const settings = buildSettings(result.data, written);

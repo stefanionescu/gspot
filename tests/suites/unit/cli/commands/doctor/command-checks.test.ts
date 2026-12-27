@@ -26,8 +26,8 @@ test('doctor and gspot check both report the missing program of a command check'
     });
     const text = await runGspot(sandbox.path, ['doctor']);
     expect(text.stdout).toMatch(/^ {2}missing +node_modules\/\.bin\/link-checker +Install /mu);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'docs/dead-links', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'docs/dead-links', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(2);
     expect(checked.report.checks).toMatchObject([{ check: 'docs/dead-links', status: 'missing' }]);
 });

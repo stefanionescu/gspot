@@ -42,9 +42,9 @@ function getScopeSetting(session: Pick<Session, 'scopes'>, scope: Scope, name: s
     const { valuesByKey } = scope.settings;
     if (Object.hasOwn(valuesByKey, name)) return valuesByKey[name];
     const place = scope.path === '' ? ROOT_SCOPE_MARK : scope.path;
-    const owner = session.scopes.find((each) => Object.hasOwn(each.settings.valuesByKey, name));
+    const owner = session.scopes.find((scope) => Object.hasOwn(scope.settings.valuesByKey, name));
     if (owner === undefined) {
-        const offered = new Set(session.scopes.flatMap((each) => each.availableSettings.settings.keys().toArray()));
+        const offered = new Set(session.scopes.flatMap((scope) => scope.availableSettings.settings.keys().toArray()));
         const available = scope.availableSettings.settings.keys().toArray();
         throw new GspotError(
             'settings',

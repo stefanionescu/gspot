@@ -91,8 +91,8 @@ describe('with every style sample in one Vale run', () => {
             ...Object.fromEntries(STYLE_CASES.map(({ path, source }) => [path, source])),
         };
         resources.use(await writeSandboxChanges(sandbox, { files }));
-        const output = await sandbox.run(sandbox.root, ['check', '--only', 'prose/vale', '--json']);
-        findings = listFindingRows(runReportSchema.parse(JSON.parse(output.stdout)));
+        const result = await sandbox.run(sandbox.root, ['check', '--only', 'prose/vale', '--json']);
+        findings = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
     });
 
     afterAll(() => resources.disposeAsync());
@@ -196,9 +196,9 @@ test('prose/commit-message reports the word rules in a new commit message, and s
     await writeFile(message, 'fix(cli): keep the file\n\nWe should simply retry.\n# You should not read this.\n');
     runGitStep(root, ['add', 'gspot.toml']);
     const command = ['check', '--hook', 'commit-msg', '--json', '--', message];
-    const output = await run(root, command);
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const result = await run(root, command);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     const findings = report.checks.find(({ check }) => check === 'prose/commit-message')?.findings ?? [];
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['gspot.modals', 'gspot.marketing']);
     expect(findings.every(({ message: text }) => text.startsWith('Line 3:'))).toBe(true);

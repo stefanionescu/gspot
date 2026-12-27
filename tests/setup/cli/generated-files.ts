@@ -22,7 +22,7 @@ export function getSandboxConfigPath(session: Session, tool: string, scopePath =
     const declaration = session.scopes
         .find((scope) => scope.path === scopePath)
         ?.configurations.flatMap((configuration) => configuration.configs)
-        .find((file) => getConfigName(file.file) === tool);
+        .find((config) => getConfigName(config.file) === tool);
     if (declaration === undefined)
         throw new Error(`The sandbox generates no ${tool} file for ${scopePath || ROOT_LABEL}.`);
     return getConfigTarget(scopePath, declaration, buildConfigs(session));

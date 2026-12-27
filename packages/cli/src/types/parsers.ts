@@ -241,8 +241,8 @@ export type MatchedToken = Omit<SqlToken, 'start'>;
 export type KeyPath = ReadonlyArray<string | number>;
 
 export type EditableFile = {
-    getValue(keys: KeyPath): unknown;
-    set(keys: KeyPath, value: unknown): void;
+    getValue(keyPath: KeyPath): unknown;
+    set(keyPath: KeyPath, value: unknown): void;
     getText(): string;
 };
 
@@ -297,9 +297,9 @@ export type TomlKind = 'inline-array' | 'table-array';
 
 export type SourceRange = { range?: readonly [number, number] };
 
-export type TomlTableOptions = { keys: KeyPath; create: boolean };
+export type TomlTableOptions = { keyPath: KeyPath; create: boolean };
 
-export type TomlPathNode = { path: KeyPath } & (
+export type TomlPathNode = { keyPath: KeyPath } & (
     | { kind: 'key'; node: TomlKeyValue }
     | { kind: 'item'; node: TomlValue }
     | { kind: 'header'; node: Exclude<TomlBlock, TomlKeyValue | TomlCommentNode>['key'] }

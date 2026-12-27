@@ -53,10 +53,10 @@ Parse a JSON text into its syntax tree, to find where its keys sit.
 @returns a function that gives the line and column of the property at a key path, or of the start of the text when
 the path is not in the tree.
 */
-export function parseJsonPositions(text: string): (keys: KeyPath) => TextPosition {
+export function parseJsonPositions(text: string): (keyPath: KeyPath) => TextPosition {
     const tree = parseTree(text);
-    return (keys) =>
-        getPosition(text, tree === undefined ? 0 : (findNodeAtLocation(tree, [...keys])?.parent?.offset ?? 0));
+    return (keyPath) =>
+        getPosition(text, tree === undefined ? 0 : (findNodeAtLocation(tree, [...keyPath])?.parent?.offset ?? 0));
 }
 
 /**
@@ -71,15 +71,15 @@ export function openJsonFile(path: string, text: string): EditableFile {
     let editedText = text;
     let document = parseJsonFile(path, editedText);
     return {
-        getValue: (keys) => normalizeTables(findValueAt(document, keys)),
-        set(keys, value) {
-            if (isDeepStrictEqual(normalizeTables(findValueAt(document, keys)), normalizeTables(value))) return;
+        getValue: (keyPath) => normalizeTables(findValueAt(document, keyPath)),
+        set(keyPath, value) {
+            if (isDeepStrictEqual(normalizeTables(findValueAt(document, keyPath)), normalizeTables(value))) return;
             const offset = editedText.startsWith('\u{FEFF}') ? 1 : 0;
             const source = editedText.slice(offset);
-            const name = keys.at(-1);
-            const parent = findValueAt(document, keys.slice(0, -1));
+            const name = keyPath.at(-1);
+            const parent = findValueAt(document, keyPath.slice(0, -1));
             const hasParent = typeof parent === 'object' && parent !== null && !Array.isArray(parent);
-            const edits = modify(source, [...keys], value, {
+            const edits = modify(source, [...keyPath], value, {
                 ...(value !== undefined && { formattingOptions }),
                 ...(hasParent &&
                     typeof name === 'string' && {

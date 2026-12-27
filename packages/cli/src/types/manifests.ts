@@ -16,7 +16,7 @@ export type ManifestSource = { folder: string; text: string };
 
 export type ParsedManifest = z.infer<typeof manifestSchema>;
 
-export type Config = ParsedManifest['configs'][number];
+export type ConfigFile = ParsedManifest['configs'][number];
 
 export type ConfigTargets = {
     targets: ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -38,7 +38,7 @@ export type Configuration = Omit<ParsedManifest, 'tools' | 'configuration' | 'ch
 
 export type ConfigurationCheck = { check: Check; configuration: Configuration };
 
-export type WrittenConfiguration = { name: string; path: KeyPath };
+export type WrittenConfiguration = { name: string; keyPath: KeyPath };
 
 type InstallerPin = {
     name: string;

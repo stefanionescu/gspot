@@ -138,7 +138,7 @@ function listColumnFindings(
     });
 }
 
-function listLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
+function listGrantLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
     const runs = listRuns(migration.text, statements, (statement) => {
         const group = selectGroup(statement);
         return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
@@ -174,7 +174,7 @@ async function checkGrantOrder(session: Session, planned: PlannedCheck): Promise
             ...listGroupFindings(migration, statements),
             ...listPrivilegeFindings(migration, statements),
             ...listColumnFindings(migration, statements, columns),
-            ...listLengthFindings(migration, statements),
+            ...listGrantLengthFindings(migration, statements),
         ];
     });
 }

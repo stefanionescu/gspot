@@ -63,7 +63,7 @@ function listUncoveredFileFindings(planned: PlannedCheck, lookup: ImportRuleLook
         }));
 }
 
-function findRefusedOwner(
+function findRefusedImportOwner(
     lookup: ImportRuleLookup,
     from: number,
     owners: Array<number | undefined>,
@@ -86,7 +86,7 @@ async function validateFileImports(
     if (from === undefined) return [];
     using tree = await parseSource(source.grammar, readTrackedText(session.cache, source.path), session);
     return listImports(tree.rootNode).flatMap(({ node, module, owners }) => {
-        const owner = findRefusedOwner(lookup, from, owners);
+        const owner = findRefusedImportOwner(lookup, from, owners);
         if (owner === undefined) return [];
         const message = formatRefusedImport(lookup.allowed[from] as string[], module, owner);
         return [

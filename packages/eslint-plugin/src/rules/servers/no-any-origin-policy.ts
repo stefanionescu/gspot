@@ -43,7 +43,7 @@ function listResponseCalls(
     });
 }
 
-function isCompared(identifier: TSESTree.Node): boolean {
+function isOriginCompared(identifier: TSESTree.Node): boolean {
     for (let node = identifier.parent; node !== undefined && !ASTUtils.isFunction(node); node = node.parent)
         if (node.type === AST_NODE_TYPES.BinaryExpression && EQUALITY_OPERATORS.has(node.operator)) return true;
     return false;
@@ -64,7 +64,8 @@ function isValidated(source: Readonly<TSESLint.SourceCode>, header: TSESTree.Nod
     if (header?.type !== AST_NODE_TYPES.Identifier) return false;
     const variable = ASTUtils.findVariable(source.getScope(header), header);
     return (
-        variable?.references.some(({ identifier }) => isCompared(identifier) || isTestedArgument(identifier)) === true
+        variable?.references.some(({ identifier }) => isOriginCompared(identifier) || isTestedArgument(identifier)) ===
+        true
     );
 }
 

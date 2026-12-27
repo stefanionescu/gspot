@@ -24,7 +24,7 @@ function checkVerifyJwt(session: Session, planned: PlannedCheck): CheckFinding[]
         comments.filter((comment) => comment.raw.slice(1).trim() !== '').map((comment) => comment.loc.start.line),
     );
     return pathNodes.flatMap((pathNode) => {
-        if (pathNode.kind !== 'key' || pathNode.path.at(-1) !== VERIFY_JWT_KEY) return [];
+        if (pathNode.kind !== 'key' || pathNode.keyPath.at(-1) !== VERIFY_JWT_KEY) return [];
         const { value, loc } = pathNode.node;
         // Only a Boolean node holds the value false.
         if (!('value' in value) || value.value !== false || explained.has(loc.end.line)) return [];

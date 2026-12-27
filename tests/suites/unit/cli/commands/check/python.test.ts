@@ -23,9 +23,9 @@ test.each(
     await writeFile(join(sandbox.path, 'Dockerfile'), 'RUN pip install requests\n');
     runGitStep(sandbox.path, ['add', '.']);
     const check = 'python/pip-installs';
-    const output = await runGspot(sandbox.path, ['check', '--only', check, '--json', ...selection]);
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const result = await runGspot(sandbox.path, ['check', '--only', check, '--json', ...selection]);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     expect(report.checks).toMatchObject([
         {
             check,

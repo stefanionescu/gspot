@@ -58,12 +58,12 @@ function validateImportRules(rules: ImportRule[]): SettingsError[] {
         ...(rule.can_import ?? []).flatMap((name, edge) =>
             names.has(name)
                 ? []
-                : { path: [index, 'can_import', edge], message: `There is no import rule called "${name}".` },
+                : { keyPath: [index, 'can_import', edge], message: `There is no import rule called "${name}".` },
         ),
         ...rule.paths.flatMap((path, position) =>
             GLOB_EXCLUSION.test(path)
                 ? {
-                      path: [index, 'paths', position],
+                      keyPath: [index, 'paths', position],
                       message: `The import rule "${rule.name}" cannot exclude ${path}. Put a narrower rule for those files first, and list what it may import in can_import.`,
                   }
                 : [],
@@ -74,8 +74,8 @@ function validateImportRules(rules: ImportRule[]): SettingsError[] {
 export const importRulesSchema = importRuleSchema
     .array()
     .superRefine((rules, context) => {
-        for (const { path, message } of validateImportRules(rules))
-            context.addIssue({ code: 'custom', path: [...path], message });
+        for (const { keyPath, message } of validateImportRules(rules))
+            context.addIssue({ code: 'custom', path: [...keyPath], message });
     })
     .default([])
     .meta({

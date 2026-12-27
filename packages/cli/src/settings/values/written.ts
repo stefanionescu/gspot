@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isInFolder } from '#cli/system/paths.ts';
+import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { findSchemaAt, unwrapSetting } from '#cli/settings/lookup.ts';
@@ -30,12 +31,7 @@ export function isSettingEmpty(value: unknown): boolean {
 }
 
 export function listApplicableTables(settings: Settings, scopePath: string): WrittenScopeTable[] {
-    return [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ]
+    return listWrittenScopes(settings)
         .filter((settingsTable) => isInFolder(scopePath, settingsTable.scopePath))
         .toSorted((left, right) => compareScopeDepth(left.scopePath, right.scopePath));
 }

@@ -23,8 +23,8 @@ test('a staged check with nothing staged prints that and exits 0 without copying
     await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     using copies = spyOn(revision, 'copyRevision');
-    const output = await runGspot(sandbox.path, ['check', '--staged', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--staged', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     expect(checked.report.checks).toStrictEqual([]);
     expect(checked.report.notes).toStrictEqual(['Nothing is staged.']);

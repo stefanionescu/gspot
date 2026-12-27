@@ -2,17 +2,17 @@ import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
+import type { Settings } from '#cli/types/settings.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { PrettierPlugin } from '#cli/types/engine.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listPrettierPlugins } from '#cli/engine/plan/tools.ts';
-import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { BASH_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import type { Settings, WrittenScopeTable } from '#cli/types/settings.ts';
 import { escapeGlobLiteral, includeFolderContents } from '#cli/system/patterns.ts';
+import { listWrittenScopes, isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
@@ -43,12 +43,9 @@ function buildSectionPath(pattern: string, scopePath: string): string {
 }
 
 function listScopeFormats(settings: Settings): ScopeFormat[] {
-    const orderedTables = [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].toSorted((first, second) => compareScopeDepth(first.scopePath, second.scopePath));
+    const orderedTables = listWrittenScopes(settings).toSorted((left, right) =>
+        compareScopeDepth(left.scopePath, right.scopePath),
+    );
     const tables: Array<{ scopePath: string; format: WrittenFormat }> = [];
     for (const { scopePath, table } of orderedTables) {
         const authored = table.written['format'];

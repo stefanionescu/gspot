@@ -5,7 +5,7 @@ import { getTypes, getTypeCategory } from '../../language/checker.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { BITWISE_JOINS, BITWISE_OPERATORS, CONDITION_PARENTS } from '../../config/logic.ts';
 
-function isNumeric(node: TSESTree.Node, types: TypeReader | undefined): boolean {
+function isNumericType(node: TSESTree.Node, types: TypeReader | undefined): boolean {
     if (types === undefined) return node.type === AST_NODE_TYPES.Literal && NUMERIC_VALUE_TYPES.has(typeof node.value);
     const type = types.get(node);
     const members = type.isUnion() ? type.types : [type];
@@ -44,7 +44,7 @@ export const noBitwiseInCondition = createRule<[], 'bitwise'>({
         return {
             BinaryExpression(node) {
                 const isLoneJoin = lone === undefined && BITWISE_JOINS.has(node.operator);
-                if (isLoneJoin && !isNumeric(node.left, types) && !isNumeric(node.right, types)) {
+                if (isLoneJoin && !isNumericType(node.left, types) && !isNumericType(node.right, types)) {
                     lone = { node, ancestors: context.sourceCode.getAncestors(node) };
                     return;
                 }

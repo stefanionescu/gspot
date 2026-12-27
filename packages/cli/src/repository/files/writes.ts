@@ -22,9 +22,9 @@ function openManagedKeysFile(path: string, onDisk: FileContents | undefined, key
     if (path.endsWith(TOML_EXTENSION)) {
         const headers = new Set(
             keys
-                .filter(({ key, value }) => value !== undefined && key.length > 1)
-                .map(({ key }) =>
-                    key
+                .filter(({ keyPath, value }) => value !== undefined && keyPath.length > 1)
+                .map(({ keyPath }) =>
+                    keyPath
                         .slice(0, -1)
                         .map((name) =>
                             typeof name === 'string' && TOML_BARE_KEY.test(name) ? name : JSON.stringify(name),
@@ -78,7 +78,7 @@ export function planManagedKeys(fileSystem: FileSystem, path: string, keys: Mana
     const onDisk = fileSystem.read(path);
     const document = openManagedKeysFile(path, onDisk, keys);
     const before = onDisk === undefined ? '' : document.getText();
-    for (const field of keys) document.set(field.key, field.value);
+    for (const field of keys) document.set(field.keyPath, field.value);
     const updated = document.getText();
     const text = path.endsWith(TOML_EXTENSION) && !updated.endsWith('\n') ? `${updated}\n` : updated;
     return {

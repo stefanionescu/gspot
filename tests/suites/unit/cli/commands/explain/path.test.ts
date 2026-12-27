@@ -84,9 +84,9 @@ test('explaining a file lists checks of that file and leaves commits and message
         'gspot.toml': buildSandboxSettings(['commits', 'secrets', 'spelling']),
         'notes/task.txt': 'Remember the tickets.\n',
     });
-    const output = await runGspot(join(sandbox.path, 'notes'), ['explain', 'task.txt', '--json']);
-    expect(output.code).toBe(0);
-    const { checks } = pathOutputSchema.parse(JSON.parse(output.stdout));
+    const result = await runGspot(join(sandbox.path, 'notes'), ['explain', 'task.txt', '--json']);
+    expect(result.code).toBe(0);
+    const { checks } = pathOutputSchema.parse(JSON.parse(result.stdout));
     expect(checks.filter(({ check }) => check === 'spelling/typos')).toMatchObject([{ status: 'on' }]);
     expect(
         checks.filter(({ stage, check }) => stage === 'message' || check === 'secrets/gitleaks-pushed'),

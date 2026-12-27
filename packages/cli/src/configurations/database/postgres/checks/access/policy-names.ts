@@ -41,7 +41,7 @@ function listRoleSpellings(policy: CreatePolicyStmt): string[] {
     return spellings;
 }
 
-function findNameMessage(policy: CreatePolicyStmt): string | undefined {
+function findPolicyNameMessage(policy: CreatePolicyStmt): string | undefined {
     const { policy_name: name = '', cmd_name: command = 'all', table } = policy;
     const action = POLICY_ACTIONS[command] ?? command;
     const prefixes = listRoleSpellings(policy).map((roles) => `${roles}${POLICY_NAME_VERB}${action}_`);
@@ -63,7 +63,7 @@ async function checkPolicyNames(session: Session, planned: PlannedCheck): Promis
             const previous = renamed?.kind === 'policy' ? renamed.policy : undefined;
             const policy = statement.kind === 'CreatePolicyStmt' ? statement.fields : previous;
             if (policy === undefined) return [];
-            const message = findNameMessage(policy);
+            const message = findPolicyNameMessage(policy);
             if (message === undefined) return [];
             return [
                 {

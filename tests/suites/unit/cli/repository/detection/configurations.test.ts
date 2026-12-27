@@ -140,7 +140,9 @@ test('Testing Library is detected only in the scope that declares it', async () 
     using session = await openSession(sandbox.path);
     expect(
         ['child', 'neighbor'].map((scope) =>
-            detectConfigurations(session.repository, scope).find((row) => row.configuration.name === 'testing-library'),
+            detectConfigurations(session.repository, scope).find(
+                (evidence) => evidence.configuration.name === 'testing-library',
+            ),
         ),
     ).toMatchObject([{ evidence: `${dependency} in child/package.json` }, undefined]);
 });

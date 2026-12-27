@@ -34,7 +34,7 @@ function getChainRemoval(
     return [start, node.range[1]];
 }
 
-function getRemoval(node: TSESTree.CallExpression, source: TSESLint.SourceCode): [number, number] | undefined {
+function getCallRemoval(node: TSESTree.CallExpression, source: TSESLint.SourceCode): [number, number] | undefined {
     if (node.arguments.some((value) => !ASTUtils.isIdentifier(value) && value.type !== AST_NODE_TYPES.Literal))
         return undefined;
     const { callee, parent } = node;
@@ -75,7 +75,7 @@ export const noUiTestDebugging = createRule<[], 'debug'>({
         return {
             CallExpression(node) {
                 if (!isDebugCommand(node.callee, context.sourceCode)) return;
-                const removal = getRemoval(node, context.sourceCode);
+                const removal = getCallRemoval(node, context.sourceCode);
                 const reported =
                     node.callee.type === AST_NODE_TYPES.MemberExpression ? node.callee.property : node.callee;
                 context.report({

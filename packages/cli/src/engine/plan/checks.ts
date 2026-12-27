@@ -172,7 +172,7 @@ export function planChecks(session: Session, options: PlanOptions): PlannedCheck
 
 export function listEnabledChecks(scopes: Scope[], settings: Settings): ScopeCheck[] {
     const rootScope = getRootScope(scopes);
-    const configurations = scopes.flatMap((each) => each.configurations);
+    const configurations = scopes.flatMap((scope) => scope.configurations);
     return listKeptScopeChecks(
         settings,
         scopes,

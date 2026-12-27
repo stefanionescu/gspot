@@ -30,8 +30,8 @@ test.each([...LIST_LAYOUT_CASES, ...JSON_CALL_CASES])(
         expect(findings.map(({ line, rule, fixable }) => ({ line, rule, fixable }))).toStrictEqual(
             lines.map((line) => ({ line, rule: 'list-layout', fixable: true })),
         );
-        const run = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
-        expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
+        const result = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
+        expect(result.fixes?.results).toMatchObject([{ status: 'changed', changed: [MIGRATION] }]);
         expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(fixed);
         expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toStrictEqual([]);
         const rerun = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
@@ -87,7 +87,7 @@ test.each([
         [MIGRATION]: LIST_LAYOUT_KEPT_SQL,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/list-layout')).toHaveLength(reported);
-    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/list-layout'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'unchanged' }]);
     expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(LIST_LAYOUT_KEPT_SQL);
 });

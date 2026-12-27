@@ -92,9 +92,9 @@ test.each([...BODY_CONTROLS])(
                 'check.sql': source,
             },
         });
-        const output = await run(root, ['check', 'check.sql', '--only', 'sql/sqlfluff', '--json']);
-        expect(output.code, output.stdout + output.stderr).toBe(1);
-        const { checks } = runReportSchema.parse(JSON.parse(output.stdout));
+        const result = await run(root, ['check', 'check.sql', '--only', 'sql/sqlfluff', '--json']);
+        expect(result.code, result.stdout + result.stderr).toBe(1);
+        const { checks } = runReportSchema.parse(JSON.parse(result.stdout));
         expect(checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 1, status: 'failed' }]);
         const selected = new Set<string>(rules);
         const rows = checks.flatMap(({ findings }) =>

@@ -33,8 +33,8 @@ async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
     const base = commitAll(sandbox.path, 'base');
     await writeFile(join(sandbox.path, 'src/changed.ts'), 'export const changed = 1;\n');
     runGitStep(sandbox.path, ['add', 'src/changed.ts']);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']);
-    const staged = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']);
+    const staged = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     runGitStep(sandbox.path, ['commit', '-qm', 'change']);
     const head = readHeadCommit(sandbox.path)!;
     runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);

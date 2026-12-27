@@ -20,8 +20,8 @@ test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ s
                 .map(([rule, found]) => [rule, found.length]),
         ),
     ).toStrictEqual(rules);
-    const run = await runSandboxChecks(sandbox.path, { only: ['sql/keywords'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: [SQL_MIGRATION] }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['sql/keywords'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'changed', changed: [SQL_MIGRATION] }]);
     expect(await readFile(join(sandbox.path, SQL_MIGRATION), 'utf8')).toBe(fixed);
     expect(await runSandboxCheck(sandbox.path, 'sql/keywords')).toStrictEqual([]);
 });

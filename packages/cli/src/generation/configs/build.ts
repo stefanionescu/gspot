@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
 import { joinTables } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import type { Config } from '#cli/types/manifests.ts';
+import type { ConfigFile } from '#cli/types/manifests.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
 import type { ConfigGeneration } from '#cli/types/engine.ts';
 import { packageFolder } from '#cli/system/package/assets.ts';
@@ -83,7 +83,7 @@ const CONFIGS = Symbol('config files');
 
 function replaceReferences(
     content: string,
-    config: Config,
+    config: ConfigFile,
     targetPath: string,
     targets: ReadonlyMap<string, string> | undefined,
 ): string {
@@ -222,9 +222,9 @@ function buildScopeConfigs(session: Session): ConfigGeneration {
         configs.filter(({ config }) => config.pointer?.inherit !== true),
         state,
     );
-    for (const config of configs)
-        if (state.failures.get(config.owner.scope.path)?.has(config.config.path) !== true)
-            addPointerFiles(config, configs, state);
+    for (const owned of configs)
+        if (state.failures.get(owned.owner.scope.path)?.has(owned.config.path) !== true)
+            addPointerFiles(owned, configs, state);
     return { files: state.files.values().toArray(), targets: state.targets, failures: state.failures };
 }
 

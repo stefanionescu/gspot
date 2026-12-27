@@ -201,7 +201,7 @@ export type ReplacementRequest = {
     previous?: FileContents | undefined;
 };
 
-export type ManagedKeys = { path: string; keys: Array<{ key: KeyPath; value: JsonValue | undefined }> };
+export type ManagedKeys = { path: string; keys: Array<{ keyPath: KeyPath; value: JsonValue | undefined }> };
 
 export type ConfigurationSelection = {
     repository: Repository;

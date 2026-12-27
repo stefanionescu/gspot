@@ -62,7 +62,7 @@ const consumerNamesSchema = z
     .transform((names) => (typeof names === 'string' ? [names] : names))
     .default([]);
 
-const configSchema = z
+const configFileSchema = z
     .strictObject({
         level: levelSchema.optional(),
         target: z.string(),
@@ -182,7 +182,7 @@ export const manifestSchema = z
         detect: detectionSchema.optional(),
         files: filesSchema.prefault({}),
         tool: manifestToolSchema.array().default([]),
-        config_file: configSchema.array().default([]),
+        config_file: configFileSchema.array().default([]),
         check: checkSchema.array().default([]),
         naming: namingTableSchema.optional(),
         rules: z

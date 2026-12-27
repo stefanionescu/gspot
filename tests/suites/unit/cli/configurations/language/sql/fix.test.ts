@@ -41,8 +41,8 @@ test.each([...UNSAFE_SQL_FIXES])('SQLFluff leaves the source intact after $name'
             : [];
         return sqlfluffOutput([{ filepath: file, violations: findings }]);
     });
-    const run = await runSandboxChecks(sandbox.path, { only: ['sql/sqlfluff'], fix: true });
-    expect(run.fixes?.results).toMatchObject([
+    const result = await runSandboxChecks(sandbox.path, { only: ['sql/sqlfluff'], fix: true });
+    expect(result.fixes?.results).toMatchObject([
         { status: 'failed', changed: [], note: expect.stringContaining(SQL_MIGRATION) as string },
     ]);
     expect(await readFile(join(sandbox.path, SQL_MIGRATION), 'utf8')).toBe(sql);
@@ -81,14 +81,14 @@ test.each([...PROTECTED_MIGRATIONS])(
                 }
             return sqlfluffOutput(files.map((filepath) => ({ filepath, violations: [] })));
         });
-        const run = await runSandboxChecks(root, {
+        const result = await runSandboxChecks(root, {
             only: ['postgres/statement-layout', 'sql/sqlfluff', 'sql/keywords', 'postgres/edited-migrations'],
             fix: true,
         });
         expect(seen.toSorted()).toStrictEqual([...writable]);
-        expect(run.fixes?.changed.toSorted()).toStrictEqual([...writable]);
+        expect(result.fixes?.changed.toSorted()).toStrictEqual([...writable]);
         expect(await readFile(join(root, SQL_MIGRATION), 'utf8')).toBe(rollback);
-        expect(run.report.checks.find(({ check }) => check === 'postgres/edited-migrations')).toMatchObject({
+        expect(result.report.checks.find(({ check }) => check === 'postgres/edited-migrations')).toMatchObject({
             scope: '',
             status: 'passed',
             findings: [],
@@ -124,11 +124,11 @@ test('a warning at a different occurrence of the same expression refuses just th
         ];
         return sqlfluffOutput([{ filepath: SQL_MIGRATION, violations: findings }]);
     });
-    const run = await runSandboxChecks(root, { only: ['sql/sqlfluff'], fix: true });
-    expect(run.fixes?.results).toMatchObject([
+    const result = await runSandboxChecks(root, { only: ['sql/sqlfluff'], fix: true });
+    expect(result.fixes?.results).toMatchObject([
         { status: 'failed', changed: ['safe.sql'], note: expect.stringContaining(SQL_MIGRATION) as string },
     ]);
-    expect(run.fixes?.changed).toStrictEqual(['safe.sql']);
+    expect(result.fixes?.changed).toStrictEqual(['safe.sql']);
     expect(await readFile(join(root, SQL_MIGRATION), 'utf8')).toBe(query);
     expect(await readFile(join(root, 'safe.sql'), 'utf8')).toBe('SELECT 2;\n');
 });
@@ -150,13 +150,13 @@ test('both checks refuse a new finding inside a quoted body before either can wr
                 : [];
         return sqlfluffOutput([{ filepath: SQL_MIGRATION, violations: findings }]);
     });
-    const run = await runSandboxChecks(root, { only: ['sql/sqlfluff', 'sql/keywords'], fix: true });
-    expect(run.fixes?.results.find(({ check }) => check === 'sql/sqlfluff')).toMatchObject({
+    const result = await runSandboxChecks(root, { only: ['sql/sqlfluff', 'sql/keywords'], fix: true });
+    expect(result.fixes?.results.find(({ check }) => check === 'sql/sqlfluff')).toMatchObject({
         status: 'failed',
         changed: [],
         note: expect.stringContaining(SQL_MIGRATION) as string,
     });
-    expect(run.fixes?.changed).toStrictEqual([]);
+    expect(result.fixes?.changed).toStrictEqual([]);
     expect(await readFile(join(root, SQL_MIGRATION), 'utf8')).toBe(query);
 });
 

@@ -44,9 +44,9 @@ export async function prepareEslint(root: string, options?: Pick<ESLint.Options,
     await linkInstalledModules(join(root, 'node_modules'));
     await writeSandboxFiles(root);
     using session = await openSession(root);
-    const scope = session.scopes.find((each) =>
-        each.configurations.some((configuration) =>
-            configuration.configs.some((file) => getConfigName(file.file) === 'eslint'),
+    const scope = session.scopes.find((scope) =>
+        scope.configurations.some((configuration) =>
+            configuration.configs.some((config) => getConfigName(config.file) === 'eslint'),
         ),
     )?.path;
     if (scope === undefined) throw new Error('The sandbox selects no ESLint config file.');

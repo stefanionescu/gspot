@@ -33,14 +33,14 @@ function getGroupNames(regex: AST.RegExpLiteral): Set<string> {
     return names;
 }
 
-function getTarget(reader: TSESTree.Node): TSESTree.Node | undefined {
+function getAssignmentTarget(reader: TSESTree.Node): TSESTree.Node | undefined {
     const { parent } = reader;
     if (parent?.type === AST_NODE_TYPES.VariableDeclarator) return parent.id;
     return parent?.type === AST_NODE_TYPES.AssignmentExpression ? parent.left : undefined;
 }
 
 function listDestructuredNames(reader: TSESTree.Node): GroupRead[] {
-    const target = getTarget(reader);
+    const target = getAssignmentTarget(reader);
     if (target?.type !== AST_NODE_TYPES.ObjectPattern) return [];
     return target.properties.flatMap((property) => {
         const name = property.type === AST_NODE_TYPES.Property ? ASTUtils.getPropertyName(property) : null;

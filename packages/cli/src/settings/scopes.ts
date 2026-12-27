@@ -26,9 +26,9 @@ function findUnselectedOwner(
 }
 
 export function listWrittenScopes(settings: Settings): WrittenScopeTable[] {
-    const scopes: WrittenScopeTable[] = [{ table: settings, scopePath: '', path: [] }];
+    const scopes: WrittenScopeTable[] = [{ table: settings, scopePath: '', keyPath: [] }];
     for (const [scopePath, table] of settings.scopes)
-        scopes.push({ table, scopePath, path: ['scope', scopes.length - 1] });
+        scopes.push({ table, scopePath, keyPath: ['scope', scopes.length - 1] });
     return scopes;
 }
 

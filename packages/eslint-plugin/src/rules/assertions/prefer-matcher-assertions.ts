@@ -30,14 +30,14 @@ import {
     STRICT_EQUALITY_OPERATORS,
 } from '../../config/assertions/matchers.ts';
 
-function getOperand(node: TSESTree.Node, source: TSESLint.SourceCode): string {
+function getOperandKind(node: TSESTree.Node, source: TSESLint.SourceCode): string {
     const text = source.getText(node);
     const isLength =
         node.type === AST_NODE_TYPES.MemberExpression && !node.computed && ASTUtils.getPropertyName(node) === 'length';
     return isLength ? 'length' : (OPERAND_KINDS.get(text) ?? 'other');
 }
 
-function isNumeric(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
+function isNumericOperand(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     const value =
         node.type === AST_NODE_TYPES.UnaryExpression && NUMERIC_SIGNS.has(node.operator) ? node.argument : node;
     const isNumber = value.type === AST_NODE_TYPES.Literal && NUMERIC_VALUE_TYPES.has(typeof value.value);
@@ -53,10 +53,10 @@ function getEqualitySuggestion(
         { received: left, expected: right },
         { received: right, expected: left },
     ];
-    const nullish = sides.find(({ expected }) => NULLISH_KINDS.has(getOperand(expected, source)));
-    const length = sides.find(({ received }) => getOperand(received, source) === 'length');
+    const nullish = sides.find(({ expected }) => NULLISH_KINDS.has(getOperandKind(expected, source)));
+    const length = sides.find(({ received }) => getOperandKind(received, source) === 'length');
     if (nullish !== undefined)
-        return { kind: getOperand(nullish.expected, source), received: nullish.received, negated: isNegated };
+        return { kind: getOperandKind(nullish.expected, source), received: nullish.received, negated: isNegated };
     return length?.received.type === AST_NODE_TYPES.MemberExpression
         ? { kind: 'length', received: length.received.object, expected: length.expected, negated: isNegated }
         : { kind: 'equal', received: left, expected: right, negated: isNegated };
@@ -72,7 +72,7 @@ function getBinarySuggestion(
     if (node.operator === 'instanceof')
         return { kind: 'instance', received: node.left, expected: node.right, negated: !isPositive };
     const kind = NUMERIC_MATCHERS.get(isPositive ? node.operator : INVERTED_OPERATORS.get(node.operator));
-    const isNumber = isNumeric(node.left, source) && isNumeric(node.right, source);
+    const isNumber = isNumericOperand(node.left, source) && isNumericOperand(node.right, source);
     return kind !== undefined && isNumber
         ? { kind, received: node.left, expected: node.right, negated: false }
         : undefined;
@@ -94,9 +94,9 @@ function getIncludesSuggestion(
 
 function getSuggestion(assertion: ComparisonAssertion, source: TSESLint.SourceCode): MatcherSuggestion | undefined {
     const { received, expected, negated } = assertion;
-    const kind = getOperand(expected, source);
+    const kind = getOperandKind(expected, source);
     if (VALUE_KINDS.has(kind)) return { kind, received, negated };
-    if (received.type === AST_NODE_TYPES.MemberExpression && getOperand(received, source) === 'length')
+    if (received.type === AST_NODE_TYPES.MemberExpression && getOperandKind(received, source) === 'length')
         return { kind: 'length', received: received.object, expected, negated };
     if (!BOOLEAN_TEXTS.has(kind)) return undefined;
     const isPositive = (kind === 'true') !== negated;
@@ -180,7 +180,7 @@ function getLocatorMatcher(
     assertion: ComparisonAssertion,
     source: TSESLint.SourceCode,
 ): string | undefined {
-    const operand = getOperand(assertion.expected, source);
+    const operand = getOperandKind(assertion.expected, source);
     const isFalsy = (operand === 'true') === assertion.negated;
     const state = BOOLEAN_TEXTS.has(operand) ? LOCATOR_STATES.get(name)?.[Number(isFalsy)] : undefined;
     if (state !== undefined) return `${state}()`;

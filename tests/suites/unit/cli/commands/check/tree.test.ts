@@ -45,8 +45,8 @@ test('--only runs a check that the level turns off and notes that it stays off i
         'package.json': JSON.stringify({ name: 'example', version: '1.2.3' }),
         'README.md': '# Example\n\nRun `npm install example@1.2.3`.\n',
     });
-    const output = await runGspot(sandbox.path, ['check', '--only', 'docs/version-strings', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'docs/version-strings', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks.map(({ check, status }) => ({ check, status }))).toStrictEqual([
         { check: 'docs/version-strings', status: 'failed' },

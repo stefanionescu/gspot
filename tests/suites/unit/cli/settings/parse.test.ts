@@ -40,7 +40,7 @@ test('a generator command must declare at least one output', () => {
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['command_check', 0, 'outputs'],
+                keyPath: ['command_check', 0, 'outputs'],
                 message: expect.stringMatching(
                     /^The value \[\] is not valid for command_check\.0\.outputs\./u,
                 ) as string,
@@ -56,7 +56,7 @@ test('pytest refuses a function coverage limit because it supports line coverage
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['coverage', 'min_function_percent'],
+                keyPath: ['coverage', 'min_function_percent'],
                 message:
                     'There is no setting called coverage.min_function_percent. The settings that exist under that table are coverage.min_line_percent.',
             },
@@ -83,7 +83,7 @@ test('adding an external Python module needs a reason and accepts a recorded rea
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['python', 'externals', 'reason'],
+                keyPath: ['python', 'externals', 'reason'],
                 message:
                     'python.externals needs a reason. Write python.externals = { value = [...], reason = "<why>" }.',
             },
@@ -97,23 +97,23 @@ test('adding an external Python module needs a reason and accepts a recorded rea
     expect(settings.python?.externals).toStrictEqual(['private_sdk']);
 });
 
-test.each(UNKNOWN_TABLE_FIELDS)('an unknown field identifies its actual table: $text', ({ text, path, setting }) => {
+test.each(UNKNOWN_TABLE_FIELDS)('an unknown field identifies its actual table: $text', ({ text, keyPath, setting }) => {
     using sandbox = createTemporaryFolder();
     const escaped = setting.replaceAll('.', String.raw`\.`);
     const named = new RegExp(String.raw`(?:^|\s)${escaped}\b`, 'u');
     expect(safeParseSettings(text, sandbox.path)).toStrictEqual({
         syntax: expect.anything() as TomlSyntax,
-        errors: [{ path, message: expect.stringMatching(named) as string }],
+        errors: [{ keyPath, message: expect.stringMatching(named) as string }],
     });
 });
 
 test.each(CONFIGURATION_CONFLICTS)(
-    'a selected and removed configuration is refused at $path',
-    async ({ text, path }) => {
+    'a selected and removed configuration is refused at $keyPath',
+    async ({ text, keyPath }) => {
         await using sandbox = await testdir({ 'app/.keep': '' });
         expect(safeParseSettings(text, sandbox.path)).toStrictEqual({
             syntax: expect.anything() as TomlSyntax,
-            errors: [{ path, message: 'bash is both selected and removed. Keep it in only one list.' }],
+            errors: [{ keyPath, message: 'bash is both selected and removed. Keep it in only one list.' }],
         });
     },
 );
@@ -125,7 +125,7 @@ test('an empty ignore path list is refused while an omitted list means every pat
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['ignore', 0, 'paths'],
+                keyPath: ['ignore', 0, 'paths'],
                 message:
                     'paths = [] matches no path. Leave out paths to ignore bash/shellcheck everywhere, or list the paths.',
             },
@@ -141,7 +141,7 @@ test.each(['bad id', 'bad,id', 'commit'])('a command check cannot take the ID %s
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['command_check', 0, 'id'],
+                keyPath: ['command_check', 0, 'id'],
                 message: `The value ${JSON.stringify(id)} is not valid for command_check.0.id. Use a check ID without whitespace or commas, other than commit and push, which --only reads as stages.`,
             },
         ],
@@ -151,17 +151,17 @@ test.each(['bad id', 'bad,id', 'commit'])('a command check cannot take the ID %s
 test('removed_configurations refuses a configuration that is always selected', () => {
     using sandbox = createTemporaryFolder();
     const result = safeParseSettings('removed_configurations = { json = "Not needed here." }\n', sandbox.path);
-    expect(result).toMatchObject({ errors: [{ path: ['removed_configurations', 'json'] }] });
+    expect(result).toMatchObject({ errors: [{ keyPath: ['removed_configurations', 'json'] }] });
 });
 
 test('removed_configurations refuses a configuration that a selected one requires, at the root and in a scope', async () => {
     await using sandbox = await testdir({ 'app/a.ts': '' });
     const selection = 'configurations = ["typescript"]\nremoved_configurations = { javascript = "Not needed here." }\n';
     expect(safeParseSettings(selection, sandbox.path)).toMatchObject({
-        errors: [{ path: ['removed_configurations', 'javascript'] }],
+        errors: [{ keyPath: ['removed_configurations', 'javascript'] }],
     });
     expect(safeParseSettings(`[[scope]]\npath = "app"\n${selection}`, sandbox.path)).toMatchObject({
-        errors: [{ path: ['scope', 0, 'removed_configurations', 'javascript'] }],
+        errors: [{ keyPath: ['scope', 0, 'removed_configurations', 'javascript'] }],
     });
 });
 
@@ -180,7 +180,7 @@ test('a plugin record with a package and no version is refused at the record', (
         syntax: expect.anything() as TomlSyntax,
         errors: [
             {
-                path: ['tools', 'eslint', 'plugins', 0],
+                keyPath: ['tools', 'eslint', 'plugins', 0],
                 message: expect.stringContaining(PLUGIN_SOURCE_REFUSAL) as string,
             },
         ],

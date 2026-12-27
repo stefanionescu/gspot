@@ -101,12 +101,12 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
 }
 
 function formatPathExplanation(explanation: PathExplanation): string {
-    const checks = explanation.checks.map((check) => {
-        const status = 'cause' in check ? `${check.status} (${check.cause})` : check.status;
+    const checks = explanation.checks.map((entry) => {
+        const status = 'cause' in entry ? `${entry.status} (${entry.cause})` : entry.status;
         let scope = '';
-        if (check.runs === 'scope') scope = '  starts a check of the whole scope';
-        else if (check.runs === 'once') scope = '  starts a repository check';
-        return `  ${check.check}  ${check.stage}  ${status}${scope}`;
+        if (entry.runs === 'scope') scope = '  starts a check of the whole scope';
+        else if (entry.runs === 'once') scope = '  starts a repository check';
+        return `  ${entry.check}  ${entry.stage}  ${status}${scope}`;
     });
     const ignores = explanation.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;

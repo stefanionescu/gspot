@@ -70,8 +70,8 @@ test.each([
     { name: 'a run by length and keeps the trailing comment with its statement', ...COMMENTED_RUN_SAMPLE },
 ])('sections with --fix sorts $name', async ({ sql, fixed }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, 'migrations/1_layout.sql': sql });
-    const run = await runSandboxChecks(sandbox.path, { only: ['postgres/sections'], fix: true });
-    expect(run.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/sections'], fix: true });
+    expect(result.fixes?.results).toMatchObject([{ status: 'changed', changed: ['migrations/1_layout.sql'] }]);
     expect(await readFile(join(sandbox.path, 'migrations/1_layout.sql'), 'utf8')).toBe(fixed);
 });
 

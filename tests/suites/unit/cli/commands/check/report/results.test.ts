@@ -55,8 +55,8 @@ async function createVerbositySandbox(
 }
 
 async function assertJsonFindings(root: string, commandArguments: readonly string[]): Promise<void> {
-    const output = await runGspot(root, [...commandArguments, '--json']);
-    const json = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(root, [...commandArguments, '--json']);
+    const json = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(json.code, json.stdout + json.stderr).toBe(1);
     expect(
         json.report.checks.map(({ check, status, findings }) => ({ check, status, count: findings.length })),

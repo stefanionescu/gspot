@@ -20,8 +20,8 @@ const CHECKS = 'docs/missing-paths,bash/unread-arguments';
 
 async function listStagedFindings(root: string, paths: string[]): Promise<string[]> {
     runGitStep(root, ['add', ...paths]);
-    const output = await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']);
-    const run = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']);
+    const run = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     return run.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file)).toSorted(compareText);
 }
 

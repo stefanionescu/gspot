@@ -23,7 +23,7 @@ function isUpdatedOption(node: TSESTree.Property, source: TSESLint.SourceCode): 
     return isComponent && ASTUtils.getPropertyName(node) === 'updated';
 }
 
-function getTarget(node: TSESTree.Node, source: TSESLint.SourceCode): string | undefined {
+function getReactiveTarget(node: TSESTree.Node, source: TSESLint.SourceCode): string | undefined {
     const isMember = node.type === AST_NODE_TYPES.MemberExpression && !node.computed;
     const state = isMember ? getExpressionValue(node.object, source) : undefined;
     const kind = state?.type === AST_NODE_TYPES.CallExpression ? getModuleName(state.callee, source) : undefined;
@@ -69,7 +69,7 @@ function isChangedEachRun(
 function isLoopingWrite(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     if (node.type !== AST_NODE_TYPES.AssignmentExpression && node.type !== AST_NODE_TYPES.UpdateExpression)
         return false;
-    const target = getTarget(node.type === AST_NODE_TYPES.UpdateExpression ? node.argument : node.left, source);
+    const target = getReactiveTarget(node.type === AST_NODE_TYPES.UpdateExpression ? node.argument : node.left, source);
     const isGuarded = listFunctionAncestors(node, source)
         .slice(1)
         .some((child) => child.parent !== undefined && isGuardStep(child.parent, child));

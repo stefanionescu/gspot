@@ -15,9 +15,9 @@ test.each([
         'migrations/1_invalid.sql': 'CREATE TABLE ;\n',
         'app/migrations/1_invalid.sql': 'CREATE TABLE ;\n',
     });
-    const output = await runGspot(sandbox.path, ['check', ...commandArguments, '--json']);
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const result = await runGspot(sandbox.path, ['check', ...commandArguments, '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
     const syntax = report.checks.flatMap(({ check, scope, status, findings }) =>
         findings
             .filter(({ rule }) => rule === 'syntax' && check.startsWith('postgres/'))

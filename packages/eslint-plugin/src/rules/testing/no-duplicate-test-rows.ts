@@ -21,7 +21,7 @@ function isLiteralData(node: TSESTree.Node | null): boolean {
     );
 }
 
-function getRemoval(row: TSESTree.Node, source: TSESLint.SourceCode): [number, number] | undefined {
+function getRowRemoval(row: TSESTree.Node, source: TSESLint.SourceCode): [number, number] | undefined {
     const separator = source.getTokenBefore(row, { includeComments: true });
     if (separator === null || !ASTUtils.isCommaToken(separator)) return undefined;
     const end = source.getTokenAfter(row, { includeComments: true });
@@ -72,7 +72,7 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
                 const groups = listCopies(value.elements, source);
                 const hasHoles = value.elements.includes(null);
                 for (const copies of groups) {
-                    const removals = copies.map((row) => getRemoval(row, source));
+                    const removals = copies.map((row) => getRowRemoval(row, source));
                     context.report({
                         node: copies[0] ?? node,
                         messageId: 'duplicate',

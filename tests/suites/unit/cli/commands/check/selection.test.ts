@@ -31,7 +31,7 @@ test('file and folder arguments narrow the files each check gets', async () => {
         'src/other.ts': 'other',
         'docs/guide.md': '# Guide\n',
     });
-    const output = await runGspot(sandbox.path, [
+    const result = await runGspot(sandbox.path, [
         'check',
         'src/selected.ts',
         'docs',
@@ -39,9 +39,9 @@ test('file and folder arguments narrow the files each check gets', async () => {
         'sandbox/one,sandbox/two',
         '--json',
     ]);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    expect(report.checks.map((check) => check.check)).toStrictEqual(['sandbox/one', 'sandbox/two']);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    expect(report.checks.map(({ check }) => check)).toStrictEqual(['sandbox/one', 'sandbox/two']);
     for (const check of report.checks)
         expect(new Set(check.findings.map((finding) => finding.message))).toStrictEqual(
             new Set(['docs/guide.md', 'src/selected.ts']),
@@ -81,7 +81,7 @@ test('--only repeats and leaves the paths after it as paths', async () => {
         'src/selected.ts': 'selected',
         'src/other.ts': 'other',
     });
-    const output = await runGspot(sandbox.path, [
+    const result = await runGspot(sandbox.path, [
         'check',
         '--only',
         'sandbox/one',
@@ -90,9 +90,9 @@ test('--only repeats and leaves the paths after it as paths', async () => {
         'sandbox/two',
         '--json',
     ]);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
-    expect(output.code, output.stdout + output.stderr).toBe(1);
-    expect(report.checks.map((check) => check.check)).toStrictEqual(['sandbox/one', 'sandbox/two']);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    expect(report.checks.map(({ check }) => check)).toStrictEqual(['sandbox/one', 'sandbox/two']);
     for (const check of report.checks)
         expect(check.findings.map((finding) => finding.message)).toStrictEqual(['src/selected.ts']);
 });
@@ -221,20 +221,20 @@ test('--staged keeps every stage while --only commit selects only commit checks'
     ]);
     const staged = runReportSchema.parse(JSON.parse(stagedOutput.stdout));
     expect(stagedOutput.code, stagedOutput.stdout + stagedOutput.stderr).toBe(0);
-    expect(staged.checks.map((check) => [check.check, check.status])).toStrictEqual([
+    expect(staged.checks.map(({ check, status }) => [check, status])).toStrictEqual([
         ['sandbox/commit', 'passed'],
         ['sandbox/push', 'passed'],
     ]);
     const checkedOutput = await runGspot(sandbox.path, ['check', '--only', 'commit', '--staged', '--json']);
     const checked = runReportSchema.parse(JSON.parse(checkedOutput.stdout));
-    const committed = checked.checks.map((check) => check.check);
+    const committed = checked.checks.map(({ check }) => check);
     expect(committed).toContain('sandbox/commit');
     expect(committed).not.toContain('sandbox/push');
     expect(committed).not.toContain('sandbox/manual');
     expect(checked.stages).toStrictEqual(['commit']);
     const pushedOutput = await runGspot(sandbox.path, ['check', '--only', 'push', '--json']);
     const pushed = runReportSchema.parse(JSON.parse(pushedOutput.stdout));
-    const pushChecks = pushed.checks.map((check) => check.check);
+    const pushChecks = pushed.checks.map(({ check }) => check);
     expect(pushChecks).toContain('sandbox/push');
     expect(pushChecks).not.toContain('sandbox/commit');
     expect(pushed.stages).toStrictEqual(['push']);
@@ -260,11 +260,11 @@ test('a manual check runs only when --only names it', async () => {
 
     const unscopedOutput = await runGspot(sandbox.path, ['check', '--json']);
     const unscoped = runReportSchema.parse(JSON.parse(unscopedOutput.stdout));
-    expect(unscoped.checks.map((check) => check.check)).not.toContain('sandbox/manual');
+    expect(unscoped.checks.map(({ check }) => check)).not.toContain('sandbox/manual');
     const namedOutput = await runGspot(sandbox.path, ['check', '--only', 'sandbox/manual', '--json']);
     const named = runReportSchema.parse(JSON.parse(namedOutput.stdout));
     expect(namedOutput.code, namedOutput.stdout + namedOutput.stderr).toBe(0);
-    expect(named.checks.map((check) => [check.check, check.status])).toStrictEqual([['sandbox/manual', 'passed']]);
+    expect(named.checks.map(({ check, status }) => [check, status])).toStrictEqual([['sandbox/manual', 'passed']]);
 });
 
 test('a scope folder argument runs only the checks of that scope', async () => {
@@ -274,9 +274,9 @@ test('a scope folder argument runs only the checks of that scope', async () => {
         'web/port.js': 'export const helperCommand = 2;\n',
     });
 
-    const output = await runGspot(sandbox.path, ['check', 'api', '--only', 'naming/identifiers', '--json']);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
-    expect(output.code, output.stdout + output.stderr).toBe(1);
+    const result = await runGspot(sandbox.path, ['check', 'api', '--only', 'naming/identifiers', '--json']);
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    expect(result.code, result.stdout + result.stderr).toBe(1);
     const failed = report.checks.filter((check) => check.status === 'failed');
     expect(failed.map(({ scope, rerun }) => ({ scope, rerun }))).toStrictEqual([
         { scope: 'api', rerun: 'gspot check api --only naming/identifiers' },

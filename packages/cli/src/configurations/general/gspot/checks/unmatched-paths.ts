@@ -11,8 +11,8 @@ import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
-import { describeMissingScope, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
+import { listWrittenScopes, describeMissingScope, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import type { PathVisitor, SettingLocation, UnselectedIgnore, WrittenScopeTable } from '#cli/types/settings.ts';
 
 import {
@@ -85,11 +85,11 @@ function listPathSources(
         isRule: boolean;
     }> = [];
     const visit: PathVisitor = (pattern, location, role) => {
-        const selector = location.keys[0] === 'path' ? pattern : joinScopeSelector(pattern, entry.scopePath, role);
+        const selector = location.keyPath[0] === 'path' ? pattern : joinScopeSelector(pattern, entry.scopePath, role);
         const isUnselected =
-            location.keys[0] === 'ignore' && unselected.some(({ index }) => index === location.keys[1]);
+            location.keyPath[0] === 'ignore' && unselected.some(({ index }) => index === location.keyPath[1]);
         if (role !== 'destination' && role !== 'build' && !isUnselected)
-            sources.push({ pattern, selector, location, role, isRule: location.keys[0] === 'import_rule' });
+            sources.push({ pattern, selector, location, role, isRule: location.keyPath[0] === 'import_rule' });
         return pattern;
     };
     visitWrittenPaths(entry, visit);
@@ -99,8 +99,8 @@ function listPathSources(
 /**
 Name the setting that holds a path as the settings file writes it, in double brackets when it is an array of tables.
 */
-function formatSettingKey({ table, path }: Pick<WrittenScopeTable, 'table' | 'path'>, names: string[]): string {
-    const key = [...path, ...names].join('.');
+function formatSettingKey({ table, keyPath }: Pick<WrittenScopeTable, 'table' | 'keyPath'>, names: string[]): string {
+    const key = [...keyPath, ...names].join('.');
     const written = findValueAt(table.written, names);
     return Array.isArray(written) && written.some((element) => isTable(element)) ? `[[${key}]]` : key;
 }
@@ -110,13 +110,8 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
     const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
-    const unmatchedPathFindings = [
-        { table: session.settings, scopePath: '', path: [] },
-        ...[...session.settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].flatMap((entry) => {
-        const { scopePath, path } = entry;
+    const unmatchedPathFindings = listWrittenScopes(session.settings).flatMap((entry) => {
+        const { scopePath } = entry;
         const sources = listPathSources(entry, unselected);
         // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
         const isUnmatched = ({ selector, role, isRule }: (typeof sources)[number]): boolean => {
@@ -127,14 +122,14 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
         };
         return sources
             .filter((source) => isUnmatched(source))
-            .map(({ pattern, selector, role, isRule, location: { keys, names } }) => {
+            .map(({ pattern, selector, role, isRule, location: { keyPath, names } }) => {
                 const where = formatSettingKey(entry, names);
                 return {
                     file: SETTINGS_FILE,
-                    line: findSettingLine(syntax, [...path, ...keys]),
+                    line: findSettingLine(syntax, [...entry.keyPath, ...keyPath]),
                     rule: GSPOT_RULES.unmatchedPath,
                     message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
-                        keys[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
+                        keyPath[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
                     }${role === 'glob' && UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
                 };
             });

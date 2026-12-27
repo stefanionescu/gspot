@@ -108,7 +108,7 @@ function isFittingName({ name, template }: CheckedName, written: string): boolea
     return name.length > head.length + tail.length && name.startsWith(head) && name.endsWith(tail);
 }
 
-function findNameMessage(named: CheckedName, written: string): string | undefined {
+function findConstraintNameMessage(named: CheckedName, written: string): string | undefined {
     if (isFittingName(named, written)) return undefined;
     const shown = named.template.join('<subject>');
     return named.name === ''
@@ -137,7 +137,7 @@ async function checkConstraintNames(session: Session, planned: PlannedCheck): Pr
         return checked.flatMap(({ named, statement }, index) => {
             const start = starts[index] ?? statement.start;
             const written = findWrittenName(named.name, source.slice(start, statement.end));
-            const message = findNameMessage(named, written);
+            const message = findConstraintNameMessage(named, written);
             if (message === undefined) return [];
             return [{ file: migration.path, ...getPosition(migration.text, start), rule: named.rule, message }];
         });

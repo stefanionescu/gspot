@@ -40,7 +40,7 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
         'gspot.toml': buildSandboxSettings([], { tables }),
         '-entry.txt': 'input',
     });
-    const output = await runGspot(sandbox.path, [
+    const result = await runGspot(sandbox.path, [
         'check',
         '--only',
         'project/check$literal',
@@ -48,7 +48,7 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
         '--',
         '-entry.txt',
     ]);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]?.rerun).toBe("gspot check ./-entry.txt --only 'project/check$literal'");
 });
@@ -74,8 +74,8 @@ test('a fixable finding in a file with merge-conflict markers prints no fix comm
         'gspot.toml': buildSandboxSettings([], { tables: FIXABLE_CHECK }),
         'broken.txt': 'one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n',
     });
-    const output = await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]).not.toHaveProperty('fixCommand');
 });

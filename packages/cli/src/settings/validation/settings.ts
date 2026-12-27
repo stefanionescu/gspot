@@ -21,19 +21,19 @@ import {
     validatePluginVersions,
 } from '#cli/settings/validation/files.ts';
 
-function listRuleTables({ table, path }: WrittenScopeTable) {
+function listRuleTables({ table, keyPath }: WrittenScopeTable) {
     const eslint = table.tools?.eslint;
     const overrides = eslint !== undefined && 'override' in eslint ? eslint.override : [];
     return [
         ...Object.entries(RULE_TABLES).map(([tool, { check }]) => ({
             check,
             rules: findValueAt(table.tools, [tool, 'rules']),
-            path: [...path, 'tools', tool, 'rules'],
+            keyPath: [...keyPath, 'tools', tool, 'rules'],
         })),
         ...overrides.map((override, index) => ({
             check: RULE_TABLES.eslint.check,
             rules: override.rules,
-            path: [...path, 'tools', 'eslint', 'override', index, 'rules'],
+            keyPath: [...keyPath, 'tools', 'eslint', 'override', index, 'rules'],
         })),
     ];
 }
@@ -41,12 +41,12 @@ function listRuleTables({ table, path }: WrittenScopeTable) {
 function validateSettingRules(settings: Settings): SettingsError[] {
     return listWrittenScopes(settings)
         .flatMap((written) => listRuleTables(written))
-        .flatMap(({ check, rules, path }) => {
+        .flatMap(({ check, rules, keyPath }) => {
             if (!isTable(rules)) return [];
             return Object.keys(rules).flatMap((rule) => {
                 const owners = listRuleSettings(check, rule);
                 if (owners.length === 0) return [];
-                return [{ path: [...path, rule], message: formatRuleSettingRefusal(rule, owners) }];
+                return [{ keyPath: [...keyPath, rule], message: formatRuleSettingRefusal(rule, owners) }];
             });
         });
 }
@@ -54,19 +54,19 @@ function validateSettingRules(settings: Settings): SettingsError[] {
 function validateRemovedConfigurations(settings: Settings): SettingsError[] {
     const configurations = readConfigurations();
     const errors: SettingsError[] = [];
-    for (const { table, scopePath, path } of listWrittenScopes(settings)) {
+    for (const { table, scopePath, keyPath } of listWrittenScopes(settings)) {
         for (const name of table.configurations)
             if (Object.hasOwn(table.removed_configurations, name))
                 errors.push({
-                    path: [...path, 'configurations'],
+                    keyPath: [...keyPath, 'configurations'],
                     message: `${name} is both selected and removed. Keep it in only one list.`,
                 });
         const selected = selectConfigurationsForScope(settings, scopePath).map((configuration) => configuration.name);
         for (const name of Object.keys(table.removed_configurations)) {
-            const removedPath = [...path, REMOVED_CONFIGURATIONS, name];
+            const removedPath = [...keyPath, REMOVED_CONFIGURATIONS, name];
             if (configurations.get(name)?.always_selected === true) {
                 errors.push({
-                    path: removedPath,
+                    keyPath: removedPath,
                     message: `${name} is always on, so you cannot add or remove it. To run more or fewer of its checks, run gspot set level. To ignore one check, run gspot ignore.`,
                 });
                 continue;
@@ -77,7 +77,7 @@ function validateRemovedConfigurations(settings: Settings): SettingsError[] {
                 .find((found) => found !== undefined);
             if (chain !== undefined)
                 errors.push({
-                    path: removedPath,
+                    keyPath: removedPath,
                     message: `Cannot remove ${name}: ${chain.join(' requires ')}. Remove ${chain[0] as string} first, or keep ${name}.`,
                 });
         }
@@ -93,7 +93,7 @@ function validateUniqueIgnores(settings: Settings): SettingsError[] {
         if (previous !== undefined)
             return [
                 {
-                    path: ['ignore', index],
+                    keyPath: ['ignore', index],
                     message: `This ignore repeats ignore.${String(previous)}. Keep one record.`,
                 },
             ];
@@ -110,7 +110,7 @@ function validateCheckIds(settings: Settings): SettingsError[] {
         ...Object.values(settings.commandChecks).flatMap((commandCheck, index) =>
             bundledChecks.has(commandCheck.id)
                 ? {
-                      path: ['command_check', index, 'id'],
+                      keyPath: ['command_check', index, 'id'],
                       message: `The command check ${commandCheck.id} has the same ID as a configuration check. Give it another ID.`,
                   }
                 : [],
@@ -120,7 +120,10 @@ function validateCheckIds(settings: Settings): SettingsError[] {
             const near = selectSimilarNames(ignore.check, checks);
             const suggestion = near.length === 0 ? '' : ` Did you mean ${formatCodeList(near)}?`;
             return [
-                { path: ['ignore', index, 'check'], message: `There is no check called ${ignore.check}.${suggestion}` },
+                {
+                    keyPath: ['ignore', index, 'check'],
+                    message: `There is no check called ${ignore.check}.${suggestion}`,
+                },
             ];
         }),
     ];
@@ -128,20 +131,23 @@ function validateCheckIds(settings: Settings): SettingsError[] {
 
 export function validateSettings(settings: Settings, root: string, selecting: readonly string[] = []): SettingsError[] {
     const written: WrittenConfiguration[] = [
-        ...settings.configurations.map((name, index) => ({ name, path: ['configurations', index] })),
+        ...settings.configurations.map((name, index) => ({ name, keyPath: ['configurations', index] })),
         ...settings.scopes.values().flatMap((scope, scopeIndex) =>
             scope.configurations.map((name, index) => ({
                 name,
-                path: ['scope', scopeIndex, 'configurations', index],
+                keyPath: ['scope', scopeIndex, 'configurations', index],
             })),
         ),
     ];
     const removed: WrittenConfiguration[] = [
-        ...Object.keys(settings.removed_configurations).map((name) => ({ name, path: [REMOVED_CONFIGURATIONS, name] })),
+        ...Object.keys(settings.removed_configurations).map((name) => ({
+            name,
+            keyPath: [REMOVED_CONFIGURATIONS, name],
+        })),
         ...settings.scopes.values().flatMap((scope, scopeIndex) =>
             Object.keys(scope.removed_configurations).map((name) => ({
                 name,
-                path: ['scope', scopeIndex, REMOVED_CONFIGURATIONS, name],
+                keyPath: ['scope', scopeIndex, REMOVED_CONFIGURATIONS, name],
             })),
         ),
     ];

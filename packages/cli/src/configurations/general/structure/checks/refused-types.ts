@@ -68,7 +68,7 @@ async function readDeclarations(
     return declarations;
 }
 
-function findRefusedOwner(name: string, allowed: string[], declarations: SwiftDeclarations): string | undefined {
+function findRefusedTypeOwner(name: string, allowed: string[], declarations: SwiftDeclarations): string | undefined {
     const owners = declarations.owners.get(name);
     if (owners?.size !== 1) return undefined;
     const [owner] = owners;
@@ -93,7 +93,7 @@ function listRefusedUseFindings(
     const findings = new Map<string, CheckFinding>();
     for (const node of rootNode.descendantsOfType(USE_NODES)) {
         const name = node.text;
-        const owner = findings.has(name) ? undefined : findRefusedOwner(name, allowed, declarations);
+        const owner = findings.has(name) ? undefined : findRefusedTypeOwner(name, allowed, declarations);
         if (owner === undefined || !isTypeUse(node)) continue;
         findings.set(name, {
             file: path,

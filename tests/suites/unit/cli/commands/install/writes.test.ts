@@ -144,8 +144,8 @@ test('an ignore of every path skips the check and keeps its configured tool and 
     const generated = join(sandbox.path, getManifestTarget('format', 'prettier.json'));
     expect(existsSync(generated)).toBe(true);
     expect(existsSync(join(sandbox.path, 'prettier.config.mjs'))).toBe(true);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'format/prettier', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'format/prettier', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     expect(checked.report.checks).toMatchObject([{ check: 'format/prettier', status: 'skipped', cause: 'ignore' }]);
     const repeated = await runGspot(sandbox.path, ['install', '--json']);

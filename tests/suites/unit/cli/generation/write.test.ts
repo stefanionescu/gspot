@@ -42,18 +42,18 @@ test('removing css drops its managed stylelint field and keeps authored fields b
     using selected = await openSession(sandbox.path);
     const fields = buildGeneratedFiles(selected);
     expect(fields.managedKeys).toStrictEqual([
-        { path: 'package.json', keys: [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }] },
+        { path: 'package.json', keys: [{ keyPath: ['stylelint'], value: { extends: './.stylelintrc.yml' } }] },
         {
             path: 'app/child/package.json',
-            keys: [{ key: ['stylelint'], value: { extends: '../../.gspot/configurations/css/stylelint.json' } }],
+            keys: [{ keyPath: ['stylelint'], value: { extends: '../../.gspot/configurations/css/stylelint.json' } }],
         },
         {
             path: 'app/package.json',
-            keys: [{ key: ['stylelint'], value: { extends: '../.gspot/configurations/css/stylelint.json' } }],
+            keys: [{ keyPath: ['stylelint'], value: { extends: '../.gspot/configurations/css/stylelint.json' } }],
         },
         {
             path: 'other/package.json',
-            keys: [{ key: ['stylelint'], value: { extends: '../.gspot/configurations/css/stylelint.json' } }],
+            keys: [{ keyPath: ['stylelint'], value: { extends: '../.gspot/configurations/css/stylelint.json' } }],
         },
     ]);
     await writeGeneratedFiles(selected, fields, openFileSystem(sandbox.path));
@@ -66,9 +66,9 @@ test('removing css drops its managed stylelint field and keeps authored fields b
     using session = await openSession(sandbox.path);
     const generated = buildGeneratedFiles(session);
     expect(generated.managedKeys).toStrictEqual([
-        { path: 'package.json', keys: [{ key: ['stylelint'], value: undefined }] },
-        { path: 'app/child/package.json', keys: [{ key: ['stylelint'], value: undefined }] },
-        { path: 'other/package.json', keys: [{ key: ['stylelint'], value: undefined }] },
+        { path: 'package.json', keys: [{ keyPath: ['stylelint'], value: undefined }] },
+        { path: 'app/child/package.json', keys: [{ keyPath: ['stylelint'], value: undefined }] },
+        { path: 'other/package.json', keys: [{ keyPath: ['stylelint'], value: undefined }] },
     ]);
     await writeGeneratedFiles(session, generated, openFileSystem(sandbox.path));
     for (const [path, source] of installed) {

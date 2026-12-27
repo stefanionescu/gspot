@@ -96,7 +96,7 @@ test('two configurations with different defaults are an error until gspot.toml s
     const source = buildSandboxSettings(['sql'], { rules: true });
     const settings = parseSettings(source, sandbox.path);
     expect(validateKeys(conflictingSettings, settings, new Map(), buildAvailableSettings([], 'basic'))).toStrictEqual([
-        { path: ['configurations'], message: CONFLICT_MESSAGE },
+        { keyPath: ['configurations'], message: CONFLICT_MESSAGE },
     ]);
     const corrected = parseSettings(`${source}[sql]\ndialect = "sqlite"\n`, sandbox.path);
     expect(validateKeys(conflictingSettings, corrected, new Map(), buildAvailableSettings([], 'basic'))).toStrictEqual(
@@ -117,7 +117,7 @@ test('the conflict is reported at the scope that selects both configurations', (
     const scopes = new Map([['db', conflictingSettings]]);
     expect(
         validateKeys(buildAvailableSettings([], 'basic'), settings, scopes, buildAvailableSettings([], 'basic')),
-    ).toStrictEqual([{ path: ['scope', 0, 'configurations'], message: CONFLICT_MESSAGE }]);
+    ).toStrictEqual([{ keyPath: ['scope', 0, 'configurations'], message: CONFLICT_MESSAGE }]);
 });
 
 test('a scope value settles the scopes below it, and a sibling scope still reports the conflict', () => {
@@ -132,7 +132,7 @@ test('a scope value settles the scopes below it, and a sibling scope still repor
     const scopes = new Map(settings.scopes.keys().map((path) => [path, conflictingSettings]));
     expect(
         validateKeys(buildAvailableSettings([], 'basic'), settings, scopes, buildAvailableSettings([], 'basic')),
-    ).toStrictEqual([{ path: ['scope', 2, 'configurations'], message: CONFLICT_MESSAGE }]);
+    ).toStrictEqual([{ keyPath: ['scope', 2, 'configurations'], message: CONFLICT_MESSAGE }]);
     expect(getSettingValue(conflictingSettings, settings, 'sql.dialect', 'app/db')).toMatchObject({
         value: 'sqlite',
         origin: { kind: 'scope', name: 'app' },

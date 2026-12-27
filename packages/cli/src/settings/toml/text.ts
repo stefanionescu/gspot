@@ -150,7 +150,10 @@ function formatTaploValues(text: string, previous: Record<string, unknown>, layo
         const { value } = pathNode.node;
         const [start, end] = getTomlRange(value);
         const isList = 'items' in value;
-        const isWritten = !isDeepStrictEqual(findValueAt(previous, pathNode.path), findValueAt(edited, pathNode.path));
+        const isWritten = !isDeepStrictEqual(
+            findValueAt(previous, pathNode.keyPath),
+            findValueAt(edited, pathNode.keyPath),
+        );
         return isList && isWritten && !text.slice(start, end).includes('\n')
             ? [{ start, end, text: formatTaploRow(text, value, layout) }]
             : [];
@@ -180,12 +183,12 @@ Find the line of a setting in gspot.toml. The deepest node whose path starts the
 points at its own line, and a whole record at its header. A setting with no such node points at the first line inside
 its keys, or else at line 1.
 */
-export function findSettingLine(syntax: TomlSyntax, keys: KeyPath): number {
+export function findSettingLine(syntax: TomlSyntax, keyPath: KeyPath): number {
     const source = syntax.pathNodes
-        .filter((node) => node.path.every((key, index) => key === keys[index]))
-        .toSorted((left, right) => right.path.length - left.path.length)[0];
+        .filter((node) => node.keyPath.every((key, index) => key === keyPath[index]))
+        .toSorted((left, right) => right.keyPath.length - left.keyPath.length)[0];
     const [inside] = syntax.pathNodes
-        .filter((node) => keys.every((key, index) => key === node.path[index]))
+        .filter((node) => keyPath.every((key, index) => key === node.keyPath[index]))
         .map(({ node }) => node.loc.start.line)
         .toSorted((left, right) => left - right);
     return source?.node.loc.start.line ?? inside ?? 1;

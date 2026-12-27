@@ -3,17 +3,18 @@ import type { Session } from '#cli/types/tools.ts';
 import { basename, relative } from 'node:path/posix';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
+import type { Scope, Settings } from '#cli/types/settings.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
-import type { Config, Configuration } from '#cli/types/manifests.ts';
 import { NODE_SHEBANG_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
+import type { ConfigFile, Configuration } from '#cli/types/manifests.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
 import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
-import type { Scope, Settings, WrittenScopeTable } from '#cli/types/settings.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
 import { listScriptPatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { buildRuntimes } from '#cli/configurations/language/javascript/eslint/blocks/runtimes.ts';
@@ -32,9 +33,9 @@ import {
     buildExtensionGlob,
 } from '#cli/configurations/language/javascript/eslint/files.ts';
 
-function listContributingConfigurations(scopes: Scope[], scope: Scope, config: Config): Configuration[] {
+function listContributingConfigurations(scopes: Scope[], scope: Scope, config: ConfigFile): Configuration[] {
     if (config.per_scope) return scope.configurations;
-    const every = [scope, ...scopes].flatMap((each) => each.configurations);
+    const every = [scope, ...scopes].flatMap(({ configurations }) => configurations);
     return new Map(every.map((configuration) => [configuration.name, configuration])).values().toArray();
 }
 
@@ -57,12 +58,9 @@ function listDefaultProjectFiles(session: Session, projects: string[]): string[]
 
 function buildRuleOptions(settings: Settings, scopes: Scope[]): EslintRuleOptions[] {
     const scopesByPath = new Map(scopes.map((scope) => [scope.path, scope]));
-    const tables = [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].toSorted((first, second) => compareScopeDepth(first.scopePath, second.scopePath));
+    const tables = listWrittenScopes(settings).toSorted((left, right) =>
+        compareScopeDepth(left.scopePath, right.scopePath),
+    );
     const scopeSettings = tables.flatMap<ScopeEslintSettings>(({ scopePath, table }) => {
         const owner = scopesByPath.get(scopePath);
         const options = table.tools?.eslint;
@@ -111,10 +109,10 @@ export function buildPlannedEslintFile(planned: PlannedConfig): PlannedEslintFil
         typescriptNodeFiles: configurations.some(({ name }) => name === TYPESCRIPT_CONFIGURATION)
             ? nodeScripts.filter((file) => detectGrammar(file) === 'typescript').map((file) => file.path)
             : [],
-        scopes: scopes.map((each) => ({
-            scopePath: each.path,
-            tests: each.settings.test_files,
-            scripts: listScriptPatterns(each),
+        scopes: scopes.map((scope) => ({
+            scopePath: scope.path,
+            tests: scope.settings.test_files,
+            scripts: listScriptPatterns(scope),
         })),
     });
     const limitRules = buildScopeLimitRules(settings);

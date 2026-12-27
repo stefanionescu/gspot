@@ -140,8 +140,8 @@ test('doctor and gspot check report a missing xmllint with its install command',
         state: 'missing',
         help,
     });
-    const output = await runGspot(root, ['check', 'document.xml', '--only', 'xml/xmllint', '--json'], environment);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(root, ['check', 'document.xml', '--only', 'xml/xmllint', '--json'], environment);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stdout + checked.stderr).toBe(2);
     expect(checked.report.checks).toMatchObject([
         { check: 'xml/xmllint', status: 'missing', findings: [], note: expect.stringContaining(help) as string },

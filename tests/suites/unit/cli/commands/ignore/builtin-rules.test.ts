@@ -93,8 +93,8 @@ test('a documented YAML exception suppresses only its rule and path', async () =
         'The consumer requires a stream.',
     ]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const output = await runGspot(sandbox.path, ['check', '--only', 'yaml/syntax', '--json']);
-    const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, ['check', '--only', 'yaml/syntax', '--json']);
+    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(checked.code, checked.stderr).toBe(1);
     const findings = checked.report.checks.flatMap(({ findings }) =>
         findings.map(({ file, rule }) => ({ file, rule })),
@@ -146,8 +146,8 @@ test.each([
             'The owner accepts it.',
         ]);
         expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-        const output = await runGspot(sandbox.path, ['check', '--only', check, '--json']);
-        const checked = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+        const result = await runGspot(sandbox.path, ['check', '--only', check, '--json']);
+        const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
         const fingerprints = checked.report.checks.flatMap(({ findings }) =>
             findings.map(({ fingerprint }) => fingerprint),
         );

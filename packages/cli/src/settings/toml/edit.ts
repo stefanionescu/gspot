@@ -96,7 +96,7 @@ export function setKey(table: TomlTable, key: string, value: unknown): void {
     const boundary = key.lastIndexOf('.');
     const path = boundary === -1 ? [] : key.slice(0, boundary).split('.');
     const name = key.slice(boundary + 1);
-    const parent = findTomlTable(table, { keys: path, create: true });
+    const parent = findTomlTable(table, { keyPath: path, create: true });
     if (parent === undefined) throw new GspotError('arguments', `${key} runs through a value that is not a table.`);
     Reflect.set(parent, name, value);
 }

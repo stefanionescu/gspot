@@ -43,8 +43,8 @@ test('an ignore without paths stops a command check and its fixer until unignore
     const reason = 'The sandbox preserves the command failure.';
     const ignored = await runGspot(sandbox.path, ['ignore', 'project/quality', '--reason', reason]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const output = await runGspot(sandbox.path, [...commandArguments, '--fix']);
-    const skipped = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+    const result = await runGspot(sandbox.path, [...commandArguments, '--fix']);
+    const skipped = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
     expect(skipped.code, skipped.stdout + skipped.stderr).toBe(0);
     expect(skipped.report.checks).toMatchObject([
         { check: 'project/quality', status: 'skipped', cause: 'ignore', findings: [] },

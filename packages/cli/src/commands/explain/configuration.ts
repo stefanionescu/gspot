@@ -82,7 +82,7 @@ export function buildConfigurationExplanation(session: Session | undefined, name
         { label: TOOL_PINS, values: facts.tools },
         ...checkStageSchema.options.map((stage) => ({
             label: `Checks at ${stage}`,
-            values: facts.checks.filter((check) => check.stage === stage).map((check) => check.check),
+            values: facts.checks.filter((entry) => entry.stage === stage).map(({ check }) => check),
         })),
         { label: SETTINGS_LABEL, values: facts.settingNames },
         { label: RULE_FILES_LABEL, values: facts.ruleFiles },

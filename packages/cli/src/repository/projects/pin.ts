@@ -95,7 +95,10 @@ counts, a version list or a table included, so that the pin never replaces the N
 export function buildPinKeys(root: string, pinPath: string | undefined): ManagedKeys[] {
     if (pinPath === PACKAGE_JSON)
         return [
-            { path: PACKAGE_JSON, keys: [{ key: ['devDependencies', cliPackage.name], value: cliPackage.version }] },
+            {
+                path: PACKAGE_JSON,
+                keys: [{ keyPath: ['devDependencies', cliPackage.name], value: cliPackage.version }],
+            },
         ];
     if (pinPath !== MISE_CONFIG_FILE) return [];
     const isNodePinMissing = findMiseFilePin(readRootMiseFiles(root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined;
@@ -103,8 +106,8 @@ export function buildPinKeys(root: string, pinPath: string | undefined): Managed
         {
             path: MISE_CONFIG_FILE,
             keys: [
-                ...(isNodePinMissing ? [{ key: ['tools', NODE_PROGRAM], value: SETUP_NODE_VERSION }] : []),
-                { key: ['tools', GSPOT_MISE_TOOL], value: { version: cliPackage.version, ...GSPOT_MISE_OPTIONS } },
+                ...(isNodePinMissing ? [{ keyPath: ['tools', NODE_PROGRAM], value: SETUP_NODE_VERSION }] : []),
+                { keyPath: ['tools', GSPOT_MISE_TOOL], value: { version: cliPackage.version, ...GSPOT_MISE_OPTIONS } },
             ],
         },
     ];

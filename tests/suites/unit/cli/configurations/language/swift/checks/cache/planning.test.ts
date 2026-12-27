@@ -64,9 +64,9 @@ test.skipIf(!isMacos)(
                 .flatMap((configuration) => configuration.tools.map(({ name }) => name))
                 .toArray(),
         );
-        const run = await runSandboxChecks(session, { only: ['swift/build'] });
+        const result = await runSandboxChecks(session, { only: ['swift/build'] });
 
-        expect(run.report.checks).toMatchObject([
+        expect(result.report.checks).toMatchObject([
             {
                 check: 'swift/build',
                 status: 'skipped',
