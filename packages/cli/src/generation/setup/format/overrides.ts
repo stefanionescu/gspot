@@ -5,6 +5,7 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { SQL_TAG } from '#cli/config/configurations/sql.ts';
+import { getLineIndent } from '#cli/system/text/positions.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -57,7 +58,7 @@ function listDifferingOverrides(
 function listIndentSteps(text: string): string[] {
     let previousWidth = 0;
     return text.split('\n').flatMap((line) => {
-        const indent = line.slice(0, line.length - line.trimStart().length);
+        const indent = getLineIndent(line);
         if (indent.length === line.length) return [];
         if (indent.includes('\t')) return [TAB_STEP];
         const step = indent.length - previousWidth;

@@ -154,3 +154,14 @@ export function hasCommentAbove(text: string, start: number, cache: RunCache): b
     });
     return commented.has(lineStart);
 }
+
+/**
+The caller places the first line. The other lines move by the same amount to keep nested SQL aligned.
+*/
+export function replaceContinuationIndent(text: string, before: string, after: string): string {
+    const lines = text.split('\n');
+    for (const [index, line] of lines.entries()) {
+        if (index > 0 && line.startsWith(before)) lines[index] = `${after}${line.slice(before.length)}`;
+    }
+    return lines.join('\n');
+}

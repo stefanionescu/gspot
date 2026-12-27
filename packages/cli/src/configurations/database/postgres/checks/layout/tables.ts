@@ -1,6 +1,6 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
 import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { maskSqlTokens, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import type { Migration, TableEntry, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
@@ -157,8 +157,7 @@ export function listTableEdits(migration: Migration, statement: SqlStatement): L
         const masked = maskNestedText(source.slice(start, end));
         const at = masked.search(REFERENCES_WORD);
         const entryStart = statement.start + start;
-        const lineBeforeEntry = text.slice(text.lastIndexOf('\n', entryStart - 1) + 1, entryStart);
-        const form = `\n${lineBeforeEntry.slice(0, lineBeforeEntry.length - lineBeforeEntry.trimStart().length)}`;
+        const form = `\n${getLineIndent(text, entryStart)}`;
         const range = { start: entryStart + masked.slice(0, at).trimEnd().length, end: entryStart + at };
         if (at === -1 || text.slice(range.start, range.end) === form) return [];
         return [{ rule: STATEMENT_LAYOUT_RULES.table, message: TABLE_LAYOUT_MESSAGES.references, range, form }];

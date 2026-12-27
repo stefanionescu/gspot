@@ -1,5 +1,6 @@
 import type { TextRange } from '#cli/types/system.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getLineIndent } from '#cli/system/text/positions.ts';
 import { SQL_WORD } from '#cli/config/configurations/shared.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { SplitGrant, LayoutFormat, StatementClauses } from '#cli/types/configurations/postgres.ts';
@@ -8,6 +9,7 @@ import {
     joinSqlText,
     maskNestedText,
     collapseOutsideBrackets,
+    replaceContinuationIndent,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     GRANT_ON,
@@ -38,8 +40,7 @@ function listClauseStarts(top: string, starters: StatementClauses['starters']): 
 Build a statement with a line at each start, at the indent of the statement.
 */
 function buildClauseLines(text: string, statement: SqlStatement, starts: readonly number[]): string {
-    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
-    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
+    const indent = getLineIndent(text, statement.start);
     const bounds = [statement.start, ...starts.map((start) => statement.start + start), statement.end];
     return bounds
         .slice(0, -1)
@@ -136,14 +137,9 @@ Build the clause at a range of the migration text for a line at an indent. The c
 and the lines inside its brackets move by the change in the indent of the line where the clause starts.
 */
 export function buildClauseLine(text: string, clause: TextRange, indent: string): string {
-    const lineBeforeClause = text.slice(text.lastIndexOf('\n', clause.start - 1) + 1, clause.start);
-    const from = lineBeforeClause.slice(0, lineBeforeClause.length - lineBeforeClause.trimStart().length);
-    return collapseOutsideBrackets(text.slice(clause.start, clause.end).trim())
-        .split('\n')
-        .map((line, lineIndex) =>
-            lineIndex > 0 && line.startsWith(from) ? `${indent}${line.slice(from.length)}` : line,
-        )
-        .join('\n');
+    const source = collapseOutsideBrackets(text.slice(clause.start, clause.end).trim());
+    const before = getLineIndent(text, clause.start);
+    return replaceContinuationIndent(source, before, indent);
 }
 
 /**
@@ -153,8 +149,7 @@ objects, such as TABLE or FUNCTION, goes into each grant.
 export function splitGrantTargets(text: string, statement: SqlStatement): LayoutEdit[] {
     const grant = parseSplitGrant(text.slice(statement.start, statement.end), statement);
     if (grant === undefined) return [];
-    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
-    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
+    const indent = getLineIndent(text, statement.start);
     const form = grant.targets.map((target) => `${grant.head}${target} ${grant.tail}`).join(`;\n${indent}`);
     return [
         {

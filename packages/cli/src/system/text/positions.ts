@@ -8,6 +8,12 @@ export function listLineStarts(text: string, start = 0, end = text.length): numb
     return starts;
 }
 
+export function getLineIndent(text: string, offset = text.length): string {
+    const start = text.lastIndexOf('\n', offset - 1) + 1;
+    const prefix = text.slice(start, offset);
+    return prefix.slice(0, prefix.length - prefix.trimStart().length);
+}
+
 export function getPosition(text: string, offset: number): TextPosition {
     const before = text.slice(0, offset);
     const line = before.split('\n').length;

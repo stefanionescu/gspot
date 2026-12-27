@@ -1,4 +1,5 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getLineIndent } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
 import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
@@ -8,6 +9,7 @@ import {
     joinSqlText,
     maskNestedText,
     canChangeLayout,
+    replaceContinuationIndent,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     CHECK_OPEN,
@@ -52,25 +54,14 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
     const joined = `${keyword}${joinSqlText(written)})`;
     const rest = text.slice(close + 1, lineEnd === -1 ? text.length : lineEnd).trimEnd();
     const isJoined = start - lineStart + joined.length + rest.length <= format.width;
-    const lineBeforeCheck = text.slice(lineStart, start);
-    const indent = lineBeforeCheck.slice(0, lineBeforeCheck.length - lineBeforeCheck.trimStart().length);
+    const indent = getLineIndent(text, start);
     const deeper = `${indent}${format.unit}`;
     const starts = splitConditions(written);
     const lines = starts.map((at, index) => {
         const line = written.slice(at, starts[index + 1]).trim();
         const flat = joinSqlText(line);
         const lineStart = open + 1 + at + (written.slice(at).length - written.slice(at).trimStart().length);
-        // The lines after the first move with it, so the text inside the brackets of the condition keeps its shape.
-        const lineBeforeCondition = text.slice(text.lastIndexOf('\n', lineStart - 1) + 1, lineStart);
-        const from = lineBeforeCondition.slice(0, lineBeforeCondition.length - lineBeforeCondition.trimStart().length);
-        const kept = line
-            .split('\n')
-            .map((conditionLine, lineIndex) =>
-                lineIndex > 0 && conditionLine.startsWith(from)
-                    ? `${deeper}${conditionLine.slice(from.length)}`
-                    : conditionLine,
-            )
-            .join('\n');
+        const kept = replaceContinuationIndent(line, getLineIndent(text, lineStart), deeper);
         return `${deeper}${deeper.length + flat.length <= format.width ? flat : kept}`;
     });
     const form = isJoined ? joined : `${keyword}\n${lines.join('\n')}\n${indent})`;

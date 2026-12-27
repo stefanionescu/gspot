@@ -1,6 +1,7 @@
 import { LIST_COMMA } from '#cli/config/parsers/code.ts';
 import { maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
+import { getLineIndent } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
 import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
@@ -52,8 +53,7 @@ left. A row that does not fit the print width puts each value on its own line, o
 */
 function buildValueRows(text: string, statement: SqlStatement, inserted: InsertedRows, format: LayoutFormat): string {
     const source = text.slice(statement.start, statement.end);
-    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
-    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
+    const indent = getLineIndent(text, statement.start);
     const lineEnd = text.indexOf('\n', statement.start + inserted.end);
     const rest = text.slice(statement.start + inserted.end, lineEnd === -1 ? text.length : lineEnd);
     const isSingle = inserted.rows.length === 1;

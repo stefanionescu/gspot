@@ -1,8 +1,8 @@
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { CodeBlock, SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { listBodyStatements } from '#cli/parsers/code/placed-queries.ts';
+import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
 import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { maskSqlTokens, listSqlTokens, listTextOffsets, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
@@ -162,8 +162,7 @@ function buildListLines(
     let written = '';
     const spans = new Map<SqlList, TextRange>();
     const buildList = (list: SqlList): void => {
-        const line = written.slice(written.lastIndexOf('\n') + 1);
-        const indent = line.slice(0, line.length - line.trimStart().length);
+        const indent = getLineIndent(written);
         const [open, separator, close] = broken.has(list)
             ? [`(\n${indent}${unit}`, `,\n${indent}${unit}`, `\n${indent})`]
             : ['(', ', ', ')'];

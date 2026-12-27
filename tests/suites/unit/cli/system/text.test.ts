@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { blankText } from '#cli/system/text/positions.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
+import { blankText, getLineIndent } from '#cli/system/text/positions.ts';
 
 test.each([
     ['a/b.js', 'a/b.js'],
@@ -18,4 +18,12 @@ test('blanking a range keeps line breaks, UTF-16 offsets and the text on either 
     expect(blankText(text)).toBe('   \r\n   ');
     expect(blankText(text, [{ start: 1, end: 6 }])).toBe('a  \r\n éb');
     expect(blankText(text, [])).toBe(text);
+});
+
+test('the indent ends at the first word on the current line or at the supplied offset', () => {
+    const text = '  first\r\n\t  second word';
+    expect(getLineIndent(text)).toBe('\t  ');
+    expect(getLineIndent(text, 10)).toBe('\t');
+    expect(getLineIndent(text, 5)).toBe('  ');
+    expect(getLineIndent(text, 0)).toBe('');
 });

@@ -1,7 +1,7 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
+import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
 import type { Migration, FunctionHeader } from '#cli/types/configurations/postgres.ts';
 import { listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
@@ -91,8 +91,7 @@ export function listFunctionHeaderEdits(migration: Migration, statement: SqlStat
     const source = text.slice(statement.start, statement.end);
     const header = parseFunctionHeader(migration, statement);
     if (header === undefined || !canChangeLayout(header.masked)) return [];
-    const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
-    const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
+    const indent = getLineIndent(text, statement.start);
     const lines = header.clauses.map(({ name, start, end }) => ({
         name,
         // AS skips the indent move of buildClauseLine, which changes each line of a body string that spans lines.
