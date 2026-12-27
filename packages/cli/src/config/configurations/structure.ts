@@ -148,7 +148,26 @@ export const COUNTED_FUNCTION_NODES = new Set([
 ]);
 export const FORWARDING_NODES: ReadonlySet<string> = new Set(['future_import_statement', 'hash_bang_line']);
 export const FUNCTION_LABEL = 'function';
+export const PYTHON_CONTRACT_DECORATOR =
+    /^@(?:(?:abc\.)?abstractmethod|(?:typing(?:_extensions)?\.)?overload|property|\w+\.(?:setter|getter|deleter)|pytest\.fixture)(?:\(|$)/u;
+export const PYTHON_INITIALIZERS = new Set(['__init__', '__new__', '__init_subclass__']);
+export const PYTHON_PROTOCOLS = new Set(['Protocol', 'typing.Protocol', 'typing_extensions.Protocol']);
+export const PYTHON_TEST_CLASS = /^Test/u;
+export const PYTHON_TEST_METHOD = /^test/u;
 export const PYTHON_EXPORT_LIST = '__all__';
+export const SHARED_DECISION_NODES = [
+    'comparison_operator',
+    'boolean_operator',
+    'conditional_expression',
+    'if_statement',
+    'ternary_expression',
+    'comparison_expression',
+    'conjunction_expression',
+    'disjunction_expression',
+    'test_command',
+];
+export const SWIFT_INITIALIZERS = new Set(['init_declaration', 'deinit_declaration']);
+export const SWIFT_TEST = /^@Test\b/u;
 export const SWIFT_ACCESSOR_NODES = new Set([
     'computed_getter',
     'computed_setter',
@@ -173,9 +192,9 @@ export const TRIVIAL_FUNCTION_RULES = { trivialFunction: 'trivial-function', tri
 export const TRIVIAL_FUNCTION_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULES.trivialFunction]: {
         description:
-            'A Python, Swift, or Bash function has `limits.<language>.trivial_function_statements` statements or fewer, nested functions included. The `main` of a Bash script that defines other functions is left out, as `bash/script-layout` asks for it.',
-        why: 'A function of one or two statements adds a name to read and hides the code that it calls.',
-        fix: 'Inline the function into each of its callers, and delete it.',
+            'The function has at most `limits.<language>.trivial_function_statements` statements, including nested ones. Gspot skips recognized tests, initializers, protocol methods, shared decisions and a Bash `main` with helpers.',
+        why: 'A wrapper can hide the operation a caller performs.',
+        fix: 'Inline a wrapper at its call sites. Keep shared decisions and required entry points.',
         example:
             'A Python `def full_name(user): return user.name` reports `trivial-function`, and each call `full_name(user)` becomes `user.name`.',
     },

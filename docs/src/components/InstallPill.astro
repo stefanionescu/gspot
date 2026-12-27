@@ -2,7 +2,7 @@
 import Icon from '#docs/components/Icon.astro';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import CopyButton from '#docs/components/CopyButton.astro';
-import { CLOSING, INSTALL_COMMAND_SEPARATOR } from '#docs/config/frame.ts';
+import { INSTALL_LABELS, INSTALL_COMMAND_SEPARATOR } from '#docs/config/frame.ts';
 
 type Props = {
     /**
@@ -31,12 +31,12 @@ if (first === undefined) throw new Error(`No package manager ${manager ?? ''} ad
         popovertarget={menuId}
         data-popover-trigger
     >
-        <span class="sr-only">{CLOSING.managerLabel}:</span>{' '}
+        <span class="sr-only">{INSTALL_LABELS.managerLabel}:</span>{' '}
         <span data-install-label>{first.name}</span>
         <Icon name="chevronDown" size={12} class="install-chevron" />
     </button>{' '}
     <code class="install-command" data-install-command>{first.command}</code>{' '}
-    <CopyButton label={CLOSING.copyLabel} text={first.command} />
+    <CopyButton label={INSTALL_LABELS.copyLabel} text={first.command} />
     <div class="install-menu" id={menuId} popover>
         {
             options.map(({ name, command }, index) => [

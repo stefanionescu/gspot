@@ -6,13 +6,13 @@ import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
+import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { sep, join, posix, dirname, resolve, relative } from 'node:path';
 import { readOptionalBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
@@ -147,14 +147,14 @@ function listWorkspaceImportFolders(cache: RunCache, folder: string, ordered: st
               fileNames: typescriptProject.config.fileNames.filter((file) => {
                   const nativePath = relative(root, file);
                   const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-                  return folder === '' || filePath === folder || filePath.startsWith(`${folder}/`);
+                  return isInFolder(filePath, folder);
               }),
           }).flatMap(
               (file) =>
                   ordered.find((path) => {
                       const nativePath = relative(root, file.fileName);
                       const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-                      return path === '' || filePath === path || filePath.startsWith(`${path}/`);
+                      return isInFolder(filePath, path);
                   }) ?? [],
           );
 }
@@ -195,9 +195,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
         visited.delete(projectRoot);
         const selected = files
             .filter((file) => {
-                const owner = ordered.find(
-                    (workspace) => workspace === '' || file.path === workspace || file.path.startsWith(`${workspace}/`),
-                );
+                const owner = ordered.find((workspace) => isInFolder(file.path, workspace));
                 return owner !== undefined && visited.has(owner);
             })
             .map((file) => file.path);

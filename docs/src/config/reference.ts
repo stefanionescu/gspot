@@ -1,12 +1,9 @@
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { CheckNeed } from '#docs/types/reference.ts';
-import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 
 // check pages
-export const CHECKS_DESCRIPTION =
-    'Every check that gspot ships, with the stage it runs at and the level that turns it on.';
-export const CHECKS_OPENING = `The [stage](${DOCS_ROUTES.stage}) says when a check runs, and the [level](${
-    DOCS_ROUTES.levels
-}) says which setting of \`level\` turns it on. \`gspot explain <check>\` shows its state in your repository.\n`;
+export const CHECKS_DESCRIPTION = 'Find when each check runs and what it reports.';
+export const CHECKS_OPENING = `The [stage](${CLI_REFERENCE.routes.stage}) tells you when a check runs. The [level](${CLI_REFERENCE.routes.levels}) tells you whether it runs at \`basic\` or requires \`all\`. Run \`gspot explain <check>\` to see its status in your project.\n`;
 export const CHECK_FIX_MESSAGE = '`gspot check --fix` fixes what it can.';
 export const CHECK_NEEDS_LABELS = {
     build: 'a build',
@@ -55,10 +52,25 @@ export const CI_BASE_ROWS = [
     { label: 'Any other provider, such as CircleCI', base: '$(git merge-base origin/<default-branch> HEAD)' },
 ];
 
+// command errors
+export const ERROR_DESCRIPTIONS = {
+    arguments: 'A command or option does not apply here. Check the command help and the current folder.',
+    canceled: 'A signal stopped the command. Check `exitCode` for the signal exit code.',
+    configuration: 'Gspot could not load a tsconfig or jsconfig. Check any files or packages it extends.',
+    filesystem: 'Gspot could not read a file or use its path.',
+    git: 'A Git command failed.',
+    install: 'Gspot could not install a tool.',
+    parse: 'A file has invalid syntax or structure.',
+    runtime: 'The installed version of Node.js or Bun is too old.',
+    settings: 'A setting has an invalid name, value or combination.',
+    tool: 'Gspot could not find or run a tool.',
+    unexpected: 'Gspot stopped because of an internal error. The message is generic. Add `--verbose` for details.',
+    writing: 'Gspot could not write `gspot.toml` or a managed file.',
+} as const satisfies Record<(typeof CLI_REFERENCE.errorCodes)[number], string>;
+
 // command pages
-export const COMMANDS_DESCRIPTION =
-    'Every gspot command, with its options, its exit codes, and the environment variables that gspot reads.';
-export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](${DOCS_ROUTES.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
+export const COMMANDS_DESCRIPTION = 'Find the options, examples, and exit codes for each command.';
+export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](${CLI_REFERENCE.routes.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
     [
@@ -94,7 +106,7 @@ export const EXIT_CODE_HEADING = 'Exit code';
 export const GLOBAL_OPTIONS_HEADING = 'Global options';
 
 // configuration pages
-export const CONFIGURATIONS_DESCRIPTION = 'Every configuration that gspot ships, grouped by what it checks.';
+export const CONFIGURATIONS_DESCRIPTION = 'Choose a language or tool to see its checks and settings.';
 export const ALL_FILES_LABEL = 'All files in the scope';
 export const ALWAYS_SELECTED_MESSAGE = 'Always.';
 export const CONDITION_SEPARATOR = ', or ';
@@ -125,34 +137,111 @@ export const REFERENCE_IDS_KEY = 'reference-ids';
 // ESLint plugin pages
 export const DEFAULT_OPTION_DESCRIPTION = 'See the example.';
 export const ESLINT_FIX_MESSAGE = ' `eslint --fix` fixes it.';
-export const NO_CONFIG_MESSAGE = 'No config turns it on; turn it on in your ESLint config.';
-export const TOPIC_DESCRIPTION_END = ', each with why it matters, what to do, and an example.';
-export const TOPIC_LABELS = {
-    accessibility: 'Accessibility',
-    assertions: 'Assertions',
-    aws: 'AWS CDK',
-    collections: 'Collections',
-    comments: 'Comments',
-    'control-flow': 'Control flow',
-    cryptography: 'Cryptography',
-    functions: 'Functions',
-    layout: 'Code layout',
-    logic: 'Logic',
-    networks: 'Networks',
-    promises: 'Promises',
-    react: 'React',
-    regex: 'Regular expressions',
-    security: 'Security',
-    servers: 'Servers',
-    structure: 'Code structure',
-    testing: 'Tests',
-    types: 'Types',
-    utilities: 'Utility libraries',
-    variables: 'Variables',
-    vue: 'Vue',
-    web: 'Web',
+export const NO_CONFIG_MESSAGE = 'Enable this rule in your ESLint config.';
+export const PLUGIN_USAGE = {
+    description: 'Install the ESLint plugin, choose a preset and look up each rule by topic.',
+    overview: 'The gspot CLI installs this plugin. Follow these steps if you run ESLint on its own.',
+    install: `\`\`\`shell
+npm install --save-dev @gspothq/eslint-plugin eslint
+\`\`\``,
+    javascript: `Add a preset to \`eslint.config.mjs\`.
+
+\`\`\`javascript
+import gspot from '@gspothq/eslint-plugin';
+
+export default [gspot.configs.recommended];
+\`\`\``,
+    typescript: `Install \`@typescript-eslint/parser\` and a supported version of TypeScript.
+Enable \`projectService\` for rules that read types.
+
+\`\`\`javascript
+import gspot from '@gspothq/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+
+export default [
+    {
+        ...gspot.configs.all,
+        files: ['**/*.ts', '**/*.tsx'],
+        languageOptions: { parser: tsParser, parserOptions: { projectService: true } },
+    },
+];
+\`\`\``,
 } as const;
-export const TYPE_INFORMATION_MESSAGE = ' It reports nothing without the type information of a TypeScript project.';
+export const RULE_TOPICS = {
+    accessibility: {
+        label: 'Accessibility',
+        description: 'Check labels, embedded content, and table headings in markup.',
+    },
+    assertions: {
+        label: 'Assertions in tests',
+        description: 'Find assertions that cannot fail or that check the wrong value.',
+    },
+    aws: { label: 'AWS CDK', description: 'Review access, network and storage settings in AWS resource definitions.' },
+    collections: {
+        label: 'Collections',
+        description: 'Find overwritten entries, empty collections and mistakes when reading arrays or maps.',
+    },
+    comments: {
+        label: 'Comments',
+        description: 'Find commented-out code, misplaced documentation and comments that interrupt imports.',
+    },
+    'control-flow': {
+        label: 'Control flow',
+        description: 'Check switch cases, conditions and branches that make a function hard to follow.',
+    },
+    cryptography: {
+        label: 'Cryptography',
+        description: 'Find code that uses unsafe defaults when handling sensitive values.',
+    },
+    functions: {
+        label: 'Functions',
+        description:
+            'Check function inputs and return values. See when to split a function that changes behavior based on an argument.',
+    },
+    layout: {
+        label: 'Code layout',
+        description: 'Keep calls, conditions and their arguments together so readers can follow the statement.',
+    },
+    logic: {
+        label: 'Logic',
+        description: 'Find bitwise operators in conditions and comparisons that can give the wrong result.',
+    },
+    networks: {
+        label: 'Networks',
+        description: 'Check network requests for unsafe connection settings and unprotected data.',
+    },
+    promises: {
+        label: 'Promises',
+        description: 'Check how asynchronous code starts work, awaits results and handles errors.',
+    },
+    react: { label: 'React', description: 'Check React component state, props and rendering.' },
+    regex: {
+        label: 'Regular expressions',
+        description: 'Find ambiguous regular expression anchors and patterns that are hard to review.',
+    },
+    security: {
+        label: 'Security',
+        description: 'Check template rendering, escaping and other uses of untrusted input.',
+    },
+    servers: { label: 'Servers', description: 'Check request limits, origin policies and error responses.' },
+    structure: {
+        label: 'Code structure',
+        description: 'Check imports across folder boundaries and find modules that only forward other imports.',
+    },
+    testing: { label: 'Tests', description: 'Find tests that can finish without running their assertions.' },
+    types: { label: 'Types', description: 'Find redundant optional types and intersections that add no constraints.' },
+    utilities: {
+        label: 'Utility libraries',
+        description: 'Check utility imports and changes to objects that a shallow copy still shares.',
+    },
+    variables: { label: 'Variables', description: 'Find shadowed names and assignments whose value is lost.' },
+    vue: {
+        label: 'Vue',
+        description: 'Find class components and mixins to migrate to the Vue Composition API.',
+    },
+    web: { label: 'Web', description: 'Check resource integrity and the settings used to sanitize HTML.' },
+} as const;
+export const TYPE_INFORMATION_MESSAGE = ' This rule needs TypeScript type information.';
 
 // heading levels
 export const MINOR_HEADING_LEVEL = 4;
@@ -190,7 +279,7 @@ export const SECTION_HEADING = /^## /mu;
 export const REFERENCE_FOLDERS = Object.fromEntries(
     (['commands', 'settings', 'configurations', 'checks', 'eslintPlugin'] as const).map((name) => [
         name,
-        DOCS_ROUTES[name].slice(DOCS_ROUTES.reference.length, -1),
+        CLI_REFERENCE.routes[name].slice(CLI_REFERENCE.routes.reference.length, -1),
     ]),
 ) as Record<'commands' | 'settings' | 'configurations' | 'checks' | 'eslintPlugin', string>;
 
@@ -208,13 +297,13 @@ export const SCHEMA_TYPE_LABELS: Readonly<Record<string, string>> = {
 export const SENTENCE_END = /[.\n]$/u;
 
 // settings pages
-export const SETTINGS_DESCRIPTION = 'Every key of `gspot.toml`, and the values that it takes.';
+export const SETTINGS_DESCRIPTION = 'Find a setting, its default, and where you can change it.';
 export const ANGLE_BRACKETS = /[<>]/gu;
-export const BANNED_NAME_MESSAGE = `See [Accept a banned name](${DOCS_ROUTES.changeSettings}#accept-a-banned-name) for an exact-name exception.\n\n`;
+export const BANNED_NAME_MESSAGE = `See [Accept a banned name](${CLI_REFERENCE.routes.changeSettings}#accept-a-banned-name) for an exact-name exception.\n\n`;
 export const CATEGORY_PLACEHOLDER = '<category>';
 export const LANGUAGE_PLACEHOLDER = '<language>';
 export const LISTED_VALUES_LIMIT = 12;
-export const MONOREPOS_SCOPE_MESSAGE = `See [Monorepos](${DOCS_ROUTES.monorepos}) for how a scope inherits settings.\n\n`;
+export const MONOREPOS_SCOPE_MESSAGE = `See [Monorepos](${CLI_REFERENCE.routes.monorepos}) for how a scope inherits settings.\n\n`;
 export const REASONED_VALUE_LABEL = '`{ value = …, reason = "…" }`';
 export const TOP_LEVEL_ANCHOR = 'top-level-settings';
 export const TOP_LEVEL_HEADING = 'Top-level settings';

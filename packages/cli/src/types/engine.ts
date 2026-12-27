@@ -5,10 +5,11 @@ import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } fr
 import type { StartRunner, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
 
 import type {
+    Files,
     RunCache,
-    PathBytes,
     SpawnResult,
     MissingKind,
+    FileContents,
     SpawnOptions,
     TemporaryFolder,
 } from '#cli/types/system.ts';
@@ -85,6 +86,7 @@ export type PlannedCheck = ScopeCheck & {
     files: TrackedFile[];
     skip?: Skip | undefined;
     triggerPaths: string[];
+    narrowedPaths?: ReadonlySet<string>;
     narrowedLinks?: string[] | undefined;
     command: string[] | undefined;
     secondaryTools: string[];
@@ -96,8 +98,9 @@ export type ShippedPlannedCheck = PlannedCheck & { configuration: Configuration 
 export type CommandFix = (
     session: CheckSession,
     planned: PlannedCheck,
-    run: (root: string) => Promise<FixRun>,
-) => Promise<FixRun>;
+    files: Files,
+    run: () => Promise<void>,
+) => Promise<{ refused: string[]; note: string } | undefined>;
 export type FixerPlannedCheck = PlannedCheck & {
     fixCommand?: CommandFix | undefined;
     check: Omit<Check, 'fix'> & { fix: [string, ...string[]] };
@@ -126,6 +129,8 @@ export type CheckDescription = {
 };
 
 export type SessionOptions = {
+    offline?: boolean;
+    rerun?: string;
     workTree?: string;
     cache?: RunCache | undefined;
     toolCache?: RunCache | undefined;
@@ -154,13 +159,20 @@ export type FinishedRun = {
     codes: Run['codes'];
 };
 
-export type FixRounds = { results: FixResult[]; before: PathBytes; after: PathBytes };
+export type FixFiles = Map<string, FileContents | undefined>;
 
 export type FixReport = z.infer<typeof fixReportSchema>;
 
 export type FixResult = z.infer<typeof fixResultSchema>;
 
-export type FixRun = { result: FixResult; contents?: PathBytes };
+export type FixJob = {
+    planned: FixerPlannedCheck;
+    contents: FixFiles;
+    result: FixResult;
+};
+export type PendingFix = { job: FixJob; planned: FixerPlannedCheck };
+
+export type FixRun = { result: FixResult; contents?: FixFiles };
 
 export type CheckProgress = {
     finished: number;
@@ -220,10 +232,13 @@ export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {
     fixCommand?: CommandFix;
+    selectFixFiles?: (session: CheckSession, planned: PlannedCheck, checks: PlannedCheck[]) => Promise<TrackedFile[]>;
     explanations?: RuleExplanations;
     // The shape of the fingerprint that names the object of each finding. `gspot ignore --rule` takes a value of this
     // shape in place of a rule, and a run of every file reports an ignore of such a value that hid no finding.
     fingerprint?: RegExp;
+    // A change appears only while comparing two revisions. Its approval must match that change and cannot go stale.
+    changeTargets?: Readonly<Record<string, RegExp>>;
 };
 
 /**
@@ -239,6 +254,7 @@ type CheckRun = (
 ) => CheckResult | Promise<CheckResult>;
 
 export type CheckRunOptions = {
+    active?: readonly PlannedCheck[];
     verbose?: boolean | undefined;
 };
 
@@ -340,7 +356,7 @@ export type Substitutions = {
     messageFile?: string;
 };
 
-export type CommandLine = { commandArguments: string[]; file?: string };
+export type CommandLine = { commandArguments: string[]; file?: string; batch?: string[] };
 
 export type CommandSetup = ToolFolders & {
     files: string[];
@@ -354,7 +370,7 @@ export type CommandLineOutput = { commandLine: CommandLine; result: SpawnResult;
 
 export type ParsedFindings = { findings: Finding[]; note?: undefined } | { findings?: undefined; note: string };
 
-export type OutputCheck = Pick<PlannedCheck, 'check' | 'tool'>;
+export type OutputCheck = Pick<PlannedCheck, 'check' | 'tool' | 'configuration'>;
 
 export type CommandBatch = { files: TrackedFile[]; command: string[] };
 

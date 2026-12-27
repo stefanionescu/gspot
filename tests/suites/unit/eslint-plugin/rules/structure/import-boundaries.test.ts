@@ -201,3 +201,27 @@ test('boundary folders start at the ESLint cwd when no root is set', () => {
         { ruleId: 'gspot/import-boundaries', messageId: 'escape' },
     ]);
 });
+
+test.each([
+    { quote: "'", escaped: String.raw`a\u000ab?raw`, fixed: String.raw`a\nb?raw` },
+    { quote: "'", escaped: String.raw`a\'b\\c?raw`, fixed: String.raw`a\'b\\c?raw` },
+    { quote: '"', escaped: String.raw`a\"b\t\r?raw`, fixed: String.raw`a\"b\t\r?raw` },
+])('the import alias preserves the module name in $escaped', ({ quote, escaped, fixed }) => {
+    const linter = new Linter({ configType: 'flat', cwd: '/repo' });
+    const config: object[] = [
+        {
+            plugins: { gspot: plugin },
+            rules: { 'gspot/import-boundaries': ['error', { aliases: { '@/*': 'src/*' } }] },
+        },
+    ];
+    const options = { filename: '/repo/src/cart/item.js' };
+    const source = `import x from ${quote}../shop/${escaped}${quote};`;
+    expect(linter.verify(source, config, options)).toMatchObject([{ messageId: 'alias', line: 1, column: 15 }]);
+    const result = linter.verifyAndFix(source, config, options);
+    expect(result.output).toBe(`import x from ${quote}@/shop/${fixed}${quote};`);
+    expect(linter.verifyAndFix(result.output, config, options)).toMatchObject({
+        output: result.output,
+        fixed: false,
+        messages: [],
+    });
+});

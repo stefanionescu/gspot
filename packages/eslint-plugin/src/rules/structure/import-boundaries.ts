@@ -57,7 +57,9 @@ function replaceImportSource(
 ): TSESLint.RuleFix | null {
     if (node.type !== AST_NODE_TYPES.Literal) return null;
     const quote = node.raw.charAt(0);
-    const text = importSource.replaceAll('\\', '\\\\').replaceAll(quote, String.raw`\$&`);
+    if (quote !== '"' && quote !== "'") return null;
+    const escaped = JSON.stringify(importSource).slice(1, -1);
+    const text = quote === "'" ? escaped.replaceAll("'", String.raw`\'`) : escaped;
     return fixer.replaceText(node, `${quote}${text}${quote}`);
 }
 

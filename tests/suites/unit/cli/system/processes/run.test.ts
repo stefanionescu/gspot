@@ -6,8 +6,8 @@ import { spawnProcess } from '#cli/system/processes/run.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { environment } from '#tests/setup/system/environment.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 test('a program runs its sibling commands before unrelated PATH tools', async () => {
     await using sandbox = await testdir();
@@ -124,12 +124,9 @@ test.skipIf(isWindows)('a program that the system cannot execute fails without s
 
 test.skipIf(isWindows)('a signal before the timeout is not a timeout', async () => {
     await using sandbox = await testdir();
-    const result = await spawnProcess(
-        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), '--signal', 'SIGTERM'],
-        {
-            cwd: sandbox.path,
-        },
-    );
+    const result = await spawnProcess([...FAKE_TOOL, '--signal', 'SIGTERM'], {
+        cwd: sandbox.path,
+    });
     expect(result.end).toBe('failed');
     expect(result.code).not.toBe(0);
 });
@@ -138,7 +135,7 @@ test('a process canceled before it starts reports the cancellation', async () =>
     await using sandbox = await testdir();
     const controller = new AbortController();
     controller.abort(new Error('Native cancellation'));
-    const result = await spawnProcess([process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')], {
+    const result = await spawnProcess(FAKE_TOOL, {
         cwd: sandbox.path,
         cancelSignal: controller.signal,
     });
@@ -152,8 +149,7 @@ test('keeps stdin, argument boundaries, final newlines, and the environment', as
 
     const result = await spawnProcess(
         [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+            ...FAKE_TOOL,
             '--record',
             '-',
             '--environment',
@@ -182,40 +178,20 @@ test('keeps stdin, argument boundaries, final newlines, and the environment', as
 test.skipIf(isWindows)('an environment variable set to undefined is removed', async () => {
     await using sandbox = await testdir();
 
-    const result = await spawnProcess(
-        [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--record',
-            '-',
-            '--environment',
-            'PATH',
-        ],
-        {
-            cwd: sandbox.path,
-            env: { PATH: undefined },
-        },
-    );
+    const result = await spawnProcess([...FAKE_TOOL, '--record', '-', '--environment', 'PATH'], {
+        cwd: sandbox.path,
+        env: { PATH: undefined },
+    });
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ environment: { PATH: null } });
 });
 
 test('sets PWD to the child working folder', async () => {
     await using sandbox = await testdir();
-    const result = await spawnProcess(
-        [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--record',
-            '-',
-            '--environment',
-            'PWD',
-        ],
-        {
-            cwd: sandbox.path,
-            env: { PWD: '/different/symlink/path' },
-        },
-    );
+    const result = await spawnProcess([...FAKE_TOOL, '--record', '-', '--environment', 'PWD'], {
+        cwd: sandbox.path,
+        env: { PWD: '/different/symlink/path' },
+    });
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ environment: { PWD: sandbox.path } });
 });

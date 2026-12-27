@@ -186,7 +186,16 @@ export const SOURCE_PATTERN_SPECIAL = /[.+?^${}()|[\]\\]/gu;
 export const PAGE_TITLE_ID = '_top';
 
 // scroll boxes
-// The fade script fades the side of a box of this class that holds more of its content.
+export const COMMAND_TABLE_PURPOSES = new Map([
+    ['Argument', 'arguments'],
+    ['Exit code', 'exit codes'],
+    ['Option', 'options'],
+]);
+export const MIGRATION_TABLE_NAMES = new Map([
+    ['Group', 'Lint rule groups'],
+    ['Tool', 'Matching lint settings'],
+]);
+// The fade script marks the side of a box that has more content.
 export const SCROLL_FADE_CLASS = 'scroll-fade';
 export const TABLE_BOX_CLASS = 'table-scroll';
 export const TABLE_HEADING_TAGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4', 'h5', 'h6']);

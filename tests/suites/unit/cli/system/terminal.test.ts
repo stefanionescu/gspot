@@ -2,7 +2,15 @@ import { test, expect } from 'bun:test';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { fakeTerminals, captureTerminal } from '#tests/setup/system/terminal.ts';
-import { options, printError, printResult, printWarning, printUnexpectedError } from '#cli/system/terminal.ts';
+
+import {
+    options,
+    muteOutput,
+    printError,
+    printResult,
+    printWarning,
+    printUnexpectedError,
+} from '#cli/system/terminal.ts';
 
 test('a printed result removes escape sequences and format characters but keeps the gspot colors', () => {
     using output = captureTerminal();
@@ -95,4 +103,27 @@ test.each([true, false])('warning colors follow stderr when its terminal state i
     expect(output.stderr).toStrictEqual([
         stderrIsTerminal ? '\u{1B}[33m[warn]\u{1B}[39m Read the note.\n' : '[warn] Read the note.\n',
     ]);
+});
+
+test.each([
+    { name: 'a normal return', throws: false },
+    { name: 'an exception', throws: true },
+])('muting drops both streams and restores their original writers after $name', ({ throws }) => {
+    using output = captureTerminal();
+    const stdout = Object.getOwnPropertyDescriptor(process.stdout, 'write');
+    const stderr = Object.getOwnPropertyDescriptor(process.stderr, 'write');
+    function runMuted(): void {
+        using muted = muteOutput();
+        process.stdout.write('muted output');
+        process.stderr.write('muted error');
+        if (throws) throw new Error('Failed while muted');
+    }
+    if (throws) expect(runMuted).toThrow('Failed while muted');
+    else runMuted();
+    process.stdout.write('output');
+    process.stderr.write('error');
+    expect(output.stdout).toStrictEqual(['output']);
+    expect(output.stderr).toStrictEqual(['error']);
+    expect(Object.getOwnPropertyDescriptor(process.stdout, 'write')).toStrictEqual(stdout);
+    expect(Object.getOwnPropertyDescriptor(process.stderr, 'write')).toStrictEqual(stderr);
 });

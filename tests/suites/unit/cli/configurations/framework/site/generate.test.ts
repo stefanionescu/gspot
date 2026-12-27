@@ -5,6 +5,6 @@ import { BUILD_FOLDER_CASES } from '#tests/config/configurations/framework/site.
 
 test.each([...BUILD_FOLDER_CASES])('init sets the build folder that $name writes', async ({ files, buildFolder }) => {
     await using sandbox = await createGitSandbox(files);
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['site'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings).toMatchObject({ site: { build_folder: buildFolder } });
 });

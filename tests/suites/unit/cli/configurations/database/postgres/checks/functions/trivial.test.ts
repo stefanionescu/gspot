@@ -33,7 +33,7 @@ test('trivial-functions reports each short function, whatever calls it or is gra
     ).toStrictEqual(SHORT_FUNCTION_FINDINGS.map((finding) => ({ ...finding, rule: 'trivial-function' })));
 });
 
-test('trivial-functions reports a trigger function and passes a function in a frozen migration', async () => {
+test('trivial-functions skips both kinds of trigger and frozen functions but reports equally short helpers', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
             level: 'all',
@@ -43,8 +43,9 @@ test('trivial-functions reports a trigger function and passes a function in a fr
         'migrations/2_touch.sql': TRIGGER_FUNCTION_SQL,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/trivial-functions');
-    expect(findings.map(({ file, line }) => ({ file, line }))).toStrictEqual([
-        { file: 'migrations/2_touch.sql', line: 1 },
+    expect(findings.map(({ file, line, fingerprint }) => ({ file, line, fingerprint }))).toStrictEqual([
+        { file: 'migrations/2_touch.sql', line: 6, fingerprint: 'app.value()' },
+        { file: 'migrations/2_touch.sql', line: 7, fingerprint: 'app.other()' },
     ]);
 });
 

@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { GspotError } from '#cli/system/errors.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
-import type { GspotError } from '#cli/system/errors.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
@@ -241,4 +241,39 @@ test.each(['edited', 'deleted'])('a reviewed authored file that was %s is not re
         writePlans(writer, plans);
     }).toThrow(AUTHORED_REFUSAL);
     expect(writer.read('authored.txt')?.bytes.toString('utf8')).toBe(change === 'edited' ? AUTHORED_EDIT : undefined);
+});
+
+test('a failed write names the files already saved, its own path and a repair command', async () => {
+    await using sandbox = await testdir();
+    const writer = openFiles(sandbox.path);
+    const next = { bytes: Buffer.from('hello'), mode: 0o644 };
+    const plans = planReplacements(
+        writer,
+        ['gspot.toml', 'second.txt', 'third.txt'].map((path) => ({ path, next })),
+    );
+    const disk = {
+        ...writer,
+        write: (path: string, contents: typeof next) => {
+            if (path === 'second.txt') throw new GspotError('filesystem', 'Disk full.');
+            writer.write(path, contents);
+        },
+    };
+    expect(() => {
+        writePlans(disk, plans);
+    }).toThrow(/gspot\.toml.*second\.txt.*Disk full.*gspot install/su);
+    expect(writer.read('gspot.toml')?.bytes).toStrictEqual(next.bytes);
+    expect(writer.read('third.txt')).toBeUndefined();
+});
+
+test('a repeated destination refuses every write in the batch', async () => {
+    await using sandbox = await testdir();
+    const writer = openFiles(sandbox.path);
+    const plans = planReplacements(
+        writer,
+        ['first', 'second'].map((text) => ({ path: 'target.txt', next: { bytes: Buffer.from(text), mode: 0o644 } })),
+    );
+    expect(() => {
+        writePlans(writer, plans);
+    }).toThrow('target.txt');
+    expect(writer.read('target.txt')).toBeUndefined();
 });

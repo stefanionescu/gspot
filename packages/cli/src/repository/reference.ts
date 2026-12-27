@@ -1,5 +1,5 @@
 import semver from 'semver';
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { LOCKFILES, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';

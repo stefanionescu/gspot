@@ -8,6 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
@@ -166,3 +167,41 @@ test('switching the level and back writes the same files', async () => {
     expect(outputs[1]).not.toStrictEqual(outputs[0]);
     expect(outputs[2]).toStrictEqual(outputs[0]);
 });
+
+test.each(['original', 'edited', 'authored'])(
+    'a retired scope pointer is removed only with its original content (%s)',
+    async (kind) => {
+        const configurations = ['markdown'];
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'old', configurations }] }),
+            'old/README.md': '# Original\n',
+            'new/README.md': '# New\n',
+        });
+        const writer = openFiles(sandbox.path);
+        using initial = await openSession(sandbox.path);
+        const first = await writeEveryGeneratedFile(initial, writer);
+        const path = 'old/.markdownlint.jsonc';
+        expect(first.written).toContain(path);
+        commitAll(sandbox.path);
+        const generated = await readFile(join(sandbox.path, path), 'utf8');
+        const replacement = kind === 'authored' ? '{}\n' : `${generated}// keep\n`;
+        if (kind !== 'original') await writeFile(join(sandbox.path, path), replacement);
+        await writeFile(
+            join(sandbox.path, 'gspot.toml'),
+            buildSandboxSettings([], { scopes: [{ path: 'new', configurations }] }),
+        );
+        using next = await openSession(sandbox.path);
+        const moved = 'new/.markdownlint.jsonc';
+        if (kind === 'original') {
+            const report = await writeEveryGeneratedFile(next, writer);
+            expect(report.deleted).toContain(path);
+            expect(report.written).toContain(moved);
+            expect(existsSync(join(sandbox.path, path))).toBe(false);
+        } else {
+            const error = await captureRejection(writeEveryGeneratedFile(next, writer));
+            expect(error.message).toContain(path);
+            expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(replacement);
+            expect(existsSync(join(sandbox.path, moved))).toBe(false);
+        }
+    },
+);

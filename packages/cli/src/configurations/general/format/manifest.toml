@@ -2,7 +2,7 @@ allowed_words = ["Prettier"]
 
 [configuration]
 always_selected = true
-description = "Every file: the Prettier layout for the file types it formats, and line endings, final newlines, and trailing whitespace from editorconfig-checker. The format settings set the indentation, line length, quotes, and line endings for every formatter."
+description = "Set indentation, quotes and line length. Check files with Prettier and EditorConfig."
 title = "Format"
 
 [files]

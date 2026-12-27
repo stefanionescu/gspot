@@ -6,7 +6,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { MiseProject } from '#tests/types/setup.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { installMiseTools } from '#cli/tools/installers/mise.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
@@ -26,7 +25,7 @@ async function buildRelockInstall(root: string): Promise<{ session: Session; ins
         [GSPOT_PATHS.miseLockfile]: PREVIOUS_MISE_LOCKFILE,
     });
     const session = await openSession(root);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     return { session, install };
 }
 
@@ -94,7 +93,7 @@ test('mise refuses a platform with no audited checksum and keeps the previous lo
 test('a mise lock that a signal stops names the signal in place of an exit code', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _commands = fakeCommands('mise', (command) =>
         Promise.resolve({
             code: 0,

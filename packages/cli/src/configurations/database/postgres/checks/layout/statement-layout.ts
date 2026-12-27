@@ -1,10 +1,8 @@
-import type { CheckCode } from '#cli/types/engine.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
-import type { Migration, LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
 import { listTableEdits, listTableFindings } from '#cli/configurations/database/postgres/checks/layout/tables.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
@@ -12,6 +10,12 @@ import {
     listClauseEdits,
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
+import type {
+    Migration,
+    LayoutFormat,
+    MigrationCheck,
+    PostgresLayoutFinding,
+} from '#cli/types/configurations/postgres.ts';
 import {
     parseFunctionHeader,
     listFunctionHeaderEdits,
@@ -87,7 +91,7 @@ function listCommentFindings(migration: Migration): PostgresLayoutFinding[] {
     });
 }
 
-export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_STATEMENT_LAYOUT_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/statement-layout': {
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration, format) => [

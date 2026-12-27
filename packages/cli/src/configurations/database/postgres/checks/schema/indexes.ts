@@ -1,12 +1,22 @@
 import type { Node, Constraint } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SchemaState, StatementApplier, UnwrappedExpression } from '#cli/types/configurations/postgres.ts';
+import { recordRename } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 
+import {
+    renameConstraint,
+    rememberConstraint,
+} from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import {
     qualifyNameList,
     qualifyRelation,
     buildDefaultName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type {
+    SchemaState,
+    StatementApplier,
+    MigrationStatement,
+    UnwrappedExpression,
+} from '#cli/types/configurations/postgres.ts';
 import {
     PUBLIC_SCHEMA,
     CASE_COLUMN_NAME,
@@ -74,7 +84,6 @@ function getExpressionName(expression: Node | undefined): string {
 }
 
 export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state) => {
-    if (statement.fields.whereClause !== undefined) return;
     const elements = listNodeFields(statement.fields.indexParams, 'IndexElem');
     if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
@@ -86,6 +95,7 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     );
     state.indexes.push({
         table,
+        partial: statement.fields.whereClause !== undefined,
         name: statement.fields.idxname ?? buildDefaultName(table.slice(dot + 1), names, DEFAULT_INDEX_SUFFIX),
         // Postgres indexes `((column))` as the column itself.
         columns: elements.map(
@@ -111,15 +121,20 @@ export function adoptIndex(state: SchemaState, table: string, node: Constraint):
     if (index === undefined) return;
     index.name = node.conname ?? index.name;
     index.constraint = index.name;
+    rememberConstraint(state, table, index.name, node.contype ?? '');
 }
 
-export function renameIndex(state: SchemaState, previous: string, name: string): void {
+export function renameIndex(state: SchemaState, previous: string, name: string, source: MigrationStatement): void {
     const index = state.indexes.find(
         (otherIndex) =>
             `${otherIndex.schema === '' ? PUBLIC_SCHEMA : otherIndex.schema}.${otherIndex.name}` === previous,
     );
     if (index === undefined) return;
+    // A constraint and its backing index change name together.
+    if (index.constraint !== '') {
+        renameConstraint(state, { ...source, table: index.table }, index.constraint, name);
+        return;
+    }
+    recordRename(state, source, { kind: 'index', table: index.table, name, unique: index.unique });
     index.name = name;
-    // Postgres renames the key that owns the index with it.
-    if (index.constraint !== '') index.constraint = name;
 }

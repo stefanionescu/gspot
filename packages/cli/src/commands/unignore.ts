@@ -31,7 +31,7 @@ function listEverywhereNotes(check: string | undefined, everywhere: IgnoreRecord
 }
 
 async function runUnignoreCommand(options: Omit<IgnoreOptions, 'reason'>): Promise<CommandResult> {
-    const paths = buildArgumentPaths(options.root, options.cwd, options.paths);
+    const paths = buildArgumentPaths(options.root, options.cwd, options.paths, { stored: true });
     const context = await readEditContext(options.root);
     const { file, settings } = context;
     if (options.check !== undefined) assertCheckExists(options.check, settings.commandChecks);

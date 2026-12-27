@@ -2,21 +2,82 @@ import { readFileSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
 import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
+import { joinTables } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { Config } from '#cli/types/manifests.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
 import type { ConfigGeneration } from '#cli/types/engine.ts';
 import { packageFolder } from '#cli/system/package/assets.ts';
-import { CONFIG_BUILDERS } from '#cli/configurations/registry.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { sep, relative, join as joinSystemPath } from 'node:path';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
 import { buildIgnoreSections } from '#cli/generation/configs/ignores.ts';
+import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
+import { SQL_CONFIG_BUILDERS } from '#cli/configurations/language/sql/generate.ts';
+import { DOCS_CONFIG_BUILDERS } from '#cli/configurations/general/docs/generate.ts';
 import { TS_EXTENSION, CONFIG_SCOPES_FOLDER } from '#cli/config/generation/files.ts';
+import { BASH_CONFIG_BUILDERS } from '#cli/configurations/language/bash/generate.ts';
+import { HTML_CONFIG_BUILDERS } from '#cli/configurations/language/html/generate.ts';
+import { JSON_CONFIG_BUILDERS } from '#cli/configurations/language/json/generate.ts';
+import { TOML_CONFIG_BUILDERS } from '#cli/configurations/language/toml/generate.ts';
+import { SITE_CONFIG_BUILDERS } from '#cli/configurations/framework/site/generate.ts';
+import { PROSE_CONFIG_BUILDERS } from '#cli/configurations/general/prose/generate.ts';
+import { KNIP_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/knip.ts';
+import { FORMAT_CONFIG_BUILDERS } from '#cli/configurations/general/format/generate.ts';
+import { PYTEST_CONFIG_BUILDERS } from '#cli/configurations/testing/pytest/generate.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
+import { BIOME_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/biome.ts';
+import { PYTHON_CONFIG_BUILDERS } from '#cli/configurations/language/python/generate.ts';
+import { COMMITS_CONFIG_BUILDERS } from '#cli/configurations/general/commits/generate.ts';
+import { SPELLING_CONFIG_BUILDERS } from '#cli/configurations/general/spelling/generate.ts';
+import { PERIPHERY_CONFIG_BUILDERS } from '#cli/configurations/language/swift/periphery.ts';
+import { SWIFTLINT_CONFIG_BUILDERS } from '#cli/configurations/language/swift/swiftlint.ts';
+import { POSTGRES_CONFIG_BUILDERS } from '#cli/configurations/database/postgres/generate.ts';
+import { NGINX_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/nginx/generate.ts';
+import { MARKDOWN_CONFIG_BUILDERS } from '#cli/configurations/language/markdown/generate.ts';
+import { STRUCTURE_CONFIG_BUILDERS } from '#cli/configurations/general/structure/generate.ts';
+import { DOCKER_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/docker/generate.ts';
+import { JSCONFIG_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/jsconfig.ts';
+import { SWIFTFORMAT_CONFIG_BUILDERS } from '#cli/configurations/language/swift/swiftformat.ts';
+import { ANSIBLE_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/ansible/generate.ts';
+import { OPENAPI_CONFIG_BUILDERS } from '#cli/configurations/infrastructure/openapi/generate.ts';
+import { ESLINT_CONFIG_BUILDERS } from '#cli/configurations/language/javascript/eslint/generate.ts';
+import { DEPENDENCIES_CONFIG_BUILDERS } from '#cli/configurations/general/dependencies/osv-scanner.ts';
 import type { BuiltConfig, OwnedConfig, OwnedSourceFile, ConfigBuildState } from '#cli/types/generation.ts';
 import { listPointerPaths, buildPointerFiles, isPointerInherited } from '#cli/generation/configs/pointers.ts';
+
+const CONFIG_BUILDERS = joinTables<ConfigBuilder>([
+    ANSIBLE_CONFIG_BUILDERS,
+    BASH_CONFIG_BUILDERS,
+    BIOME_CONFIG_BUILDERS,
+    COMMITS_CONFIG_BUILDERS,
+    CSS_CONFIG_BUILDERS,
+    DEPENDENCIES_CONFIG_BUILDERS,
+    DOCKER_CONFIG_BUILDERS,
+    DOCS_CONFIG_BUILDERS,
+    ESLINT_CONFIG_BUILDERS,
+    FORMAT_CONFIG_BUILDERS,
+    HTML_CONFIG_BUILDERS,
+    JSCONFIG_CONFIG_BUILDERS,
+    JSON_CONFIG_BUILDERS,
+    KNIP_CONFIG_BUILDERS,
+    MARKDOWN_CONFIG_BUILDERS,
+    NGINX_CONFIG_BUILDERS,
+    OPENAPI_CONFIG_BUILDERS,
+    PERIPHERY_CONFIG_BUILDERS,
+    POSTGRES_CONFIG_BUILDERS,
+    PROSE_CONFIG_BUILDERS,
+    PYTEST_CONFIG_BUILDERS,
+    PYTHON_CONFIG_BUILDERS,
+    SITE_CONFIG_BUILDERS,
+    SPELLING_CONFIG_BUILDERS,
+    SQL_CONFIG_BUILDERS,
+    STRUCTURE_CONFIG_BUILDERS,
+    SWIFTFORMAT_CONFIG_BUILDERS,
+    SWIFTLINT_CONFIG_BUILDERS,
+    TOML_CONFIG_BUILDERS,
+]);
 
 const CONFIGS = Symbol('config files');
 

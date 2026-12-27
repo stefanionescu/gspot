@@ -1,6 +1,6 @@
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { replaceRanges, listLineStarts } from '#cli/system/text/positions.ts';
+import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { parsePlpgsql, walkStatements, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import type {
@@ -11,6 +11,7 @@ import type {
     SqlStatement,
     BodyStatement,
     PlpgsqlFunction,
+    PlpgsqlStatement,
 } from '#cli/types/parsers.ts';
 import {
     LIST_COMMA,
@@ -19,19 +20,10 @@ import {
     WORD_CHARACTER,
     NOT_WHITE_SPACE,
     QUERY_SPACE_RUN,
-    ASSIGNMENT_TARGET,
     EXPRESSION_SELECT,
     DISCARDED_QUERY_SHIFT,
     PLPGSQL_FILLING_KINDS,
 } from '#cli/config/parsers/code.ts';
-
-function listLineStarts(text: string, body: BodyStatement): number[] {
-    const starts = [body.start];
-    const end = body.start + body.text.length;
-    for (let at = text.indexOf('\n', body.start); at !== -1 && at < end; at = text.indexOf('\n', at + 1))
-        starts.push(at + 1);
-    return starts;
-}
 
 function isQueryAt(text: string, start: number, query: string): boolean {
     for (const [index, character] of query.split('').entries()) {
@@ -97,19 +89,18 @@ SELECT whose keyword takes the columns before it, so a linter reads the expressi
 expression with no room for that keyword on its line is left out.
 */
 function placeSource(text: string, found: number, source: BodySource): PlacedQuery | undefined {
-    const { fills } = source;
+    const { fills, names } = source;
     if (source.mode === PARSE_MODES.query) {
         const range = { start: found, end: found + source.text.length };
         const blanked = listBlankedRanges(text, found, source.text);
-        return { start: found, text: `${source.text};`, source: range, fills, blanked };
+        return { names, start: found, text: `${source.text};`, source: range, fills, blanked };
     }
-    const value = source.mode === PARSE_MODES.assignment ? source.text.replace(ASSIGNMENT_TARGET, '') : source.text;
-    const expression = value.trim();
-    const at = found + source.text.length - value.trimStart().length;
+    const expression = source.text.trim();
+    const at = found + source.search.length - source.text.trimStart().length;
     const start = at - EXPRESSION_SELECT.length;
     if (expression === '' || text.slice(start, at).includes('\n')) return undefined;
     const range = { start: at, end: at + expression.length };
-    return { start, text: `${EXPRESSION_SELECT}${expression};`, source: range, fills: true, blanked: [] };
+    return { names, start, text: `${EXPRESSION_SELECT}${expression};`, source: range, fills: true, blanked: [] };
 }
 
 /**
@@ -117,25 +108,51 @@ List the sources of a function in groups that the body holds in order: the initi
 variable, then the expressions of each statement. A query fills by position when it fills scalar variables or the
 function result. A generic RECORD takes the names of its query, so a query that fills one does not.
 */
-function listSourceGroups({ variables, body, records }: PlpgsqlFunction): BodySource[][] {
+function listSourceGroups({ variables, body, records, names }: PlpgsqlFunction): BodySource[][] {
+    const loops = new Set(
+        walkStatements(body)
+            .filter(({ kind }) => kind === 'fori')
+            .flatMap(({ targets }) => targets),
+    );
+    const locals = new Set(names.filter((name) => !loops.has(name)));
+    for (const variable of variables) locals.add(variable.name);
     const opening = variables.map(({ line, initial, cursor }) => [
         ...(initial === undefined ? [] : [{ text: initial, mode: PARSE_MODES.expression, line }]),
         ...(cursor === undefined ? [] : [{ text: cursor, mode: PARSE_MODES.query, line }]),
     ]);
-    const ran = walkStatements(body).map(({ kind, targets, sources }) => {
-        // The bounds of a numeric FOR stand too close to each other to take a SELECT each.
-        if (kind === 'fori') return [];
-        const isPositional = PLPGSQL_FILLING_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
-        const isFills = isPositional && !targets.some((target) => records.includes(target));
-        return sources.map((source) => {
-            const search = kind === 'perform' ? `PERFORM${source.text.slice('SELECT'.length)}` : source.text;
-            return { ...source, search, shift: kind === 'perform' ? DISCARDED_QUERY_SHIFT : 0, fills: isFills };
-        });
-    });
-    return [
-        ...opening.map((group) => group.map((source) => ({ ...source, search: source.text, shift: 0, fills: true }))),
-        ...ran,
-    ];
+    const groups: BodySource[][] = opening.map((group) =>
+        group.map((source) => ({ ...source, names: locals, search: source.text, shift: 0, fills: true })),
+    );
+    function visit(statements: PlpgsqlStatement[], scope: ReadonlySet<string>): void {
+        for (const { kind, targets, sources, children, catches } of statements) {
+            // A numeric FOR declares its index only inside the loop. Neither bound can hold a second SELECT.
+            if (kind === 'fori') {
+                visit(children, new Set([...scope, ...targets]));
+                continue;
+            }
+            const isPositional = PLPGSQL_FILLING_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
+            const isFills = isPositional && !targets.some((target) => records.includes(target));
+            groups.push(
+                sources.map((source) => {
+                    const search =
+                        kind === 'perform'
+                            ? `PERFORM${source.text.slice('SELECT'.length)}`
+                            : (source.assignment ?? source.text);
+                    return {
+                        ...source,
+                        names: scope,
+                        search,
+                        shift: kind === 'perform' ? DISCARDED_QUERY_SHIFT : 0,
+                        fills: isFills,
+                    };
+                }),
+            );
+            visit(children, scope);
+            for (const clause of catches) visit(clause.statements, scope);
+        }
+    }
+    visit(body, locals);
+    return groups;
 }
 
 /**
@@ -145,7 +162,7 @@ function placeNext(bodyText: BodyText, from: number, source: BodySource): Placed
     const found =
         source.mode === PARSE_MODES.query
             ? findQueryStart(bodyText, from, source.search)
-            : findExpressionStart(bodyText, from, source.text);
+            : findExpressionStart(bodyText, from, source.search);
     if (found === undefined) return undefined;
     return placeSource(bodyText.text, found + source.shift, source);
 }
@@ -178,7 +195,11 @@ function keepPlaced(
 Place the sources of a body, group by group. A source that the body does not hold as written is left out.
 */
 function placeSources(bodyText: BodyText, parsed: PlpgsqlFunction): PlacedQuery[] {
-    const lineStarts = listLineStarts(bodyText.text, bodyText.body);
+    const lineStarts = listLineStarts(
+        bodyText.text,
+        bodyText.body.start,
+        bodyText.body.start + bodyText.body.text.length,
+    );
     const placed: PlacedQuery[] = [];
     for (const group of listSourceGroups(parsed)) {
         let previous: PlacedQuery | undefined;
@@ -189,6 +210,15 @@ function placeSources(bodyText: BodyText, parsed: PlpgsqlFunction): PlacedQuery[
         }
     }
     return placed.toSorted((one, other) => one.start - other.start);
+}
+
+export function listInputNames(statement: CodeBlock): Set<string> {
+    const names = new Set<string>();
+    if (statement.kind === 'CreateFunctionStmt') {
+        for (const { name, mode } of listNodeFields(statement.fields.parameters, 'FunctionParameter'))
+            if (name !== undefined && mode !== 'FUNC_PARAM_TABLE' && mode !== 'FUNC_PARAM_OUT') names.add(name);
+    }
+    return names;
 }
 
 /**
@@ -208,7 +238,9 @@ export async function listPlacedQueries(
         const source = { start: body.start, end: body.start + query.length };
         const written = query.endsWith(';') ? query : `${query};`;
         // The queries of a SQL function fill its result by position, or end unread.
-        return [{ start: body.start, text: written, source, fills: true, blanked: [] }];
+        return [
+            { names: listInputNames(statement), start: body.start, text: written, source, fills: true, blanked: [] },
+        ];
     }
     if (language !== 'plpgsql') return [];
     const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);

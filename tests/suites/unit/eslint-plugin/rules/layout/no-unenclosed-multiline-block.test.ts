@@ -4,6 +4,10 @@ import { noUnenclosedMultilineBlock } from '#eslint-plugin/rules/layout/no-unenc
 ruleTester.run('no-unenclosed-multiline-block', noUnenclosedMultilineBlock, {
     valid: ['if (isReady) {\n    run();\n    notify();\n}', 'if (isReady) run();\nfinish();'],
     invalid: [
+        ...['for (let i = 0; i < 3; i++)', 'for (const key in keys)'].map((loop) => ({
+            code: `${loop}\n    run();\n    notify();`,
+            errors: [{ messageId: 'unenclosed' as const, line: 3, column: 5, data: { runs: 'only once' } }],
+        })),
         {
             code: 'namespace Tasks {\n    if (isReady)\n        run();\n        notify();\n}',
             errors: [{ messageId: 'unenclosed', data: { runs: 'unconditionally' } }],

@@ -3,25 +3,21 @@ import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
+import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { buildTrackedFile } from '#cli/repository/files/classify.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
-import type { TrackedFile, GeneratedPathRule } from '#cli/types/repository.ts';
 import { detectConfigurations } from '#cli/repository/detection/configurations.ts';
 import { SHEBANGS, GENERATED_PATH_CASES } from '#tests/config/repository/files.ts';
 
-async function readFilesByPath(
-    root: string,
-    generatedPaths: GeneratedPathRule[] = [],
-): Promise<Map<string, TrackedFile>> {
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths, scopes: [] });
+async function readFilesByPath(root: string): Promise<Map<string, TrackedFile>> {
+    const cache = openRunCache(root);
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache));
     return new Map(files.map((file) => [file.path, file]));
 }
 
@@ -75,7 +71,7 @@ test.each([...SHEBANGS])('a $name shebang gives only its language and runtime ta
     const result = buildTrackedFile(
         '.',
         { path: 'script', size: prefix.length, executable: false, isSymlink: false, prefix },
-        { attributes: new Map(), generatedPaths: [] },
+        new Map(),
     );
     expect(result.kind).toBe('source');
     expect(new Set(result.tags)).toStrictEqual(new Set(tags));
@@ -87,10 +83,7 @@ test('binary content gets no shebang language or runtime tags', () => {
         buildTrackedFile(
             '.',
             { path: 'script', size: prefix.length, executable: true, isSymlink: false, prefix },
-            {
-                attributes: new Map(),
-                generatedPaths: [],
-            },
+            new Map(),
         ),
     ).toStrictEqual({
         path: 'script',
@@ -103,41 +96,39 @@ test('binary content gets no shebang language or runtime tags', () => {
 });
 
 test('a Swift file that imports XCTest gets the swift-test tag', async () => {
-    await using sandbox = await createGitSandbox({ 'Examples/Checks.swift': 'import XCTest\n' });
-    const files = await readFilesByPath(sandbox.path);
-    expect(files.get('Examples/Checks.swift')?.tags).toContain('swift-test');
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['swift']),
+        'Examples/Checks.swift': 'import XCTest\n',
+    });
+    using session = await openSession(sandbox.path);
+    expect(session.repository.files.find(({ path }) => path === 'Examples/Checks.swift')?.tags).toContain('swift-test');
 });
 
 test('.gitattributes wins, then the files configurations declare, then banners, vendored folders, and the file content', async () => {
     await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['nextjs'], { scopes: [{ path: 'generated' }] }),
         '.gitattributes':
-            'generated/* linguist-generated\ngenerated/declared.ts -linguist-generated linguist-vendored\nassets/** binary\n',
+            'generated/* linguist-generated\ngenerated/next-env.d.ts -linguist-generated linguist-vendored\nassets/** binary\n',
         'types.ts': '// This file was automatically generated\nexport type A = 1;\n',
         'generated/x.ts': '// This file was automatically generated\nexport const x = 1;\n',
-        'generated/declared.ts': '// This file was automatically generated\nexport const declared = 1;\n',
+        'generated/next-env.d.ts': '// This file was automatically generated\nexport const declared = 1;\n',
         'vendor/types.ts': '// This file was automatically generated\nexport type Vendor = 1;\n',
         'vendor/lib.js': 'x',
         'assets/a.bin': 'x',
-        'src/a.ts': 'export const a = 1;\n',
+        'next-env.d.ts': 'export const a = 1;\n',
     });
     runGitStep(sandbox.path, ['add', '.']);
-    const declarations = [
-        {
-            scopePath: '',
-            isMatch: buildPathMatcher(['src/a.ts', 'generated/declared.ts']),
-            configuration: 'example',
-        },
-    ];
-    const configured = await readFilesByPath(sandbox.path, declarations);
-    expect(configured.get('src/a.ts')).toMatchObject({ kind: 'generated', kindOrigin: 'example' });
-    expect(configured.get('generated/declared.ts')).toMatchObject({ kind: 'vendored', kindOrigin: '.gitattributes' });
+    using session = await openSession(sandbox.path);
+    const configured = new Map(session.repository.files.map((file) => [file.path, file]));
+    expect(configured.get('next-env.d.ts')).toMatchObject({ kind: 'generated', kindOrigin: 'nextjs' });
+    expect(configured.get('generated/next-env.d.ts')).toMatchObject({ kind: 'vendored', kindOrigin: '.gitattributes' });
     const files = await readFilesByPath(sandbox.path);
     expect(files.get('generated/x.ts')?.kindOrigin).toBe('.gitattributes');
     expect(files.get('types.ts')).toMatchObject({ kind: 'generated', kindOrigin: 'banner' });
     expect(files.get('vendor/types.ts')).toMatchObject({ kind: 'generated', kindOrigin: 'banner' });
     expect(files.get('vendor/lib.js')).toMatchObject({ kind: 'vendored', kindOrigin: 'folder' });
     expect(files.get('assets/a.bin')).toMatchObject({ kind: 'binary', kindOrigin: '.gitattributes' });
-    expect(files.get('src/a.ts')).toMatchObject({ kind: 'source', kindOrigin: 'default' });
+    expect(files.get('next-env.d.ts')).toMatchObject({ kind: 'source', kindOrigin: 'default' });
 });
 
 test('a -text line keeps text files as source', async () => {
@@ -165,9 +156,9 @@ test('.git/info/attributes marks a file generated while the working .gitattribut
     });
     await writeFile(join(sandbox.path, '.gitattributes'), Buffer.from([0xff, 0x0a]));
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const listing = await listRepositoryFiles(cache);
-    const { attributes } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const { attributes } = await readRepository(cache, listing);
     expect(attributes.get('source.ts')).toMatchObject({ 'linguist-generated': 'set' });
 });
 

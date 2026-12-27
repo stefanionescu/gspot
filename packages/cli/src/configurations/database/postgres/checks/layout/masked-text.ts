@@ -1,11 +1,14 @@
-import type { TextRange } from '#cli/types/system.ts';
+import { remember } from '#cli/system/cache.ts';
+import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
+import type { RunCache, TextRange } from '#cli/types/system.ts';
 
 import {
     SQL_SPACE,
     MASK_FILLER,
+    COMMENT_TOKENS,
     BRACKET_SPACING,
     CLOSING_BRACKETS,
     OPENING_BRACKETS,
@@ -104,4 +107,40 @@ export function joinSqlText(source: string): string {
         joined += isEdge ? '' : ' ';
     }
     return joined + source.slice(at);
+}
+
+const COMMENTED_LINES = Symbol('commented lines');
+
+/**
+Tell whether a comment sits directly above the line of an offset. The line above holds only comments and white space,
+and no code stands before the first comment that reaches it, so a comment after the statement above does not count. The
+tokens leave out a `--` inside a string or a dollar body. The check reads the lines of a text once for each run.
+*/
+export function hasCommentAbove(text: string, start: number, cache: RunCache): boolean {
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const commented = remember(cache, COMMENTED_LINES, text, () => {
+        const comments = listSqlTokens(text)
+            .filter(({ kind }) => COMMENT_TOKENS.has(kind))
+            .toArray();
+        const blanked = replaceRanges(text, ' '.repeat(text.length), comments);
+        // The line where each comment ends, keyed by the start of the line below it, with the first comment to reach it.
+        const ends = new Map<number, { above: number; first: SqlToken }>();
+        for (const comment of comments) {
+            const below = text.indexOf('\n', comment.end - 1) + 1;
+            const above = text.lastIndexOf('\n', comment.end - 1) + 1;
+            if (below > 0 && !ends.has(below)) ends.set(below, { above, first: comment });
+        }
+        return new Set(
+            ends
+                .entries()
+                .filter(([below, { above, first }]) => {
+                    const opening = text.lastIndexOf('\n', first.start - 1) + 1;
+                    return (
+                        blanked.slice(above, below).trim() === '' && blanked.slice(opening, first.start).trim() === ''
+                    );
+                })
+                .map(([below]) => below),
+        );
+    });
+    return commented.has(lineStart);
 }

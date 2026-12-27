@@ -1,15 +1,20 @@
 ---
-import TableOfContents from '@astrojs/starlight/components/TableOfContents.astro';
+import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+
+type Props = {
+    items: NonNullable<StarlightRouteData['toc']>['items'];
+    depth?: number;
+};
+const { items, depth = 0 } = Astro.props;
 ---
 
-<TableOfContents />
-
-<script>
-    // A long list scrolls in its column, so the link of the section that a reader looks at scrolls into view when it
-    // changes. The scroll padding of the column keeps the link clear of the faded ends.
-    const toc = document.querySelector('starlight-toc');
-    if (toc !== null)
-        new MutationObserver(() => {
-            toc.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
-        }).observe(toc, { subtree: true, attributeFilter: ['aria-current'] });
-</script>
+<ul style={`--depth: ${String(depth)}`}>
+    {
+        items.map(({ slug, text, children }) => (
+            <li>
+                <a href={`#${slug}`}>{text}</a>
+                {children.length > 0 && <Astro.self items={children} depth={depth + 1} />}
+            </li>
+        ))
+    }
+</ul>

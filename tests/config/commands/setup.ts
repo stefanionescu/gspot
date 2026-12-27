@@ -12,11 +12,11 @@ export const NON_UTF8_INIT_FILES = [
     { path: '.editorconfig', configurations: 'format', files: {} },
     { path: '.prettierrc', configurations: 'format', files: {} },
     { path: '.markdownlint.json', configurations: 'markdown', files: {} },
-    { path: 'deploy.sh', configurations: 'format', files: {} },
-    { path: 'App.xcodeproj/project.pbxproj', configurations: 'swift', files: {} },
+    { path: 'deploy.sh', configurations: 'format,bash', files: {} },
+    { path: 'App.xcodeproj/project.pbxproj', configurations: 'swift,xcode', files: {} },
     {
         path: 'src/a.ts',
-        configurations: 'javascript',
+        configurations: 'javascript,typescript',
         files: { 'tsconfig.json': '{"compilerOptions":{"allowImportingTsExtensions":true}}\n' },
     },
 ] as const;
@@ -24,7 +24,7 @@ export const NON_UTF8_INIT_FILES = [
 // init selection
 export const CONFIGURATION_CHOICES = [
     { configurations: undefined, selected: ['javascript'] },
-    { configurations: ['python'], selected: ['python'] },
+    { configurations: ['javascript', 'python'], selected: ['javascript', 'python'] },
 ] as const;
 export const NODE_SCRIPT = '#!/usr/bin/env node\nconsole.log(1);\n';
 export const TOOL_ONLY_PACKAGE = '{"private":true,"devDependencies":{"prettier":"3.8.1"}}\n';

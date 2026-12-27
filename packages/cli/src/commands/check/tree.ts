@@ -2,30 +2,29 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { printWarning } from '#cli/system/terminal.ts';
+import type { Settings } from '#cli/types/settings.ts';
 import { runCheckPlan } from '#cli/engine/run/checks.ts';
-import { buildArgumentPath } from '#cli/system/paths.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { findSettingsSkip } from '#cli/engine/plan/skips.ts';
 import { assertCheckSelected } from '#cli/settings/scopes.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { readHookStatus } from '#cli/tools/installers/hooks.ts';
+import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { readChangedPaths } from '#cli/repository/revisions/changes.ts';
 import { formatFixes, printFailedFixers } from '#cli/commands/check/fixes.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
-import { shipped, listChecksById, assertCheckExists } from '#cli/manifests/checks.ts';
 import { CHECK_LIST_SYNTAX, MISSING_HOOKS_MESSAGE } from '#cli/config/commands/check.ts';
 import type { CheckOptions, ReportOptions, RevisionSource } from '#cli/types/commands.ts';
 import type { RunReport, RunResult, RunOptions, RunSelection } from '#cli/types/engine.ts';
+import { shipped, findCheck, listChecksById, assertCheckExists } from '#cli/manifests/checks.ts';
 
 function listMatchingFiles(session: Session, cwd: string, path: string, files: string[]): string[] {
     const selector = buildArgumentPath(session.workTree, cwd, path);
-    const matches = files.filter((file) => selector === '' || file === selector || file.startsWith(`${selector}/`));
+    const matches = files.filter((file) => isInFolder(file, selector));
     if (matches.length > 0) return matches;
     shipped.checks ??= listChecksById(readConfigurations().values());
     const isCheck = [...shipped.checks.keys(), ...Object.keys(session.settings.commandChecks)].includes(path);
@@ -48,11 +47,7 @@ function buildRunOptions(
     const { selection, started } = run;
     const paths = selectArgumentPaths(session, options, selection.paths ?? []);
     return {
-        selectCheckCode: (check) =>
-            CHECK_CODE[check.id] ??
-            (check.generator_outputs === undefined
-                ? undefined
-                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
+        selectCheckCode,
         generation: CHECK_GENERATION,
         cwd: options.cwd,
         pathArguments: options.paths,
@@ -75,13 +70,14 @@ function formatLevelNote(id: string, report: RunReport, session: Session): strin
         : `${id}: --only allows this check to run here; it stays off in hooks at level ${level}.`;
 }
 
-function assertNamedChecks(session: Session, options: Pick<CheckOptions, 'only' | 'skip'>): void {
+function assertNamedChecks(session: Session, options: CheckOptions): void {
     const { commandChecks } = session.settings;
     const { skip = [], only = [] } = options;
+    assertHookChecks(options, commandChecks);
     for (const id of skip) assertCheckExists(id, commandChecks);
     for (const id of only) {
         assertCheckExists(id, commandChecks);
-        assertCheckSelected(session.scopes, id);
+        assertCheckSelected(session, id);
     }
 }
 
@@ -131,15 +127,27 @@ async function readSelection(
     if (options.base === undefined) return { selection: { content: 'working-tree' } };
     const changed = await readChangedPaths(session.root, options.base, cancelSignal);
     const note = changed.note === undefined ? {} : { note: changed.note };
-    if (changed.paths === undefined) return { selection: { content: 'working-tree' }, ...note };
-    const { reference, paths, commits } = changed;
-    return { selection: { content: 'working-tree', reference, base: reference, paths, commits }, ...note };
+    if (changed.paths === undefined) return { selection: { content: 'working-tree', shallow: true }, ...note };
+    const { reference, paths, commits, range } = changed;
+    return { selection: { content: 'working-tree', reference, base: reference, paths, commits, range }, ...note };
 }
 
 function addMissingToolsNote(report: RunReport, revision: RevisionSource | undefined): void {
     const note = revision?.missingToolsNote;
     if (note === undefined) return;
     if (report.checks.some(({ status }) => status === 'missing')) report.notes.push(note);
+}
+
+export function assertHookChecks(options: CheckOptions, commandChecks?: Settings['commandChecks']): void {
+    if (options.hook === undefined || options.only === undefined) return;
+    for (const id of options.only) {
+        const selected = findCheck(id, commandChecks);
+        if (selected !== undefined && selected.check.stage !== options.stage)
+            throw new GspotError(
+                'arguments',
+                `${id} runs at the ${selected.check.stage} stage. It cannot run with --hook ${options.hook}. Leave out --hook to run it directly.`,
+            );
+    }
 }
 
 export async function runTreeCheck(

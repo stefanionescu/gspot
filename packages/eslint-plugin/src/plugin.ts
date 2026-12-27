@@ -1,14 +1,10 @@
-import { TOPICS } from './registry/topics.ts';
 import type { RuleDocs } from './types/plugin.ts';
 import { PLUGIN_PREFIX } from './config/plugin.ts';
 import type { TSESLint } from '@typescript-eslint/utils';
+import { TOPICS, indexRules } from './registry/topics.ts';
 import pluginPackage from '../package.json' with { type: 'json' };
 
-const rules = Object.fromEntries(
-    Object.values(TOPICS)
-        .flat()
-        .map((rule) => [rule.name, rule]),
-);
+const rules = indexRules(Object.values(TOPICS).flat());
 
 const selectLevelRules = (levels: ReadonlyArray<RuleDocs['level']>) =>
     Object.fromEntries(

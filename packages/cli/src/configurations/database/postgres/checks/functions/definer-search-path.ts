@@ -1,18 +1,18 @@
 import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { DatabaseFunction } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { MigrationCheck, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import { hasCommentAbove } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
+import {
+    readParsedMigrations,
+    listUnfrozenMigrations,
+} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     detectSearchPath,
     formatSearchPath,
 } from '#cli/configurations/database/postgres/checks/functions/search-path.ts';
-import {
-    hasCommentAbove,
-    readParsedMigrations,
-    listUnfrozenMigrations,
-} from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     COPIED_PATH_MESSAGE,
     DEFINER_REASON_RULE,
@@ -43,7 +43,7 @@ migrations.
 async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
     const unfrozenPaths = new Set(listUnfrozenMigrations(migrations, planned).map(({ path }) => path));
-    return buildDatabaseSchema(migrations)
+    return buildDatabaseSchema(migrations, session.cache)
         .functions.entries()
         .filter(([, { definer }]) => definer)
         .flatMap(([key, { migration, statement, settings, definition }]) => {
@@ -78,7 +78,7 @@ async function checkDefinerSearchPath(session: Session, planned: PlannedCheck): 
         .toArray();
 }
 
-export const DEFINER_SEARCH_PATH_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const DEFINER_SEARCH_PATH_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/definer-search-path': {
         check: checkDefinerSearchPath,
         explanations: DEFINER_FUNCTION_EXPLANATIONS,

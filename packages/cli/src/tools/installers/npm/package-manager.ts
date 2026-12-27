@@ -8,7 +8,7 @@ import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { VERSION_FLAG, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import type { Session, ToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
-import { CI_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
+import { TOOL_NODE, RELEASE_AGE_VERSIONS, PACKAGE_MANAGER_UPGRADES } from '#cli/config/tools/installers.ts';
 import type { PackageManagerPin, PackageManagerCommand, ToolPackageManagerName } from '#cli/types/repository.ts';
 
 /**
@@ -28,23 +28,8 @@ function formatVersionFailure(result: SpawnResult, name: ToolPackageManagerName,
     return `Cannot determine the ${name} version for the tool project: gspot cannot start ${name} from a PATH folder outside the repository. ${fix}, then run the command again.`;
 }
 
-/**
-Start a pinned package manager through mise, and read the version that it prints. A failed run, or a version of another
-major, stops the install.
-*/
 async function readVersionThroughMise(install: ToolInstall, packageManager: ToolPackageManager): Promise<string> {
-    const directCommand = [packageManager.command.name, VERSION_FLAG];
-    const versionCommand =
-        packageManager.command.version === undefined
-            ? directCommand
-            : [
-                  'mise',
-                  'exec',
-                  CI_NODE,
-                  `${packageManager.command.name}@${packageManager.command.version}`,
-                  '--',
-                  ...directCommand,
-              ];
+    const versionCommand = buildPackageManagerCommand(packageManager.command, [VERSION_FLAG]);
     const version = await runInstallStep(install, versionCommand, { cwd: install.session.root });
     const requirement = `${String(semver.major(packageManager.version))}.x`;
     const found = version.stdout.trim();
@@ -60,6 +45,15 @@ async function readVersionThroughMise(install: ToolInstall, packageManager: Tool
             ? `found ${found}`
             : `\`${packageManager.name} ${VERSION_FLAG}\` exited with ${String(version.code)}: ${version.stderr.trim().replace(TRAILING_PERIOD, '')}`;
     throw new GspotError('tool', `${required}, and ${result}. Install that package manager version first.`);
+}
+
+export function buildPackageManagerCommand(
+    { name, version }: PackageManagerCommand,
+    args: readonly string[],
+): string[] {
+    const direct = [name, ...args];
+    if (version === undefined) return direct;
+    return ['mise', 'exec', TOOL_NODE, `${name}@${version}`, '--', ...direct];
 }
 
 /**
@@ -80,7 +74,9 @@ export async function readToolPackageManager(
     const result = await runTool(versionCommand, {
         cwd: session.workTree,
         timeoutSeconds: session.settings.tool_timeout_seconds,
+        cancelSignal: session.cancelSignal,
     });
+    session.cancelSignal?.throwIfAborted();
     if (result.code !== 0) throw new GspotError('install', formatVersionFailure(result, name, pin));
     const parsed = packageManagerSchema.safeParse({ name, version: result.stdout.trim() });
     if (!parsed.success)

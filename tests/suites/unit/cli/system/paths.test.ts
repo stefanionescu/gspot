@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { statSync, lstatSync, readFileSync } from 'node:fs';
-import { findLocalPath, buildArgumentPath, readUnlessMissing } from '#cli/system/paths.ts';
+import { isInFolder, findLocalPath, buildArgumentPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 test('a path argument outside the repository reports an arguments error', () => {
     expect(() => buildArgumentPath('/repo', '/repo/app', '../../outside')).toThrow(
@@ -41,4 +41,16 @@ test('the read of a folder as a file throws its own error', async () => {
     expect(() => readUnlessMissing(() => readFileSync(join(sandbox.path, 'folder')))).toThrow(
         matchFields<NodeJS.ErrnoException>({ code: 'EISDIR' }),
     );
+});
+
+test.each([
+    { path: '', folder: '', excluded: [], matches: true },
+    { path: 'app', folder: 'app', excluded: [], matches: true },
+    { path: 'app/src.ts', folder: 'app', excluded: ['app/src'], matches: true },
+    { path: 'apple/src.ts', folder: 'app', excluded: [], matches: false },
+    { path: 'app/src', folder: 'app', excluded: ['app/src'], matches: false },
+    { path: 'app/src/main.ts', folder: '', excluded: ['lib', 'app/src'], matches: false },
+    { path: 'app/src/main.ts', folder: 'app', excluded: [''], matches: false },
+])('repository path "$path" in "$folder" outside $excluded matches $matches', ({ path, folder, excluded, matches }) => {
+    expect(isInFolder(path, folder, excluded)).toBe(matches);
 });

@@ -1,7 +1,8 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';
@@ -31,7 +32,7 @@ function isRuntimeRoot(scopePath: string, scopes: Scope[]): boolean {
         scopes.some(
             (ancestor) =>
                 ancestor.path !== scopePath &&
-                (ancestor.path === '' || scopePath === ancestor.path || scopePath.startsWith(`${ancestor.path}/`)) &&
+                isInFolder(scopePath, ancestor.path) &&
                 (selectFrameworkRuntime(ancestor.settings.configurations) !== undefined ||
                     (ancestor.settings.tables[ESLINT_SETTINGS_TABLE]?.override ?? []).some(
                         (override) => override.runtime !== undefined,
@@ -95,7 +96,7 @@ export function buildRuntimes(scopes: Scope[], dependencyFiles: DependencyFile[]
     const orderedScopes = scopes.toSorted((left, right) => compareScopeDepth(left.path, right.path));
     for (const scope of orderedScopes) {
         const scopePath = scope.path;
-        const escaped = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const escaped = escapeGlobLiteral(scopePath);
         blocks.push(...listRootRuntimes(scope, scopes, escaped));
         const found = findNearestPackageJson(dependencyFiles, scopePath);
         const packageType = found === undefined ? undefined : (found.moduleType ?? COMMONJS_PACKAGE_TYPE);

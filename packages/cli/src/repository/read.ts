@@ -6,6 +6,7 @@ import type { RunCache } from '#cli/types/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
+import { SWIFT_TAG_WORDS } from '#cli/config/parsers/code.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { gitIndexFileSchema } from '#cli/schemas/repository.ts';
 import { parseListingLine } from '#cli/repository/git/output.ts';
@@ -16,15 +17,8 @@ import { detectScopeFolders } from '#cli/repository/detection/scopes.ts';
 import { readBytes, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { runGit, readGitFlag, readGitPaths } from '#cli/repository/git/run.ts';
 import { readDependencyFiles } from '#cli/repository/projects/dependencies.ts';
+import type { Repository, ScopeFolder, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
 
-import type {
-    Repository,
-    ScopeFolder,
-    TrackedFile,
-    UntrackedFiles,
-    RepositoryListing,
-    RepositoryReadOptions,
-} from '#cli/types/repository.ts';
 import {
     GIT_LOCALE,
     INDEX_LINE,
@@ -54,6 +48,15 @@ async function readAttributes(root: string, paths: string[]): Promise<Map<string
     });
     if (result.code !== 0) throw new GspotError('git', `Git could not read the attributes: ${result.stderr.trim()}`);
     return parsePathAttributes(result.stdout);
+}
+
+// Reading Swift tags may need the grammar. Avoid a download for files without a matching word.
+function readSwiftSource(cache: RunCache, file: TrackedFile): string | undefined {
+    if (file.kind !== 'source' || detectGrammar(file) !== 'swift') return undefined;
+    const bytes = readOptionalBytes(cache, file.path, file.path);
+    if (bytes === undefined || !isUtf8(bytes)) return undefined;
+    const text = bytes.toString('utf8');
+    return SWIFT_TAG_WORDS.test(text) ? text : undefined;
 }
 
 export async function listRepositoryFiles(cache: RunCache, untracked?: UntrackedFiles): Promise<RepositoryListing> {
@@ -91,19 +94,21 @@ export async function listEmptyUntrackedFolders(root: string, cancelSignal?: Abo
 export async function readRepository(
     cache: RunCache,
     listing: RepositoryListing,
-    { generatedPaths, scopes }: RepositoryReadOptions,
+    scopes: ReadonlyArray<Pick<ScopeFolder, 'path' | 'configurations'>> = [],
+    canUseSwift?: () => Promise<boolean>,
 ): Promise<Repository> {
     const { root, index, attributes, unreadablePaths } = listing;
     const files = openFiles(root);
     const tracked: TrackedFile[] = [];
+    let isSwiftReady: boolean | undefined;
     for (const listedFile of listing.files) {
-        const file = buildTrackedFile(root, listedFile, { generatedPaths, attributes });
-        if (!listedFile.isSymlink && file.kind === 'source' && detectGrammar(file) === 'swift') {
-            const bytes = readOptionalBytes(cache, file.path, file.path);
-            const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
-            if (text !== undefined) file.tags.push(...(await detectSwiftTags(file.path, text)));
-        }
+        const file = buildTrackedFile(root, listedFile, attributes);
         tracked.push(file);
+        if (canUseSwift === undefined || listedFile.isSymlink) continue;
+        const text = readSwiftSource(cache, file);
+        if (text === undefined) continue;
+        isSwiftReady ??= await canUseSwift();
+        if (isSwiftReady) file.tags.push(...(await detectSwiftTags(file.path, text)));
     }
     const dependencyFiles = await readDependencyFiles(cache, tracked);
     const discovered = detectScopeFolders(tracked, dependencyFiles);

@@ -7,6 +7,7 @@ import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, SEARCH_COMMAND, REPLACE_COMMAND } from '#tests/setup/system/programs.ts';
 
 test('after --fix, the checks read the fixed file', async () => {
     const tables = stringify({
@@ -15,23 +16,8 @@ test('after --fix, the checks read the fixed file', async () => {
                 id: 'project/defects',
                 stage: 'commit',
                 paths: ['notes.txt'],
-                command: [
-                    process.execPath,
-                    join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
-                    '--text',
-                    'defect',
-                    '--report',
-                    'line',
-                    '--',
-                    '{files}',
-                ],
-                fix: [
-                    process.execPath,
-                    join(REPOSITORY_ROOT, 'tests/setup/programs/checks/replacement.ts'),
-                    'passing defect',
-                    'fixed',
-                    '{files}',
-                ],
+                command: [...SEARCH_COMMAND, '--text', 'defect', '--report', 'line', '--', '{files}'],
+                fix: [...REPLACE_COMMAND, 'passing defect', 'fixed', '{files}'],
                 output: { format: 'regex', pattern: String.raw`^(?<file>[^:]+):(?<line>\d+):(?<message>.*)$` },
             },
         ],
@@ -86,13 +72,7 @@ test('checks read a new file inventory after a fixer creates a source and leave 
                     '--',
                     '{files}',
                 ],
-                fix: [
-                    process.execPath,
-                    join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-                    '--text',
-                    'created',
-                    'added.txt',
-                ],
+                fix: [...FAKE_TOOL, '--text', 'created', 'added.txt'],
             },
         ],
     });
@@ -105,5 +85,6 @@ test('checks read a new file inventory after a fixer creates a source and leave 
     const result = await runSandboxChecks(session, { stage: 'commit', fix: true, only: ['project/inventory'] });
     expect(result.report.exitCode).toBe(0);
     expect(result.report.checks[0]!.fileCount).toBe(2);
+    expect(result.fixes?.changed).toStrictEqual(['added.txt']);
     expect(session.repository.files.map((file) => file.path)).toStrictEqual(['gspot.toml', 'source.txt']);
 });

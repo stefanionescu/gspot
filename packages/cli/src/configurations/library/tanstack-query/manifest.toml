@@ -1,7 +1,7 @@
 allowed_words = ["TanStack", "TanStack Query"]
 
 [configuration]
-description = "Complete dependency lists, stable clients, and options in a fixed order."
+description = "Check query dependencies and where the app creates its query client."
 requires = ["javascript"]
 title = "TanStack Query"
 

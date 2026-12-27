@@ -1,28 +1,36 @@
 ---
-title: Spelling
-description: "In every repository, gspot checks the spelling of code, comments, and docs."
+title: Check spelling
+description: "Fix a typo, choose an English dialect and allow a product name in typos and Vale."
 configurations: [spelling]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
+Check names, comments, and documentation for spelling mistakes.
+
+## Correct a word
+
+Use the suggested spelling in the finding. Check every occurrence before applying a change to a name.
+For a misspelled file name, rename the file and update the paths that refer to it.
+
+## Keep a project name
+
+If the word is a product name, add it to `spelling.allowed_words`. Include any existing entries.
+For example, run this command at the repository root for a product called Acmeflow.
+
+```shell
+gspot set spelling.allowed_words Acmeflow --reason "Acmeflow is the product name."
+```
+
+Vale also accepts words in this list.
+
+## Choose a dialect
+
+By default, typos accepts English spellings across dialects. To require British English, run
+`gspot set spelling.locale en-gb`. See [`spelling.locale`](/docs/reference/gspot-toml/#spelling.locale)
+for the other choices.
+
+With the `translations` configuration, typos checks English files such as `en.json` and `en-GB.json`
+and skips other languages in `translations.messages_folder`.
+
 <ChecksTable />
-
-By default, the typos spell checker accepts the spellings of every English dialect. To require one dialect, set
-[`spelling.locale`](/docs/reference/gspot-toml/#spelling.locale) to `en-us`, `en-gb`, `en-ca`, or `en-au`:
-
-```shell
-gspot set spelling.locale en-gb
-```
-
-typos then also reports the spellings of the other dialects.
-
-typos reads every file as English. With the `translations` configuration, gspot leaves the message files of other
-languages in `translations.messages_folder` out of the spelling check. The English files, such as `en.json` and
-`en-GB.json`, stay in it.
-
-To accept a word, such as a product name, add it with a reason, and Vale then accepts the word too:
-
-```shell
-gspot set spelling.allowed_words Acmeflow --reason "Acmeflow is our product name."
-```

@@ -1,7 +1,7 @@
 allowed_words = ["HTML"]
 
 [configuration]
-description = "HTML files: valid structure, accessibility, and no inline scripts or event handlers."
+description = "Check HTML markup and scripts embedded in the page."
 title = "HTML"
 
 [files]

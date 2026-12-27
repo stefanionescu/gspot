@@ -1,16 +1,16 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
-import { findValueAt } from '#cli/system/tables.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { LINE_BREAK, MISE_PROGRAM } from '#cli/config/system.ts';
+import { readCommandFiles } from '#cli/repository/setup/read.ts';
 import { preCommitConfigSchema } from '#cli/schemas/repository.ts';
 import { hasToolSection } from '#cli/repository/setup/conflicts.ts';
-import { readCommandPlaces } from '#cli/repository/setup/places.ts';
 import { parseSharedFile } from '#cli/parsers/formats/shared-files.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
@@ -19,7 +19,7 @@ import { parseYamlFile, parseYamlDocuments } from '#cli/parsers/formats/yaml.ts'
 import type {
     LintCommand,
     CommandSearch,
-    LintCommandPlace,
+    LintCommandFile,
     LintCommandSearch,
     LintCommandPackage,
 } from '#cli/types/repository.ts';
@@ -60,24 +60,29 @@ function findCalledTool(command: string, search: CommandSearch, seen = new Set<s
         .find((tool) => tool !== undefined);
 }
 
-function buildRow(place: LintCommandPlace, command: string, search: CommandSearch, words = command): LintCommand[] {
+function buildRow(
+    commandFile: LintCommandFile,
+    command: string,
+    search: CommandSearch,
+    words = command,
+): LintCommand[] {
     const tool = findCalledTool(words, search);
     if (tool === undefined) return [];
     return [
         {
-            file: place.file,
-            line: findLine(place.text, command.trim()),
-            source: place.source,
+            file: commandFile.path,
+            line: findLine(commandFile.text, command.trim()),
+            source: commandFile.source,
             command: command.trim(),
             tool,
-            fix: LINT_COMMAND_FIXES[place.source],
+            fix: LINT_COMMAND_FIXES[commandFile.source],
         },
     ];
 }
 
 function listDocumentCommands(value: unknown, keys: ReadonlySet<string>): string[] {
     if (Array.isArray(value)) return value.flatMap((each) => listDocumentCommands(each, keys));
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return [];
+    if (!isTable(value)) return [];
     return Object.entries(value).flatMap(([key, child]) =>
         keys.has(key)
             ? [child].flat().filter((each): each is string => typeof each === 'string')
@@ -85,23 +90,23 @@ function listDocumentCommands(value: unknown, keys: ReadonlySet<string>): string
     );
 }
 
-function parseCommandDocuments({ file, text }: LintCommandPlace): unknown[] | undefined {
+function parseCommandDocuments({ path: file, text }: LintCommandFile): unknown[] | undefined {
     const extension = posix.extname(file);
     return tryParseFile(() =>
         YAML_EXTENSIONS.includes(extension) ? parseYamlDocuments(file, text) : [parseSharedFile(file, text, extension)],
     );
 }
 
-function parseDocumentRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    const documents = parseCommandDocuments(place);
+function parseDocumentRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
+    const documents = parseCommandDocuments(commandFile);
     return listDocumentCommands(documents, COMMAND_KEYS).flatMap((command) =>
-        command.split(LINE_BREAK).flatMap((line) => buildRow(place, line, search)),
+        command.split(LINE_BREAK).flatMap((line) => buildRow(commandFile, line, search)),
     );
 }
 
-function parsePreCommitRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    const config = tryParseFile(() => parseYamlFile(place.file, place.text, preCommitConfigSchema));
-    const lines = place.text.split(LINE_BREAK);
+function parsePreCommitRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
+    const config = tryParseFile(() => parseYamlFile(commandFile.path, commandFile.text, preCommitConfigSchema));
+    const lines = commandFile.text.split(LINE_BREAK);
     let start = 0;
     return (config?.repos ?? [])
         .flatMap(({ hooks }) => hooks)
@@ -111,24 +116,21 @@ function parsePreCommitRows(place: LintCommandPlace, search: CommandSearch): Lin
             if (language === PYGREP_LANGUAGE) return [];
             const words = `${id.split(HOOK_ID_SEPARATOR)[0] ?? id} ${entry ?? ''}`;
             const line = found === -1 ? 1 : start;
-            return buildRow(place, entry ?? id, search, words).map((row) => ({ ...row, line }));
+            return buildRow(commandFile, entry ?? id, search, words).map((row) => ({ ...row, line }));
         });
 }
 
-function parseLineRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    return place.text
+function parseLineRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
+    return commandFile.text
         .split(LINE_BREAK)
         .filter((line) => !SLASH_COMMENT_LINE.test(line))
-        .flatMap((line) => buildRow(place, line, search));
+        .flatMap((line) => buildRow(commandFile, line, search));
 }
 
-function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, commands: string[]]> {
-    const [document] = parseCommandDocuments(place) ?? [];
+function listMiseRunCommands(commandFile: LintCommandFile): Array<[name: string, commands: string[]]> {
+    const [document] = parseCommandDocuments(commandFile) ?? [];
     const tasks = findValueAt(document, [MISE_TASKS_KEY]);
-    const entries: Array<[string, unknown]> =
-        typeof tasks === 'object' && tasks !== null && !Array.isArray(tasks) && !(tasks instanceof Date)
-            ? Object.entries(tasks)
-            : [];
+    const entries: Array<[string, unknown]> = isTable(tasks) ? Object.entries(tasks) : [];
     return entries.map(([name, task]) => [
         name,
         [findValueAt(task, [RUN_WORD])].flat().filter((each): each is string => typeof each === 'string'),
@@ -139,23 +141,26 @@ function listMiseRunCommands(place: LintCommandPlace): Array<[name: string, comm
 List the mise tasks by each name that `mise run` takes, each with the commands it runs. A file task takes its names from
 its path below the tasks folder, and a task in a mise config file from its table.
 */
-function listMiseTasks(places: LintCommandPlace[]): Map<string, string> {
+function listMiseTasks(commandFiles: LintCommandFile[]): Map<string, string> {
     return new Map(
-        places
+        commandFiles
             .filter(({ source }) => source === 'mise-task')
-            .flatMap((place): Array<[string, string]> => {
-                if (!MISE_TASK_FOLDER.test(place.file))
-                    return listMiseRunCommands(place).map(([name, commands]) => [name, commands.join('\n')]);
-                return listFileTaskNames(place.file.replace(MISE_TASK_FOLDER, '')).map((name) => [name, place.text]);
+            .flatMap((commandFile): Array<[string, string]> => {
+                if (!MISE_TASK_FOLDER.test(commandFile.path))
+                    return listMiseRunCommands(commandFile).map(([name, commands]) => [name, commands.join('\n')]);
+                return listFileTaskNames(commandFile.path.replace(MISE_TASK_FOLDER, '')).map((name) => [
+                    name,
+                    commandFile.text,
+                ]);
             }),
     );
 }
 
-function parseMiseTaskRows(place: LintCommandPlace, search: CommandSearch): LintCommand[] {
-    if (MISE_TASK_FOLDER.test(place.file)) return parseLineRows(place, search);
-    return listMiseRunCommands(place)
+function parseMiseTaskRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
+    if (MISE_TASK_FOLDER.test(commandFile.path)) return parseLineRows(commandFile, search);
+    return listMiseRunCommands(commandFile)
         .flatMap(([, commands]) => commands)
-        .flatMap((command) => command.split(LINE_BREAK).flatMap((line) => buildRow(place, line, search)));
+        .flatMap((command) => command.split(LINE_BREAK).flatMap((line) => buildRow(commandFile, line, search)));
 }
 
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
@@ -204,12 +209,14 @@ function readOverlappingToolRows({ root, files, tools }: LintCommandSearch): Lin
     ]);
 }
 
-function listPackageRows({ place, manifest }: LintCommandPackage, search: CommandSearch): LintCommand[] {
-    const hook = { ...place, source: 'hook' } as const;
+function listPackageRows({ commandFile, manifest }: LintCommandPackage, search: CommandSearch): LintCommand[] {
+    const hook = { ...commandFile, source: 'hook' } as const;
     const { scripts } = manifest;
     const hooks = manifest[SIMPLE_GIT_HOOKS_KEY];
     return [
-        ...(scripts === undefined ? [] : Object.values(scripts)).flatMap((command) => buildRow(place, command, search)),
+        ...(scripts === undefined ? [] : Object.values(scripts)).flatMap((command) =>
+            buildRow(commandFile, command, search),
+        ),
         ...(hooks === undefined ? [] : Object.values(hooks)).flatMap((command) => buildRow(hook, command, search)),
     ];
 }
@@ -233,7 +240,7 @@ export function listOtherFormatScripts(input: Pick<LintCommandSearch, 'root' | '
     const search = {
         tools,
         scripts: new Map(Object.entries(scripts)),
-        miseTasks: listMiseTasks(readCommandPlaces(input)),
+        miseTasks: listMiseTasks(readCommandFiles(input)),
     };
     return Object.entries(scripts)
         .filter(([name, command]) => FORMAT_SCRIPT.test(name) && findCalledTool(command, search) === undefined)
@@ -252,51 +259,51 @@ List the CI files that do not parse. listLintCommands gives them no row, because
 user, so the init plan names them instead.
 */
 export function listUnparsedCiFiles(input: Pick<LintCommandSearch, 'root' | 'files'>): string[] {
-    return readCommandPlaces(input)
+    return readCommandFiles(input)
         .filter(
-            (place) =>
-                place.source === 'ci' &&
+            (commandFile) =>
+                commandFile.source === 'ci' &&
                 // A hook folder holds shell files, and a CI file without an extension, such as a Jenkinsfile, holds
                 // steps that gspot reads line by line.
-                !(HOOK_FOLDER_PATH.test(place.file) || posix.extname(place.file) === '') &&
-                parseCommandDocuments(place) === undefined,
+                !(HOOK_FOLDER_PATH.test(commandFile.path) || posix.extname(commandFile.path) === '') &&
+                parseCommandDocuments(commandFile) === undefined,
         )
-        .map(({ file }) => file);
+        .map(({ path }) => path);
 }
 
 /**
-List each place in the user's repository that still runs or configures a tool that gspot now runs. These places are
-package scripts, lint-staged entries, hook lines, pre-commit entries, CI steps, and mise tasks that reach such a tool.
-The list also holds root devDependencies that gspot pins too, and the settings files and sections of tools that a gspot
-tool covers.
+Find duplicate lint commands in package scripts, hooks, lint-staged entries, CI steps and mise tasks.
+Include settings and root development dependencies for tools that gspot already manages.
 */
 export function listLintCommands(input: LintCommandSearch): LintCommand[] {
-    const places = readCommandPlaces(input);
-    const packages = places
+    const commandFiles = readCommandFiles(input);
+    const packages = commandFiles
         .filter(({ source }) => source === 'script')
-        .flatMap((place) => {
-            const manifest = tryParseFile(() => parseJsonFile(place.file, place.text, packageJsonSchema));
-            return manifest === undefined ? [] : [{ place, manifest }];
+        .flatMap((commandFile) => {
+            const manifest = tryParseFile(() => parseJsonFile(commandFile.path, commandFile.text, packageJsonSchema));
+            return manifest === undefined ? [] : [{ commandFile, manifest }];
         });
     const scripts = new Map(
         packages.flatMap(({ manifest }) => (manifest.scripts === undefined ? [] : Object.entries(manifest.scripts))),
     );
-    const search = { ...input, scripts, miseTasks: listMiseTasks(places) };
+    const search = { ...input, scripts, miseTasks: listMiseTasks(commandFiles) };
     const staged = [
-        ...packages.flatMap(({ place, manifest }) => {
-            const keyLine = findLine(place.text, `"${LINT_STAGED_KEY}"`);
+        ...packages.flatMap(({ commandFile, manifest }) => {
+            const keyLine = findLine(commandFile.text, `"${LINT_STAGED_KEY}"`);
             return (manifest[LINT_STAGED_KEY] ?? []).flatMap((command) =>
-                buildRow({ ...place, source: 'lint-staged' }, command, search).map((row) => ({
+                buildRow({ ...commandFile, source: 'lint-staged' }, command, search).map((row) => ({
                     ...row,
-                    line: findLine(place.text, row.command, keyLine),
+                    line: findLine(commandFile.text, row.command, keyLine),
                 })),
             );
         }),
-        ...places.filter(({ source }) => source === 'lint-staged').flatMap((place) => parseLineRows(place, search)),
+        ...commandFiles
+            .filter(({ source }) => source === 'lint-staged')
+            .flatMap((commandFile) => parseLineRows(commandFile, search)),
     ];
-    const preCommit = places
+    const preCommit = commandFiles
         .filter(({ source }) => source === 'pre-commit')
-        .flatMap((place) => parsePreCommitRows(place, search));
+        .flatMap((commandFile) => parsePreCommitRows(commandFile, search));
     const wide = {
         ...search,
         tools: new Set([
@@ -309,16 +316,18 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
         ...packages.flatMap((each) => listPackageRows(each, wide)),
         ...staged,
         ...preCommit,
-        ...places
+        ...commandFiles
             .filter(({ source }) => source === 'hook' || source === 'ci')
-            .flatMap((place) =>
+            .flatMap((commandFile) =>
                 // A hook folder holds shell files, and a CI file without an extension, such as a Jenkinsfile, holds
                 // steps that gspot reads line by line.
-                HOOK_FOLDER_PATH.test(place.file) || posix.extname(place.file) === ''
-                    ? parseLineRows(place, wide)
-                    : parseDocumentRows(place, wide),
+                HOOK_FOLDER_PATH.test(commandFile.path) || posix.extname(commandFile.path) === ''
+                    ? parseLineRows(commandFile, wide)
+                    : parseDocumentRows(commandFile, wide),
             ),
-        ...places.filter(({ source }) => source === 'mise-task').flatMap((place) => parseMiseTaskRows(place, wide)),
+        ...commandFiles
+            .filter(({ source }) => source === 'mise-task')
+            .flatMap((commandFile) => parseMiseTaskRows(commandFile, wide)),
         ...readDependencyRows(input),
         ...readOverlappingToolRows(input),
     ];

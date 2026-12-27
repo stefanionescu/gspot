@@ -24,7 +24,6 @@
         "../../../.stylelintrc.yml",
         "../../../eslint.config.mjs",
         "../../../prettier.config.mjs",
-        "../../../packages/cli/README.md",
         "../../../tests/setup/runner/test-tools.lock",
         "../../../docs/worker-configuration.d.ts",
         "../../../docs/cloudflare-env.d.ts",

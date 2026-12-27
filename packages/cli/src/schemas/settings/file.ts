@@ -141,17 +141,17 @@ export const commandCheckSchema = z
         }),
     }));
 
-const { structure: rootStructure, json: rootJson, ...scopeTables } = configurationTableSchemas;
+const { structure: rootStructure, json: rootJson, prose, ...scopeTables } = configurationTableSchemas;
 
 const rootBody = {
     ...scopeTables,
+    prose,
     tools: toolsSchema.optional(),
 };
 
 const scopeBody = setTableDescriptions({
-    ...rootBody,
+    ...scopeTables,
     dependencies: configurationTableSchemas.dependencies.unwrap().omit({ min_release_age_days: true }).optional(),
-    prose: configurationTableSchemas.prose.unwrap().omit({ banned_headings: true }).optional(),
     coverage: z
         .strictObject({
             min_line_percent: configurationTableSchemas.coverage.unwrap().shape.min_line_percent,

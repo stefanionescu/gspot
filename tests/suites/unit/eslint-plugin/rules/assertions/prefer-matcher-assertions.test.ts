@@ -26,9 +26,21 @@ ruleTester.run('prefer-matcher-assertions', preferMatcherAssertions, {
         'import { assert } from "chai";\nconst { strictEqual } = assert;\nstrictEqual(value.length, 1);',
         'import assert from "node:assert";\nassert.strictEqual(value, null);',
         { code: 'expect(value).toBe(NaN);', filename: join(root, 'jasmine/a.spec.ts') },
-        { code: 'expect(items.length).toBe(2);', filename: join(root, 'early/a.spec.ts') },
-        { code: 'expect(items.length).toBe(2);', filename: join(root, 'major/a.spec.ts') },
-        { code: 'expect(items.length).toBe(2);', filename: join(root, 'capped/a.spec.ts') },
+        {
+            name: 'length with Jasmine ~3.5.0',
+            code: 'expect(items.length).toBe(2);',
+            filename: join(root, 'early/a.spec.ts'),
+        },
+        {
+            name: 'length with Jasmine ^3',
+            code: 'expect(items.length).toBe(2);',
+            filename: join(root, 'major/a.spec.ts'),
+        },
+        {
+            name: 'length with Jasmine <4',
+            code: 'expect(items.length).toBe(2);',
+            filename: join(root, 'capped/a.spec.ts'),
+        },
     ],
     invalid: [
         ...[

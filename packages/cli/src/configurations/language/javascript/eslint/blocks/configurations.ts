@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
+import { joinTables } from '#cli/system/tables.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { findParentScope } from '#cli/settings/scopes.ts';
-import { joinTables } from '#cli/configurations/tables.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { VUE_BLOCK_BUILDERS } from '#cli/configurations/framework/vue/generate.ts';
 import { PLUGIN_RULE_BLOCKS } from '#cli/config/configurations/javascript/blocks.ts';
@@ -58,7 +58,7 @@ function buildConfigurationBlocks(
 ): ConfigurationBlocks {
     const { session } = planned;
     const scopePath = scope.path;
-    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const folder = escapeGlobLiteral(scopePath);
     const testFiles = listCodePatterns(scope.settings.test_files).map((pattern) =>
         scopePath !== '' && pattern.startsWith(`${folder}/**/`) ? pattern.slice(folder.length + 1) : pattern,
     );

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -14,13 +15,7 @@ import { GSPOT_ENVIRONMENT, CHILD_TIMEOUT_SECONDS } from '#tests/config/setup/pr
 test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
     'check passes $signal to a running tool and reports the run as canceled in $format',
     async ({ signal, format }) => {
-        const command = [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--mark',
-            'started.pid',
-            '--wait',
-        ];
+        const command = [...FAKE_TOOL, '--mark', 'started.pid', '--wait'];
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([], {
                 tables: stringify({

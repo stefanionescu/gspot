@@ -5,8 +5,8 @@ import Button from '#docs/components/Button.astro';
 import Menu from '#docs/components/frame/Menu.astro';
 import { REPOSITORY_URL } from '#docs/config/site.ts';
 import Lockup from '#docs/components/frame/Lockup.astro';
+import { SITE_VERSION } from '#docs/config/changelog.ts';
 import type { HeaderVariant } from '#docs/types/frame.ts';
-import cliPackage from '#cli-package' with { type: 'json' };
 import FeaturesPanel from '#docs/components/frame/FeaturesPanel.astro';
 import IntegrationsPanel from '#docs/components/frame/IntegrationsPanel.astro';
 import { HEADER_LABELS, CHANGELOG_URL, DOCS_HOME_URL } from '#docs/config/frame.ts';
@@ -24,8 +24,8 @@ const { variant } = Astro.props;
     <div class="header-bar">
         <div class="header-brand">
             <Lockup />
-            <a class="header-version" href={`${CHANGELOG_URL}${cliPackage.version}/`} aria-label={HEADER_LABELS.version}>
-                {cliPackage.version}
+            <a class="header-version" href={`${CHANGELOG_URL}${SITE_VERSION}/`} aria-label={HEADER_LABELS.version}>
+                {SITE_VERSION}
             </a>
         </div>
         <nav class="header-nav" aria-label={HEADER_LABELS.navigation}>
@@ -77,7 +77,6 @@ const { variant } = Astro.props;
 
 <script>
     import '#docs/scripts/header.ts';
-    import '#docs/scripts/panels.ts';
 </script>
 
 <style>

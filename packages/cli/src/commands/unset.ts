@@ -16,7 +16,9 @@ function formatUnsetSummary(
     return {
         summary: keys.length === 0 ? `Removed your value for ${key}${where}.` : `Removed ${names} from ${key}${where}.`,
         unchangedSummary:
-            keys.length === 0 ? `No change: gspot.toml has no value for ${key}${where}.` : `No change: ${absent}.`,
+            keys.length === 0
+                ? `The setting was already unset. ${key}${where} uses its inherited value.`
+                : `${absent}.`,
     };
 }
 
@@ -24,6 +26,7 @@ async function runUnsetCommand(options: UnsetOptions): Promise<CommandResult> {
     const { key, keys } = options;
 
     const edit = await readSettingsEditContext(options);
+    using _session = edit.session;
     const { scopeTable, scopePath } = edit;
     const { match } = selectSettingToEdit(edit, key);
 

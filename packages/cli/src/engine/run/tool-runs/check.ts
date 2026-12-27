@@ -1,16 +1,12 @@
 import type { Tool } from '#cli/types/manifests.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
-import { getTool, findTool } from '#cli/manifests/tools.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { countCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
 import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
-import { readToolInspection } from '#cli/tools/programs/inspect.ts';
 import { measureSpan, mergeCheckResults, restoreCommandPaths } from '#cli/engine/results.ts';
+import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 import { addCommandLine, buildCheckResult, parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { selectCommandFolder, prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
 
 import type {
-    CheckCode,
     CommandRun,
     CheckResult,
     PlannedCheck,
@@ -90,7 +86,7 @@ export async function runCommandCheck(
         check: selected.check.id,
         scope: selected.scope.path,
         ...PASSED_RESULT,
-        fileCount: listCheckedFiles(selected).length,
+        fileCount: countCheckedFiles(selected),
     };
     const { root, cwd } = options;
     const setup = await prepareCommandLaunch(session, selected, { tool, command, root, cwd });
@@ -98,28 +94,6 @@ export async function runCommandCheck(
     using launch = setup;
     const result = await runCommands(selected, { session, verbose: options.verbose, tool, launch, base });
     return restoreCommandPaths(result, launch.root, session.root);
-}
-
-export async function prepareToolInspections(
-    session: CheckSession,
-    checks: PlannedCheck[],
-    codes: ReadonlyMap<string, CheckCode | undefined>,
-): Promise<void> {
-    await Promise.allSettled(
-        checks.flatMap((planned) => {
-            if (planned.tool === undefined || codes.get(planned.check.id)?.check !== undefined) return [];
-            const cwd = selectCommandFolder(session.cache, session.root, planned);
-            // The tool configurations of the session hold the pins that the tool project installs.
-            const tools = [
-                planned.tool,
-                ...planned.secondaryTools.map(
-                    (name) =>
-                        findTool(session.toolConfigurations, name) ?? getTool(readConfigurations().values(), name),
-                ),
-            ];
-            return tools.map((tool) => readToolInspection(session, tool, cwd));
-        }),
-    );
 }
 
 /**
@@ -134,7 +108,7 @@ export async function runCommandBatches(
         check: planned.check.id,
         scope: planned.scope.path,
         ...PASSED_RESULT,
-        fileCount: listCheckedFiles(planned).length,
+        fileCount: countCheckedFiles(planned),
     };
     for (const { files, command } of batches) {
         merged = mergeCheckResults(merged, await runCommandCheck(session, planned, { files, command }));

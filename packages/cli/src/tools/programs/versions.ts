@@ -3,13 +3,13 @@ import { realpathSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { findLocalPath } from '#cli/system/paths.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
 import { formatOutputTail } from '#cli/system/processes/run.ts';
+import { isInFolder, findLocalPath } from '#cli/system/paths.ts';
 import { sep, join, dirname, basename, relative } from 'node:path';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readToolProjectPackage } from '#cli/tools/programs/packages.ts';
@@ -42,7 +42,7 @@ function readPackageVersion(root: string, path: string, name: string | undefined
     if (name === undefined) return undefined;
     const nativePath = relative(root, path);
     const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-    const isToolProject = relativePath === GSPOT_FOLDER || relativePath.startsWith(`${GSPOT_FOLDER}/`);
+    const isToolProject = isInFolder(relativePath, GSPOT_FOLDER);
     const folder = dirname(isToolProject ? openFiles(root).readCanonicalPath(relativePath) : realpathSync(path));
     const start = basename(folder) === basename(NPM_BIN_FOLDER) ? join(dirname(folder), name) : folder;
     // A tool outside the tool project can sit outside the repository, as a global install does, so each read stays in
@@ -130,10 +130,11 @@ function runVersionCommand(inspected: InspectedTool, path: string): Promise<Spaw
     const { root, cwd, tool, timeoutSeconds } = inspected;
     const nativePath = relative(root, path);
     const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-    const isToolProgram = localPath === GSPOT_FOLDER || localPath.startsWith(`${GSPOT_FOLDER}/`);
+    const isToolProgram = isInFolder(localPath, GSPOT_FOLDER);
     return runTool([path, ...(tool.version_command ?? [VERSION_FLAG])], {
         cwd: isToolProgram ? join(root, GSPOT_FOLDER) : cwd,
         timeoutSeconds,
+        cancelSignal: inspected.cancelSignal,
     });
 }
 
@@ -171,6 +172,7 @@ export async function readToolVersion(inspected: InspectedTool, path: string): P
     const metadataVersion = readMetadataVersion(inspected, path);
     if (metadataVersion !== undefined && runsVersionCommand !== true) return { version: metadataVersion };
     const result = await runVersionCommand(inspected, path);
+    inspected.cancelSignal?.throwIfAborted();
     return parseVersionOutput(
         tool,
         result,

@@ -1,7 +1,8 @@
 import { test, expect } from 'bun:test';
+import { BASE_CHECK } from '#tests/config/engine/run.ts';
 import { OUT_OF_MEMORY_MESSAGE } from '#cli/config/engine.ts';
 import { isReportedCrash, formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
-import { BASE_CHECK, ESLINT_TOOL, ESLINT_CRASH, CRASH_TAIL_CASES } from '#tests/config/engine/run.ts';
+import { ESLINT_TOOL, ESLINT_CRASH, CRASH_TAIL_CASES } from '#tests/config/engine/outputs.ts';
 
 test('a shortened failure output keeps the last line of stdout and of stderr', () => {
     const progress = Array.from({ length: 30 }, (_, index) => `progress ${String(index)}`).join('\n');

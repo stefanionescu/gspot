@@ -1,10 +1,11 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { stringify } from '@decimalturn/toml-patch';
 import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { PLUGIN_SOURCE_REFUSAL } from '#cli/config/settings/tables.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
-import { parseSettings, safeParseSettings } from '#cli/settings/parse.ts';
+import { parseSettings, safeParseSettings, parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { UNKNOWN_TABLE_FIELDS, CONFIGURATION_CONFLICTS } from '#tests/config/settings/parse/text.ts';
 
 function captureSettingsError(text: string, root: string): string {
@@ -184,4 +185,29 @@ test('a plugin record with a package and no version is refused at the record', (
             },
         ],
     });
+});
+
+test.each([{ paths: [] }, { paths: ['../outside', 'good/**'] }, { paths: ['good/**'], rule: 1 }, { what: 'missing' }])(
+    'a refused ignore %j cannot turn into a global comparison record',
+    (invalid) => {
+        const record = { check: 'sql/keywords', reason: 'Imported fixtures' };
+        const valid = { ...record, paths: ['db/**'], rule: 'keyword-bracket' };
+        const settings = parseAcceptedSettings(stringify({ ignore: [{ ...record, ...invalid }, valid] }));
+        expect(settings.ignore).toStrictEqual([valid]);
+        expect(settings.written['ignore']).toStrictEqual([valid]);
+    },
+);
+
+test('duplicate ignores point to the previous record and overlapping, distinct selectors still work', () => {
+    using sandbox = createTemporaryFolder();
+    const selected = { check: 'sql/keywords', reason: 'Imported fixtures', paths: ['src/**', '!src/api/**'] };
+    const text = stringify({ ignore: [selected, { ...selected, paths: selected.paths.toReversed() }] });
+    expect(captureSettingsError(text, sandbox.path)).toContain('ignore.1: This ignore repeats ignore.0.');
+    const distinct = [
+        selected,
+        { ...selected, paths: ['src/**'] },
+        { ...selected, paths: ['other/**'] },
+        { ...selected, reason: 'A second reason' },
+    ];
+    expect(parseSettings(stringify({ ignore: distinct }), sandbox.path).ignore).toStrictEqual(distinct);
 });

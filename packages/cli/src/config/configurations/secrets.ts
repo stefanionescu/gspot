@@ -1,6 +1,7 @@
 export const ENVIRONMENT_DEFAULT_RULE = 'environment-default';
 export const ENVIRONMENT_READ_LANGUAGES = ['javascript', 'typescript', 'python', 'vue', 'svelte', 'astro'] as const;
 export const ENV_KEY_LINE = /^(?:#\s*)?(?:export )?(?<key>[A-Z][A-Z0-9_]*)=/u;
+export const GITLEAKS_CONFIG = '{config_file:gitleaks}';
 export const GITLEAKS_FILES_MODE = 'dir';
 export const GITLEAKS_GIT_MODE = 'git';
 export const GITLEAKS_IGNORE_FILE = '.gitleaksignore';

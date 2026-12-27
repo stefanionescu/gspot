@@ -1,37 +1,40 @@
 ---
-title: Concepts
-description: "The words that these docs use: configurations, checks and findings, levels, stages, scopes, and the code that gspot runs."
+title: How checks work
+description: "Follow a Python file from detection through Git hooks to a lint finding."
 ---
 
 import InlineText from '#docs/components/InlineText.astro';
 import { LEVEL_ROWS } from '#docs/config/reference.ts';
 
+A configuration selects checks for a language, framework, or tool.
+
 ## Configurations
 
-A configuration is everything gspot knows about one language, framework, tool, or topic: which checks to run, how to set
-up each tool, and what to tell coding agents. `gspot init` turns on the configurations that match your files and
-dependencies, and some, such as `secrets` and `spelling`, are on in every repository. The
-[configuration reference](/docs/reference/configurations/) lists them all.
+Suppose you add `orders.py` to an API project. During setup gspot detects Python and selects the
+[Python configuration](/docs/reference/configurations/python/). It also selects checks that apply across languages,
+such as the secret scan.
 
-Your settings live in `gspot.toml`, and gspot writes each tool's config file and the rule files in `.gspot/rules/` from
-them. These are the [generated files](/docs/reference/generated-files/), so to change one, you change its setting, as
-[Change settings](/docs/gspot-toml/) shows.
+`gspot.toml` records your choices. gspot uses them to write [tool configs and agent rules](/docs/reference/generated-files/).
+To change a rule, [change the setting](/docs/gspot-toml/) so the next install keeps it.
 
 ## Checks and findings
 
-A check runs one tool, such as ESLint, or code that ships with gspot, and fails when it reports a problem, which gspot
-calls a finding. Most findings name a file, a line, and a lint rule, such as `no-console`.
+A check runs a tool or examines files directly. For example, `python/ruff` runs Ruff on `orders.py`.
+If you import `os` without using it, Ruff reports `F401`. That report is a **finding**.
+Each finding includes the file, line, rule, and a description of the problem.
 
-Each check has an ID of the form `<configuration>/<name>`, such as `python/ruff`, and `gspot check --only`,
-`gspot ignore`, and `gspot explain` take that ID. A [command check](/docs/command-checks/) runs a command that you
-write, under an ID that you choose.
+Use the check ID to run that check or read its help.
 
-`gspot doctor` reports problems with the setup itself, such as a missing tool or a Git hook that does not run. These
-problems are not findings, so they have no check ID, and `gspot ignore` cannot turn them off.
+```shell title="Run Ruff and read about the check"
+gspot check --only python/ruff packages/api/orders.py
+gspot explain python/ruff
+```
+
+If Ruff is missing, run `gspot doctor` to diagnose the installation. Fix the setup before checking the code again.
 
 ## Levels
 
-The level decides how strict the checks are.
+The level selects the checks and rules to run. Both levels run Ruff on `orders.py`.
 
 <table>
     <thead>
@@ -55,37 +58,38 @@ The level decides how strict the checks are.
     </tbody>
 </table>
 
-To change the level, run `gspot set level all`, then `gspot install`. To go back to `basic`, run `gspot unset level`.
+Run `gspot set level all` followed by `gspot install` to add the extra tools.
+To return to the default, run `gspot unset level`, then `gspot install`.
 
 ## Stages
 
-The stage of a check decides when it runs:
+The stage sets when a check runs. `python/ruff` runs at commit, so an unused import can block a commit
+that includes `orders.py`.
 
-| Stage     | The check runs                                                     |
-| --------- | ------------------------------------------------------------------ |
-| `commit`  | Before each commit, in the `pre-commit` hook, on the staged files. |
-| `push`    | Before each push, in the `pre-push` hook, on the pushed files.     |
-| `message` | On each new commit message, in the `commit-msg` hook.              |
-| `manual`  | Only when `gspot check --only` names it.                           |
+| Stage     | What runs                                                                           |
+| --------- | ----------------------------------------------------------------------------------- |
+| `commit`  | The `pre-commit` hook checks the staged changes.                                    |
+| `push`    | The `pre-push` hook checks the commits you send. Some tools read the whole project. |
+| `message` | The `commit-msg` hook checks the new commit message.                                |
+| `manual`  | Name the check with `gspot check --only` to run it.                                 |
 
-`gspot check` and CI run the `commit` and `push` checks, and `gspot check --only commit` or `--only push` runs one stage.
+`gspot check` runs the commit and push stages. Add `--only commit` or `--only push` to run one stage.
+You can also add [your own command](/docs/command-checks/) to a stage.
 
 ## Scopes
 
-A scope is a folder with its own configurations and settings, such as one package of a monorepo. Each file follows the
-settings of the deepest scope that contains it. [Monorepos](/docs/monorepos/) shows how to add a scope.
+A scope gives a folder its own configurations and settings. If the `api` folder is a scope, `orders.py` uses
+its settings. Files outside it keep the root settings unless another scope covers them.
+[Monorepos](/docs/monorepos/) shows how to set up two folders.
 
 ## Trust
 
-gspot runs code from your repository as your user, outside any sandbox. Before you run gspot on a branch that someone
-else wrote, review the code that gspot runs:
+gspot runs project code with your permissions. The scan uses a copy, but tools can still load code from the project.
+Review these files and commands before running gspot on someone else's changes.
 
-- Commands in `gspot.toml`: `[[command_check]]` records, `site.build_command`, `openapi.generate_command`, and
-  `ci.setup_command`. When `site.build_command` is not set, gspot runs the `build` script of `package.json`.
-- Tool configs and plugins that the tools load, such as `prettier.config.mjs`, local ESLint plugins, and Knip plugins.
-  Commands such as `astro check`, `svelte-check`, `next typegen`, `drizzle-kit`, and `expo doctor` load project code.
-- Tests and builds, which run your code: Jest, Vitest, pytest with its `conftest.py` files, `swift test`, SwiftPM
-  plugins, and Xcode run scripts.
-- Tools in `node_modules/.bin`, `.venv/bin`, and the same folders under `.gspot/`.
-- Install settings: `.npmrc`, `uv.toml`, `[tool.uv]` in `pyproject.toml`, and the lockfiles in `.gspot/`.
-- Git hooks in `.gspot/hooks/`, which Git runs on commit and push.
+- `gspot.toml` can name command checks, site builds, OpenAPI generators, and CI setup commands.
+  A site without a build command can use the `build` script in `package.json`.
+- Tool configs and plugins can run code. Examples include `prettier.config.mjs`, ESLint plugins, and Knip plugins.
+- Builds and tests can run scripts such as pytest's `conftest.py`, SwiftPM plugins, and Xcode build steps.
+- Check the programs in `node_modules/.bin` and `.venv/bin`, including the copies under `.gspot/`.
+- Review registry settings, lockfiles and the hooks in `.gspot/hooks/`.

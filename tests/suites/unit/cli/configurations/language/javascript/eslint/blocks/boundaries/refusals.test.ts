@@ -5,6 +5,7 @@ import { prepareEslint, listLintMessages, listLintFindings } from '#tests/setup/
 
 import {
     IMPORT_RULE_FILES,
+    QUOTED_RULE_TABLES,
     REFUSED_IMPORT_SAMPLE,
     BARE_FOLDER_RULE_FILES,
     BARE_FOLDER_RULE_TABLES,
@@ -55,3 +56,15 @@ test.each([...BARE_FOLDER_SETTING_CASES])(
         ).toStrictEqual([{ file: 'app/source.js', rule: 'boundaries/dependencies', line: 1 }]);
     },
 );
+
+test('an import message keeps the quotes in a rule name and closes the label', async () => {
+    await using sandbox = await testdir({
+        ...BARE_FOLDER_RULE_FILES,
+        'gspot.toml': buildSandboxSettings(['typescript'], { tables: QUOTED_RULE_TABLES }),
+    });
+
+    const eslint = await prepareEslint(sandbox.path);
+    const messages = await listLintMessages(eslint, 'app/inner/source.ts', 'boundaries/dependencies');
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(String.raw`from rule "shared \"storage\"".`);
+});

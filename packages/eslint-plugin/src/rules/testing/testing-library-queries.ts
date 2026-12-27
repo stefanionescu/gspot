@@ -18,7 +18,8 @@ import {
 function getScreenQuery(node: TSESTree.Node, source: TSESLint.SourceCode): TSESTree.Identifier | undefined {
     const value = unwrapExpression(node);
     const callee = value.type === AST_NODE_TYPES.CallExpression ? value.callee : undefined;
-    if (callee?.type !== AST_NODE_TYPES.MemberExpression || !ASTUtils.isIdentifier(callee.property)) return undefined;
+    if (callee?.type !== AST_NODE_TYPES.MemberExpression || callee.computed || !ASTUtils.isIdentifier(callee.property))
+        return undefined;
     const isQuery = QUERY_METHOD.test(callee.property.name) && isLibraryName(callee.object, 'screen', source);
     return isQuery ? callee.property : undefined;
 }

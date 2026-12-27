@@ -1,14 +1,14 @@
+import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, basename } from 'node:path';
 import type { GrammarName } from '#cli/types/parsers.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
-import { mkdirSync, existsSync, readFileSync } from 'node:fs';
-import { replaceBoundedFile } from '#cli/system/files/bounded.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
+import { readBoundedFile, replaceBoundedFile } from '#cli/system/files/bounded.ts';
 
 import {
     GRAMMAR_RELEASES,
@@ -36,6 +36,13 @@ function listRepositoryGrammars(install: ToolInstall): GrammarName[] {
     return GRAMMAR_NAMES.filter((name) => names.has(name));
 }
 
+export function isGrammarInstalled(grammar: GrammarName): boolean {
+    const folder = join(readCacheFolder(), GRAMMARS_FOLDER);
+    const file = readBoundedFile(folder, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
+    if (file === undefined) return false;
+    return createHash('sha256').update(file.bytes).digest('hex') === GRAMMAR_RELEASES[grammar].sha256;
+}
+
 /**
 Download a grammar into the shared folder and check it against its SHA-256 value, unless that folder holds it. The
 grammar moves into place from a staged file, because checks in other repositories read the shared folder at any time.
@@ -44,7 +51,7 @@ A failed verification names `rerun`, the command that downloads the grammar agai
 export async function downloadGrammar(grammar: GrammarName, session: DownloadSession, rerun: string): Promise<boolean> {
     const { url, sha256 } = GRAMMAR_RELEASES[grammar];
     const path = join(readCacheFolder(), GRAMMARS_FOLDER, `${grammar}${GRAMMAR_FILE_EXTENSION}`);
-    if (existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === sha256) return false;
+    if (isGrammarInstalled(grammar)) return false;
     const bytes = await downloadArchive(session, {
         url,
         name: grammar,
@@ -52,6 +59,7 @@ export async function downloadGrammar(grammar: GrammarName, session: DownloadSes
         sha256,
         refusal: `The ${grammar} grammar failed SHA-256 verification, so gspot kept no copy. Run ${rerun} again, and check that no proxy rewrites the download.`,
     });
+    session.cancelSignal?.throwIfAborted();
     mkdirSync(dirname(path), { recursive: true });
     replaceBoundedFile(dirname(path), basename(path), { bytes, mode: OWNER_WRITABLE_FILE });
     return true;

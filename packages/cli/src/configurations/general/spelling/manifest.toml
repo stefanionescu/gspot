@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Spelling in every text file, with a reason for each allowed word."
+description = "Find misspellings and teach the checker the words your project uses."
 title = "Spelling"
 
 [files]

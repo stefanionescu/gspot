@@ -10,8 +10,16 @@ const { root, ruleTester } = createPackageRoot({
 
 ruleTester.run('no-early-test-return', noEarlyTestReturn, {
     valid: [
-        { code: 'it("pays", () => { if (!ready) return; pay(); });', filename: join(root, 'jestMocha/a.test.ts') },
-        { code: 'it("pays", () => { if (!ready) return; pay(); });', filename: join(root, 'plain/a.test.ts') },
+        {
+            name: 'early return in a package with Jest and Mocha',
+            code: 'it("pays", () => { if (!ready) return; pay(); });',
+            filename: join(root, 'jestMocha/a.test.ts'),
+        },
+        {
+            name: 'early return outside a test package',
+            code: 'it("pays", () => { if (!ready) return; pay(); });',
+            filename: join(root, 'plain/a.test.ts'),
+        },
         {
             code: 'import { it } from "mocha";\nit("pays", function () { if (!ready) { this.skip(); } pay(); });',
             filename: join(root, 'plain/b.test.ts'),

@@ -3,16 +3,15 @@ import { compareText } from '#cli/system/text/order.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
+import type { Finding, RunReport } from '#cli/types/engine.ts';
 import { MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import type { Finding, CheckCode, RunReport } from '#cli/types/engine.ts';
 import { MISE_NODE_PIN_COMMAND } from '#cli/config/repository/projects.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { nameSharedSections } from '#cli/generation/setup/carryover/sections.ts';
 import { formatInitPlan, listCarryoverRows } from '#cli/generation/setup/report.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { findMiseFilePin, readRootMiseFiles } from '#cli/repository/projects/pin.ts';
 import { listChecksById, shipped as shippedManifests } from '#cli/manifests/checks.ts';
 import { RAN_STATUSES, PATH_PLACEHOLDER, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
@@ -106,16 +105,25 @@ function listChecksNotRun({ checks }: RunReport): string[] {
     });
 }
 
-function listNextSteps({ pinPath, session }: ScanInput['planned']): string[] {
-    const { name, command, installCommand } = session.startRunner;
+function listPinCommands({ pinPath, session }: ScanInput['planned']): string[] {
+    if (pinPath === undefined) return [];
+    const { name, installCommand } = session.startRunner;
     const add = buildInstallCommand(installCommand, cliPackage.name, cliPackage.version);
-    // Without a Node.js pin, mise starts gspot with the Node.js of the system, which can be too old to run it.
-    const isNodePinMissing =
-        pinPath !== undefined &&
+    // Without a pin, mise can start gspot with an older system version of Node.js.
+    if (
         name === 'mise' &&
-        findMiseFilePin(readRootMiseFiles(session.root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined;
-    const pin = pinPath === undefined ? [] : [...(isNodePinMissing ? [MISE_NODE_PIN_COMMAND] : []), add];
-    return [...pin, `${command} init`, ...SCAN_NEXT_STEPS];
+        findMiseFilePin(readRootMiseFiles(session.root, MISE_SHARED_FILES), [NODE_PROGRAM]) === undefined
+    )
+        return [MISE_NODE_PIN_COMMAND, add];
+    return [add];
+}
+
+function listNextSteps(planned: ScanInput['planned'], options: ScanInput['options']): string[] {
+    const init = [planned.session.startRunner.command, 'init'];
+    if (options?.template !== undefined) init.push('--from', quoteArgument(options.template.file));
+    if (options?.configurations !== undefined) init.push('--configurations', options.configurations.join(','));
+    if (options?.level !== undefined) init.push('--level', options.level);
+    return [...listPinCommands(planned), init.join(' '), ...SCAN_NEXT_STEPS];
 }
 
 function formatExample({ file, line, check, rule, message }: Finding): string {
@@ -129,11 +137,7 @@ function canIgnoreRule({ check, rule }: ScanCategory['rules'][number]): boolean 
     shippedManifests.checks ??= listChecksById(readConfigurations().values());
     const found = rule === '' ? undefined : shippedManifests.checks.get(check)?.check;
     if (found === undefined) return false;
-    const code: CheckCode | undefined =
-        CHECK_CODE[found.id] ??
-        (found.generator_outputs === undefined
-            ? undefined
-            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS });
+    const code = selectCheckCode(found);
     return findRuleNaming(found, code) !== undefined;
 }
 
@@ -168,6 +172,10 @@ function listSections(report: ScanReport): ScanSection[] {
     const files = `${String(filesToFormat)} file${filesToFormat === 1 ? '' : 's'}`;
     const carryover = listCarryoverRows(plan.carryover).map(({ path, note }) => `${path}  ${note}`);
     return [
+        {
+            title: `Preview at level ${plan.level}`,
+            rows: [plan.configurations.map(({ configuration }) => configuration).join(', ')],
+        },
         ...categories.map(({ name, count, rules, examples }) => ({
             title: `${name}: ${String(count)} finding${count === 1 ? '' : 's'}`,
             rows: [...formatRuleRows(rules), ...examples.map((finding) => formatExample(finding))],
@@ -232,7 +240,7 @@ export function buildScanReport(input: ScanInput): ScanReport {
             ],
         },
         settingsText: planned.settingsText,
-        nextSteps: listNextSteps(planned),
+        nextSteps: listNextSteps(planned, input.options),
         checks: report.checks,
     };
 }

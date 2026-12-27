@@ -12,6 +12,7 @@ import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { CLI_BIN, runGspot } from '#tests/setup/cli/commands.ts';
+import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -119,16 +120,7 @@ test('a commit in a linked worktree runs staged checks and blocks a finding', as
                 command_check: [
                     {
                         id: 'sandbox/defect',
-                        command: [
-                            process.execPath,
-                            join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
-                            '--text',
-                            'DEFECT',
-                            '--report',
-                            'path',
-                            '--',
-                            '{files}',
-                        ],
+                        command: [...SEARCH_COMMAND, '--text', 'DEFECT', '--report', 'path', '--', '{files}'],
                         paths: ['src/**'],
                         stage: 'commit',
                         output: { format: 'regex', pattern: '(?<message>.+)' },
@@ -173,8 +165,7 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
     await using sandbox = await createGitSandbox({});
     const project = join(sandbox.path, 'nested config');
     const command = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
+        ...SEARCH_COMMAND,
         '--text',
         'invalid',
         '--report',

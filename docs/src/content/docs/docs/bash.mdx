@@ -1,74 +1,70 @@
 ---
-title: Bash
-description: "gspot checks shell scripts for mistakes with ShellCheck, for layout with shfmt, and for Zsh syntax with `zsh -n`."
+title: Check shell scripts
+description: "Find mistakes in shell scripts, remove temporary files on exit and check Zsh syntax."
 configurations: [bash]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
+ShellCheck finds shell mistakes. shfmt formats scripts.
+
+## Remove a temporary file
+
+At level `all`, `bash/script-layout` reports `mktemp-trap` if a Bash script creates a temporary file and leaves it
+behind. Set the trap as soon as `mktemp` succeeds. The trap can run several commands.
+
+```bash title="scripts/session.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+
+session_file="$(mktemp)"
+trap 'rm -f -- "${session_file}" && printf "%s\n" "Removed the session file" >&2' EXIT
+printf "%s\n" "Ready" >"${session_file}"
+```
+
+The shell reads the variable when the script exits. It logs the removal only if `rm` succeeds.
+
+## Shell support
+
+| Script                                        | Checks                              |
+| --------------------------------------------- | ----------------------------------- |
+| Bash, `sh`, `dash`, `ash`, `busybox` and bats | ShellCheck and shfmt                |
+| Zsh                                           | `bash/zsh-syntax` runs `zsh -n`     |
+| All shell scripts, including ksh              | Shared checks such as `bash/safety` |
+
+Install Zsh yourself if the project uses it. The syntax check reads the script without running it.
+`bash/unused-functions` and `bash/unread-arguments` read calls in Zsh scripts and skip the function definitions.
+Zsh calls hooks such as `precmd` itself. A function can also read arguments through `$argv`.
+
+ShellCheck uses Bash for a script with no shebang. It also uses Bash for a `.sh` file with an unknown shell
+in the shebang. It follows `source` commands. For bats tests, gspot skips the ShellCheck rules that conflict with
+the test runner.
+
+## Check commands
+
+At both levels, `bash/safety` flags a download piped into a shell. Download the file with `curl --fail`,
+verify its contents, and then run it. The check also flags recursive deletes, `eval` and commands that kill
+processes by name.
+
+Level `all` adds ShellCheck rules such as `quote-safe-variables` and `require-double-brackets`.
+
 <ChecksTable />
 
-Each tool reads the scripts of its own shell:
+## Change the format
 
-| Scripts                                        | Tools                                      |
-| ---------------------------------------------- | ------------------------------------------ |
-| Bash, `sh`, `dash`, `ash`, `busybox`, and bats | ShellCheck and shfmt                       |
-| Zsh                                            | `zsh -n`, through `bash/zsh-syntax`        |
-| Every shell script, ksh included               | The built-in checks, such as `bash/safety` |
+shfmt uses the indentation in `.editorconfig`. If most `.sh` and `.bash` files use a different indent from the
+rest of the project, `gspot init` adds a `[[format.override]]` record for them. Change the indent in that record.
 
-ShellCheck reads a script as Bash when it has no shebang, or when it ends in `.sh` and its shebang names a shell missing
-from the table, such as `yash`. ShellCheck also reads each file that a script loads with `source`. Of the built-in
-checks, `bash/script-layout` reads only Bash scripts. `gspot install` does not install `zsh`, so install it yourself
-when your repository has Zsh scripts.
+## Set a function limit
 
-## Levels
-
-At level `basic`, ShellCheck runs its default checks, and `bash/safety` reports commands that kill processes by name,
-such as `killall`, and recursive deletes. It also reports `eval`, `curl` without `--fail`, `typeset`, `|&`, `bash -lc`,
-and GNU `timeout`.
-
-At level `all`, gspot turns on optional ShellCheck checks, such as `quote-safe-variables` and `require-double-brackets`.
-
-A script that pipes a download into a shell gets two findings at both levels:
-
-```bash title="scripts/deploy.sh"
-curl https://example.com/install.sh | bash
-```
-
-```text
-failed   bash/safety  2 findings
-  scripts/deploy.sh:1  curl-fail  Pass `--fail`, so that an HTTP error stops the script.
-  scripts/deploy.sh:1  curl-pipe-shell  Nobody can read a script that runs as it downloads. Download it to a file, check it, then run it.
-```
-
-## Settings
-
-shfmt reads its layout options from `.editorconfig`, which gspot writes from the `format` settings. When most lines of
-your `.sh` and `.bash` files use another indent, `gspot init` writes a `[[format.override]]` record for them, and you
-change the indent in that record. shfmt also indents the branches of a `case` statement and simplifies code, such as
-removing `$` inside `$(( ))`.
-
-At level `all`, `bash/function-size` limits the lines, branches, levels of nesting, and assignments of each shell
-function. Shell scripts get their own line limit, as the language defaults of
-[`limits.max_function_lines`](/docs/reference/gspot-toml/#limits.max_function_lines) show, and the other limits come from the
-keys of [`limits`](/docs/reference/gspot-toml/#limits). The `limits.bash` settings change them, and raising one needs a
-reason:
+At level `all`, `bash/function-size` counts lines, branches, nested blocks, and assignments. The
+[limits reference](/docs/reference/gspot-toml/#limits.max_function_lines) lists the defaults for Bash.
+Give a reason when you raise a limit. For example, run this from the repository root.
 
 ```shell
 gspot set limits.bash.max_function_lines 60 --reason "The deploy script keeps its steps in one function."
 ```
 
-To turn off one ShellCheck code, ignore it with a reason, or allow one line with a comment, such as
-`# shellcheck disable=SC2086 # reason: the word splitting is wanted here`:
-
-```shell
-gspot ignore bash/shellcheck --rule SC2086 --reason "The build flags split into words on purpose."
-```
-
-## What gspot accepts
-
-In a bats file, which ends in `.bats` or starts with a bats shebang, ShellCheck skips four codes that do not fit how
-bats runs tests. `bash/unused-functions` and `bash/unread-arguments` read the calls in a Zsh script but skip the
-functions that it defines. Zsh calls hooks such as `precmd` itself, and a Zsh function can read its arguments through
-`$argv`. At level `all`, the naming checks accept the variables that the shell defines, such as `IFS`, and ignore a
-leading underscore.
+If a command relies on word splitting, explain it on that line. For ShellCheck, use
+`# shellcheck disable=SC2086 # reason: the build flags split into words` on the line above the command.
+See [Exceptions](/docs/ignore/) for the scope of each kind of exception.

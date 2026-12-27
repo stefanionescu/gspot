@@ -1,7 +1,9 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { DOTTED_VERSION, VERSION_COMPONENTS } from '#cli/config/settings/tables.ts';
 
 // edited-migrations check
+export const EDITED_MIGRATIONS_CHECK = 'postgres/edited-migrations';
 export const DELETED_MIGRATION_MESSAGE =
     'This committed migration is deleted or renamed. Restore it, and write the change as a new migration.';
 export const DRIFT_GUARD_MESSAGE =
@@ -61,6 +63,10 @@ export const MISSING_VERSION_MESSAGE = 'The file name starts with no version num
 // migrations check
 export const DOWN_MIGRATION_SUFFIX = '.down.sql';
 export const MIGRATION_DOWN = /^[\t ]*--[\t ]*migrate:down\b/mu;
-export const MIGRATION_SYNTAX_SKIP = 'A migration does not parse. postgres/migration-order reports where.';
-export const MIGRATION_VERSION = /^V?(?<version>\d+(?:[._]\d+)*)/u;
+export const MIGRATION_ORDER_CHECK = 'postgres/migration-order';
+export const MIGRATION_SKIP = 'A migration has invalid SQL or an ambiguous version.';
+// An underscore before the description belongs to the description unless a double underscore separates it.
+export const MIGRATION_VERSION = new RegExp(`^V?(?<version>${VERSION_COMPONENTS}(?=__|$)|${DOTTED_VERSION})`, 'u');
+export const FORMER_MIGRATION_VERSION = new RegExp(`^V?(?<version>${VERSION_COMPONENTS})`, 'u');
 export const PRISMA_MIGRATION_FILE = 'migration.sql';
+export const ZERO_VERSION_COMPONENT = 0n;

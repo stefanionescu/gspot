@@ -1,4 +1,7 @@
-import type { CliReference } from '@gspothq/cli/reference';
+import type { CLI_REFERENCE } from '@gspothq/cli/reference';
+
+export type CliReference = typeof CLI_REFERENCE;
+export type CommandReference = CliReference['commands'][number];
 
 export type SettingReference = CliReference['settings'][number];
 export type SettingVariant = SettingReference['variants'][number];

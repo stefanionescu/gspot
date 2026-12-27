@@ -151,3 +151,21 @@ END $$;
         sql: 'CREATE FUNCTION app.one() RETURNS int LANGUAGE sql IMMUTABLE RETURN 1;\n',
     },
 ] as const;
+
+// intentional unused parameters
+export const UNUSED_ARGUMENTS = [
+    { name: 'p_keep', unused: true, badCase: false },
+    { name: '_p_keep', unused: false, badCase: false },
+    { name: '_', unused: true, badCase: true },
+    { name: '__p_keep', unused: true, badCase: true },
+    { name: '"_pKeep"', unused: false, badCase: true },
+] as const;
+export const PARAMETER_CONTROLS = `CREATE TABLE _bad_table (id INT);
+CREATE FUNCTION app.add_value(p_value INT) RETURNS INT LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN p_value + 1;
+END
+$$;
+CREATE FUNCTION app.value(_p_extra INT) RETURNS INT LANGUAGE sql RETURN 1;
+CREATE FUNCTION app.items(p_item INT) RETURNS TABLE (_item INT) LANGUAGE sql RETURN p_item;
+`;

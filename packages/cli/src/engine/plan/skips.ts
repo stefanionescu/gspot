@@ -1,13 +1,14 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import type { Tool, Check, Config } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
 import type { Repository, TrackedFile } from '#cli/types/repository.ts';
+import { hostPlatform, findMissingBuild } from '#cli/manifests/tools.ts';
 import { LOCAL_RULES_SETTING, LOCAL_RULE_EXTENSION } from '#cli/config/engine.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { Skip, PlannedCheck, SettingReader, ScopePlanContext } from '#cli/types/engine.ts';
@@ -31,10 +32,7 @@ function findSourceFileSkip(
     note: string,
 ): Skip | undefined {
     const hasFile = files.some(
-        (file) =>
-            file.kind === 'source' &&
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
-            isAccepted(file),
+        (file) => file.kind === 'source' && isInFolder(file.path, scopePath) && isAccepted(file),
     );
     return hasFile ? undefined : { cause: 'condition', note };
 }
@@ -83,9 +81,11 @@ function findLocalRulesSkip(settings: Settings, scope: Scope, check: Check): Ski
         : { cause: 'setting', note: `No selected configuration or ${LOCAL_RULES_SETTING} supplies local rules.` };
 }
 
-function findConfigurationSkip(scope: Scope, check: Check): Skip | undefined {
+function findConfigurationSkip(scope: Scope, check: Check, scopes: readonly Scope[] = [scope]): Skip | undefined {
     const configuration = check.when?.configuration;
-    if (configuration === undefined || scope.settings.configurations.includes(configuration)) return undefined;
+    const selected = check.runs === 'once' ? scopes : [scope];
+    if (configuration === undefined || selected.some((each) => each.settings.configurations.includes(configuration)))
+        return undefined;
     return { cause: 'condition', note: `Needs the ${configuration} configuration, which this scope does not select.` };
 }
 
@@ -153,22 +153,27 @@ export function listLocalRuleConfigs(scope: Scope, level: Level, tool: string): 
 
 export function findSystemSkip(check: Check, tool: Tool | undefined): Skip | undefined {
     const operatingSystems: readonly string[] | undefined = check.operating_systems;
-    if (operatingSystems !== undefined && !operatingSystems.includes(host.platform)) {
+    if (operatingSystems !== undefined && !operatingSystems.includes(hostPlatform)) {
         const systemList = new Intl.ListFormat('en', { type: 'conjunction' }).format(operatingSystems);
         return {
             cause: 'system',
-            note: `Runs on ${systemList} only, and this machine runs ${host.platform}.`,
+            note: `Runs on ${systemList} only, and this machine runs ${hostPlatform}.`,
         };
     }
     if (tool === undefined) return undefined;
-    const missing = findMissingBuild(tool, host);
+    const missing = findMissingBuild(tool);
     return missing === undefined ? undefined : { cause: 'system', note: `${tool.name} has no ${missing} build.` };
 }
 
-export function findSettingsSkip(settings: Settings, scope: Scope, check: Check): Skip | undefined {
+export function findSettingsSkip(
+    settings: Settings,
+    scope: Scope,
+    check: Check,
+    scopes?: readonly Scope[],
+): Skip | undefined {
     if (settings.level !== 'all' && check.level !== 'basic')
         return { cause: 'level', note: `Level ${settings.level} turns it off.` };
-    const unselected = findConfigurationSkip(scope, check);
+    const unselected = findConfigurationSkip(scope, check, scopes);
     if (unselected !== undefined) return unselected;
     const ignored = findIgnoreSkip(scope, check);
     if (ignored !== undefined) return ignored;
@@ -178,17 +183,17 @@ export function findSettingsSkip(settings: Settings, scope: Scope, check: Check)
     return setting === undefined ? undefined : { cause: 'setting', note: `Needs the setting ${setting}.` };
 }
 
-export function findFirstSkip(check: PlannedCheck, context: ScopePlanContext): Skip | undefined {
+export function findFirstSkip(planned: PlannedCheck, context: ScopePlanContext): Skip | undefined {
     const { session } = context;
     const settings = session.settings;
     const selectedCheck =
-        context.options.only?.includes(check.check.id) === true
-            ? { ...check.check, level: 'basic' as const }
-            : check.check;
+        context.options.only?.includes(planned.check.id) === true
+            ? { ...planned.check, level: 'basic' as const }
+            : planned.check;
     return (
-        findSettingsSkip(settings, check.scope, selectedCheck) ??
-        findConditionSkip(check, session.repository) ??
-        findSystemSkip(check.check, check.tool)
+        findSettingsSkip(settings, planned.scope, selectedCheck, session.scopes) ??
+        findConditionSkip(planned, session.repository) ??
+        findSystemSkip(planned.check, planned.tool)
     );
 }
 

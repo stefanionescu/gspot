@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import semver from 'semver';
-import { getRequired } from '#cli/system/maps.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { isTable, getRequired } from '#cli/system/tables.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
@@ -44,7 +44,7 @@ function formatRuleHelp(issue: z.core.$ZodIssue, checkId: string): string {
     const path = issue.path;
     const ruleName = String(path[path.indexOf('rules') + 1]);
     const command = formatIgnoreCommand('ignore', { check: checkId, rule: ruleName });
-    const quotedRule = UNQUOTED_ARGUMENT.test(ruleName) ? ruleName : `'${ruleName.replaceAll("'", "'\"'\"'")}'`;
+    const quotedRule = quoteArgument(ruleName);
     return `This table holds options only, without a severity; the level decides which rules run. To ignore ${quotedRule}, run ${command}.`;
 }
 
@@ -53,7 +53,7 @@ export function buildRuleTableSchema<Schema extends z.ZodType>(
     checkId: string,
 ): z.ZodType<z.output<Schema>, z.input<Schema>> {
     return z.preprocess((table: z.input<Schema>, context) => {
-        if (typeof table !== 'object' || table === null || Array.isArray(table) || table instanceof Date) return table;
+        if (!isTable(table)) return table;
         const entries: Array<[string, unknown]> = Object.entries(table);
         for (const [rule, value] of entries) {
             const issue = schema.safeParse({ [rule]: value }).error?.issues[0];

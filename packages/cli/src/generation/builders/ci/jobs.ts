@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { formatCommandLine } from '#cli/system/text/messages.ts';
 import type { Pipeline, JobCommand } from '#cli/types/generation.ts';
 import { CI_JOB_NAME, TEST_CHECK_NAME, CI_BASE_ARGUMENTS } from '#cli/config/generation/builders.ts';
 
@@ -34,9 +34,7 @@ files of the repository. A command check reads those variables, and the search p
 them.
 */
 export function listCheckLines(pipeline: Pipeline, tools: readonly string[]): Array<[string, JobCommand]> {
-    const miseExec = ['mise', 'exec', ...tools, '--']
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
+    const miseExec = formatCommandLine(['mise', 'exec', ...tools, '--']);
     const commands = Object.entries(buildJobCommands(pipeline.testChecks, GSPOT_CHECK));
     return commands.map(([name, { command, isComparingBase }]) => [
         name,

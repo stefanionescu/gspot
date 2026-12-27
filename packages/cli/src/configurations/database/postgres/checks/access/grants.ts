@@ -1,10 +1,10 @@
 import type { GrantStmt } from '@pgsql/types';
 import type { Level } from '#cli/types/settings.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { FUNCTION_FINGERPRINT } from '#cli/config/configurations/postgres/functions.ts';
-import type { Migration, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import type { Migration, MigrationCheck, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
 
 import {
     readParsedMigrations,
@@ -43,7 +43,9 @@ function listPublicFindings(key: string, target: DatabaseFunction, level: Level)
     const { definer, callableByPublic, definition } = target;
     if (!callableByPublic || definition === undefined || (!definer && level !== 'all')) return [];
     const kind = definer ? 'a SECURITY DEFINER function' : 'a function';
-    const message = `${key} is ${kind} that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
+    const message = target.uncertainAccess
+        ? `The creator of ${key} is unknown. A different role's defaults could allow PUBLIC to run it. Set the creating role explicitly or revoke EXECUTE on this function from PUBLIC.`
+        : `${key} is ${kind} that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
     return [
         {
             file: definition.migration.path,
@@ -59,8 +61,7 @@ function listPublicFindings(key: string, target: DatabaseFunction, level: Level)
 Report who may call each function, from the final state of every migration: a REVOKE in a new migration fixes a grant
 that a migration already made.
 */
-function listCallerFindings(migrations: Migration[], level: Level): CheckFinding[] {
-    const { functions } = buildDatabaseSchema(migrations);
+function listCallerFindings({ functions }: ReturnType<typeof buildDatabaseSchema>, level: Level): CheckFinding[] {
     return functions
         .entries()
         .flatMap(([key, target]) => [
@@ -78,13 +79,13 @@ function listCallerFindings(migrations: Migration[], level: Level): CheckFinding
         .toArray();
 }
 
-export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_GRANTS_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/grants': {
         check: async (session, planned) => {
             const migrations = await readParsedMigrations(session, planned);
             return [
                 ...listGrantAllFindings(migrations, planned),
-                ...listCallerFindings(migrations, session.settings.level),
+                ...listCallerFindings(buildDatabaseSchema(migrations, session.cache), session.settings.level),
             ];
         },
         explanations: GRANT_EXPLANATIONS,

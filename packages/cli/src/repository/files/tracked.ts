@@ -1,10 +1,10 @@
 import { join, posix } from 'node:path';
 import { statSync, lstatSync } from 'node:fs';
 import { compareText } from '#cli/system/text/order.ts';
-import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
-import type { ListedFile, GitIndexFile } from '#cli/types/repository.ts';
+import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
+import type { Repository, ListedFile, GitIndexFile } from '#cli/types/repository.ts';
 
 import {
     EXECUTABLE_BITS,
@@ -80,10 +80,16 @@ export function listTrackedFiles(root: string, index: GitIndexFile[], untracked:
               )
             : undefined;
     return [...new Set(paths)]
-        .filter((path) =>
-            submodules.every((module) => !(module === '' || path === module || path.startsWith(`${module}/`))),
-        )
+        .filter((path) => submodules.every((module) => !isInFolder(path, module)))
         .toSorted((a, b) => compareText(a, b))
         .map((path) => readListedFile(root, path, { executables, tracked }))
         .filter((file) => file !== undefined);
+}
+
+// Before the first git add, choose project tools from the files on disk. Once the index has
+// entries, an untracked lockfile or package manifest must not change that choice.
+export function listProjectPaths({ index, files }: Pick<Repository, 'index' | 'files'>): string[] {
+    const paths = index.map(({ path }) => path);
+    if (paths.length > 0) return paths;
+    return files.map(({ path }) => path);
 }

@@ -1,69 +1,71 @@
 ---
-title: Coding agents
-description: "gspot writes Markdown files in `.gspot/rules/` that tell a coding agent how to write code that passes the checks of one language, framework, or topic."
+title: Give agents project rules
+description: "Keep your own instructions alongside the rules that gspot writes for coding agents."
 ---
 
-Your configurations, your level, and the files of your repository decide which rule files
-gspot writes, and level `all` adds sections to some of them. A GitHub workflow or a `.gitlab-ci.yml`, for example, adds
-`CI.md`, the rule for making a pipeline faster from its measured runs.
+Read `AGENTS.md` to find the rules for a task.
 
 ## The `AGENTS.md` block
 
-gspot points agents at the rule files from one block of text in `AGENTS.md`, between the comments
-`<!-- >>> gspot managed >>> -->` and `<!-- <<< gspot managed <<< -->`, and it does not change your own text outside the
-block. The block lists the rule files and says when to read each one, names the commands that change settings, and says
-not to edit the files that gspot writes.
+`gspot install` lists the applicable rules between two markers. Each entry says when to open a file.
+For example, a TypeScript project can have this entry.
 
-With the Git hooks on, it says what to run:
+```markdown
+<!-- >>> gspot managed >>> -->
 
-```text
-Before you finish a change, stage it and run `gspot check --staged --only commit`. When you commit, fix what the hook reports.
+- `.gspot/rules/TYPESCRIPT.md` when you change TypeScript code.
+
+<!-- <<< gspot managed <<< -->
 ```
 
-With the hooks off, the second sentence reads "Before you push, run `gspot check --base origin/HEAD`."
-
-A rule file that a condition selects, such as `TAILWIND.md`, applies only to the scopes that meet the condition through
-their [own files](/docs/monorepos/#which-scope-a-file-belongs-to) or the nearest `package.json` above them. When
-the root scope does not get a rule file, its line in the block names the scopes that do.
-
-## Agents that read `AGENTS.md`
-
-Codex, Cursor, and GitHub Copilot read `AGENTS.md`.
-
-Claude Code reads `CLAUDE.md`. From version 2.1.277, it reads `AGENTS.md` when your repository has no `CLAUDE.md` and no
-`CLAUDE.local.md`, as [the Claude Code memory docs](https://code.claude.com/docs/en/memory) say. When a `CLAUDE.md`
-exists, or with an older version, import `AGENTS.md` in `CLAUDE.md`:
-
-```markdown title="CLAUDE.md"
-# Instructions
-
-@AGENTS.md
-```
+The configurations, level, and files in each [scope](/docs/monorepos/#which-scope-a-file-belongs-to)
+determine which rules apply. An entry that names a folder applies only there.
 
 ## Add your own rules
 
-Write your own rules in `AGENTS.md`, outside the gspot block. To keep a rule in a separate file, link the file from your
-text and say when to read it, as the gspot block does.
+Write project instructions outside the markers. For example, put this rule below the closing marker.
+
+```markdown
+## Orders
+
+When you change the order status, update the transition table in `docs/orders.md`.
+```
+
+Run `gspot install` and review the changes to `AGENTS.md` with `git diff`. Your instructions stay in place when the list changes.
+
+## Agents that read `AGENTS.md`
+
+[Codex](https://developers.openai.com/codex/guides/agents-md),
+[Cursor](https://cursor.com/docs/context/rules), and
+[GitHub Copilot](https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot)
+support instructions in `AGENTS.md`. Check the agent's rules for which folders it reads.
+
+If you use [Claude Code](https://code.claude.com/docs/en/memory) with a `CLAUDE.md` file,
+add this line to import the same instructions.
+
+```markdown title="CLAUDE.md"
+@AGENTS.md
+```
 
 ## Leave out some rules
 
-List the paths in `rule_files.exclude`, and gspot deletes those files and removes them from the list in `AGENTS.md`.
-`gspot set` replaces the whole list, so name every file that you want to leave out:
+`rule_files.exclude` replaces the full list of paths to leave out. gspot removes those files and their entries.
+Keep any earlier exclusions you still need.
 
 ```shell
 gspot set rule_files.exclude .gspot/rules/PLANNING.md .gspot/rules/TASKS.md
 ```
 
+Use `gspot unset rule_files.exclude` to restore the default selection.
+
 ## Turn rules off
 
-Run `gspot set rule_files.enabled false`. gspot deletes the rule files and its block in `AGENTS.md`, and it deletes
-`AGENTS.md` when that file holds nothing else.
+Run `gspot set rule_files.enabled false`. gspot removes the rule files and the managed block.
+If the block was the whole file, it removes `AGENTS.md` too. Use `gspot unset rule_files.enabled` to restore the rules.
 
-Leaving out a rule file, or turning rules off, is a
-[change that needs a reason](/docs/gspot-toml/#changes-that-need-a-reason). The next push fails until you give one.
+Excluding rules or turning them off [needs a reason](/docs/gspot-toml/#changes-that-need-a-reason).
+Review `gspot check --only gspot/weakenings` before pushing.
 
 ## Documentation for coding agents
 
-The docs site serves `/setup.md` for coding agents. It lists the languages and frameworks that gspot supports, and
-gives the steps to try gspot and to set it up. It links the pages an agent reads when a step fails. `/llms.txt` lists the
-docs pages and points to `/setup.md`.
+[setup.md](/setup.md) separates a scan from setup. [llms.txt](/llms.txt) links to the Markdown copy of each guide.

@@ -7,10 +7,10 @@ import * as installers from '#cli/tools/installers/install.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_INIT, GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { readdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+import { SWIFT_UI_FILES, CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { AUTHORED_TEXT, EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 
 const UNCOMMITTED_FORMAT_CASES = ['unborn Git', 'untracked', 'staged changes', 'unstaged changes'].map((state) => ({
@@ -84,7 +84,7 @@ test.each(UNCOMMITTED_FORMAT_CASES)('init refuses to replace $path absent from H
 });
 
 test('after the Swift grammar fails verification, init advises gspot init, because gspot install fails without a gspot.toml', async () => {
-    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' }, { commit: true });
+    await using sandbox = await createGitSandbox(SWIFT_UI_FILES, { commit: true });
     await using cache = await testdir();
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),

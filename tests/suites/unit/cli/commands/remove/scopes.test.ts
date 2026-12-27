@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { parseSettings } from '#cli/settings/parse.ts';
-import { commitAll } from '#tests/setup/system/git.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -60,41 +59,50 @@ test('remove refuses a dependency required by a parent configuration and leaves 
     expect(await readTree(sandbox.path)).toStrictEqual(before);
 });
 
-test('remove reports no change for a configuration the root does not list', async () => {
-    const settings = buildSandboxSettings(['typescript'], { scopes: [{ path: 'api', configurations: ['bash'] }] });
-    await using sandbox = await createGitSandbox({ 'gspot.toml': settings, 'api/entry.sh': 'echo api\n' });
-    commitAll(sandbox.path);
+test.each([
+    {
+        name: 'the root does not list a configuration of a child scope',
+        settings: buildSandboxSettings(['typescript'], { scopes: [{ path: 'api', configurations: ['bash'] }] }),
+        target: ['bash'],
+        commit: true,
+    },
+    {
+        name: 'a scope excludes the configuration that a root selection requires',
+        settings: EXCLUDED_CONFIGURATION_SETTINGS,
+        target: ['javascript', '--scope', 'api'],
+        commit: false,
+    },
+])('remove leaves the files unchanged when $name', async ({ settings, target, commit }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': settings, 'api/entry.sh': 'echo api\n' }, { commit });
     const before = await readTree(sandbox.path);
-    const result = await runGspot(sandbox.path, [
-        'remove',
-        'bash',
-        '--reason',
-        'The project no longer uses Bash.',
-        '--json',
-    ]);
+    const result = await runGspot(sandbox.path, ['remove', ...target, '--reason', API_LANGUAGE_REASON, '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ changed: false });
     expect(result.stderr).toBe('');
     expect(await readTree(sandbox.path)).toStrictEqual(before);
 });
 
-test('remove checks requirements against the scope selection', async () => {
+test.each([
+    { rootSelected: true, case: 'retains' },
+    { rootSelected: false, case: 'deletes' },
+])('remove $case the shared dialect after removing SQL', async ({ rootSelected }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': EXCLUDED_CONFIGURATION_SETTINGS,
-        'api/entry.sh': 'echo api\n',
+        'gspot.toml': buildSandboxSettings(rootSelected ? ['sql'] : [], {
+            scopes: [{ path: 'db', configurations: ['sql'] }],
+            tables: '[sql]\ndialect = "postgres"\n',
+        }),
+        'db/show.sql': 'SELECT 1;\n',
     });
-    const before = await readTree(sandbox.path);
     const result = await runGspot(sandbox.path, [
         'remove',
-        'javascript',
-        '--scope',
-        'api',
+        'sql',
+        ...(rootSelected ? [] : ['--scope', 'db']),
         '--reason',
-        'The API scope does not use JavaScript.',
+        'The SQL files moved to a different project.',
         '--json',
     ]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ changed: false });
-    expect(result.stderr).toBe('');
-    expect(await readTree(sandbox.path)).toStrictEqual(before);
+    const settings = readFileSync(join(sandbox.path, SETTINGS_FILE), 'utf8');
+    expect(settings.includes('dialect = "postgres"')).toBe(rootSelected);
+    expect(result.stdout.includes('Removed settings sql.dialect')).toBe(!rootSelected);
 });

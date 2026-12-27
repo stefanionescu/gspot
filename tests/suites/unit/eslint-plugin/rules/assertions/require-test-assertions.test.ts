@@ -22,7 +22,14 @@ writeFileSync(
     join(root, 'typed/helpers.ts'),
     'import { expect } from "chai";\nexport function checkTotal(value: number) { expect(value).to.equal(3); }\n',
 );
-writeFileSync(join(root, 'typed/plain.ts'), 'export function run() { return 1; }\n');
+writeFileSync(
+    join(root, 'typed/plain.ts'),
+    `export function run() { return 1; }
+export function comment() { /* expect(x).toBe(3); */ return 1; }
+export function text() { return "assert(false)"; }
+export function unused() { const check = () => expect(1); }
+`,
+);
 mkdirSync(join(root, 'typed/node_modules/@angular/common/http/testing'), { recursive: true });
 writeFileSync(
     join(root, 'typed/node_modules/@angular/common/http/testing/index.d.ts'),
@@ -32,6 +39,15 @@ writeFileSync(join(root, 'typed/a.test.ts'), '');
 
 ruleTester.run('require-test-assertions', requireTestAssertions, {
     valid: [
+        ...[
+            'const check = () => expect(x).toBe(3); check();',
+            'await Promise.resolve(x).then(value => expect(value).toBe(3));',
+            'if (ready) expect(x).toBe(3);',
+            'if (false) save(); else expect(x).toBe(3);',
+            '[1, 2].forEach((value) => expect(value).toBePositive());',
+            'function check() { if (again) check(); expect(x).toBe(3); } check();',
+            'await (async () => expect(x).toBe(3))();',
+        ].map((body) => ({ code: `it("checks", async () => { ${body} });`, filename: join(root, 'jest/a.test.ts') })),
         'it("adds", () => { run(); });',
         'import { expect } from "chai";\nit("adds", () => { expect(add(1, 2)).to.equal(3); });',
         'import chai from "chai";\nit("reads", () => { value.should.be.true; });',
@@ -60,6 +76,23 @@ ruleTester.run('require-test-assertions', requireTestAssertions, {
         },
     ],
     invalid: [
+        ...[
+            'const unused = () => expect(x).toBe(3);',
+            'function unused() { expect(x).toBe(3); }',
+            'const never = false; if (never) expect(x).toBe(3);',
+            'if (false) expect(x).toBe(3);',
+            'if (true) save(); else expect(x).toBe(3);',
+            'false && expect(x).toBe(3);',
+            'true || expect(x).toBe(3);',
+            'false ? expect(x).toBe(3) : save();',
+            'while (false) expect(x).toBe(3);',
+            'function check() { check(); } check();',
+            'return; expect(x).toBe(3);',
+        ].map((body) => ({
+            code: `it("saves", () => { save(); ${body} });`,
+            filename: join(root, 'jest/a.test.ts'),
+            errors: [{ messageId: 'missing' as const, line: 1, column: 1 }],
+        })),
         {
             code: 'import { expect } from "chai";\nit("adds", () => { add(1, 2); });',
             errors: [{ messageId: 'missing', line: 2, column: 1 }],
@@ -105,6 +138,10 @@ projectServiceRuleTester.run('require-test-assertions with types', requireTestAs
         },
     ],
     invalid: [
+        ...['comment', 'text', 'unused'].map(
+            (name) =>
+                `import { expect } from "chai";\nimport { ${name} } from "./plain";\nit("adds", () => { ${name}(); });`,
+        ),
         'import { expect } from "chai";\nimport { run } from "./plain";\nit("adds", () => { run(); });',
         'import { HttpTestingController } from "@angular/common/http/testing";\ndeclare const http: HttpTestingController;\nit("loads", () => { http.flush(); });',
         'import { expect } from "chai";\nit("logs", () => { console.assert(ready); });',

@@ -2,7 +2,7 @@ allowed_words = ["Semgrep", "CSRF"]
 
 [configuration]
 always_selected = true
-description = "Unsafe code: the Semgrep rules of the selected configurations and the files in security.semgrep_rules."
+description = "Run Semgrep on the languages and libraries in your project."
 title = "Security"
 
 [files]

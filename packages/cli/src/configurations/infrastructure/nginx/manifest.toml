@@ -1,7 +1,7 @@
 allowed_words = ["nginx", "NGINX"]
 
 [configuration]
-description = "nginx configuration: security mistakes, and a configuration test in a container."
+description = "Check Nginx directives and validate the configuration with Nginx."
 title = "nginx"
 
 [files]

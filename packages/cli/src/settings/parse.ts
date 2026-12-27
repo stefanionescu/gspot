@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import { parse } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import { findSchemaAt } from '#cli/settings/lookup.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -64,27 +64,21 @@ function removeRefusedPath(written: TomlTable, path: readonly PropertyKey[]): vo
     );
     const key = path.at(-1);
     if (Array.isArray(parent) && typeof key === 'number') parent.splice(key, 1);
-    else if (
-        typeof parent === 'object' &&
-        parent !== null &&
-        !Array.isArray(parent) &&
-        !(parent instanceof Date) &&
-        typeof key === 'string'
-    )
-        Reflect.deleteProperty(parent, key);
+    else if (isTable(parent) && typeof key === 'string') Reflect.deleteProperty(parent, key);
 }
 
 /**
-Remove from the written table the paths that the schema issues name, so one unknown or renamed key costs that key and
-the rest still parses. The removal edits `written` in place, and the settings keep that table, so no reader of the
-written values meets a refused one. Issues of one list arrive in index order, so the removal runs from the last issue
-to the first and no index moves before its turn.
+Discard an invalid ignore as a unit. Removing only its paths or rule risks exempting the entire project.
+Remove each array element once, in reverse order, so earlier indexes stay valid.
 */
 function removeRefusedPaths(written: TomlTable, issues: readonly z.core.$ZodIssue[]): void {
-    const refused = issues.flatMap((issue) =>
-        issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path],
-    );
-    for (const path of refused.toReversed()) removeRefusedPath(written, path);
+    const refused = issues.flatMap((issue) => {
+        const [table, index] = issue.path;
+        if (table === 'ignore' && typeof index === 'number') return [[table, index]];
+        return issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...issue.path, key]) : [issue.path];
+    });
+    const distinct = new Map(refused.map((path) => [JSON.stringify(path), path]));
+    for (const path of distinct.values().toArray().toReversed()) removeRefusedPath(written, path);
 }
 
 export function buildSettings(parsed: ParsedSettings, written: TomlTable): Settings {
@@ -115,7 +109,9 @@ export function safeParseSettings(
     const result = settingsSchema.safeParse(written);
     if (!result.success) {
         const syntax = parseTomlSyntax(text, written);
-        return { errors: result.error.issues.flatMap((issue) => formatSettingsIssue(issue, syntax)), syntax };
+        const errors = result.error.issues.flatMap((issue) => formatSettingsIssue(issue, syntax));
+        const distinct = new Map(errors.map((error) => [JSON.stringify([error.path, error.message]), error]));
+        return { errors: distinct.values().toArray(), syntax };
     }
     const settings = buildSettings(result.data, written);
     const errors = validateSettings(settings, root, selecting);

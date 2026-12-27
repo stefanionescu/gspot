@@ -2,7 +2,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
-import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 
 import {
     readFunctionBodies,
@@ -32,7 +33,7 @@ function measureNesting(statements: readonly PlpgsqlStatement[]): number {
 }
 
 async function checkFunctionSize(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const functions = await readFunctionBodies(session, planned, { frozen: false });
+    const functions = await readFunctionBodies(session, planned, { includeFrozen: false });
     const findings = await Promise.all(
         functions.map(async (entry) => {
             const statements = await countBodyStatements(entry, session);
@@ -54,7 +55,7 @@ async function checkFunctionSize(session: Session, planned: PlannedCheck): Promi
     return findings.flat();
 }
 
-export const POSTGRES_FUNCTION_SIZE_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_FUNCTION_SIZE_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/function-size': {
         check: checkFunctionSize,
         explanations: POSTGRES_FUNCTION_SIZE_EXPLANATIONS,

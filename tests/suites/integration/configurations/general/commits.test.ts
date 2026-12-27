@@ -3,7 +3,6 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
@@ -15,6 +14,7 @@ import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, describe, beforeAll, beforeEach } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { COMMIT_MESSAGES, UNTYPED_MESSAGE_RULES } from '#tests/config/integration/general.ts';
 
@@ -32,11 +32,28 @@ async function assertDraftCheck(root: string, draft: string, rules: string[] = [
     expect(report.checks[0]!.findings.map(({ rule }) => rule)).toStrictEqual(rules);
 }
 
+function resetHookRepository(): void {
+    const { root } = installedSandbox();
+    runGitStep(root, ['reset', '--hard', 'configured']);
+    runGitStep(root, ['clean', '-fd']);
+}
+
 function prepareHookRepository(): void {
     const { root } = installedSandbox();
     runGitStep(root, ['add', '-A']);
     runGitStep(root, ['commit', '-qm', 'chore: configure checks', '--no-verify']);
     runGitStep(root, ['tag', 'configured']);
+}
+
+async function commitInvalidMessage(root: string): Promise<{ base: string; pushed: string }> {
+    const base = readHeadCommit(root)!;
+    runGitStep(root, ['commit', '--allow-empty', '-qm', 'docs: add the guide', '--no-verify']);
+    await writeFile(join(root, 'more.md'), '# More\n');
+    runGitStep(root, ['add', '-A']);
+    runGitStep(root, ['commit', '-qm', 'Pushed past the hook.', '--no-verify']);
+    const pushed = readHeadCommit(root)!;
+    runGitStep(root, ['commit', '--allow-empty', '-qm', 'docs: clarify the guide', '--no-verify']);
+    return { base, pushed };
 }
 
 test('commitlint accepts exact folder-name scopes or no scope and reports bad messages', async () => {
@@ -85,34 +102,25 @@ test('commitlint accepts exact folder-name scopes or no scope and reports bad me
 const installedSandbox = createSharedSandbox({
     configurations: ['commits'],
     level: 'all',
-    files: {
-        'scripts/a.sh': CLEAN_BASH_SCRIPT,
-        'README.md': '# Test\n',
-        LICENSE,
-    },
+    files: { LICENSE },
 });
 
 describe('a repository with the commit hooks installed', () => {
     beforeAll(prepareHookRepository);
 
-    beforeEach(() => {
-        const { root } = installedSandbox();
-        runGitStep(root, ['reset', '--hard', 'configured']);
-        runGitStep(root, ['clean', '-fd']);
-    });
+    beforeEach(resetHookRepository);
 
-    test('commits/commitlint-pushed reports a commit made past the hook', async () => {
+    test('commitlint-pushed names only the invalid middle commit of a range', async () => {
         const { root } = installedSandbox();
         const command = ['check', '--only', 'commits/commitlint-pushed', '--json'];
         const accepted = await installedSandbox().run(root, command);
-        expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
-        await writeFile(join(root, 'more.md'), '# More\n');
-        runGitStep(root, ['add', '-A']);
-        runGitStep(root, ['commit', '-qm', 'Pushed past the hook.', '--no-verify']);
-        const pushed = readHeadCommit(root)!;
-        const range = await installedSandbox().run(root, command);
+        expect(parsePassingReport(accepted).checks).toMatchObject([{ check: 'commits/commitlint-pushed', scope: '' }]);
+        const { base, pushed } = await commitInvalidMessage(root);
+        const range = await installedSandbox().run(root, [...command, '--base', base]);
         expect(range.code, range.stdout + range.stderr).toBe(1);
-        const { findings } = runReportSchema.parse(JSON.parse(range.stdout)).checks[0]!;
+        const { checks } = runReportSchema.parse(JSON.parse(range.stdout));
+        expect(checks).toMatchObject([{ check: 'commits/commitlint-pushed', status: 'failed' }]);
+        const { findings } = checks[0]!;
         expect(findings.map(({ rule }) => rule)).toStrictEqual([...UNTYPED_MESSAGE_RULES]);
         expect(findings.filter(({ message }) => !message.startsWith(`${pushed}: `))).toStrictEqual([]);
     });
@@ -145,6 +153,16 @@ describe('a repository with the commit hooks installed', () => {
             stdin: `refs/heads/good ${good} refs/heads/good ${base}\n`,
         });
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+        expect(pushOutputSchema.parse(JSON.parse(corrected.stdout)).revisions).toMatchObject([
+            {
+                hash: good,
+                commits: [good],
+                report: {
+                    exitCode: 0,
+                    checks: [{ check: 'commits/commitlint-pushed', scope: '', status: 'passed', findings: [] }],
+                },
+            },
+        ]);
         expect(readHeadCommit(root)).toBe(base);
     });
 });

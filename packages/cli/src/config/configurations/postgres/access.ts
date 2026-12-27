@@ -65,8 +65,11 @@ export const IDENTITY_FUNCTIONS: ReadonlySet<string> = new Set([
     'pg_catalog.current_setting',
     'public.current_setting',
 ]);
-export const OPEN_POLICY_MESSAGE =
-    'This `USING (true)` policy has no comment. Say why the table is public or service-only.';
+export const OPEN_POLICY_MESSAGE = {
+    qual: 'Explain why this policy allows the named roles to see every row with `USING (true)`.',
+    with_check: 'Explain why this policy allows the named roles to write any row with `WITH CHECK (true)`.',
+};
+export const POLICY_CLAUSE = /\b(?:USING|WITH\s+CHECK)\s*\(/giu;
 export const POLICY_ROLES_MESSAGE = 'This policy names no role. Add `TO` with the roles that it covers.';
 export const POLICY_RULES = {
     roles: 'policy-without-roles',
@@ -102,12 +105,12 @@ export const ROW_SECURITY_EXPLANATIONS = {
         example: '`USING (user_id = auth.uid())` reports `per-row-identity-call`.',
     },
     [POLICY_RULES.open]: {
-        description: 'A `USING (true)` policy has a comment that gives the reason.',
+        description:
+            'Each explicit `USING (true)` or `WITH CHECK (true)` has a comment explaining why access is unrestricted.',
         why: 'An open policy gives the covered roles every row, and a reader needs to know that it is on purpose.',
-        fix: 'Write a `--` comment next to the policy with the reason. For a policy of a committed migration, put the comment above an `ALTER POLICY ... USING (true)` in a new migration.',
+        fix: 'Write the reason above the clause or at the end of its line. For a committed migration, explain the clause in an `ALTER POLICY` statement in a new migration.',
         example: '`CREATE POLICY read_all ON plans USING (true);` with no comment reports `open-policy`.',
     },
 } as const satisfies RuleExplanations;
 export const SECURITY_INVOKER_MESSAGE =
     'Clients can read this view, and it skips the row security of its tables. Set `security_invoker = true`.';
-export const SQL_COMMENT = /--|\/\*/u;

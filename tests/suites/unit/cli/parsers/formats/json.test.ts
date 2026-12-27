@@ -26,3 +26,13 @@ test('removing a JSON key leaves the one-line array before it as written', () =>
     file.set(['stylelint'], undefined);
     expect(file.getText()).toBe(JSON_KEY_REMOVAL.removed);
 });
+
+test('the JSON editor reads a nested key after each edit without changing its sibling', () => {
+    const file = openJsonFile('package.json', '{"scripts":{"test":"bun test","check":"gspot check"}}');
+    expect(file.getValue(['scripts', 'test'])).toBe('bun test');
+    file.set(['scripts', 'test'], 'bun test unit');
+    expect(file.getValue(['scripts', 'test'])).toBe('bun test unit');
+    file.set(['scripts', 'test'], undefined);
+    expect(file.getValue(['scripts', 'test'])).toBeUndefined();
+    expect(file.getValue(['scripts'])).toEqual({ check: 'gspot check' });
+});

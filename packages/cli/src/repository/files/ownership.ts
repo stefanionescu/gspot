@@ -1,4 +1,5 @@
 import { sep, isAbsolute } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Files } from '#cli/types/system.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -17,7 +18,7 @@ export function hasGeneratedHeader(text: string): boolean {
 
 export function isGspotOwned(path: string, files: Files, generatedPatterns: string[]): boolean {
     if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;
-    if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return true;
+    if (isInFolder(path, GSPOT_FOLDER)) return true;
     return (
         hasGeneratedFileHeader(files, path) || generatedPatterns.some((pattern) => buildPathMatcher([pattern])(path))
     );

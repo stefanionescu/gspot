@@ -2,7 +2,7 @@ ignored_paths = ["**/coverage/**"]
 
 [configuration]
 always_selected = true
-description = "Tracked files: large files outside Git LFS, merge-conflict markers, and paths that a configuration keeps out of Git."
+description = "Find large files, local settings, merge markers and encoding problems before a commit."
 title = "Repository"
 
 [[check]]

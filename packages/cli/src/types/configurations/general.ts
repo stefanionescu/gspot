@@ -42,7 +42,13 @@ export type CommitMessage = { text: string; prefix: string };
 
 export type FindingPlace = Pick<Finding, 'file' | 'line' | 'column'>;
 
-export type Weakening = { rule: string; file: string; change: string; reason?: string | undefined };
+export type Weakening = {
+    rule: string;
+    file: string;
+    fingerprint?: string;
+    change: string;
+    reason?: string | undefined;
+};
 
 export type FormatOverride = {
     files: string[];

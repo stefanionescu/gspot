@@ -1,7 +1,6 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { parse } from '@decimalturn/toml-patch';
-import { getTool } from '#cli/manifests/tools.ts';
 import { UV_PROGRAM } from '#cli/config/system.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { runReportSchema } from '#cli/schemas/engine.ts';
@@ -11,13 +10,13 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
-const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint'), host) === undefined;
+const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint')) === undefined;
 
 async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUTORIAL): Promise<void> {
     await using sandbox = await testdir();

@@ -2,7 +2,6 @@
 import Tile from '#docs/components/Tile.astro';
 import type { ArtFile } from '#docs/types/frame.ts';
 import InlineText from '#docs/components/InlineText.astro';
-import TitleLines from '#docs/components/TitleLines.astro';
 
 type Props = {
     /**
@@ -10,9 +9,9 @@ type Props = {
     */
     id: string;
     /**
-    The lines of the H2.
+    The section heading.
     */
-    lines: readonly string[];
+    title: string;
     /**
     The sentences under the heading. Backticks mark code.
     */
@@ -23,13 +22,13 @@ type Props = {
     art?: ArtFile;
     align: 'center' | 'start';
 };
-const { id, lines, lead, art, align } = Astro.props;
+const { id, title, lead, art, align } = Astro.props;
 ---
 
 <div class:list={['intro', align]}>
     {art !== undefined && <Tile art={art} size={120} />}
     <h2 class:list={['intro-title', { 'under-tile': art !== undefined }]} id={id}>
-        <TitleLines lines={lines} />
+        {title}
     </h2>
     {lead !== undefined && <p class="intro-lead"><InlineText text={lead} /></p>}
     <slot />

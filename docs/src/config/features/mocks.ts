@@ -1,4 +1,4 @@
-import { DOCS_PATHS } from '@gspothq/cli/reference';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { EVALUATION_START } from '#docs/config/setup.ts';
 import type { MockSpan, CodeLine, StagedFile, CheckRunRow, MockFinding } from '#docs/types/mocks.ts';
 
@@ -22,7 +22,7 @@ export const RULE_TREE = {
 // The window shows the text of the runbook that the setup prompt points to, from the start of "Try gspot" to its scan,
 // and a last line that marks the cut.
 export const SETUP_RUNBOOK = {
-    file: DOCS_PATHS.setup.replace(/^https:\/\//u, ''),
+    file: CLI_REFERENCE.urls.setup.replace(/^https:\/\//u, ''),
     label: 'The first steps of Try gspot in setup.md',
     promptTitle: 'Prompt',
     promptLabel: 'The setup prompt',

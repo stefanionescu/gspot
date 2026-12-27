@@ -1,7 +1,7 @@
 allowed_words = ["Docker", "Trivy"]
 
 [configuration]
-description = "Dockerfiles and Compose files: Dockerfile best practices, valid Compose files, a .dockerignore beside each Dockerfile, and image vulnerability scans."
+description = "Check Dockerfiles, Compose services and container images."
 title = "Docker"
 
 [detect]
@@ -72,7 +72,7 @@ summary = "Parses every Compose file with `docker compose config`, which needs n
 why = "Valid YAML can still hold a key that Compose rejects, and otherwise the first sign comes during a deploy."
 
 [[check]]
-example = "A Compose service with `privileged: true` reports `privileged-container`. Remove it, and add only the capabilities the service needs with `cap_add`."
+example = "A Compose service with `privileged: true` reports `privileged-container`. Remove the feature that needs host privileges and delete the privileged setting."
 files = { paths = ["**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.{yml,yaml}", "**/compose.*.{yml,yaml}", "**/compose-*.{yml,yaml}"] }
 help = "Change the service the way the message says."
 name = "service-security"
@@ -86,7 +86,7 @@ files = { tags = ["dockerfile"] }
 help = "Apply the fix that the message names."
 name = "instructions"
 stage = "commit"
-summary = "Finds `RUN` lines that can rewrite the lockfile, pipe a download into a shell, or add a second Python index, an `ADD` of a URL with no checksum, the Docker socket as a `VOLUME`, an nginx tag with no full version, and a shell as the `ENTRYPOINT`."
+summary = "Finds build instructions that change lockfiles, run downloaded code, or use unsafe package sources."
 why = "A build that rewrites its lockfile or runs a downloaded script ships code that nobody reviewed, and a shell as process 1 swallows the stop signal."
 
 [[check]]

@@ -15,6 +15,9 @@ export const OFFLINE_ENVIRONMENT = {
     MISE_OFFLINE: '1',
 } as const;
 
+// git output
+export const GIT_LINE_END = /\r?\n$/u;
+
 // processes
 export const CHILD_WAIT_MILLISECONDS = 15_000;
 export const CHILD_TIMEOUT_SECONDS = (CHILD_WAIT_MILLISECONDS - MILLISECONDS_PER_SECOND) / MILLISECONDS_PER_SECOND;
@@ -25,6 +28,7 @@ export const ROOT_LABEL = 'the root';
 
 // test programs
 export const CHECK_STAGED_COPY_OPTIONS = {
+    absent: { type: 'string' },
     file: { type: 'string' },
     bytes: { type: 'string' },
     executable: { type: 'string' },

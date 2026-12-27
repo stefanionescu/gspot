@@ -4,15 +4,14 @@ import { LINE_BREAK } from '#cli/config/system.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listDistinctTools } from '#cli/manifests/tools.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeLauncher } from '#tests/setup/system/programs.ts';
 import { runNpmPack } from '#tests/setup/runner/npm-registry.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { findMissingBuild, listDistinctTools } from '#cli/manifests/tools.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { REPOSITORY_ROOT, TEST_RUN_FOLDER } from '#tests/setup/runner/run-folder.ts';
 import { MISE_INSTALL_ARGUMENTS, MISE_BIN_PATHS_ARGUMENTS } from '#cli/config/tools/mise.ts';
@@ -47,15 +46,16 @@ async function installTestTools(): Promise<string[]> {
     const env = { MISE_STATE_DIR: join(TEST_RUN_FOLDER, MISE_STATE_FOLDER) };
     const configurations = readConfigurations().values().toArray();
     const names = listDistinctTools(configurations)
-        .filter((tool) => tool.system !== true && findMissingBuild(tool, host) === undefined)
+        .filter((tool) => tool.system !== true && findMissingBuild(tool) === undefined)
         .flatMap((tool) => findMisePin(tool)?.name ?? []);
     // The npm installer tests pin the pnpm of the test tools, and gspot runs that pin through mise exec.
     const pnpm = JSON.parse(await readFile(join(toolModules, 'pnpm', PACKAGE_JSON), 'utf8')) as { version: string };
+    const requests = [...names, `pnpm@${pnpm.version}`];
     await mkdir(folder);
     await writeFile(config, buildMiseProject(configurations).content);
     for (const commandArguments of [
         [...MISE_TRUST, config],
-        [...MISE_INSTALL_ARGUMENTS, ...names, `pnpm@${pnpm.version}`],
+        [...MISE_INSTALL_ARGUMENTS, ...requests],
     ]) {
         const result = await spawnCommand(commandArguments, {
             cwd: folder,
@@ -64,7 +64,7 @@ async function installTestTools(): Promise<string[]> {
         process.stderr.write(result.stderr);
         if (result.code !== 0) throw new Error(`Test tools failed: ${result.stdout}${result.stderr}`);
     }
-    const bins = await spawnCommand([...MISE_BIN_PATHS_ARGUMENTS, ...names], { cwd: folder, env });
+    const bins = await spawnCommand([...MISE_BIN_PATHS_ARGUMENTS, ...requests], { cwd: folder, env });
     if (bins.code !== 0) throw new Error(`Test tool paths failed: ${bins.stdout}${bins.stderr}`);
     return bins.stdout.trim().split(LINE_BREAK);
 }

@@ -148,7 +148,8 @@ export async function readTreeStatus(root: string, cancelSignal?: AbortSignal): 
         unstaged: listPaths(1),
         untracked: { paths: untracked, unreadablePaths },
         hasStagedChanges: tracked.some((record) => record[0] !== UNCHANGED_STATUS),
-        hasUnstagedChanges: tracked.some((record) => record[1] !== UNCHANGED_STATUS),
+        // Untracked records, including undecodable names, start with ?? and can affect a child process.
+        matchesIndex: records.every((record) => record[1] === UNCHANGED_STATUS),
     };
 }
 
@@ -162,11 +163,13 @@ export async function readChangedPaths(
     const merged = base.hash;
     const committed = await readGitPaths(root, [...GIT_DIFF_NAMES_ARGUMENTS, merged, 'HEAD', '--'], { cancelSignal });
     const { staged, unstaged, untracked } = await readTreeStatus(root, cancelSignal);
-    const commits = await readGitLines(root, [...GIT_CHANGED_COMMITS_ARGUMENTS, `${merged}..HEAD`, '--'], {
+    const range = [`${merged}..HEAD`];
+    const commits = await readGitLines(root, [...GIT_CHANGED_COMMITS_ARGUMENTS, ...range, '--'], {
         cancelSignal,
     });
     return {
         reference: compared,
+        range,
         paths: [...new Set([...committed, ...staged, ...unstaged, ...untracked.paths])].toSorted((a, b) =>
             compareText(a, b),
         ),

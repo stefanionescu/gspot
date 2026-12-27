@@ -11,7 +11,7 @@ import { NODE_PROGRAM, GSPOT_FOLDER } from '#cli/config/system.ts';
 import { sep, join, dirname, basename, relative } from 'node:path';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
-import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
+import { isInFolder, findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 /**
 The read follows links only inside the repository. A path outside the tool project reads as no package.json, so a walk
@@ -19,8 +19,7 @@ up from a tool of the tool project reads nothing above that project.
 */
 export function readToolProjectPackage(root: string, path: string): PackageJson | undefined {
     const relativePath = findLocalPath(root, path);
-    if (relativePath === undefined || !(relativePath === GSPOT_FOLDER || relativePath.startsWith(`${GSPOT_FOLDER}/`)))
-        return undefined;
+    if (relativePath === undefined || !isInFolder(relativePath, GSPOT_FOLDER)) return undefined;
     const target = readUnlessMissing(() => openFiles(root).readCanonicalPath(relativePath));
     if (target === undefined) return undefined;
     const nativeTarget = relative(root, target);

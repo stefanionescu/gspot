@@ -82,7 +82,7 @@ function formatInvalidValue(message: string, command: string | undefined): strin
     const fix =
         choices === undefined ? detail : `Use ${new Intl.ListFormat('en', { type: 'disjunction' }).format(choices)}.`;
     const subject = option ?? `gspot ${String(command)}`;
-    return `The value ${value} is not valid for ${subject}. ${fix}`;
+    return `The value ${value.trim() === '' ? JSON.stringify(value) : value} is not valid for ${subject}. ${fix}`;
 }
 
 function formatCommanderSentence(error: CommanderError, command: string | undefined): string {
@@ -221,6 +221,27 @@ function isVersionRun(program: Command, name: string): boolean {
     return name === '' || program.commands.some((command) => command.name() === name);
 }
 
+/**
+Commander may reject an argument before it reaches a later output flag. Skip operands even when they resemble flags.
+*/
+function listOptionWords(program: Command, commandArguments: string[]): string[] {
+    const words: string[] = [];
+    const args = commandArguments.values();
+    let command: Command['commands'][number] | undefined;
+    for (const word of args) {
+        if (word === '--') break;
+        words.push(word);
+        if (command === undefined && !word.startsWith('-'))
+            command = program.commands.find((each) => each.name() === word);
+        if (
+            command?.options.some((option) => option.required && (option.long === word || option.short === word)) ===
+            true
+        )
+            args.next();
+    }
+    return words;
+}
+
 export function buildProgram(onAction: (definition: AnyCommandDefinition, command: Command) => Promise<void>): Command {
     const program: Command = new Command('gspot')
         .description(cliPackage.description)
@@ -249,7 +270,6 @@ export function buildProgram(onAction: (definition: AnyCommandDefinition, comman
 }
 
 export async function runProgram(commandArguments: string[], cwd: string): Promise<number> {
-    const options = setOutputFromArguments(commandArguments);
     let exitCode = 0;
     let annotations: readonly string[] = [];
     let endReport: (() => void) | undefined;
@@ -269,6 +289,7 @@ export async function runProgram(commandArguments: string[], cwd: string): Promi
         printResult(result);
         ({ exitCode, annotations = [] } = result);
     });
+    const options = setOutputFromArguments(listOptionWords(program, commandArguments));
     try {
         const [name = ''] = program.parseOptions(commandArguments).operands;
         if (isVersionRun(program, name)) {

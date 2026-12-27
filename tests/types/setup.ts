@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import type { Linter } from 'eslint';
-import type { Finding } from '#cli/types/engine.ts';
 import type { Level } from '#cli/types/settings.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import type { Finding, RunReport } from '#cli/types/engine.ts';
 import type { miseLockfileSchema } from '#cli/schemas/parsers.ts';
 
 export type SandboxWrite = {
@@ -126,9 +126,13 @@ export type FindingRow = { file: string; line: number | undefined; rule: string 
 
 type SampleFinding = Partial<Pick<Finding, 'file' | 'rule' | 'line' | 'column' | 'message'>>;
 
+export type SampleRun = { code: number; report: RunReport };
+
 export type CheckSample = SandboxChanges & {
     check: string;
     apply?: boolean | undefined;
+    scope?: string;
+    noFiles?: readonly string[];
     expected: SampleFinding;
     findings?: readonly SampleFinding[];
     corrected?: SampleFix;

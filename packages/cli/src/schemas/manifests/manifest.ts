@@ -142,6 +142,10 @@ const namingTableSchema = z.strictObject({
     exception: writtenNamingExceptionSchema.array().default([]),
 });
 
+export const semgrepRulesSchema = z.object({
+    rules: z.array(z.object({ id: nonemptyStringSchema, message: nonemptyStringSchema })).min(1),
+});
+
 export const manifestSchema = z
     .strictObject({
         folder: z.string(),

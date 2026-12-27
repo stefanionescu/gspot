@@ -4,12 +4,14 @@ import { Readable } from 'node:stream';
 import { runProgram } from '#cli/main.ts';
 import { readFile } from 'node:fs/promises';
 import type { RunReport } from '#cli/types/engine.ts';
+import { compareText } from '#cli/system/text/order.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readHeadCommit } from '#tests/setup/system/git.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { captureTerminal } from '#tests/setup/system/terminal.ts';
+import { options as outputOptions } from '#cli/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -17,6 +19,25 @@ import type { ErrorCode, CommandFailureJson } from '#cli/types/system.ts';
 import type { Sandbox, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
 
 export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
+
+/**
+Reject empty reports and skipped checks before testing the selected checks and scopes.
+*/
+export function parsePassingReport(output: ProcessOutput): RunReport {
+    if (output.code !== 0) throw new Error(`Check exited ${String(output.code)}. ${output.stderr}${output.stdout}`);
+    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    if (
+        report.exitCode !== 0 ||
+        report.failed.length > 0 ||
+        report.checks.length === 0 ||
+        report.checks.some(({ status, findings }) => status !== 'passed' || findings.length > 0)
+    )
+        throw new Error(`Expected only passing checks. ${output.stdout}`);
+    const checks = report.checks.toSorted(
+        (left, right) => compareText(left.check, right.check) || compareText(left.scope, right.scope),
+    );
+    return { ...report, checks };
+}
 
 export function listFindingRows(report: RunReport): FindingRow[] {
     return report.checks.flatMap(({ findings }) => findings.map(({ file, line, rule }) => ({ file, line, rule })));
@@ -35,6 +56,7 @@ export async function runGspot(
     using output = captureTerminal();
     const { stdout, stderr } = output;
     const variables: Record<string, string> = { ...GSPOT_ENVIRONMENT, ...environment };
+    const previousOptions = { ...outputOptions };
     const stdin = Object.getOwnPropertyDescriptor(process, 'stdin')!;
     using _environment = overrideEnvironment(variables);
     try {
@@ -46,6 +68,7 @@ export async function runGspot(
         const code = await runProgram([...commandArguments], cwd);
         return { code, stdout: stdout.join(''), stderr: stderr.join('') };
     } finally {
+        Object.assign(outputOptions, previousOptions);
         Object.defineProperty(process, 'stdin', stdin);
     }
 }

@@ -1,15 +1,12 @@
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { findCheck } from '#cli/manifests/checks.ts';
-import type { Check } from '#cli/types/manifests.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
 import { runCheckCode, runCheckPlan } from '#cli/engine/run/checks.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
-import type { Finding, CheckCode, RunResult, RunOptions, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
+import type { Finding, RunResult, RunOptions, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 /**
 The run options that every test run of the shipped checks takes, as `gspot check` passes them: the generation of the
@@ -18,11 +15,7 @@ code of its own that declares outputs.
 */
 export const SHIPPED_RUN = {
     generation: CHECK_GENERATION,
-    selectCheckCode: (check: Check): CheckCode | undefined =>
-        CHECK_CODE[check.id] ??
-        (check.generator_outputs === undefined
-            ? undefined
-            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
+    selectCheckCode,
 } satisfies Pick<RunOptions, 'generation' | 'selectCheckCode'>;
 
 export function planSandboxCheck(
@@ -84,6 +77,7 @@ export function getBuiltInCheck(
     const code = shipped === undefined ? undefined : SHIPPED_RUN.selectCheckCode(shipped.check);
     if (code?.check === undefined) throw new Error(`${checkId} has no built-in check.`);
     return async (session, planned) => {
+        if (planned.check.id !== checkId) throw new Error(`Expected a plan for ${checkId}, got ${planned.check.id}.`);
         const result = await runCheckCode({ ...session, generation: CHECK_GENERATION, selection }, planned, code, {});
         return [...result.findings];
     };

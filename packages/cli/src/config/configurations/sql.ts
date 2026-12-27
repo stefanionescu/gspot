@@ -48,6 +48,7 @@ export const SQLFLUFF_RULE_OPTIONS = {
     'ambiguous.column_references': { group_by_and_order_by_style: 'explicit' },
 } as const;
 export const SQL_FILES = ['**/*.sql', '**/*.pgsql', '**/*.psql'] as const;
+export const SQL_TAG = 'sql';
 
 // keywords check
 // The space between each keyword and the bracket after it. ARRAY takes none, as the Postgres manual writes it.
@@ -261,13 +262,13 @@ export const SPECIAL_NAME = new RegExp(
 );
 
 // postgres copies
-export const OFFSET_ZERO = /\bOFFSET\s+0\b/giu;
-export const PARAMETER_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
-export const PARAMETER_WORD = /^(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)/u;
-export const QUALIFIED_OPERATOR =
-    /(?<![\w$])OPERATOR\s*\(\s*(?:"(?:[^"]|"")*"|[\p{L}_][\p{L}\p{N}_$]*)\s*\.\s*[+*/<>=~!@#%^&|\u{60}?-]+\s*\)/giu;
+const OPERATOR_SCHEMA = /^(?:[A-Za-z_\u{80}-\u{10FFFF}][\w$\u{80}-\u{10FFFF}]*|"(?:[^"]|"")+")$/u;
+const POSTGRES_OPERATOR = /^[+*/<>=~!@#%^&|\u{60}?-]+$/u;
+export const QUALIFIED_OPERATOR = ['(', OPERATOR_SCHEMA, '.', POSTGRES_OPERATOR, ')'] as const;
 export const SAVEPOINT_KINDS = new Set(['TRANS_STMT_SAVEPOINT', 'TRANS_STMT_ROLLBACK_TO', 'TRANS_STMT_RELEASE']);
+export const SAVEPOINT_WORDS = new Set(['ROLLBACK', 'SAVEPOINT', 'RELEASE']);
 export const SQL_COPY_WORD = /SELECT \d+|\$\d+|OPERATOR \(g\d*\.=\)/gu;
+export const SQL_LINE_BREAK = /\r?\n/gu;
 export const SQL_FIX_REFUSAL = 'SQLFluff changed protected SQL or introduced a finding. The file remains unchanged.';
 
 // sqlfluff check
@@ -295,17 +296,12 @@ export const ROWS_FROM_TABLE_RULES: ReadonlySet<string> = new Set(['CP02', 'ST11
 export const SELECT_LIST_END = /\bfrom\b/giu;
 export const SELECT_LIST_START = /\bselect\b/giu;
 export const SQLFLUFF_ALIAS_RULE = 'AL03';
-// SQLFluff skips these rules in the copy of function bodies: indentation follows the PL/pgSQL blocks, the blanked copy
-// starts and ends the file, and PL/pgSQL variables look like unknown columns.
-export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set([
-    'LT02',
-    'LT12',
-    'LT13',
-    'LT15',
-    'RF01',
-    'RF02',
-    'RF03',
-]);
+// The body copy leaves gaps outside queries. Its indentation follows PL/pgSQL blocks.
+export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set(['LT02', 'LT12', 'LT13', 'LT15']);
+export const SQLFLUFF_CHECK = 'sql/sqlfluff';
+export const SQLFLUFF_COLUMN_RULES = new Set(['RF02', 'RF03']);
+export const SQLFLUFF_CONSISTENCY_RULE = 'RF03';
+export const SQLFLUFF_CONSISTENCY_ARGS = ['--rules', 'RF03'] as const;
 export const SQLFLUFF_EXCLUDE_FLAG = '--exclude-rules';
 // The run on the copy of function bodies drops parse errors: Postgres checks the syntax of a body when the migration
 // runs.

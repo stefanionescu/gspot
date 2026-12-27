@@ -1,18 +1,26 @@
 import type { Node } from '@pgsql/types';
+import { remember } from '#cli/system/cache.ts';
+import type { RunCache } from '#cli/types/system.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
+import { listSchemaChanges } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { PUBLIC_SCHEMA, FUNCTION_KINDS, RELATION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { applyRole, applyRoleTransaction } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
 import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { applyAlterPolicy, applyCreatePolicy } from '#cli/configurations/database/postgres/checks/schema/policies.ts';
+import { moveFunctions, applyDropFunction } from '#cli/configurations/database/postgres/checks/schema/routines.ts';
 
 import {
     adoptIndex,
     renameIndex,
     applyCreateIndex,
 } from '#cli/configurations/database/postgres/checks/schema/indexes.ts';
+import {
+    renamePolicy,
+    applyAlterPolicy,
+    applyCreatePolicy,
+} from '#cli/configurations/database/postgres/checks/schema/policies.ts';
 import {
     addConstraint,
     dropConstraint,
@@ -29,6 +37,12 @@ import type {
     SchemaAlterations,
 } from '#cli/types/configurations/postgres.ts';
 import {
+    applyAlterFunction,
+    applyFunctionGrant,
+    applyCreateFunction,
+    applyDefaultFunctionPrivileges,
+} from '#cli/configurations/database/postgres/checks/schema/functions.ts';
+import {
     addColumn,
     dropColumn,
     dropTables,
@@ -37,14 +51,6 @@ import {
     applyViewOptions,
     applyCreateTable,
 } from '#cli/configurations/database/postgres/checks/schema/relations.ts';
-import {
-    moveFunctions,
-    applyDropFunction,
-    applyAlterFunction,
-    applyFunctionGrant,
-    applyCreateFunction,
-    applyDefaultFunctionPrivileges,
-} from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 
 const ALTERATIONS: SchemaAlterations = {
     AT_EnableRowSecurity: (state, at) => state.secured.add(at.table),
@@ -97,29 +103,29 @@ const DROP_APPLIERS: Partial<Record<string, (state: SchemaState, name: string, n
     },
 };
 
-const applyDrop: StatementApplier<'DropStmt'> = (statement, state) => {
+const applyDrop: StatementApplier<'DropStmt'> = (statement, state, migration) => {
     const { removeType: droppedKind = '' } = statement.fields;
-    if (FUNCTION_KINDS.has(droppedKind)) applyDropFunction(statement, state);
+    if (FUNCTION_KINDS.has(droppedKind)) applyDropFunction(statement, state, migration);
     else if (droppedKind === 'OBJECT_SCHEMA') dropSchema(statement, state);
     for (const { items } of listNodeFields(statement.fields.objects, 'List'))
         DROP_APPLIERS[droppedKind]?.(state, qualifyNameList(items), items);
 };
 
-const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
+const applyRename: StatementApplier<'RenameStmt'> = (statement, state, migration) => {
     const { relation = {}, newname: name = '', subname: previous = '', renameType = '' } = statement.fields;
     const relationName = qualifyRelation(relation);
-    if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields);
+    if (FUNCTION_KINDS.has(renameType)) moveFunctions(state, statement.fields, renameType, { statement, migration });
     if (RELATION_KINDS.has(renameType)) {
         renameRelation(state, relationName, qualifyRelation({ ...relation, relname: name }));
         return;
     }
     switch (renameType) {
         case 'OBJECT_INDEX': {
-            renameIndex(state, relationName, name);
+            renameIndex(state, relationName, name, { migration, statement });
             break;
         }
         case 'OBJECT_TABCONSTRAINT': {
-            renameConstraint(state, relationName, previous, name);
+            renameConstraint(state, { table: relationName, migration, statement }, previous, name);
             break;
         }
         case 'OBJECT_COLUMN': {
@@ -127,7 +133,7 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
             break;
         }
         case 'OBJECT_POLICY': {
-            moveEntry(state.policies.get(relationName), previous, name);
+            renamePolicy(state, { table: relationName, migration, statement }, previous, name);
             break;
         }
         default: {
@@ -139,9 +145,10 @@ const applyRename: StatementApplier<'RenameStmt'> = (statement, state) => {
 /**
 Apply an ALTER ... SET SCHEMA of a relation or a function.
 */
-const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = ({ fields }, state) => {
+const applySetSchema: StatementApplier<'AlterObjectSchemaStmt'> = (statement, state, migration) => {
+    const { fields } = statement;
     const { objectType = '', relation } = fields;
-    if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields);
+    if (FUNCTION_KINDS.has(objectType)) moveFunctions(state, fields, objectType, { statement, migration });
     if (!RELATION_KINDS.has(objectType)) return;
     renameRelation(
         state,
@@ -162,6 +169,8 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
     },
     CreateFunctionStmt: applyCreateFunction,
     AlterFunctionStmt: applyAlterFunction,
+    VariableSetStmt: applyRole,
+    TransactionStmt: applyRoleTransaction,
     GrantStmt: applyFunctionGrant,
     AlterDefaultPrivilegesStmt: applyDefaultFunctionPrivileges,
     CreatePolicyStmt: applyCreatePolicy,
@@ -171,8 +180,11 @@ const STATEMENT_APPLIERS: SqlStatementVisitors<void, [SchemaState, Migration]> =
     IndexStmt: applyCreateIndex,
 };
 
-export function buildDatabaseSchema(migrations: Migration[]): Schema {
+function replaySchema(migrations: readonly Migration[]): SchemaState {
     const state: SchemaState = {
+        issues: [],
+        constraints: new Map(),
+        renames: new Map(),
         indexes: [],
         foreignKeys: new Map(),
         tables: new Map(),
@@ -182,32 +194,49 @@ export function buildDatabaseSchema(migrations: Migration[]): Schema {
         functions: new Map(),
         columns: new Map(),
         newReplacements: [],
-        publicCallDefaults: { global: true, schemas: new Set() },
+        publicCallDefaults: new Map(),
+        role: { session: undefined, current: undefined },
+        sessionRole: undefined,
     };
-    for (const migration of migrations)
-        for (const statement of migration.statements) {
-            const apply = STATEMENT_APPLIERS[statement.kind] as StatementApplier<SqlStatement['kind']> | undefined;
-            apply?.(statement, state, migration);
-        }
-    const foreignKeys = state.foreignKeys
-        .values()
-        .flatMap((keys) => keys.values())
-        .toArray();
-    const indexed = new Map<string, TableIndex[]>();
-    for (const index of state.indexes) {
-        const indexes = indexed.get(index.table) ?? [];
-        indexes.push({ columns: index.columns, unique: index.unique });
-        indexed.set(index.table, indexes);
+    for (const { migration, statement } of listSchemaChanges(migrations)) {
+        const apply = STATEMENT_APPLIERS[statement.kind] as StatementApplier<SqlStatement['kind']> | undefined;
+        apply?.(statement, state, migration);
     }
-    return {
-        tables: state.tables,
-        secured: state.secured,
-        unprotectedViews: state.unprotectedViews,
-        foreignKeys,
-        indexed,
-        policies: state.policies,
-        functions: state.functions,
-        columns: state.columns,
-        newReplacements: state.newReplacements,
-    };
+    return state;
+}
+
+const SCHEMA = Symbol('migration schema');
+
+/**
+The migration reader owns this ordered array for one scope and one set of input bytes. Only the
+replay mutates its working state. Consumers share the finished schema for that session.
+*/
+export function buildDatabaseSchema(migrations: readonly Migration[], cache: RunCache): Schema {
+    return remember(cache, SCHEMA, migrations, () => {
+        const state = replaySchema(migrations);
+        const foreignKeys = state.foreignKeys
+            .values()
+            .flatMap((keys) => keys.values())
+            .toArray();
+        const indexed = new Map<string, TableIndex[]>();
+        for (const index of state.indexes) {
+            if (index.partial === true) continue;
+            const indexes = indexed.get(index.table) ?? [];
+            indexes.push({ columns: index.columns, unique: index.unique });
+            indexed.set(index.table, indexes);
+        }
+        return {
+            issues: state.issues,
+            renames: state.renames,
+            tables: state.tables,
+            secured: state.secured,
+            unprotectedViews: state.unprotectedViews,
+            foreignKeys,
+            indexed,
+            policies: state.policies,
+            functions: state.functions,
+            columns: state.columns,
+            newReplacements: state.newReplacements,
+        };
+    });
 }

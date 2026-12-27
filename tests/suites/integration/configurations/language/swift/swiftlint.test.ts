@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
-import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -12,16 +11,16 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { LinterJsonFinding } from '#tests/types/integration.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     CAST_SWIFT,
@@ -37,7 +36,7 @@ import {
     SWIFTLINT_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/swift.ts';
 
-const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint'), host) === undefined;
+const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint')) === undefined;
 
 const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
@@ -78,7 +77,7 @@ test.skipIf(!hasSwiftlintBuild).each([...XCTEST_SCOPES])(
         ]);
         await writeFile(join(root, `${prefix}Sources/Value.swift`), CORRECTED_PARSER_SOURCE);
         const corrected = await spawnCommand(command, options);
-        expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+        expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'swift/swiftlint', scope }]);
     },
 );
 
@@ -127,7 +126,7 @@ test.skipIf(!hasSwiftlintBuild).each(['AppTests', 'AppTests/Helpers'])(
             cwd: sandbox.path,
             env: { ...GSPOT_ENVIRONMENT },
         });
-        expect(result.code, result.stdout + result.stderr).toBe(0);
+        expect(parsePassingReport(result).checks).toMatchObject([{ check: 'swift/swiftlint', scope }]);
     },
 );
 
@@ -159,7 +158,8 @@ test.skipIf(!hasSwiftlintBuild)(
             check: 'swift/swiftlint',
             files: { 'ios/Sources/App/Cast.swift': CAST_SWIFT },
         });
-        expect(result).toMatchObject([
+        expect([result.code, result.report.exitCode]).toStrictEqual([1, 1]);
+        expect(result.report.checks).toMatchObject([
             {
                 check: 'swift/swiftlint',
                 scope: 'ios',
@@ -232,6 +232,8 @@ test.skipIf(!hasSwiftlintBuild).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
         );
         const result = { ...resultOutput, report: runReportSchema.parse(JSON.parse(resultOutput.stdout)) };
         expect(result.code, result.stdout + result.stderr).toBe(code);
+        if (code === 0)
+            expect(parsePassingReport(result).checks).toMatchObject([{ check: 'swift/swiftlint', scope: '' }]);
         expect(listFindingRows(result.report)).toStrictEqual([...findings]);
     },
 );

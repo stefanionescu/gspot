@@ -1,16 +1,15 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
+import type { Scope } from '#cli/types/settings.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { selectScope } from '#cli/repository/scopes.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { listDistinctTools } from '#cli/manifests/tools.ts';
-import { selectScopePath } from '#cli/repository/scopes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import type { Scope, Settings } from '#cli/types/settings.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
-import { listApplicableTables } from '#cli/settings/values/written.ts';
 import { listCommandWords } from '#cli/repository/setup/command-words.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
@@ -28,25 +27,21 @@ import {
     KNIP_JAVASCRIPT_ENTRY_FILES,
 } from '#cli/config/configurations/javascript/projects.ts';
 
-function selectEntryFiles(settings: Settings, scopes: Scope[], scopePath: string): string[] {
-    const authored = listApplicableTables(settings, scopePath).flatMap(({ table, scopePath: tableScopePath = '' }) =>
-        (table.javascript?.entry_files ?? []).map((pattern) => joinScopeSelector(pattern, tableScopePath, 'glob')),
-    );
-    const nearest = scopes
-        .filter((each) => each.path === selectScopePath(scopePath, scopes))
-        .flatMap((scope) => [
-            ...(isConfigurationSelected([scope], JAVASCRIPT_CONFIGURATION) ? KNIP_JAVASCRIPT_ENTRY_FILES : []).map(
-                (pattern) => joinScopeSelector(pattern, scopePath, 'glob'),
-            ),
-            ...listCodePatterns(scope.settings.test_files),
-            ...(scope.settings.tables.javascript?.script_files ?? []),
-            ...(scopePath === '' ? [KNIP_ESLINT_CONFIG] : []),
-        ]);
-    const entries = new Set([...authored, ...nearest]);
+function selectEntryFiles(scopes: Scope[], scopePath: string): string[] {
+    const scope = selectScope(scopePath, scopes);
+    const javascript = scope.settings.tables.javascript;
+    const defaults = isConfigurationSelected([scope], JAVASCRIPT_CONFIGURATION) ? KNIP_JAVASCRIPT_ENTRY_FILES : [];
+    const entries = new Set([
+        ...(javascript?.entry_files ?? []),
+        ...defaults.map((pattern) => joinScopeSelector(pattern, scopePath, 'glob')),
+        ...listCodePatterns(scope.settings.test_files),
+        ...(javascript?.script_files ?? []),
+        ...(scopePath === '' ? [KNIP_ESLINT_CONFIG] : []),
+    ]);
     return [...entries].flatMap((entry) => buildScopePattern(entry, scopePath) ?? []);
 }
 
-function buildWorkspaces(cache: RunCache, settings: Settings, scopes: Scope[]) {
+function buildWorkspaces(cache: RunCache, scopes: Scope[]) {
     const selected = scopes.filter(({ settings: scopeSettings }) =>
         scopeSettings.configurations.includes(JAVASCRIPT_CONFIGURATION),
     );
@@ -61,7 +56,7 @@ function buildWorkspaces(cache: RunCache, settings: Settings, scopes: Scope[]) {
             return [
                 path === '' ? '.' : path,
                 {
-                    entry: selectEntryFiles(settings, scopes, path),
+                    entry: selectEntryFiles(scopes, path),
                     ...(path !== '' && ignored !== undefined && { ignoreDependencies: ignored }),
                 },
             ];
@@ -102,7 +97,7 @@ function listFileTaskPackages(planned: PlannedConfig, dependencyNames: Set<strin
 function buildKnipFile(planned: PlannedConfig): string {
     const { scope } = planned;
     const { scopes, toolConfigurations: configurations } = planned.session;
-    const { settings, cache, startRunner } = planned.session;
+    const { cache, startRunner } = planned.session;
     const options = getTable(scope.settings, 'javascript');
     const scanner = getTable(scope.settings, 'dependencies').bun_scanner;
     const ignoredGlobs = convertIgnoreSections(
@@ -123,7 +118,7 @@ function buildKnipFile(planned: PlannedConfig): string {
         .filter((tool) => tool.kind === 'package')
         .flatMap((tool) => tool.installers['npm']?.name ?? [])
         .filter((name) => !dependencyNames.has(name));
-    const workspaces = buildWorkspaces(cache, settings, scopes);
+    const workspaces = buildWorkspaces(cache, scopes);
     const externals = [
         ...new Set(scopes.flatMap(({ settings: scopeSettings }) => scopeSettings.tables.javascript?.externals ?? [])),
     ];

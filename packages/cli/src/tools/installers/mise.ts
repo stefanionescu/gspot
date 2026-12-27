@@ -1,18 +1,17 @@
 import { join, dirname } from 'node:path';
 import { patch } from '@decimalturn/toml-patch';
 import { remember } from '#cli/system/cache.ts';
-import { getRequired } from '#cli/system/maps.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
+import { findMissingBuild } from '#cli/manifests/tools.ts';
 import { miseLockfileSchema } from '#cli/schemas/parsers.ts';
 import { NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+import { isTable, getRequired, findValueAt } from '#cli/system/tables.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
@@ -36,7 +35,6 @@ import {
     MISE_CHECKSUM_MISMATCH,
     MISE_INSTALL_ARGUMENTS,
     MISE_LOCKED_ENVIRONMENT,
-    MISE_BIN_PATHS_ARGUMENTS,
     CHECKSUM_MISMATCH_MESSAGE,
     MISE_CEILING_PATHS_VARIABLE,
     MISE_TRUSTED_PATHS_VARIABLE,
@@ -46,8 +44,7 @@ function selectMiseTools(install: ToolInstall) {
     const { session, tools, checkTools } = install;
     const configurations = session.toolConfigurations;
     const hookTools = tools.filter(
-        (tool) =>
-            checkTools.has(tool.name) && findMissingBuild(tool, host) === undefined && findMisePin(tool) !== undefined,
+        (tool) => checkTools.has(tool.name) && findMissingBuild(tool) === undefined && findMisePin(tool) !== undefined,
     );
     const toolNamesByPin = new Map(hookTools.map((tool) => [findMisePin(tool)?.name, tool.name]));
     const pins = listMisePins(configurations).filter(
@@ -198,13 +195,7 @@ function fillPlatformChecksum(platform: object, system: string, pin: MiseToolPin
 
 function fillVersionChecksums(version: Record<string, unknown>, pin: MiseToolPin): void {
     for (const [name, platform] of Object.entries(version))
-        if (
-            name.startsWith(MISE_PLATFORM_PREFIX) &&
-            typeof platform === 'object' &&
-            platform !== null &&
-            !Array.isArray(platform) &&
-            !(platform instanceof Date)
-        )
+        if (name.startsWith(MISE_PLATFORM_PREFIX) && isTable(platform))
             fillPlatformChecksum(platform, name.slice(MISE_PLATFORM_PREFIX.length), pin);
 }
 
@@ -227,7 +218,7 @@ export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | unde
 }
 
 export async function installMiseTools(install: ToolInstall): Promise<MiseInstall> {
-    const { session, steps } = install;
+    const { session } = install;
     const { pins, hookTools, toolNamesByPin } = selectMiseTools(install);
     if (
         !remember(session.toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
@@ -244,13 +235,18 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
     const names = pins.map((pin) => pin.name);
     if (names.length > 0) {
         await runMiseInstall(install, [...MISE_INSTALL_ARGUMENTS, ...names]);
-        steps.push([...MISE_BIN_PATHS_ARGUMENTS, ...names]);
     }
     // With no selected pin to install, the lookups still read the bin paths of every mise pin of the session.
     const { paths, failure = '' } = await readMiseBinPaths(
         session.root,
         names.length > 0 ? names : [...new Set(listMisePins(session.toolConfigurations).map((pin) => pin.name))],
-        { timeoutSeconds: session.settings.tool_timeout_seconds, project: project.content, rerun: install.rerun },
+        {
+            timeoutSeconds: session.settings.tool_timeout_seconds,
+            project: project.content,
+            rerun: install.rerun,
+            cancelSignal: session.cancelSignal,
+            steps: install.steps,
+        },
     );
     if (names.length === 0) return { installed: '', note: failure, binPaths: paths, tools: [] };
     const toolCount = `${String(names.length)} ${MISE_TOOL_NOUN}${names.length === 1 ? '' : 's'}`;

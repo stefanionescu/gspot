@@ -160,9 +160,14 @@ function buildCommentFix(
 ): TSESLint.ReportFixFunction | null {
     if (comment.loc.start.line > last.loc.end.line) return null;
     const text = source.getText();
+    const leading = source.getCommentsBefore(first).at(-1);
+    if (leading !== undefined && isToolDirective(leading) && leading.loc.end.line + 1 === first.loc.start.line)
+        return null;
+    const newline = text.indexOf('\n', comment.range[1]);
+    const ending = text[newline - 1] === '\r' || (newline === -1 && text.includes('\r\n')) ? '\r\n' : '\n';
     return (fixer) => [
         fixer.removeRange(buildRemovalRange(source, text, comment)),
-        fixer.insertTextBefore(first, `${source.getText(comment)}\n`),
+        fixer.insertTextBefore(first, `${source.getText(comment)}${ending}`),
     ];
 }
 

@@ -54,3 +54,31 @@ test('Python reads use the preceding import binding and decode literal escapes',
         }).map(({ key }) => key),
     ).toStrictEqual(['API_KEY']);
 });
+
+test('Python parameters and unpacked names shadow the imported environment reader only in their scope', async () => {
+    using tree = await parseSource(
+        'python',
+        `from os import getenv
+
+def by_parameter(getenv: object):
+    return getenv("PARAMETER")
+
+def by_unpacking():
+    other, getenv = inputs
+    return getenv("UNPACKED")
+
+def live():
+    return getenv("API_KEY")
+
+value = getenv("PORT")
+`,
+    );
+    const reads = ENVIRONMENT_REFERENCE_LISTERS.python(tree.rootNode, {
+        environmentFunctions: [],
+        readerVariables: new Set(),
+    });
+    expect(reads.map(({ key, line }) => ({ key, line }))).toStrictEqual([
+        { key: 'API_KEY', line: 11 },
+        { key: 'PORT', line: 13 },
+    ]);
+});

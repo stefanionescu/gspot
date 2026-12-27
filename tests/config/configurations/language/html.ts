@@ -46,3 +46,23 @@ export const URL_MARKUP_CASES = [
     { markup: '<img src="data:image/svg+xml,example" alt="Image">', scheme: '', columns: [] },
     { markup: '<a href="data:text/plain,example" download>Download</a>', scheme: '', columns: [] },
 ] as const;
+export const BUILT_PAGE_ERRORS = {
+    source: `<!DOCTYPE html>
+<html lang="en">
+<head><title>Example</title></head>
+<body>
+<nav aria-label="Site">Home</nav>
+<nav aria-label="Site">Docs</nav>
+<button>Copy</button>
+<button type="button"></button>
+<ul><div>Row</div></ul>
+</body>
+</html>`,
+    findings: [
+        ['unique-landmark', 5],
+        ['unique-landmark', 6],
+        ['no-implicit-button-type', 7],
+        ['text-content', 8],
+        ['element-permitted-content', 9],
+    ],
+};

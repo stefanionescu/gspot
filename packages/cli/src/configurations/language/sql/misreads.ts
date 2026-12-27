@@ -1,9 +1,9 @@
 import type { Finding } from '#cli/types/engine.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { replaceRanges, listLineStarts } from '#cli/system/text/positions.ts';
 
 import type {
     CopiedBodies,
@@ -31,6 +31,7 @@ import {
     SQLFLUFF_SPACE_RULE,
     SQLFLUFF_OFFSET_RULE,
     OPENING_BRACKET_NEXT,
+    SQLFLUFF_COLUMN_RULES,
     POSITIONAL_SET_BRANCH,
     ROWS_FROM_TABLE_RULES,
     SQLFLUFF_SELECT_RULES,
@@ -130,6 +131,9 @@ function findTopWord(masked: string, pattern: RegExp, from: number): number | un
 }
 
 const MISREADS: ReadonlyArray<(place: SqlfluffFindingPlace) => boolean> = [
+    ({ rule, source, offset }) => SQLFLUFF_COLUMN_RULES.has(rule) && source.nonColumns.has(offset),
+    ({ rule, source, offset }) => rule === SQLFLUFF_REFERENCE_RULE && source.qualifiers.has(offset),
+    ({ rule, source, offset }) => rule === SQLFLUFF_PARSE_RULE && source.syntax.has(offset),
     ({ rule, source, offset }) => rule === SQLFLUFF_OFFSET_RULE && source.planning.has(offset),
     // SQLFluff reads `ANY (`, `EXISTS (`, and the other keywords before a bracket as function calls. sql/keywords
     // checks the space before the bracket.
@@ -167,7 +171,6 @@ const MISREADS: ReadonlyArray<(place: SqlfluffFindingPlace) => boolean> = [
 ];
 
 const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange, bodies: CopiedBodies) => boolean> = [
-    (rule, offset, _run, { planning }) => rule === SQLFLUFF_OFFSET_RULE && planning.has(offset),
     (rule, _offset, run, { gaps }) =>
         rule === SQLFLUFF_SPACE_RULE && gaps.some(({ start, end }) => start < run.end && end > run.start),
     (rule, offset, _run, { selects }) =>
@@ -179,17 +182,15 @@ const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange
 
 export function buildSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
-    const starts: number[] = [];
-    let offset = 0;
-    for (const line of lines) {
-        starts.push(offset);
-        offset += line.length + 1;
-    }
+    const masked = replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray());
     return {
         lines,
-        starts,
+        starts: listLineStarts(text),
+        nonColumns: new Set(),
+        qualifiers: new Set(),
+        syntax: new Set(),
         planning: new Set(),
-        masked: replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()),
+        masked,
     };
 }
 

@@ -1,4 +1,3 @@
-import type { CheckCode } from '#cli/types/engine.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
 import type { CodeBlock, SqlStatement } from '#cli/types/parsers.ts';
@@ -15,6 +14,7 @@ import type {
     LayoutFormat,
     SearchedText,
     WrittenLists,
+    MigrationCheck,
 } from '#cli/types/configurations/postgres.ts';
 import {
     COMMENT_TOKENS,
@@ -275,7 +275,7 @@ async function listEntryEdits(migration: Migration, format: LayoutFormat, cache:
     return groups.flatMap((lists) => buildListEdits(text, lists, format));
 }
 
-export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_LIST_LAYOUT_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/list-layout': {
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration, format) =>

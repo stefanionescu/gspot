@@ -1,11 +1,12 @@
-import { getTable, selectFormat } from '#cli/settings/tables.ts';
+import { getTable } from '#cli/settings/tables.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
+import { selectSqlFormat } from '#cli/configurations/language/sql/format.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
-import { SQL_FILES, SQLFLUFF_RULE_OPTIONS, SQLFLUFF_POSTGRES_RULE_OPTIONS } from '#cli/config/configurations/sql.ts';
+import { SQLFLUFF_RULE_OPTIONS, SQLFLUFF_POSTGRES_RULE_OPTIONS } from '#cli/config/configurations/sql.ts';
 
 function buildSqlfluffFile(planned: PlannedConfig): string {
-    const format = selectFormat(planned.scope.settings.tables.format, SQL_FILES, planned.scope.path);
+    const format = selectSqlFormat(planned.session, planned.scope);
     const { dialect } = getTable(planned.scope.settings, 'sql');
     const { ignored, always, levelOff } = splitDisabledRules(planned);
     const off = [...new Set([...ignored, ...always, ...levelOff])];

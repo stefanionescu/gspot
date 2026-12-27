@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -50,16 +52,15 @@ test.each([
 ])(
     '$file with $lineEnd line ends has $count code lines, without its blank and comment-only lines',
     async ({ language, file, text, count }) => {
-        await using sandbox = await createGitSandbox({
-            'gspot.toml': buildSandboxSettings([language], {
-                level: 'all',
-                tables: `[limits.${language}]\nmax_file_lines = ${String(count - 1)}\n`,
-            }),
-            [file]: text,
-        });
+        const prefix = `[limits.${language}]\nmax_file_lines = `;
+        const over = buildSandboxSettings([language], { level: 'all', tables: prefix + String(count - 1) });
+        await using sandbox = await createGitSandbox({ 'gspot.toml': over, [file]: text });
         const message = `This file has ${String(count)} code lines, over the limit of ${String(count - 1)} in limits.${language}.max_file_lines.`;
         expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toMatchObject([
             { file, rule: 'file-lines', message },
         ]);
+        const atLimit = buildSandboxSettings([language], { level: 'all', tables: prefix + String(count) });
+        await writeFile(join(sandbox.path, 'gspot.toml'), atLimit);
+        expect(await runSandboxCheck(sandbox.path, 'structure/long-files')).toStrictEqual([]);
     },
 );

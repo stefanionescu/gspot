@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { readFile } from 'node:fs/promises';
 import { parse } from '@decimalturn/toml-patch';
+import { stat, readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { MANAGED_KEYS_NOTE } from '#cli/config/commands/edits.ts';
@@ -100,4 +100,31 @@ test.each([
         summary: expect.stringContaining('zzz') as string,
     });
     expect(await readFile(path, 'utf8')).toBe(before);
+});
+
+test('an unset value can repair missing files and the second run leaves all files alone', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql', 'typescript']),
+        'a.sql': 'SELECT 1;\n',
+    });
+    const command = ['unset', 'limits.max_file_lines', '--json'];
+    const first = await runGspot(sandbox.path, command);
+    expect(first.code, first.stdout + first.stderr).toBe(0);
+    const repaired = settingsEditOutputSchema.parse(JSON.parse(first.stdout));
+    expect(repaired.changed).toBe(false);
+    expect(repaired.summary).toContain('The setting was already unset.');
+    expect(repaired.summary).not.toContain('No change');
+    expect(repaired.written).toContain('.editorconfig');
+    const path = join(sandbox.path, 'gspot.toml');
+    const before = await stat(path);
+    const repeat = await runGspot(sandbox.path, command);
+    expect(await stat(path)).toMatchObject({ ino: before.ino, mtimeMs: before.mtimeMs, mode: before.mode });
+    expect(repeat.code, repeat.stdout + repeat.stderr).toBe(0);
+    expect(settingsEditOutputSchema.parse(JSON.parse(repeat.stdout))).toMatchObject({
+        written: [],
+        deleted: [],
+        updated: [],
+        changed: false,
+        summary: 'No change. The setting was already unset. limits.max_file_lines uses its inherited value.',
+    });
 });

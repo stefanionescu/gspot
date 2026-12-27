@@ -3,15 +3,36 @@ import { TABLE_CALL } from '../../config/testing.ts';
 import type { TableCall } from '../../types/testing.ts';
 import { readTestTable } from '../../libraries/testing.ts';
 import { hasSameTokens, unwrapExpression } from '../../language/syntax.ts';
-import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
-function listCopies(table: TSESTree.Node | undefined, source: TSESLint.SourceCode): TSESTree.Node[][] {
-    const value = table === undefined ? undefined : unwrapExpression(table);
-    const rows = value?.type === AST_NODE_TYPES.ArrayExpression ? value.elements : [];
-    const groups = new Map<TSESTree.Node, TSESTree.Node[]>();
-    const values = rows.filter(
-        (each): each is TSESTree.Expression => each !== null && each.type !== AST_NODE_TYPES.SpreadElement,
+function isLiteralData(node: TSESTree.Node | null): boolean {
+    if (node === null) return false;
+    if (node.type === AST_NODE_TYPES.Literal) return !('regex' in node);
+    if (node.type === AST_NODE_TYPES.ArrayExpression) return node.elements.every((value) => isLiteralData(value));
+    return (
+        node.type === AST_NODE_TYPES.ObjectExpression &&
+        node.properties.every(
+            (entry) =>
+                entry.type === AST_NODE_TYPES.Property &&
+                entry.kind === 'init' &&
+                !entry.computed &&
+                isLiteralData(entry.value),
+        )
     );
+}
+
+function getRemoval(row: TSESTree.Node, source: TSESLint.SourceCode): [number, number] | undefined {
+    const separator = source.getTokenBefore(row, { includeComments: true });
+    if (separator === null || !ASTUtils.isCommaToken(separator)) return undefined;
+    const end = source.getTokenAfter(row, { includeComments: true });
+    if (end === null || (!ASTUtils.isCommaToken(end) && !ASTUtils.isClosingBracketToken(end))) return undefined;
+    if (source.getCommentsInside(row).length > 0) return undefined;
+    return [separator.range[0], row.range[1]];
+}
+
+function listCopies(rows: TSESTree.ArrayExpression['elements'], source: TSESLint.SourceCode): TSESTree.Node[][] {
+    const groups = new Map<TSESTree.Node, TSESTree.Node[]>();
+    const values = rows.filter((each): each is TSESTree.Expression => isLiteralData(each));
     for (const row of values) {
         const first = groups.keys().find((each) => hasSameTokens(each, row, source)) ?? row;
         groups.set(first, [...(groups.get(first) ?? []), row]);
@@ -32,7 +53,7 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a row of a parameterized Bun, Jest, or Vitest test or suite that repeats an earlier row of the same array literal, token for token. The fix deletes the copies.',
+                'Reports a literal row of a parameterized Bun, Jest, or Vitest test or suite that repeats an earlier row of the same array literal, token for token. The fix deletes copies when the surrounding separators and comments can stay intact.',
             why: 'A repeated row runs the same case twice. It costs time and suggests a case that someone meant to write and did not.',
             fix: 'Delete the copy, or change it to the case it was meant to test.',
             example: '`test.each([1, 2, 1])("adds %d", run)` reports `duplicate` on the second `1`.',
@@ -44,16 +65,21 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
         const source = context.sourceCode;
         return {
             [TABLE_CALL](node: TableCall) {
-                const groups = listCopies(readTestTable(node, context), source);
+                const table = readTestTable(node, context);
+                if (table === undefined) return;
+                const value = unwrapExpression(table);
+                if (value.type !== AST_NODE_TYPES.ArrayExpression) return;
+                const groups = listCopies(value.elements, source);
+                const hasHoles = value.elements.includes(null);
                 for (const copies of groups) {
-                    const removals = copies.map((copy): [number, number] => [
-                        source.getTokenBefore(copy)?.range[0] ?? copy.range[0],
-                        copy.range[1],
-                    ]);
+                    const removals = copies.map((row) => getRemoval(row, source));
                     context.report({
                         node: copies[0] ?? node,
                         messageId: 'duplicate',
-                        fix: (fixer) => removals.map((range) => fixer.removeRange(range)),
+                        fix: (fixer) =>
+                            !hasHoles && removals.every((range) => range !== undefined)
+                                ? removals.map((range) => fixer.removeRange(range))
+                                : null,
                     });
                 }
             },

@@ -4,7 +4,13 @@ import { writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
-import { POLICY_HISTORY_CASES } from '#tests/config/configurations/database/postgres/policies.ts';
+
+import {
+    POLICY_EDIT,
+    POLICY_SCOPES,
+    OPEN_CLAUSE_CASES,
+    POLICY_HISTORY_CASES,
+} from '#tests/config/configurations/database/postgres/policies.ts';
 
 test('row security reports a table without row level security and passes after the fix', async () => {
     const path = 'migrations/1_tables.sql';
@@ -33,14 +39,53 @@ ALTER TABLE private_data ENABLE ROW LEVEL SECURITY;\n`,
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
 });
 
-test('row security skips when no client schemas are selected', async () => {
+test.each([
+    { tables: '', exposed: [] },
+    { tables: '[postgres]\nclient_schemas = []\n', exposed: [] },
+    { tables: '[postgres]\nclient_schemas = ["public"]\n', exposed: [1] },
+    { tables: '[postgres]\nclient_schemas = ["public","private"]\n', exposed: [1, 2] },
+])('only exposure changes with $tables', async ({ tables, exposed }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres']),
-        'migrations/1_orders.sql': 'CREATE TABLE public.orders (id bigint PRIMARY KEY);\n',
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables }),
+        'migrations/1_plans.sql': POLICY_SCOPES,
     });
     const result = await runSandboxChecks(sandbox.path, { only: ['postgres/row-level-security'] });
     expect(result.report.checks).toMatchObject([
-        { status: 'skipped', findings: [], note: expect.stringContaining('postgres.client_schemas') as string },
+        { check: 'postgres/row-level-security', scope: '', status: 'failed', fileCount: 1 },
+    ]);
+    const findings = result.report.checks.flatMap(({ findings: rows }) => rows);
+    expect(findings.filter(({ rule }) => rule === 'row-security').map(({ line }) => line)).toStrictEqual([...exposed]);
+    expect(findings.filter(({ rule }) => rule !== 'row-security').map(({ rule, line }) => [line, rule])).toStrictEqual([
+        [3, 'policy-without-roles'],
+        [3, 'open-policy'],
+        [4, 'policy-without-roles'],
+        [4, 'open-policy'],
+    ]);
+});
+
+test.each([...OPEN_CLAUSE_CASES])(
+    'a policy with $clause needs a reason for each open clause',
+    async ({ clause, positions }) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['postgres']),
+            'migrations/1_plans.sql': `CREATE POLICY p ON t ${clause};\n`,
+        });
+        const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
+        expect(findings.map(({ line, column, rule }) => [line, column, rule])).toStrictEqual(
+            positions.map(([line, column]) => [line, column, 'open-policy']),
+        );
+    },
+);
+
+test('a change to one clause keeps the original location of the other', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_plans.sql': POLICY_EDIT,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
+    expect(findings.map(({ line, column, rule }) => [line, column, rule])).toStrictEqual([
+        [2, 5, 'open-policy'],
+        [5, 5, 'open-policy'],
     ]);
 });
 

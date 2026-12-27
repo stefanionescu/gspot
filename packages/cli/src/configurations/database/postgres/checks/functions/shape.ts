@@ -1,12 +1,13 @@
 import type { Session } from '#cli/types/tools.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { NOT_LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { FunctionBody, ShapeContext } from '#cli/types/configurations/postgres.ts';
+import { SQL_UNUSED_INPUT, SQL_UNUSED_PREFIX } from '#cli/config/configurations/shared.ts';
 import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
+import type { FunctionBody, ShapeContext, MigrationCheck } from '#cli/types/configurations/postgres.ts';
 
 import {
     LITERAL_PATTERNS,
@@ -19,7 +20,6 @@ import {
     FUNCTION_SHAPE_RULES,
     STRING_LITERAL_START,
     RAISE_EXCEPTION_LEVEL,
-    UNUSED_PARAMETER_PREFIX,
     FUNCTION_SHAPE_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/functions.ts';
 
@@ -159,10 +159,10 @@ function listVariableFindings(context: ShapeContext): CheckFinding[] {
 function listUnusedParameterFindings(context: ShapeContext): CheckFinding[] {
     const { entry } = context;
     return entry.inputs.flatMap((input, index) => {
-        if (input === '' || input.startsWith(UNUSED_PARAMETER_PREFIX)) return [];
+        if (input === '' || SQL_UNUSED_INPUT.test(input)) return [];
         const position = `$${String(index + 1)}`;
         if (countReads(context.texts, input) + countReads(context.texts, position) > 0) return [];
-        const renamed = `${UNUSED_PARAMETER_PREFIX}${input}`;
+        const renamed = `${SQL_UNUSED_PREFIX}${input}`;
         const message = `${input} is never read. Use it, delete it, or rename it ${renamed} when callers must still pass it.`;
         return [
             {
@@ -237,7 +237,7 @@ function listShapeFindings(entry: FunctionBody): CheckFinding[] {
 }
 
 async function checkFunctionShape(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const functions = await readFunctionBodies(session, planned, { frozen: false });
+    const functions = await readFunctionBodies(session, planned, { includeFrozen: false });
     return functions.flatMap((entry) =>
         listShapeFindings(entry).map((finding) => ({
             ...finding,
@@ -247,7 +247,7 @@ async function checkFunctionShape(session: Session, planned: PlannedCheck): Prom
     );
 }
 
-export const POSTGRES_FUNCTION_SHAPE_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_FUNCTION_SHAPE_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/function-shape': {
         check: checkFunctionShape,
         explanations: FUNCTION_SHAPE_EXPLANATIONS,

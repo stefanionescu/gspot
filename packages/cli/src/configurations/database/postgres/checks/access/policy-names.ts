@@ -2,8 +2,10 @@ import type { Session } from '#cli/types/tools.ts';
 import type { CreatePolicyStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 import { PUBLIC_ROLE, KEYWORD_ROLES } from '#cli/config/configurations/postgres/schema.ts';
+import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {
     readParsedMigrations,
@@ -52,11 +54,16 @@ function findNameMessage(policy: CreatePolicyStmt): string | undefined {
 }
 
 async function checkPolicyNames(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
+    const parsed = await readParsedMigrations(session, planned);
+    const { renames } = buildDatabaseSchema(parsed, session.cache);
+    const migrations = listUnfrozenMigrations(parsed, planned);
     return migrations.flatMap((migration) =>
         migration.statements.flatMap((statement) => {
-            if (statement.kind !== 'CreatePolicyStmt') return [];
-            const message = findNameMessage(statement.fields);
+            const renamed = renames.get(migration)?.get(statement);
+            const previous = renamed?.kind === 'policy' ? renamed.policy : undefined;
+            const policy = statement.kind === 'CreatePolicyStmt' ? statement.fields : previous;
+            if (policy === undefined) return [];
+            const message = findNameMessage(policy);
             if (message === undefined) return [];
             return [
                 {
@@ -70,6 +77,6 @@ async function checkPolicyNames(session: Session, planned: PlannedCheck): Promis
     );
 }
 
-export const POSTGRES_POLICY_NAMES_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_POLICY_NAMES_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/policy-names': { check: checkPolicyNames, explanations: POLICY_NAME_EXPLANATIONS },
 };

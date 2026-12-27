@@ -1,16 +1,14 @@
-import { isUtf8 } from 'node:buffer';
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
-import { SQL_FILES } from '#cli/config/configurations/sql.ts';
-import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
+import { fixSourceFiles } from '#cli/engine/run/fixes.ts';
+import { buildPathIgnores } from '#cli/settings/tables.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { selectFormat, buildPathIgnores } from '#cli/settings/tables.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { selectSqlFormat } from '#cli/configurations/language/sql/format.ts';
 import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { applyEdits, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 
 import type {
     Migration,
@@ -22,6 +20,7 @@ import {
     getForwardText,
     readParsedMigrations,
     listUnfrozenMigrations,
+    listProtectedMigrations,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import {
     MASK_FILLER,
@@ -153,38 +152,26 @@ async function readLayoutInput(
     planned: PlannedCheck,
 ): Promise<{ migrations: Migration[]; format: LayoutFormat }> {
     const migrations = listUnfrozenMigrations(await readParsedMigrations(session, planned), planned);
-    const {
-        print_width: width,
-        indent_style: style,
-        indent_width: size,
-    } = selectFormat(planned.scope.settings.tables.format, SQL_FILES, planned.scope.path);
+    const { print_width: width, indent_style: style, indent_width: size } = selectSqlFormat(session, planned.scope);
     return { migrations, format: { width, unit: style === 'tab' ? '\t' : ' '.repeat(size) } };
 }
 
 /**
-Rewrite the forward part of a migration with a layout fix, and tell whether the file changed. A file that ends every
-line with CRLF is edited with LF line ends and written back with CRLF. The fix reads the file as it is now, because an earlier fix of the same run may have written it. The file is written only when its statements,
-without their positions, stay the same: in the same order for `same` and `bodies`, and in any order for `reordered`.
+Keep the rollback text and line endings. Accept edits only when the parser still reads the same statements.
 */
 async function rewriteMigration(
     session: CheckSession,
-    migration: Migration,
+    { migration, source }: { migration: Migration; source: string },
     edit: (written: Migration) => Promise<string>,
     compare: RewriteCompare,
-): Promise<boolean> {
-    const files = openFiles(session.root);
-    const contents = files.read(migration.path);
-    if (contents === undefined || !isUtf8(contents.bytes)) return false;
-    const source = contents.bytes.toString('utf8');
+): Promise<string> {
     const forward = getForwardText(source);
     const { text, lineEnd, parsed: before } = await parseLayoutText(forward, session.cache);
-    if (before.error !== undefined) return false;
+    if (before.error !== undefined) return source;
     const rewritten = await edit({ ...migration, text, source: before.source, statements: before.statements });
     if (rewritten === text || !hasSameStatements(before, await parseSqlFile(rewritten, session.cache), compare))
-        return false;
-    const written = rewritten.split('\n').join(lineEnd);
-    files.write(migration.path, { bytes: Buffer.from(written + source.slice(forward.length)), mode: contents.mode });
-    return true;
+        return source;
+    return rewritten.split('\n').join(lineEnd) + source.slice(forward.length);
 }
 
 /**
@@ -231,29 +218,27 @@ export async function fixLayoutEdits(
     compare: RewriteCompare,
 ): Promise<string[]> {
     const { migrations, format } = await readLayoutInput(session, planned);
+    const protectedPaths = await listProtectedMigrations(session, planned);
     const listIgnores = buildPathIgnores(planned.scope.settings, planned.check);
-    const written = await Promise.all(
-        migrations.map(async (migration) => {
-            // A record that names no rule accepts every rule.
-            const ignoredRules = new Set(listIgnores(migration.path).map(({ rule }) => rule));
-            let isChanged = false;
-            for (const listEdits of passes) {
-                const isWritten = await rewriteMigration(
-                    session,
-                    migration,
-                    async (read) => {
-                        const edits = await listEdits(read, format);
-                        return applyLayoutEdits(
-                            read.text,
-                            edits.filter(({ rule }) => !ignoredRules.has(undefined) && !ignoredRules.has(rule)),
-                        );
-                    },
-                    compare,
-                );
-                isChanged ||= isWritten;
-            }
-            return isChanged ? [migration.path] : [];
-        }),
-    );
-    return written.flat();
+    const writable = migrations.filter((migration) => !protectedPaths.has(migration.path));
+    return fixSourceFiles(session, writable, async (migration, text) => {
+        const ignoredRules = new Set(listIgnores(migration.path).map(({ rule }) => rule));
+        if (ignoredRules.has(undefined)) return text;
+        let source = text;
+        for (const listEdits of passes) {
+            source = await rewriteMigration(
+                session,
+                { migration, source },
+                async (read) => {
+                    const edits = await listEdits(read, format);
+                    return applyEdits(
+                        read.text,
+                        edits.filter(({ rule }) => !ignoredRules.has(rule)),
+                    );
+                },
+                compare,
+            );
+        }
+        return source;
+    });
 }

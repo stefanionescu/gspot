@@ -4,8 +4,8 @@ import { openSession } from '#cli/engine/session.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { addToolFolders, findLaunchTools, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
@@ -14,13 +14,7 @@ test('a timed-out tool reports the configured time limit and the last output of 
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     session.settings.tool_timeout_seconds = 0.5;
-    const command = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-        '--line',
-        'running test 3',
-        '--wait',
-    ];
+    const command = [...FAKE_TOOL, '--line', 'running test 3', '--wait'];
     const { failure } = await runPooledToolProcess(session, command, { cwd: sandbox.path, name: 'waiting-tool' });
     expect(failure).toStrictEqual({ status: 'error', note: expect.stringContaining('0.5s') as string });
     expect(failure?.note).toEndWith('\nrunning test 3');

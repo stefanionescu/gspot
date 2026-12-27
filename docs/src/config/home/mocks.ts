@@ -1,3 +1,4 @@
+import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import type { FixLine, AgentStep, TimelineRow, SetupLanguage } from '#docs/types/mocks.ts';
 
 // agents mocks
@@ -116,8 +117,7 @@ reason = "No dependency passes an AbortSignal to glob."`,
 } as const;
 
 // setup mocks
-// Each stack shows the gspot.toml that gspot init writes for it. The format values stand for settings that init copies
-// from an existing Prettier or Ruff config.
+// An integration page and the home page show the same example file.
 export const SETUP_LANGUAGES = [
     {
         key: 'typescript',
@@ -127,53 +127,32 @@ export const SETUP_LANGUAGES = [
             {
                 key: 'node',
                 name: 'Node.js',
-                settings: {
-                    configurations: ['typescript', 'vitest'],
-                    tables: { format: { indent_width: 2, print_width: 100 } },
-                },
+                settings: INTEGRATION_PAGES.typescript.settings,
             },
             {
                 key: 'nextjs',
                 name: 'Next.js',
-                settings: {
-                    configurations: ['typescript', 'nextjs', 'react', 'react-dom'],
-                    tables: {
-                        format: { indent_width: 2, print_width: 100, semicolons: false },
-                        javascript: { import_extension: 'extensionless' },
-                    },
-                },
+                settings: INTEGRATION_PAGES.nextjs.settings,
             },
             {
                 key: 'react',
                 name: 'React',
-                settings: {
-                    configurations: ['typescript', 'react', 'react-dom', 'css', 'vitest'],
-                    tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
-                },
+                settings: INTEGRATION_PAGES.react.settings,
             },
             {
                 key: 'astro',
                 name: 'Astro',
-                settings: {
-                    configurations: ['typescript', 'astro', 'css'],
-                    tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
-                },
+                settings: INTEGRATION_PAGES.astro.settings,
             },
             {
                 key: 'svelte',
                 name: 'Svelte',
-                settings: {
-                    configurations: ['typescript', 'svelte', 'css'],
-                    tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
-                },
+                settings: INTEGRATION_PAGES.svelte.settings,
             },
             {
                 key: 'vue',
                 name: 'Vue',
-                settings: {
-                    configurations: ['typescript', 'vue', 'css'],
-                    tables: { format: { indent_width: 2 }, javascript: { import_extension: 'extensionless' } },
-                },
+                settings: INTEGRATION_PAGES.vue.settings,
             },
         ],
     },
@@ -185,15 +164,12 @@ export const SETUP_LANGUAGES = [
             {
                 key: 'django',
                 name: 'Django',
-                settings: {
-                    configurations: ['python', 'django', 'pytest'],
-                    tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
-                },
+                settings: INTEGRATION_PAGES.django.settings,
             },
             {
                 key: 'fastapi',
                 name: 'FastAPI',
-                settings: { configurations: ['python', 'fastapi', 'pytest'], tables: { format: { print_width: 88 } } },
+                settings: INTEGRATION_PAGES.fastapi.settings,
             },
             {
                 key: 'flask',
@@ -206,7 +182,7 @@ export const SETUP_LANGUAGES = [
         key: 'swift',
         name: 'Swift',
         logo: 'swift',
-        frameworks: [{ key: 'swift', name: 'Swift', settings: { configurations: ['swift', 'xcode'] } }],
+        frameworks: [{ key: 'swift', name: 'Swift', settings: INTEGRATION_PAGES.swift.settings }],
     },
     {
         key: 'sql',
@@ -216,15 +192,12 @@ export const SETUP_LANGUAGES = [
             {
                 key: 'postgres',
                 name: 'Postgres',
-                settings: { configurations: ['sql', 'postgres'], tables: { postgres: { client_schemas: ['public'] } } },
+                settings: INTEGRATION_PAGES.postgres.settings,
             },
             {
                 key: 'supabase',
                 name: 'Supabase',
-                settings: {
-                    configurations: ['typescript', 'sql', 'postgres', 'supabase'],
-                    tables: { postgres: { client_schemas: ['public'] } },
-                },
+                settings: INTEGRATION_PAGES.supabase.settings,
             },
         ],
     },
@@ -244,14 +217,14 @@ export const SETUP_LANGUAGES = [
         key: 'docker',
         name: 'Docker',
         logo: 'docker',
-        frameworks: [{ key: 'docker', name: 'Docker', settings: { configurations: ['docker'] } }],
+        frameworks: [{ key: 'docker', name: 'Docker', settings: INTEGRATION_PAGES.docker.settings }],
     },
     {
         key: 'yaml',
         name: 'YAML',
         logo: 'yaml',
         frameworks: [
-            { key: 'github-actions', name: 'GitHub Actions', settings: { configurations: ['github-actions'] } },
+            { key: 'github-actions', name: 'GitHub Actions', settings: INTEGRATION_PAGES['github-actions'].settings },
         ],
     },
 ] as const satisfies readonly SetupLanguage[];

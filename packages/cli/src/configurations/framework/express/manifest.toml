@@ -1,5 +1,5 @@
 [configuration]
-description = "Express services: request data passed straight to SQL text, and values or stack traces in the error a client reads."
+description = "Find Express routes that put request data in SQL or expose internal errors."
 requires = ["javascript"]
 suggests = ["openapi"]
 title = "Express"

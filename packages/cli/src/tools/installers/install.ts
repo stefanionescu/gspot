@@ -2,14 +2,13 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
-import { listDistinctTools } from '#cli/manifests/tools.ts';
+import { installHooks } from '#cli/tools/installers/hooks.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
-import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
+import { findMissingBuild, listDistinctTools } from '#cli/manifests/tools.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { readPythonIndexSettings } from '#cli/tools/installers/python/indexes.ts';
 import { installMiseTools, reinstallMiseTools } from '#cli/tools/installers/mise.ts';
@@ -29,7 +28,7 @@ async function listBrokenTools(install: ToolInstall, tools: Tool[], miseBinPaths
     const { session } = install;
     const inspected = await Promise.all(
         tools
-            .filter((tool) => findMissingBuild(tool, host) === undefined)
+            .filter((tool) => findMissingBuild(tool) === undefined)
             .map(async (tool) => ({
                 tool,
                 inspection: await readUncachedToolInspection(
@@ -65,14 +64,13 @@ async function repairTools(install: ToolInstall, tools: Tool[], miseBinPaths: st
 
 async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
     const { session, checkTools } = install;
-    const hooks = await readHookStatus(session, session.repository);
-    if (!hooks.ready || !isEveryLockfileFresh(install)) return false;
+    if (!isEveryLockfileFresh(install)) return false;
     const search = { ...session, runsVersionCommand: true };
     const availabilities = await Promise.all(
         install.tools
             .filter(
                 (tool) =>
-                    findMissingBuild(tool, host) === undefined &&
+                    findMissingBuild(tool) === undefined &&
                     (findPackagePin(tool) !== undefined ||
                         (findMisePin(tool) !== undefined && checkTools.has(tool.name))),
             )
@@ -85,46 +83,12 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
     return isEveryEnvironmentReady(install, paths);
 }
 
-export async function buildToolInstall(
-    session: Session,
-    input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall' | 'rerun'>,
-): Promise<ToolInstall> {
-    const configurations = session.toolConfigurations;
-    const steps: Array<readonly string[]> = [];
-    const tools = listDistinctTools(configurations);
-    const toolPackageManager = await readToolPackageManager(session, steps);
-    return {
-        session,
-        toolPackageManager,
-        // A repository without npm tools installs without reading npm settings, so a broken .npmrc does not stop it.
-        registryEnvironment: toolPackageManager === undefined ? {} : await readRegistryEnvironment(session.root),
-        pythonIndexSettings: readPythonIndexSettings(session.root),
-        releaseAgeDays: getTable(getRootScope(session.scopes).settings, 'dependencies').min_release_age_days,
-        ...input,
-        writer: openFiles(session.root),
-        generated: { files: buildToolProjects(session) },
-        tools,
-        steps,
-    };
-}
-
-/**
-Install the tools in their tool projects, inspect each one, reinstall the ones that fail, and set the hooks of this
-clone. The caller writes the tool projects first, with the other generated files. When every tool already passes,
-install only adds the Vale packages and grammars that are missing. A message that asks for another run names `rerun`,
-the command that repeats the install.
-*/
-export async function installTools(
-    session: Session,
-    input: Pick<ToolInstall, 'checkTools' | 'runsProjectInstall' | 'rerun'>,
-): Promise<InstallResult> {
-    const context = await buildToolInstall(session, input);
-    const { steps } = context;
-    await assertPackageManagerVersion(context);
+async function installMissingTools(context: ToolInstall): Promise<Pick<InstallResult, 'installed' | 'missing'>> {
+    const { session } = context;
     if (await isEveryToolInstalled(context)) {
         const { paths } = await readToolBinPaths(session);
         const added = [await installValePackages(context, paths), await installGrammars(context)];
-        return { installed: added.filter(Boolean), missing: [], notes: [], steps };
+        return { installed: added.filter(Boolean), missing: [] };
     }
     // Both steps run to the end before a failure stops the install, so no package manager writes after it.
     const [miseRun, npmRun] = await Promise.allSettled([installMiseTools(context), installNpmToolProject(context)]);
@@ -141,14 +105,49 @@ export async function installTools(
     ];
     const tools = [...mise.tools, ...npmRun.value.tools, ...python.tools];
     const broken = await repairTools(context, tools, mise.binPaths);
-    const hooks = await installHooks(session, steps);
-    if (hooks.write !== undefined) installed.push(hooks.note);
-    const notes = [hooks.write === undefined ? hooks.note : ''];
-    const missing = [mise.note, ...broken];
+    return { installed: installed.filter(Boolean), missing: [mise.note, ...broken].filter(Boolean) };
+}
+
+export async function buildToolInstall(
+    session: Session,
+    input: Pick<ToolInstall, 'runsProjectInstall' | 'rerun'>,
+): Promise<ToolInstall> {
+    const configurations = session.toolConfigurations;
+    const steps: Array<readonly string[]> = [];
+    const tools = listDistinctTools(configurations);
+    const toolPackageManager = await readToolPackageManager(session, steps);
     return {
-        installed: installed.filter(Boolean),
-        missing: missing.filter(Boolean),
-        notes: notes.filter(Boolean),
+        session,
+        toolPackageManager,
+        // A repository without npm tools installs without reading npm settings, so a broken .npmrc does not stop it.
+        registryEnvironment: toolPackageManager === undefined ? {} : await readRegistryEnvironment(session.root),
+        pythonIndexSettings: readPythonIndexSettings(session.root),
+        releaseAgeDays: getTable(getRootScope(session.scopes).settings, 'dependencies').min_release_age_days,
+        ...input,
+        checkTools: session.listHostTools(),
+        writer: openFiles(session.root),
+        generated: { files: buildToolProjects(session) },
+        tools,
         steps,
     };
+}
+
+/**
+Install the tools in their tool projects, inspect each one, reinstall the ones that fail, and set the hooks of this
+clone. The caller writes the tool projects first, with the other generated files. When every tool already passes,
+install only adds the Vale packages and grammars that are missing. A message that asks for another run names `rerun`,
+the command that repeats the install.
+*/
+export async function installTools(
+    session: Session,
+    input: Pick<ToolInstall, 'runsProjectInstall' | 'rerun'>,
+): Promise<InstallResult> {
+    const context = await buildToolInstall(session, input);
+    const { steps } = context;
+    await assertPackageManagerVersion(context);
+    const { installed, missing } = await installMissingTools(context);
+    const hooks = await installHooks(session, steps);
+    if (hooks.write !== undefined) installed.push(hooks.note);
+    const notes = hooks.write === undefined && hooks.note !== '' ? [hooks.note] : [];
+    return { installed, missing, notes, steps };
 }

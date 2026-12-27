@@ -1,12 +1,16 @@
 import { test, expect } from 'bun:test';
-import { createFileTree } from 'testdirs';
+import { testdir, createFileTree } from 'testdirs';
+import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
+import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { refuseDownloads } from '#tests/setup/system/fakes.ts';
+import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { LIST_SCOPE_SETTINGS } from '#tests/config/commands/lookup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
-import { settingsListOutputSchema, configurationsListOutputSchema } from '#tests/schemas/setup.ts';
+import { settingOutputSchema, settingsListOutputSchema, configurationsListOutputSchema } from '#tests/schemas/setup.ts';
 
 test('list shows selected and available configurations', async () => {
     await using sandbox = await createGitSandbox({});
@@ -184,4 +188,71 @@ test('the settings list prints a long value below its row and each record of a r
     const long = lines.indexOf(lines.find((line) => line.startsWith('test_files '))!);
     expect(lines[long]!.slice(column)).toMatch(/^ +gspot default$/u);
     expect(lines[long + 1]).toMatch(new RegExp(String.raw`^ {${column}}\[".*"\]$`, 'u'));
+});
+
+test('list, explain and a check agree on a stricter SQL cap and inherited test paths', async () => {
+    const tables = stringify({ limits: { max_file_lines: 90 }, scope: [{ path: 'pkg', test_files: ['extra/**'] }] });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql', 'structure'], { tables }),
+        'pkg/over.sql': 'SELECT 1;\n'.repeat(91),
+        'pkg/at.sql': 'SELECT 1;\n'.repeat(90),
+    });
+    const key = 'limits.sql.max_file_lines';
+    const listed = await runGspot(sandbox.path, ['list', 'settings', '--json']);
+    expect(listed.code, listed.stdout + listed.stderr).toBe(0);
+    const { settings } = settingsListOutputSchema.parse(JSON.parse(listed.stdout));
+    const child = settings.filter((row) => row.scope === 'pkg');
+    expect(child.find((row) => row.setting === key)).toMatchObject({
+        value: 90,
+        source: { kind: 'root', name: 'gspot.toml' },
+    });
+    const patterns = child.find((row) => row.setting === 'test_files')?.value;
+    expect(patterns).toContain('**/*.test.*');
+    expect(patterns).toContain('pkg/extra/**');
+    const explained = await runGspot(sandbox.path, ['explain', key, '--json']);
+    expect(explained.code, explained.stdout + explained.stderr).toBe(0);
+    expect(
+        settingOutputSchema.parse(JSON.parse(explained.stdout)).scopes.find((row) => row.scope === 'pkg'),
+    ).toMatchObject({ value: 90, default: 2000 });
+    const check = 'structure/long-files';
+    const checked = await runGspot(sandbox.path, ['check', '--only', check, '--json']);
+    expect(checked.code, checked.stdout + checked.stderr).toBe(1);
+    const rows = runReportSchema.parse(JSON.parse(checked.stdout)).checks;
+    expect(rows).toMatchObject([
+        { check, status: 'failed', fileCount: 2, findings: [{ file: 'pkg/over.sql', line: 1 }] },
+    ]);
+});
+
+test('list and explain show one root value even when only a child selects prose', async () => {
+    const tables = stringify({
+        prose: { max_sentence_words: 25 },
+        scope: [{ path: 'app', configurations: ['prose'] }],
+    });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables }),
+        'app/example.md': '# Example\n',
+    });
+    const key = 'prose.max_sentence_words';
+    const listed = await runGspot(sandbox.path, ['list', 'settings', '--json']);
+    expect(listed.code, listed.stdout + listed.stderr).toBe(0);
+    const { settings } = settingsListOutputSchema.parse(JSON.parse(listed.stdout));
+    expect(settings.filter((row) => row.setting === key)).toMatchObject([{ scope: '', value: 25 }]);
+    const explained = await runGspot(sandbox.path, ['explain', key, '--json']);
+    expect(explained.code, explained.stdout + explained.stderr).toBe(0);
+    expect(settingOutputSchema.parse(JSON.parse(explained.stdout)).scopes).toMatchObject([{ scope: '', value: 25 }]);
+});
+
+test('list settings reads a Swift project with an empty cache offline', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['swift']),
+        ...SWIFT_UI_FILES,
+    });
+    await using cache = await testdir();
+    using request = refuseDownloads();
+
+    const result = await runGspot(sandbox.path, ['list', 'settings', '--json'], { XDG_CACHE_HOME: cache.path });
+    expect(request).not.toHaveBeenCalled();
+    expect(result.code).toBe(0);
+    const { settings } = settingsListOutputSchema.parse(JSON.parse(result.stdout));
+    expect(settings.filter(({ setting }) => setting === 'swift.xcode_project')).toMatchObject([{ scope: '' }]);
 });

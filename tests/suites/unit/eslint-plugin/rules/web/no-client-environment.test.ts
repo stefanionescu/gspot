@@ -23,9 +23,13 @@ ruleTester.run<keyof (typeof noClientEnvironment)['meta']['messages'], [Partial<
             { name: 'private environment value outside a client module', code: 'const key = process.env.SECRET;' },
             "'use client';\nconst process = { env: { SECRET: 1 } };\nconst key = process.env.SECRET;",
             "'use client';\nconst url = Deno.env.get('NEXT_PUBLIC_URL');",
-            "'use client';\nconst { env } = process;\nconst url = env.NEXT_PUBLIC_URL;",
+            {
+                name: 'public URL through env without declared globals',
+                code: "'use client';\nconst { env } = process;\nconst url = env.NEXT_PUBLIC_URL;",
+            },
             "'use client';\nconst { argv } = process;",
             {
+                name: 'public URL through env with declared globals',
                 code: "'use client';\nconst { env } = process;\nconst url = env.NEXT_PUBLIC_URL;",
                 languageOptions: { globals: ENVIRONMENT_GLOBALS },
             },
@@ -61,10 +65,12 @@ ruleTester.run<keyof (typeof noClientEnvironment)['meta']['messages'], [Partial<
                 errors: [{ messageId: 'private', data: { public: 'VITE_*, NODE_ENV' } }],
             },
             {
+                name: 'private key through env without declared globals',
                 code: "'use client';\nconst { env } = process;\nconst key = env.SECRET;",
                 errors: [{ messageId: 'private', data: { public: 'NEXT_PUBLIC_*, NODE_ENV' }, line: 3, column: 13 }],
             },
             {
+                name: 'private key through env with declared globals',
                 code: "'use client';\nconst { env } = process;\nconst key = env.SECRET;",
                 languageOptions: { globals: ENVIRONMENT_GLOBALS },
                 errors: [{ messageId: 'private', data: { public: 'NEXT_PUBLIC_*, NODE_ENV' }, line: 3, column: 13 }],

@@ -1,4 +1,11 @@
-import type { TextRange, TextPosition } from '#cli/types/system.ts';
+import type { TextEdit, TextRange, TextPosition } from '#cli/types/system.ts';
+
+export function listLineStarts(text: string, start = 0, end = text.length): number[] {
+    const starts = [start];
+    for (let at = text.indexOf('\n', start); at !== -1 && at < end; at = text.indexOf('\n', at + 1))
+        starts.push(at + 1);
+    return starts;
+}
 
 export function getPosition(text: string, offset: number): TextPosition {
     const before = text.slice(0, offset);
@@ -15,4 +22,18 @@ export function replaceRanges(base: string, overlay: string, ranges: readonly Te
     }
     pieces.push(base.slice(offset));
     return pieces.join('');
+}
+
+/**
+Write the edits of a fix into a text, from the last edit up so that the offsets of the edits above stay true.
+*/
+export function applyEdits(text: string, edits: readonly TextEdit[]): string {
+    let written = text;
+    // An edit that replaces text goes before an insertion at the same offset, so that the insertion keeps its place.
+    const lastFirst = edits.toSorted(
+        (one, other) => other.range.start - one.range.start || other.range.end - one.range.end,
+    );
+    for (const { range, form } of lastFirst)
+        written = `${written.slice(0, range.start)}${form}${written.slice(range.end)}`;
+    return written;
 }

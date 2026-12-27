@@ -1,5 +1,5 @@
-import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
+import { SANDBOX_PACKAGES, NPM_INSTALL_FLAGS } from '#tests/config/setup/sandboxes.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
 
 // astro
@@ -15,8 +15,17 @@ export const ASTRO_PAGE_PATH = 'src/pages/index.astro';
 // expo
 export const EXPO_SANDBOX = {
     configurations: ['expo'],
-    dependencies: { expo: SANDBOX_PACKAGES.expo },
-    json: { 'app.json': { expo: { android: { package: 'com.example.app' } } } },
+    // Expo Doctor compares the installed peers with the current patch of the SDK.
+    json: {
+        'package.json': {
+            name: 'example',
+            version: '1.0.0',
+            private: true,
+            dependencies: { expo: `~${SANDBOX_PACKAGES.expo}`, react: '19.3.0', 'react-native': '~0.88.1' },
+        },
+        'app.json': { expo: { name: 'Example', slug: 'example', android: { package: 'com.example.app' } } },
+    },
+    commands: [['npm', 'install', ...NPM_INSTALL_FLAGS]],
     files: { 'android/build.gradle': '' },
 } as const;
 export const EXPO_APP_CONFIG_FINDING = {

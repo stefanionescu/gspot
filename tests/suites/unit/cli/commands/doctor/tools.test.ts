@@ -1,4 +1,5 @@
 import semver from 'semver';
+import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { mkdir, symlink } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
@@ -14,7 +15,6 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { join, dirname, extname, delimiter } from 'node:path';
-import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -22,6 +22,7 @@ import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { fakeToolExecutables, prepareLockedSandbox } from '#tests/setup/cli/tools.ts';
 
 function selectExecutableFolder(tool: Tool): string {
     const installation = findPackagePin(tool);
@@ -42,7 +43,7 @@ test.each(['ok', 'newer', 'outdated'] as const)(
             'gspot.toml': buildSandboxSettings(['zod']),
             'source.js': 'export const value = 1;\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await prepareLockedSandbox(sandbox.path);
         const tools = listDistinctTools(session.toolConfigurations);
         await createFileTree(
             sandbox.path,
@@ -64,7 +65,7 @@ test.each(['ok', 'newer', 'outdated'] as const)(
         const result = await runGspot(sandbox.path, ['doctor', '--json']);
         const report = doctorOutputSchema.parse(JSON.parse(result.stdout));
         expect(report.tools.find((tool) => tool.name === pin.name)).toMatchObject({ state, found: version });
-        expect(result.code).toBe(state === 'outdated' ? 1 : 0);
+        expect(result.code, result.stdout + result.stderr).toBe(state === 'outdated' ? 1 : 0);
     },
 );
 
@@ -172,16 +173,24 @@ test('a missing pinned program reports the version it wants', async () => {
     });
 });
 
-test('doctor reports a missing project environment of a Python scope and exits 1', async () => {
+test('doctor lists each missing Python environment once in path order and exits 1', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], { scopes: [{ path: 'api', configurations: ['python'] }] }),
+        'gspot.toml': buildSandboxSettings(['python'], {
+            scopes: ['shop', 'api', 'jobs'].map((path) => ({ path, configurations: ['python', 'pytest'] })),
+        }),
+        'shop/pyproject.toml': APP_PYPROJECT,
+        'jobs/pyproject.toml': APP_PYPROJECT,
         'pyproject.toml': APP_PYPROJECT,
         'api/pyproject.toml': APP_PYPROJECT,
         'api/.venv/pyvenv.cfg': 'home = /usr/bin\n',
     });
     const diagnosed = await runGspot(sandbox.path, ['doctor', '--json']);
     expect(diagnosed.code, diagnosed.stdout + diagnosed.stderr).toBe(1);
-    expect(doctorOutputSchema.parse(JSON.parse(diagnosed.stdout)).environments).toStrictEqual(['.venv']);
+    expect(doctorOutputSchema.parse(JSON.parse(diagnosed.stdout)).environments).toStrictEqual([
+        '.venv',
+        'jobs/.venv',
+        'shop/.venv',
+    ]);
 });
 
 test.each([
@@ -230,4 +239,22 @@ test('with no mise on PATH, doctor names mise and the tools that mise installs',
     const prefix = `mise is not on PATH. Install mise (${MISE_INSTALL_URL}), or install these tools yourself: `;
     const line = result.stdout.split('\n').find((each) => each.startsWith(prefix));
     expect(line?.slice(prefix.length, -1).split(', ')).toContain('taplo');
+});
+
+test('doctor identifies an incomplete project installation separately from stale generated files without writing', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript', 'typescript'], {
+            level: 'all',
+            tables: '[hooks]\nenabled = false\n',
+        }),
+        'package.json': '{"dependencies":{"react":"1.0.0"}}',
+        'file.ts': 'export const retries = 3;\n',
+    });
+    const result = await runGspot(sandbox.path, ['doctor', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const { notes } = doctorOutputSchema.parse(JSON.parse(result.stdout));
+    expect(notes.filter((note) => note.includes('node_modules'))).toHaveLength(1);
+    expect(notes.some((note) => note.includes('generated') && note.includes('gspot install'))).toBe(true);
+    expect(existsSync(join(sandbox.path, '.gspot'))).toBe(false);
+    expect(existsSync(join(sandbox.path, 'node_modules'))).toBe(false);
 });

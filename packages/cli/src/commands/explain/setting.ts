@@ -2,16 +2,14 @@ import type { Session } from '#cli/types/tools.ts';
 import type { Setting } from '#cli/types/settings.ts';
 import { buildSettings } from '#cli/settings/parse.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
+import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
-import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
 import { formatUnreadNote, listSettingReaders } from '#cli/engine/plan/skips.ts';
-import { findSchemaAt, RECORD_FIELDS, findNamingParent } from '#cli/settings/lookup.ts';
 import type { Explanation, SettingScope, ExplainedSetting } from '#cli/types/commands.ts';
-import { findSetting, getSettingValue, findSettingDefault, formatSettingSource } from '#cli/settings/values/inherit.ts';
+import { findSchemaAt, RECORD_FIELDS, findNamingParent, isRootOnlySetting } from '#cli/settings/lookup.ts';
 
 import {
     NOT_SET,
@@ -20,6 +18,13 @@ import {
     SHIPPED_VALUES_LINE,
     REQUIRED_REASON_TEXT,
 } from '#cli/config/commands/lookup.ts';
+import {
+    isWeakening,
+    findSetting,
+    getSettingValue,
+    findSettingDefault,
+    formatSettingSource,
+} from '#cli/settings/values/inherit.ts';
 
 function formatSettingScope(key: string, setting: Setting, scopeSetting: SettingScope): string[] {
     const { scopePath, shipped, inherited } = scopeSetting;
@@ -52,17 +57,17 @@ function formatReasonOption(setting: Setting): string {
 }
 
 function formatChangeLines(key: string, setting: Setting, scopeSetting: SettingScope): string[] {
-    if (Object.hasOwn(RECORD_FIELDS, key))
+    if (RECORD_FIELDS.has(key))
         return [`Change it: write [[${key}]] records by hand in gspot.toml, then run gspot install.`];
     const parent = findNamingParent(key);
     if (parent !== undefined) return [`Change it: gspot set ${parent}`];
     const { scopePath } = scopeSetting;
     let target = '';
     if (scopePath !== '') {
-        const quotedScope = UNQUOTED_ARGUMENT.test(scopePath) ? scopePath : `'${scopePath.replaceAll("'", "'\"'\"'")}'`;
+        const quotedScope = quoteArgument(scopePath);
         target = ` --scope ${quotedScope}`;
     }
-    const quotedKey = UNQUOTED_ARGUMENT.test(key) ? key : `'${key.replaceAll("'", "'\"'\"'")}'`;
+    const quotedKey = quoteArgument(key);
     return [
         ...formatReasonLines(setting, scopeSetting),
         `Change it: gspot set ${quotedKey} <value>${target}${formatReasonOption(setting)}`,
@@ -99,7 +104,7 @@ function readShippedSetting(key: string): ExplainedSetting | undefined {
 
 function findSessionSetting(session: Session, key: string): ExplainedSetting | undefined {
     const { settings } = session;
-    const isRootOnly = findSchemaAt(key.split('.'), scopeSchema) === undefined;
+    const isRootOnly = isRootOnlySetting(key);
     const scopes = session.scopes.flatMap((scope) => {
         const match = findSetting(scope.availableSettings, key);
         if (match === undefined || (isRootOnly && scope.path !== '')) return [];

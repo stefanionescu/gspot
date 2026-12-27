@@ -1,54 +1,70 @@
 import { relative } from 'node:path';
-import { realpathSync } from 'node:fs';
+import { LEVELS } from '#cli/config/manifests.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
-import { scopeSchema } from '#cli/schemas/settings/file.ts';
+import type { InitOptions } from '#cli/types/generation.ts';
 import { findEmptySetting } from '#cli/engine/plan/skips.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { listRepositoryFiles } from '#cli/repository/read.ts';
+import { readSettingsFile } from '#cli/settings/toml/file.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import type { Session, ToolFolders } from '#cli/types/tools.ts';
+import { readTemplate } from '#cli/generation/setup/template.ts';
+import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
-import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
-import { findSchemaAt, RECORD_FIELDS } from '#cli/settings/lookup.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
-import type { Files, RunCache, CommandResult } from '#cli/types/system.ts';
+import { RECORD_FIELDS, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
-import type { Session, Generation, ToolFolders } from '#cli/types/tools.ts';
-import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
 import { listInstallNotes, formatApplyReport } from '#cli/generation/report.ts';
 import { addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
 import { hasReleasedScanner } from '#cli/configurations/general/dependencies/bunfig.ts';
 import type { Scope, Settings, SettingMatch, AvailableSettings } from '#cli/types/settings.ts';
+import { FROM_OPTION, LEVEL_OPTION, CONFIGURATIONS_OPTION } from '#cli/config/commands/help.ts';
 import { assertConfigurationsExist, assertConfigurationsEditable } from '#cli/manifests/select.ts';
+import { FROM_CONFLICT_MESSAGE, EMPTY_CONFIGURATIONS_MESSAGE } from '#cli/config/commands/setup.ts';
 
+import {
+    MANAGED_KEYS_NOTE,
+    ADD_REMOVE_MESSAGE,
+    SCOPE_ROOT_MESSAGE,
+    REPAIRED_FILES_MESSAGE,
+    IGNORE_UNIGNORE_MESSAGE,
+} from '#cli/config/commands/edits.ts';
 import type {
+    InitFlags,
     EditContext,
+    CommandDefinition,
     SettingsEditReport,
     ConfigurationChange,
     SettingsEditContext,
     SettingsEditOptions,
     ConfigurationsOptions,
 } from '#cli/types/commands.ts';
-import {
-    MANAGED_KEYS_NOTE,
-    ADD_REMOVE_MESSAGE,
-    SCOPE_ROOT_MESSAGE,
-    FIX_INSTALL_MESSAGE,
-    REPAIRED_FILES_MESSAGE,
-    IGNORE_UNIGNORE_MESSAGE,
-    UNCHANGED_SETTINGS_MESSAGE,
-} from '#cli/config/commands/edits.ts';
+
+export const SETUP_INPUT: Pick<CommandDefinition<[], InitFlags, InitOptions>, 'options' | 'parse'> = {
+    options: [
+        { flags: FROM_OPTION },
+        { flags: CONFIGURATIONS_OPTION, list: EMPTY_CONFIGURATIONS_MESSAGE },
+        { flags: LEVEL_OPTION, choices: LEVELS },
+    ],
+    parse: ({ flags: { from, configurations, level }, cwd }) => {
+        if (from !== undefined && configurations !== undefined)
+            throw new GspotError('arguments', FROM_CONFLICT_MESSAGE);
+        return { level, template: from === undefined ? undefined : readTemplate(from, cwd), configurations };
+    },
+};
 
 function assertSettingEditable(key: string, scopePath: string): void {
-    if (Object.hasOwn(RECORD_FIELDS, key))
+    if (RECORD_FIELDS.has(key))
         throw new GspotError(
             'arguments',
             key === 'ignore'
@@ -56,11 +72,7 @@ function assertSettingEditable(key: string, scopePath: string): void {
                 : `Write [[${key}]] by hand in gspot.toml. Record lists have their own fields.`,
         );
     if (['configurations', REMOVED_CONFIGURATIONS].includes(key)) throw new GspotError('arguments', ADD_REMOVE_MESSAGE);
-    if (
-        scopePath !== '' &&
-        findSchemaAt(key.split('.')) !== undefined &&
-        findSchemaAt(key.split('.'), scopeSchema) === undefined
-    )
+    if (scopePath !== '' && isRootOnlySetting(key))
         throw new GspotError('arguments', `${key} applies to the whole repository. Leave out --scope.`);
 }
 
@@ -110,30 +122,9 @@ function listReleasedKeyNotes(previous: Session | undefined, session: Session, w
     return isReleased ? [MANAGED_KEYS_NOTE] : [];
 }
 
-async function writeEditedFiles(
-    session: Session,
-    generated: Generation,
-    { writer, summary }: { writer: Files; summary: string },
-): Promise<GeneratedFilesReport> {
-    try {
-        return await writeGeneratedFiles(session, generated, writer);
-    } catch (error) {
-        if (!(error instanceof GspotError)) throw error;
-        throw new GspotError(
-            'writing',
-            [
-                summary,
-                `gspot.toml keeps this change, and writing the generated files stopped: ${error.message}`,
-                FIX_INSTALL_MESSAGE,
-            ].join('\n'),
-            { cause: error },
-        );
-    }
-}
-
 export async function readEditContext(root: string, selecting?: readonly string[]): Promise<EditContext> {
     const file = readSettingsFile(root);
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     cache.sources.set(SETTINGS_FILE, Buffer.from(file.text));
     const settings = parseSettings(file.text, root, selecting);
     const listing = await listRepositoryFiles(cache);
@@ -202,9 +193,7 @@ export function selectSettingToEdit(
             (each) => settings.scopes.has(each.path) && findSetting(each.availableSettings, key) !== undefined,
         )?.path;
         if (selectedScope !== undefined) {
-            const quotedScope = UNQUOTED_ARGUMENT.test(selectedScope)
-                ? selectedScope
-                : `'${selectedScope.replaceAll("'", "'\"'\"'")}'`;
+            const quotedScope = quoteArgument(selectedScope);
             throw new GspotError(
                 'arguments',
                 `A configuration has the setting ${key} in the scope ${selectedScope}; add --scope ${quotedScope}.`,
@@ -238,10 +227,11 @@ export async function writeSettingsEdit(
     const writer = openFiles(root);
     const result = buildEditedSettings(root, file);
     cache.sources.set(SETTINGS_FILE, Buffer.from(result.text));
-    const session = await openSession(root, { cache, listing, settings: result.settings });
+    using session = await openSession(root, { cache, listing, settings: result.settings });
     const generated = buildGeneratedFiles(session);
-    writeSettings(writer, result.text, file.previous);
-    const report = await writeEditedFiles(session, generated, { writer, summary });
+    const report = await writeGeneratedFiles(session, generated, writer, {
+        settings: { text: result.text, previous: file.previous },
+    });
     report.notes.push(
         ...(await listInstallNotes(session, generated, report)),
         ...(options.notes ?? []),
@@ -250,7 +240,7 @@ export async function writeSettingsEdit(
     );
     const written = report.written.length + report.updated.length + report.deleted.length;
     if (written === 0 && !result.changed)
-        return buildUnchangedResult(options.unchangedSummary ?? UNCHANGED_SETTINGS_MESSAGE, report.notes);
+        return buildUnchangedResult(`No change. ${options.unchangedSummary ?? REPAIRED_FILES_MESSAGE}`, report.notes);
     const shown = result.changed ? summary : (options.unchangedSummary ?? REPAIRED_FILES_MESSAGE);
     return {
         text: `${shown}\n${formatApplyReport(report)}`,

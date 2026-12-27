@@ -37,7 +37,7 @@ const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
         {Astro.response.status === MARKDOWN_PAGE_STATUS && <link rel="alternate" type="text/markdown" href={`${Astro.url.pathname}${MARKDOWN_FILE}`} />}
         <meta name="color-scheme" content="dark" />
         <meta name="theme-color" content={CANVAS_COLOR} />
-        <link rel="icon" href={FAVICON} sizes="32x32" />
+        <link rel="icon" href={FAVICON} />
         {SITE_ICONS.map((attributes) => <link {...attributes} />)}
         <link rel="sitemap" href="/sitemap-index.xml" />
         <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />

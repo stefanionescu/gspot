@@ -130,6 +130,14 @@ export const NPMRC_REFUSALS = [
         source: 'registry=https://u:pa%zz@host/\n',
     },
     {
+        name: 'a scoped registry with an incomplete username escape',
+        source: '@company:registry=https://bad%F:pass@example.test/\n',
+    },
+    {
+        name: 'a scoped registry without an origin',
+        source: '@company:registry=bad-url\n',
+    },
+    {
         name: 'a number setting with text',
         source: 'maxsockets=not-a-number\n',
     },

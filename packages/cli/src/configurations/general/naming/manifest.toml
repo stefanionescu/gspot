@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Identifiers, files, and folders: banned words, case, length, and word count."
+description = "Set naming rules for files, folders and identifiers. List exceptions that need to keep their names."
 title = "Naming"
 
 [files]
@@ -262,6 +262,7 @@ cases = ["snake"]
 [[naming.exception]]
 allowed_names = ["_"]
 categories = ["variables", "parameters"]
+languages = ["typescript", "python", "swift", "bash"]
 paths = ["**"]
 reason = "An underscore marks a discarded binding."
 

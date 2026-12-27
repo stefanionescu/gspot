@@ -3,8 +3,6 @@ import Tile from '#docs/components/Tile.astro';
 import Button from '#docs/components/Button.astro';
 import type { ArtFile } from '#docs/types/frame.ts';
 import InlineText from '#docs/components/InlineText.astro';
-import TitleLines from '#docs/components/TitleLines.astro';
-import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
 
 type Props = {
     /**
@@ -12,9 +10,9 @@ type Props = {
     */
     art: ArtFile;
     /**
-    The two lines of the H1.
+    The page heading.
     */
-    title: readonly [string, string];
+    title: string;
     /**
     One sentence under the H1. Backticks mark code.
     */
@@ -29,7 +27,7 @@ const { art, title, lead, action } = Astro.props;
 
 <section class="page-hero" aria-labelledby="page-title">
     <Tile art={art} size={128} loading="eager" />
-    <h1 class="page-hero-title" id="page-title"><TitleLines lines={title} /></h1>
+    <h1 class="page-hero-title" id="page-title">{title}</h1>
     {
         lead !== undefined && (
             <p class="page-hero-lead">
@@ -40,7 +38,7 @@ const { art, title, lead, action } = Astro.props;
     <slot />
     <div class="page-hero-actions">
         <Button kind="primary" href={action.href} chevron>{action.label}</Button>{' '}
-        <SetupPromptButton />
+        <slot name="actions" />
     </div>
 </section>
 

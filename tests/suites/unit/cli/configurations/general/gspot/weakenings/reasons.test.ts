@@ -63,3 +63,24 @@ test('gspot/weakenings takes a reason through an ignore of the rule', async () =
     expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
     expect(report.notes).toStrictEqual(['An ignore of gspot/weakenings level covers every path: the team chose basic']);
 });
+
+test.each([
+    { head: '["MIT"]', status: 'passed' },
+    { head: '["MIT", "BSD-2-Clause", "ISC"]', status: 'failed' },
+    { head: '{value=[],reason="Legal checks separately"}', status: 'passed' },
+    { head: undefined, status: 'failed' },
+])('a license list changed to $head compares against the old permissions', async ({ head, status }) => {
+    const before = buildSandboxSettings(['licenses'], { tables: '[licenses]\nallowed = ["MIT", "ISC"]\n' });
+    await using sandbox = await createGitSandbox({ 'gspot.toml': before }, { commit: true });
+    const tables = head === undefined ? '' : `[licenses]\nallowed = ${head}\n`;
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings(['licenses'], { tables }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['gspot/weakenings'] });
+    expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status }]);
+    const { findings } = report.checks[0]!;
+    if (status === 'failed') {
+        expect(findings).toMatchObject([{ rule: 'setting' }]);
+        expect(findings[0]?.message).toContain('licenses.allowed moves');
+    } else expect(findings).toStrictEqual([]);
+    if (head?.startsWith('{') === true)
+        expect(report.notes).toContain('licenses.allowed moves from ["MIT","ISC"] to []: Legal checks separately');
+});

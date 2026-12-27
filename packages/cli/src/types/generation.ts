@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import type { SessionOptions } from '#cli/types/engine.ts';
 import type { TextRange, FileContents } from '#cli/types/system.ts';
 import type { PRINTED_RULE_TOOLS } from '#cli/config/generation/setup.ts';
 import type { FROZEN_INSTALLS } from '#cli/config/repository/projects.ts';
@@ -24,7 +23,6 @@ import type {
     LintCommand,
     ManagedKeys,
     ScopeFolder,
-    StartRunner,
     TrackedFile,
     RepositorySetup,
     ConflictingConfig,
@@ -94,7 +92,7 @@ export type GitlabJob = {
     install: readonly string[];
     checks: readonly string[];
     stage?: string;
-    cache: { key: { files: readonly string[] }; paths: readonly string[] };
+    cache: { key: { files: readonly string[]; prefix?: string }; paths: readonly string[] };
 };
 
 export type CiReference = {
@@ -181,8 +179,6 @@ export type CarryoverInput = {
     repositoryPaths: readonly string[];
     templateIgnore: readonly TomlTable[];
 };
-
-export type PlannedSettings = { carryover: Carryover; settingsText: string; settings: Settings; session: Session };
 
 export type RuleState = { on: boolean; options: unknown[] };
 
@@ -297,12 +293,3 @@ export type Template = {
 };
 
 export type LeftOutSetting = z.infer<typeof leftOutSettingSchema>;
-
-export type SettingsPlanInput = {
-    root: string;
-    draft: SettingsDraft;
-    repository: Repository;
-    conflictingConfigs: ConflictingConfig[];
-    sessionOptions: Pick<SessionOptions, 'cache' | 'listing'>;
-    startRunner: StartRunner | undefined;
-};

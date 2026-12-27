@@ -90,10 +90,6 @@ export const IGNORE_SYNTAXES = {
     glob: { form: 'glob', negation: GLOB_EXCLUSION, coversFolders: true },
 } as const;
 
-// import rule messages
-// ESLint's message template prints a category whole, so a category opens the quote that formatRefusedImport closes.
-export const IMPORT_RULE_CATEGORY = 'rule "';
-
 // node scripts
 export const NODE_SHEBANG_TAG = `${SHEBANG_TAG}node`;
 
@@ -117,6 +113,8 @@ export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres'
 export const SQL_EXTENSION = '.sql';
 
 // sql words
+export const SQL_UNUSED_PREFIX = '_';
+export const SQL_UNUSED_INPUT = new RegExp(`^${SQL_UNUSED_PREFIX}(?=[^${SQL_UNUSED_PREFIX}])`, 'u');
 export const SQL_WORD = /[a-z_][\w$]*/giu;
 
 // storage buckets

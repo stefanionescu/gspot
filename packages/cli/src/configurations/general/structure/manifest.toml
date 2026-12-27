@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Layout rules for code: import rules for Python and Swift, and the files that no import rule covers. Level all adds lone files, pass-through folders, shared name prefixes, file and folder clashes, long files, trivial functions, private functions below public ones, bare Swift do blocks, and environment reads outside the environment readers."
+description = "Check file size, duplicate code and imports between folders."
 title = "Structure"
 
 [files]
@@ -37,7 +37,7 @@ name = "import-rules"
 rules = ["SUPPRESSIONS.md"]
 runs = "scope"
 stage = "commit"
-summary = "Applies `[[import_rule]]` to Python and Swift imports and to the types that Swift files name, and reports code files that no import rule covers. ESLint applies the rules to JavaScript and TypeScript imports."
+summary = "Reports imports between layers that the project forbids and files outside the declared layers."
 when = { setting = "import_rule" }
 why = "An import across the layers, or a file outside every rule, breaks the structure that the rules describe."
 
@@ -106,21 +106,21 @@ limit_languages = ["python", "sql", "bash", "typescript"]
 limits = ["max_file_lines"]
 name = "long-files"
 stage = "commit"
-summary = "Checks the code line count of each Python, SQL, shell, Vue, Svelte, and Astro file against limits.<language>.max_file_lines, with the TypeScript limit for a component. ESLint and SwiftLint count the other languages."
+summary = "Reports files that exceed the line limit for their language."
 why = "A long file hides independent responsibilities from the reader."
 
 [[check]]
 example = "A Bash function `wrapper() { original; }` reports `trivial-function`. Replace each call of `wrapper` with `original`, and delete `wrapper`."
 files = { extensions = [".py", ".swift"], tags = ["shell"] }
-help = "Inline the function into each of its callers and delete it, or import from the module that defines the code and delete the forwarding file."
+help = "Inline a wrapper at its call sites. Keep a decision shared by several callers and methods that a contract requires. For a forwarding file, import from the defining module."
 level = "all"
 limit_languages = ["python", "swift", "bash"]
 limits = ["trivial_function_statements"]
 name = "trivial-functions"
 rules = ["WORKING.md"]
 stage = "commit"
-summary = "Finds Python, Swift, and Bash functions at or under `limits.trivial_function_statements` statements, and files that hold only imports, re-exports, and aliases."
-why = "A function of one or two statements makes the reader jump for nothing."
+summary = "Finds short Python, Swift and Bash functions to review for inlining. Skips recognized entry points and decisions called twice in the same file. Also finds files that contain only imports, re-exports or aliases."
+why = "A wrapper that just forwards its arguments adds another definition to read."
 
 [[check]]
 example = "A TypeScript file whose `function parseRow` sits below `export function loadRows` reports `private-below-public`. Move `parseRow` above `loadRows`."

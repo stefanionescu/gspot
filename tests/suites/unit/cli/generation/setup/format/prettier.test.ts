@@ -52,7 +52,7 @@ test('init reads the format settings of each scope', async () => {
 
 test('init carries the prettier key of package.json, which Prettier reads before .prettierrc', async () => {
     await using sandbox = await createGitSandbox(PRETTIER_KEY_SAMPLE.files);
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings['format']).toMatchObject(PRETTIER_KEY_SAMPLE.format);
 });
 
@@ -63,7 +63,7 @@ test.each([...UNREADABLE_PRETTIER_FILES])(
             [path]: text,
             'source.js': 'export const count = 1;\n',
         });
-        const { plan } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+        const { plan } = await planSandboxInit(sandbox.path);
         expect([...plan.deleted, ...plan.write].find((file) => file.path === path)?.note).toContain(
             PRETTIER_SCRIPT_NOTE,
         );
@@ -75,7 +75,7 @@ test.each([
     { path: '.prettierrc.cjs', text: 'module.exports = { printWidth: 100, semi: false };\n' },
 ])('init reads the JavaScript Prettier config $path', async ({ path, text }) => {
     await using sandbox = await createGitSandbox({ [path]: text, 'source.js': 'export const count = 1;\n' });
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings['format']).toMatchObject({ print_width: 100, semicolons: false });
 });
 
@@ -85,7 +85,7 @@ test('init reads a Prettier config that prints without echoing its output', asyn
         'source.js': 'export const count = 1;\n',
     });
     using output = captureTerminal();
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings['format']).toMatchObject({ semicolons: false });
     expect(output.stdout.join('') + output.stderr.join('')).not.toContain('formatter std');
 });
@@ -96,7 +96,7 @@ test('init runs no Prettier config outside the root and the scopes', async () =>
             "import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('ran', import.meta.url), '');\nexport default {};\n",
         'source.js': 'export const count = 1;\n',
     });
-    await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    await planSandboxInit(sandbox.path);
     expect(existsSync(join(sandbox.path, 'tests/samples/ran'))).toBe(false);
 });
 
@@ -112,7 +112,7 @@ test('init carries the tab, semicolon, comma, bracket, arrow, and prose options 
         }),
         'source.ts': 'export {};\n',
     });
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings['format']).toMatchObject({
         indent_style: 'tab',
         semicolons: false,

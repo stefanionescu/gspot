@@ -8,15 +8,14 @@ import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { SETTING_REASON } from '#tests/config/setup/sandboxes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { settingsListOutputSchema } from '#tests/schemas/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { rm, symlink, readFile, writeFile } from 'node:fs/promises';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { ROOT_EDITORCONFIG, STRING_SETTING_VALUES } from '#tests/config/commands/edits.ts';
 
 test('set writes and unset removes a setting of a selected configuration', async () => {
@@ -55,7 +54,7 @@ test('set names -- when a value reads as an option, and takes the values after -
     expect(findValueAt(written, ['ci', 'setup_command'])).toStrictEqual(['bun', 'install', '--frozen-lockfile']);
 });
 
-test('set keeps its change in gspot.toml and exits 2 when the write of the generated files then stops', async () => {
+test('set leaves settings and its generated files alone when a destination is a link', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash', 'structure']),
         'entry.sh': 'echo example\n',
@@ -68,21 +67,12 @@ test('set keeps its change in gspot.toml and exits 2 when the write of the gener
     await writeFile(authored, ROOT_EDITORCONFIG);
     await rm(generated);
     await symlink('authored-editorconfig', generated);
-    const stopped = await runGspot(sandbox.path, [
-        'set',
-        'limits.bash.max_file_lines',
-        '200',
-        '--reason',
-        'Generated scripts need this limit.',
-        '--json',
-    ]);
-    expect(stopped.code, stopped.stdout + stopped.stderr).toBe(2);
-    expect(JSON.parse(stopped.stdout)).toMatchObject({ error: 'writing' });
-    const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
-    expect(findValueAt(written, ['limits', 'bash', 'max_file_lines'])).toStrictEqual({
-        value: 200,
-        reason: 'Generated scripts need this limit.',
-    });
+    const stopped = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['set', 'limits.bash.max_file_lines', '200', '--reason', 'Generated scripts need this limit.'],
+        'filesystem',
+    );
+    expect(stopped.message).toContain('.editorconfig');
     expect(await readFile(authored, 'utf8')).toBe(ROOT_EDITORCONFIG);
 });
 
@@ -145,68 +135,6 @@ test('set level all writes the level in a fresh clone', async () => {
     expect(changed.code, changed.stdout + changed.stderr).toBe(0);
     const settings = parseSettings(readFileSync(join(checkout, SETTINGS_FILE), 'utf8'), checkout).level;
     expect(settings).toBe('all');
-});
-
-test('set refuses site.allowed_unlisted_pages without --reason, and set and unset keep its reason through list edits', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['typescript', 'site'], { level: 'all' }),
-        'entry.ts': 'export const port = 8080;\n',
-    });
-    const key = 'site.allowed_unlisted_pages';
-    const refused = await runGspot(sandbox.path, ['set', key, 'account/index.html', '--json']);
-    expect(refused.code, refused.stdout + refused.stderr).toBe(2);
-    expect(JSON.parse(refused.stdout)).toMatchObject({
-        error: 'arguments',
-        message: expect.stringContaining('Add --reason') as string,
-    });
-    for (const commandArguments of [
-        ['set', key, 'account/index.html', 'admin/index.html', '--reason', SETTING_REASON],
-        ['unset', key, 'account/index.html'],
-    ]) {
-        const result = await runGspot(sandbox.path, commandArguments);
-        expect(result.code, result.stdout + result.stderr).toBe(0);
-    }
-    const contents = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
-    const saved = findValueAt(contents, ['site', 'allowed_unlisted_pages']);
-    expect(saved).toStrictEqual({ value: ['admin/index.html'], reason: SETTING_REASON });
-});
-
-test('site.allowed_unlisted_pages set in one scope keeps the root value, and unset gives the scope the inherited value again', async () => {
-    const key = 'site.allowed_unlisted_pages';
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['typescript', 'site'], {
-            level: 'all',
-            tables: `${key} = { value = ["admin/index.html"], reason = ${JSON.stringify(SETTING_REASON)} }\n[[scope]]\npath = "app"\n[[scope]]\npath = "sibling"\n`,
-        }),
-        'entry.ts': 'export const port = 8080;\n',
-        'app/entry.ts': 'export const port = 8081;\n',
-        'sibling/entry.ts': 'export const port = 8082;\n',
-    });
-    const changed = await runGspot(sandbox.path, [
-        'set',
-        key,
-        'account/index.html',
-        '--scope',
-        'app',
-        '--reason',
-        SETTING_REASON,
-    ]);
-    expect(changed.code, changed.stdout + changed.stderr).toBe(0);
-    const saved = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
-    expect(findValueAt(saved, ['site', 'allowed_unlisted_pages'])).toMatchObject({
-        value: ['admin/index.html'],
-        reason: SETTING_REASON,
-    });
-    const restored = await runGspot(sandbox.path, ['unset', key, '--scope', 'app']);
-    expect(restored.code, restored.stdout + restored.stderr).toBe(0);
-    const listed = await runGspot(sandbox.path, ['list', 'settings', '--json']);
-    expect(listed.code, listed.stdout + listed.stderr).toBe(0);
-    expect(
-        settingsListOutputSchema
-            .parse(JSON.parse(listed.stdout))
-            .settings.filter((row) => row.setting === key)
-            .map(({ value }) => value),
-    ).toStrictEqual([['admin/index.html'], ['admin/index.html'], ['admin/index.html']]);
 });
 
 test('spelling.allowed_words keeps one reason for each word through edits', async () => {

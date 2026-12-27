@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
@@ -19,12 +18,7 @@ test('project pytest is found in its virtual environment, and the global executa
     const search = {
         folders: [join(sandbox.path, 'project')],
         timeoutSeconds: 1,
-        toolCache: {
-            root: realpathSync(sandbox.path),
-            sources: new Map(),
-            texts: new WeakMap(),
-            values: new Map(),
-        } satisfies RunCache,
+        toolCache: openRunCache(sandbox.path),
     };
     const project = await listExecutablePaths(sandbox.path, 'pytest', search);
     expect(project.paths).toStrictEqual([join(sandbox.path, 'project', executable)]);
@@ -45,7 +39,7 @@ test('a program in a folder that mise lists is found without asking mise for its
         folders: [join(sandbox.path, '.gspot')],
         miseBinPaths: [installs],
         timeoutSeconds: 1,
-        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        toolCache: openRunCache(sandbox.path),
     });
     expect(paths).toStrictEqual([join(installs, isWindows ? 'vale.exe' : 'vale')]);
     expect(spawn).not.toHaveBeenCalled();

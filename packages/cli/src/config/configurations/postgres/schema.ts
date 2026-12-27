@@ -1,3 +1,4 @@
+import type { TransactionStmt } from '@pgsql/types';
 import type { RuleExplanations } from '#cli/types/tools.ts';
 import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
 
@@ -8,16 +9,17 @@ export const FOREIGN_KEY_INDEX_RULE = 'foreign-key-index';
 export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
     [FOREIGN_KEY_INDEX_RULE]: {
         description:
-            'Each foreign key has an index that starts with all its columns, in any order, or a primary or unique key whose columns all belong to the foreign key.',
-        why: 'Deleting or updating a parent row looks up the child rows by every column of the foreign key. Without such an index, that lookup reads the whole child table.',
-        fix: 'Create an index that starts with all columns of the foreign key, in a new migration.',
+            'A full index must start with all foreign key columns in any order. A primary or unique key made only of those columns also qualifies.',
+        why: 'A parent update or delete looks up child rows. A partial index covers only rows that meet its condition. Gspot requires an index that covers every row.',
+        fix: 'Add a full index in a new migration. If you verified the lookup with PostgreSQL, you can record an exception for this foreign key with the query plan as the reason.',
         example:
-            'A foreign key on `orders.customer_id` with no index that starts with `customer_id` reports `foreign-key-index`.',
+            'A foreign key on `orders.customer_id` with no full index that starts with `customer_id` reports `foreign-key-index`.',
     },
     [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;
 
 // schema check
+export const AMBIGUOUS_ROUTINE_RULE = 'ambiguous-routine';
 // The schema of the built-in types. The grammar writes it before the SQL spellings of a type, such as `integer`.
 export const BUILT_IN_SCHEMA = 'pg_catalog';
 // Postgres names the privilege to call a function EXECUTE.
@@ -67,6 +69,14 @@ export const RELATION_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJ
 export const SCHEMA_NAME_INDEX = -2;
 export const SEARCH_PATH_SETTING = 'search_path';
 export const SECURITY_INVOKER_OPTION = 'security_invoker';
+export const TRANSACTION_ENDS: ReadonlySet<TransactionStmt['kind']> = new Set([
+    'TRANS_STMT_COMMIT',
+    'TRANS_STMT_ROLLBACK',
+]);
+export const TRANSACTION_STARTS: ReadonlySet<TransactionStmt['kind']> = new Set([
+    'TRANS_STMT_BEGIN',
+    'TRANS_STMT_START',
+]);
 export const TRIGGER_RETURN_TYPES: ReadonlySet<string> = new Set(['trigger', 'event_trigger']);
 
 // constraint-names check

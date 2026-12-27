@@ -40,7 +40,7 @@ export const NO_SETTINGS_MESSAGE = 'There is no gspot.toml here. Run gspot init 
 export const SETTINGS_ENCODING_MESSAGE = 'gspot.toml must contain valid UTF-8 text.';
 
 // ignore paths
-export const ESCAPED_GLOB_CHARACTERS = /\\([()[\]{}*?!+@])/gu;
+export const ESCAPED_GLOB_CHARACTERS = /\\([()[\]{}*?!+@,|])/gu;
 
 // levels
 export const ALL_LEVEL_SUMMARY =

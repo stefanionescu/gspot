@@ -225,3 +225,28 @@ CREATE INDEX ON app.orders (customer_id);
         'Name this index orders_<subject>_index.',
     ],
 } as const;
+
+// renames
+export const KEY_RENAMES = {
+    files: {
+        'migrations/1_create.sql': `CREATE TABLE app.orders (
+    id int CONSTRAINT orders_pkey PRIMARY KEY,
+    price int CONSTRAINT orders_price_check CHECK (price > 0)
+);
+CREATE INDEX orders_price_index ON app.orders(price) WHERE price > 10;
+`,
+        'migrations/2_rename.sql': `ALTER TABLE app.orders RENAME CONSTRAINT orders_price_check TO bad;
+ALTER TABLE app.orders RENAME CONSTRAINT bad TO orders_amount_check;
+ALTER INDEX app.orders_pkey RENAME TO wrong;
+ALTER TABLE app.orders RENAME CONSTRAINT wrong TO orders_pkey;
+ALTER INDEX app.orders_price_index RENAME TO amount;
+ALTER INDEX app.amount RENAME TO orders_amount_index;
+DROP INDEX app.orders_amount_index;
+`,
+    },
+    findings: [
+        { line: 1, rule: 'constraint-name' },
+        { line: 3, rule: 'constraint-name' },
+        { line: 5, rule: 'index-name' },
+    ],
+} as const;

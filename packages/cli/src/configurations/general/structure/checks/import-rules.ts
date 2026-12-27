@@ -13,12 +13,15 @@ import { listScriptPatterns } from '#cli/configurations/language/javascript/sour
 import { SWIFT_CONFIGURATION, PYTHON_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { ImportOwners, ImportRuleLookup } from '#cli/types/configurations/structure.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
+import { NODE_SHEBANG_TAG, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { listSwiftModules } from '#cli/configurations/general/structure/checks/swift-modules.ts';
-import { formatRefusedImport } from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import { listRefusedTypeFindings } from '#cli/configurations/general/structure/checks/refused-types.ts';
 import { PYTHON_EXTENSIONS, SWIFT_IMPORT_NODE, SWIFT_IDENTIFIER_NODE } from '#cli/config/parsers/code.ts';
-import { NODE_SHEBANG_TAG, IMPORT_RULE_CATEGORY, ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 
+import {
+    formatRefusedImport,
+    formatImportRuleName,
+} from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import {
     CONFIG_PATTERNS,
     PYTHON_SOURCE_ROOTS,
@@ -70,7 +73,7 @@ function findRefusedOwner(
         .map((owner) => (owner === undefined ? undefined : lookup.rules[owner]?.name))
         .filter((name) => name !== undefined)
         .filter((name) => !allowed.includes(name));
-    return refused.length === 0 ? undefined : `${IMPORT_RULE_CATEGORY}${String(refused[0])}`;
+    return refused.length === 0 ? undefined : formatImportRuleName(String(refused[0]));
 }
 
 async function validateFileImports(

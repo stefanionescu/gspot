@@ -1,30 +1,20 @@
 ---
 title: JavaScript and TypeScript
-description: "gspot checks JavaScript and TypeScript code with ESLint, with the TypeScript compiler, and with Knip, which finds code that nothing uses."
+description: "Choose browser or Node.js globals, set import extensions and check types in JavaScript and TypeScript projects."
 configurations: [javascript, typescript]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-<ChecksTable />
+ESLint checks the code. TypeScript checks types. Knip finds unused code.
 
-`javascript/eslint` runs rules from ESLint, unicorn, security, import-x, regexp, n, jsdoc, and the gspot plugin, and
-framework configurations add their own. Level `all` adds sorted imports, size limits, and no default exports.
-`gspot explain javascript/eslint <rule>` explains one rule.
-
-At level `all`, `no-new` and `no-labels` report every case of `gspot/no-unthrown-error` and
-`gspot/no-switch-case-labels`, so gspot turns off the two gspot rules. They stay on when your settings ignore their
-ESLint rule or give it options. Where they are off, ESLint reports a comment that disables one of them as unused. Its
-fix removes the rule name, or the whole comment when the comment names no other rule.
-
-A `package.json` turns on `javascript` when it lists a package other than the tools that gspot runs itself, such as
-`eslint` or `typescript`. A dependency on `vitest` or `wrangler` counts. Declaration files alone do not turn on
-`typescript`.
+Before you commit, `javascript/eslint` checks the changed files. To look up a finding, run
+`gspot explain javascript/eslint <rule>` from the repository root. Replace `<rule>` with the name in the report.
 
 ## JavaScript runtimes
 
-ESLint gives each file one runtime: the set of global names, such as `window` or `process`, that the file can use
-without an import.
+ESLint uses the runtime to select available globals and check imports.
+For example, `node:fs` belongs in a Node.js script. A browser module can use `document` without an import.
 
 | Files                                                                                | Runtime                                                   |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
@@ -34,11 +24,8 @@ without an import.
 | React Native sources                                                                 | Native globals                                            |
 | Next.js sources                                                                      | Node.js built-ins, because server components can use them |
 
-A plain script that an HTML page loads is an ordinary module. `javascript/eslint` reports `no-undef` for `document` in
-it until a record gives it the `browser` runtime.
-
-To give some files another runtime, add a `[[tools.eslint.override]]` record, with paths from the root folder of the
-repository. When two records match a file, the later record wins.
+If a plain script runs in the browser, tell ESLint where to find it. Otherwise, ESLint reports
+`no-undef` on `document`. Paths start at the repository root. When several records match, the last one wins.
 
 ```toml title="gspot.toml"
 [[tools.eslint.override]]
@@ -54,36 +41,50 @@ paths = ["src/serviceworker.js"]
 runtime = "serviceworker"
 ```
 
-Use a name from the [globals package](https://github.com/sindresorhus/globals), such as `browser`, `node`, `worker`, or
-`serviceworker`. With an unknown name, `javascript/eslint` stops and lists the valid names. For server code inside a
-browser or React Native project, set the runtime `node`. Browser and native files get no Node.js lint rules.
-
-## TypeScript compiler
-
-- With your own `tsconfig.json`, gspot keeps your compiler options and adds the strict options that the level needs.
-- Without one, gspot writes a TypeScript project for the source files of each scope.
-- gspot uses the TypeScript compiler of your project for the type checks and for the lint rules that read types. When
-  your project has no compiler, gspot uses the one that `gspot install` pins.
-
-`javascript/tsc` checks the JSDoc types of JavaScript files. It reads your `jsconfig.json`, or your `tsconfig.json` when
-no `jsconfig.json` exists. With neither file, gspot writes a jsconfig for the check.
+Choose a name from the [globals package](https://github.com/sindresorhus/globals). For server code in a
+browser or React Native project, choose `node`.
 
 ## Import extensions
 
-`javascript.import_extension` sets how a relative import of a code file ends: `js`, `ts`, or `extensionless`. `gspot init`
-picks the value from the project:
+The same TypeScript module can have different import paths. Choose the form the program that loads the
+module expects. Use `javascript.import_extension` to set the extension.
 
-| Project                                                                                                             | Style           |
-| ------------------------------------------------------------------------------------------------------------------- | --------------- |
-| The tsconfig sets `allowImportingTsExtensions` or `rewriteRelativeImportExtensions`                                 | `ts`            |
-| The tsconfig uses `NodeNext`                                                                                        | `js`            |
-| The tsconfig uses `Bundler`, the project depends on a bundler such as Vite, or it uses Astro, React, Svelte, or Vue | `extensionless` |
-| Any other project                                                                                                   | `js`            |
+For a file that imports `log` from a neighboring module, the path depends on the loader.
 
-With Astro, React, Svelte, or Vue, `ts` applies only when the code already imports `.ts` files. An import of a style
-sheet or a JSON file keeps its extension. `.mjs` files, `.cjs` files, and Node.js scripts with a shebang always import
-the full file name, because Node.js needs it. In these files, an import alias such as `#lib/log` must come from the
-`imports` field of `package.json`, because Node.js does not read tsconfig paths.
+| Loader                                         | Setting         | Import path |
+| ---------------------------------------------- | --------------- | ----------- |
+| Node.js running compiled JavaScript            | `js`            | `log.js`    |
+| A runtime that loads TypeScript files directly | `ts`            | `log.ts`    |
+| A bundler that resolves extensions             | `extensionless` | `log`       |
 
-For modules that a host application provides at run time, follow
+Keep the relative prefix on a local import. For example, with `js` the source reads as follows.
+
+```typescript title="src/main.ts"
+import { log } from './log.js';
+```
+
+`gspot init` reads the compiler options, dependencies, and existing imports. Check the value it writes if
+you change runtimes. Keep the full extension for stylesheets, JSON files and imports in `.mjs`, `.cjs`
+or Node.js scripts with a shebang. Declare Node.js aliases such as `#lib/log` in `package.json` under `imports`.
+
+For modules that another application supplies, see
 [Modules that the host provides](/docs/import-rules/#modules-that-the-host-provides).
+
+## TypeScript compiler
+
+Install the project dependencies before a push. gspot uses the project's TypeScript compiler if present.
+Otherwise, it uses the compiler that `gspot install` installed.
+
+- `javascript/tsc` checks JSDoc types in JavaScript. It reads `jsconfig.json` first, then `tsconfig.json`.
+  If neither exists, gspot writes a jsconfig for the check.
+- `typescript/tsc` checks TypeScript sources. gspot keeps the project's compiler options and adds the strict
+  options for the selected level. If the project has no tsconfig, gspot writes one for the scope.
+- In [Next.js](/docs/nextjs/) projects, `nextjs/tsc` generates route types before the type check.
+
+## Unused code
+
+Before a push, `javascript/knip` looks for unused files, exports and dependencies in each project with a
+`package.json`. Add files loaded by path, such as a custom build entry point, to
+[`javascript.entry_files`](/docs/reference/gspot-toml/#javascript.entry_files).
+
+<ChecksTable />

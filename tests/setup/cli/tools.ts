@@ -1,15 +1,17 @@
 import { spyOn } from 'bun:test';
 import { tmpdir } from 'node:os';
+import { createFileTree } from 'testdirs';
 import { join, basename } from 'node:path';
 import { getTool } from '#cli/manifests/tools.ts';
 import { stringify } from '@decimalturn/toml-patch';
+import { openRunCache } from '#cli/system/cache.ts';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
+import { openSession } from '#cli/engine/session.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { listMisePins, listPackagePins } from '#cli/tools/pins.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
@@ -19,9 +21,24 @@ import { PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
+import { TOOL_TIMEOUT_SECONDS_DEFAULT } from '#cli/config/settings/file.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import type { Session, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
+import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
+import type { Session, ToolSearch, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
+
+export function createToolSearch(root: string, folder = ''): ToolSearch {
+    const toolCache = openRunCache(root);
+    const cwd = join(root, folder);
+    return {
+        root,
+        cwd,
+        toolCache,
+        repository: { index: [], files: [] },
+        settings: { tool_timeout_seconds: TOOL_TIMEOUT_SECONDS_DEFAULT },
+    };
+}
 
 export async function readToolProjectFiles(
     root: string,
@@ -40,7 +57,7 @@ export async function readToolProjectFiles(
 }
 
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const { toolPackageManager } = install;
     if (toolPackageManager === undefined) throw new Error('The sandbox package.json names no package packageManager.');
     return { ...install, toolPackageManager };
@@ -71,15 +88,7 @@ export function buildToolLockfiles(configurations: Configuration[]): Record<stri
                 ]),
             ),
         }),
-        '.gspot/bun.lock': JSON.stringify({
-            workspaces: { '': { devDependencies: dependencies } },
-            packages: Object.fromEntries(
-                Object.entries(dependencies).map(([name, version]) => [
-                    name,
-                    [`${name}@${version}`, '', {}, 'sha512-YQ=='],
-                ]),
-            ),
-        }),
+        '.gspot/bun.lock': buildNpmLockfile('bun', dependencies),
         [GSPOT_PATHS.uvLockfile]: stringify({
             version: 1,
             'requires-python': python['requires-python'],
@@ -182,4 +191,41 @@ export function serveGrammar(request: Parameters<typeof fetch>[0]): Promise<Resp
     const name = basename(address, '.wasm').slice('tree-sitter-'.length);
     const bytes = readFileSync(join(SHARED_GRAMMARS, `${name}.wasm`));
     return Promise.resolve(new Response(bytes));
+}
+
+export function buildNpmLockfile(packageManager: 'bun' | 'npm', pins: Record<string, string>): string {
+    const entries = Object.entries(pins);
+    if (packageManager === 'bun')
+        return JSON.stringify({
+            workspaces: { '': { devDependencies: pins } },
+            packages: Object.fromEntries(
+                entries.map(([name, version]) => [name, [`${name}@${version}`, '', {}, 'sha512-YQ==']]),
+            ),
+        });
+    return JSON.stringify({
+        packages: {
+            '': { devDependencies: pins },
+            ...Object.fromEntries(
+                entries.map(([name, version]) => [`node_modules/${name}`, { version, integrity: 'sha512-YQ==' }]),
+            ),
+        },
+    });
+}
+
+/**
+Write the generated files and the current tool lockfiles into a sandbox, and open a session that reads them.
+*/
+export async function prepareLockedSandbox(root: string): Promise<Session> {
+    using generationSession = await openSession(root);
+    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    const session = await openSession(root);
+    const locks = buildToolLockfiles(session.toolConfigurations);
+    const lockfiles: Record<string, string> = { [GSPOT_PATHS.miseLockfile]: locks[GSPOT_PATHS.miseLockfile]! };
+    if (existsSync(join(root, GSPOT_PATHS.pythonProject)))
+        lockfiles[GSPOT_PATHS.uvLockfile] = locks[GSPOT_PATHS.uvLockfile]!;
+    if (session.toolPackageManager === 'bun') lockfiles['.gspot/bun.lock'] = locks['.gspot/bun.lock']!;
+    else if (session.toolPackageManager === 'npm')
+        lockfiles['.gspot/package-lock.json'] = buildNpmLockfile('npm', listNpmProjectPins(session));
+    await createFileTree(root, lockfiles);
+    return session;
 }

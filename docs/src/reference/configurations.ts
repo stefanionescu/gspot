@@ -1,8 +1,9 @@
 import { posix } from 'node:path';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import type { CliReference } from '#docs/types/reference.ts';
 import { formatCheckSection } from '#docs/reference/checks.ts';
 import { formatSettingLink } from '#docs/reference/settings.ts';
 import { SITE_TITLE, TITLE_DELIMITER } from '#docs/config/site.ts';
-import { CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
 import { formatTable, formatSection, buildReferencePage, formatConfigurationLink } from '#docs/reference/markdown.ts';
 
@@ -109,7 +110,7 @@ function formatConfigurationGuide(name: string, guides: Map<string, Configuratio
     const guide = guides.get(name);
     if (guide === undefined) return '';
     const { slug, title } = guide;
-    return `Guide: [${title}](/${slug}/).`;
+    return `Read [${title}](/${slug}/).`;
 }
 
 function buildConfigurationPage(
@@ -133,6 +134,20 @@ function buildConfigurationPage(
                 .join(''),
         ],
         [SETTINGS_HEADING, formatTable(['Setting', SETS_HEADING], settings)],
+        [
+            'Semgrep rules',
+            formatTable(
+                ['Rule', 'From level', 'Message'],
+                configuration.semgrepRules.map(({ id, level, message }) => [`\`${id}\``, level, message]),
+            ),
+        ],
+        [
+            'ESLint syntax checks',
+            formatTable(
+                ['From level', 'Message'],
+                configuration.eslint.selectors.map(({ level, message }) => [level, message]),
+            ),
+        ],
         [RULES_OFF_HEADING, formatLintRulesOff(configuration)],
         [DEFAULTS_HEADING, formatTable(['Setting', 'Value'], defaults)],
         [RULE_FILES_HEADING, formatRuleFiles(configuration)],

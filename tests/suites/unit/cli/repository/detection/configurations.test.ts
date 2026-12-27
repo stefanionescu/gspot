@@ -3,8 +3,8 @@ import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
+import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { listAlwaysSelected } from '#cli/manifests/select.ts';
 import { buildConfiguration } from '#tests/setup/cli/manifests.ts';
@@ -26,9 +26,9 @@ import {
 Map the name of each configuration that the scope detects to its evidence.
 */
 async function detectSandboxConfigurations(root: string, scopePath = ''): Promise<Record<string, string>> {
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const listing = await listRepositoryFiles(cache);
-    const repository = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const repository = await readRepository(cache, listing);
     return Object.fromEntries(
         detectConfigurations(repository, scopePath).map(({ configuration, evidence }) => [
             configuration.name,
@@ -153,9 +153,9 @@ test.each(RUNTIME_DETECTION_CASES)('$name decides runtime detection', async (row
     });
 
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const listing = await listRepositoryFiles(cache);
-    const { files, dependencyFiles } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const { files, dependencyFiles } = await readRepository(cache, listing);
     const { detect } = buildConfiguration('runtime', { tables: `[detect]\nruntimes = ["${row.runtime}"]\n` });
     expect(detectConditions([detect], files, dependencyFiles).has(detect)).toBe(row.detected);
 });

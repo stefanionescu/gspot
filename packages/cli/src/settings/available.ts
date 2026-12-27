@@ -5,7 +5,6 @@ import { SETTING_LANGUAGES } from '#cli/config/manifests.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
 import { mergeValue } from '#cli/settings/values/inherit.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { BOUND_PREFIXES } from '#cli/config/settings/fields.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { importRulesSchema } from '#cli/schemas/settings/tables.ts';
 import { TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
@@ -73,13 +72,6 @@ function addConfigurationSettings(
         addDefault(availableSettings, configuration, { ...setting, default: value });
 }
 
-function getBoundReason(name: string, definition: z.GlobalMeta | undefined): Pick<Setting, 'reason_for'> | undefined {
-    if (definition?.reasoned !== true) return undefined;
-    const field = name.slice(name.lastIndexOf('.') + 1);
-    const direction = Object.entries(BOUND_PREFIXES).find(([prefix]) => field.startsWith(prefix))?.[1];
-    return direction === undefined ? undefined : { reason_for: direction };
-}
-
 export const ROOT_SETTINGS: Setting[] = Object.entries<z.ZodType>({
     ...rootSettingSchemas,
     ...tableSettingSchemas,
@@ -89,7 +81,6 @@ export const ROOT_SETTINGS: Setting[] = Object.entries<z.ZodType>({
         name,
         ...getSettingType(schema),
         default: schema.parse(undefined),
-        ...getBoundReason(name, definition),
         ...definition,
         description: schema.description ?? '',
     };
@@ -103,7 +94,6 @@ function addSchemaSettings(settingsByConfiguration: Map<string, Setting[]>, sche
         name,
         ...getSettingType(schema),
         default: schema.parse(undefined),
-        ...getBoundReason(name, definition),
         ...definition,
         description: schema.description ?? '',
     };

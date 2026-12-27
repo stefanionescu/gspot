@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs';
+import { openRunCache } from '#cli/system/cache.ts';
 import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { readHead } from '#cli/repository/revisions/files.ts';
@@ -16,8 +16,8 @@ async function readCleanHead(
 ): Promise<CleanHead | undefined> {
     const head = await readHead(root, cancelSignal);
     if (head === undefined || pushed.revisions.every(({ hash }) => hash !== head)) return undefined;
-    const { hasStagedChanges, hasUnstagedChanges, untracked } = await readTreeStatus(root, cancelSignal);
-    const isClean = !hasStagedChanges && !hasUnstagedChanges && untracked.paths.length === 0;
+    const { hasStagedChanges, matchesIndex, untracked } = await readTreeStatus(root, cancelSignal);
+    const isClean = !hasStagedChanges && matchesIndex;
     return isClean ? { hash: head, untracked } : undefined;
 }
 
@@ -92,7 +92,7 @@ export async function runPushCheck(
     const text: string[] = selected.revisions.length === 0 && selected.skipped.length === 0 ? [EMPTY_PUSH_MESSAGE] : [];
     let revisionCount = 0;
     const session: { toolCache: RunCache } = {
-        toolCache: { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
+        toolCache: openRunCache(root),
     };
     const cleanHead = await readCleanHead(root, selected, cancelSignal);
     for (const revision of selected.revisions) {

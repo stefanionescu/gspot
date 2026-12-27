@@ -1,5 +1,4 @@
 import { GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
-import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
 
 // arithmetic module
 export const ARITHMETIC_MODULE = `"""Arithmetic examples used by these tests."""
@@ -178,7 +177,7 @@ def _eight(
 export const RUFF_SANDBOX = {
     configurations: ['python', 'pytest'],
     level: 'all',
-    files: BASE_INSTALLED_FILES,
+    files: {},
 } as const;
 export const RUFF_SUPPRESSIONS = [
     { source: 'import os # noqa: F401\n', suppressed: true, directive: true },

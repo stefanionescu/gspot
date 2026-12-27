@@ -166,7 +166,6 @@ export const QUOTED_BODY_MESSAGE = 'Write the body between `$$` quotes, so that 
 // PL/pgSQL gives RAISE EXCEPTION the error level 21, the one that ends the call.
 export const RAISE_EXCEPTION_LEVEL = 21;
 export const STRING_LITERAL_START = /^E?'/iu;
-export const UNUSED_PARAMETER_PREFIX = '_';
 
 // function-size check
 // A PL/pgSQL line that only opens, labels, or closes a block, read with its strings and comments blank, so that a quoted
@@ -239,11 +238,12 @@ export const SAFE_SCHEMAS: ReadonlySet<string> = new Set(['', 'pg_catalog', 'pg_
 export const TRIVIAL_FUNCTION_RULE = 'trivial-function';
 export const POSTGRES_TRIVIAL_EXPLANATIONS = {
     [TRIVIAL_FUNCTION_RULE]: {
-        description: 'A SQL or PL/pgSQL function has `limits.sql.trivial_function_statements` statements or fewer.',
-        why: 'A function of one or two statements adds a name and a jump to read, and hides what its callers do.',
-        fix: 'Move its code into each place that calls it, and drop the function in a new migration.',
+        description:
+            'Flags SQL and PL/pgSQL routines after the frozen migrations with at most `limits.sql.trivial_function_statements` statements. Trigger and event trigger functions are exempt.',
+        why: 'A small wrapper can hide a simple expression. A short routine can also be a public API that other applications call.',
+        fix: 'Review callers, grants, and external uses. Inline the code only if the callers can safely replace the function.',
         example:
-            'A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Write `p * 2` at each call.',
+            'A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Check where clients use `app.double` before moving the expression.',
     },
     [STALE_IGNORE_RULE]: STALE_IGNORE_EXPLANATION,
 } as const satisfies RuleExplanations;

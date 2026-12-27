@@ -6,7 +6,15 @@ import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { TRAILING_PERIOD, REASONED_TABLE_FORM, MISSING_REASON_MESSAGE } from '#cli/config/settings/validation.ts';
 import { RECORD_PATHS_MESSAGE, NO_CHECK_PATHS_MESSAGE, SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
-import { findSchemaAt, RECORD_FIELDS, unwrapSetting, getSettingType, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
+
+import {
+    findSchemaAt,
+    RECORD_FIELDS,
+    unwrapSetting,
+    getSettingType,
+    isRootOnlySetting,
+    unwrapSchemaPipes,
+} from '#cli/settings/lookup.ts';
 
 function formatNumberAdvice(schema: z.ZodNumber): string {
     // Zod gives an integer schema the safeint format.
@@ -36,41 +44,48 @@ function formatValueAdvice(
     return `a valid ${setting.type} value${detail}`;
 }
 
-function formatEmptyIgnorePaths(issue: z.core.$ZodIssue, path: KeyPath, syntax: TomlSyntax): SettingsError | undefined {
-    const [record, index, field] = path;
-    if (record !== 'ignore' || field !== 'paths' || index === undefined || issue.code !== 'too_small') return undefined;
-    const check = findValueAt(syntax.value, [record, index, 'check']);
+function formatEmptyPath(issue: z.core.$ZodIssue, keys: KeyPath, syntax: TomlSyntax): SettingsError | undefined {
+    const [record, , field] = keys;
+    if (record === 'scope' && field === 'path' && findValueAt(syntax.value, keys) === '')
+        return { path: keys, message: 'Write a folder path.' };
+    if (record !== 'ignore' || field !== 'paths' || issue.code !== 'too_small') return undefined;
+    const check = findValueAt(syntax.value, [...keys.slice(0, -1), 'check']);
     const message =
         typeof check === 'string'
             ? `paths = [] matches no path. Leave out paths to ignore ${check} everywhere, or list the paths.`
             : NO_CHECK_PATHS_MESSAGE;
-    return { path, message };
+    return { path: keys, message };
 }
 
-function listSchemaKeys(segments: KeyPath): string[] {
-    const schema = findSchemaAt(segments);
+function listSchemaKeys(keys: KeyPath): string[] {
+    const schema = findSchemaAt(keys);
     const table = schema === undefined ? undefined : unwrapSetting(schema);
-    const [record, , ...scopeFields] = segments;
-    const fields = record === 'scope' ? scopeFields : segments;
+    const [record, , ...scopeFields] = keys;
+    const fields = record === 'scope' ? scopeFields : keys;
     const prefix = fields.filter((segment) => typeof segment === 'string').join('.');
     return table instanceof z.ZodObject
         ? Object.keys(table.shape).map((key) => (prefix === '' ? key : `${prefix}.${key}`))
         : [];
 }
 
-function formatUnknownKey(segments: KeyPath, key: string): string {
-    const [record, , ...scopeFields] = segments;
-    const fields: Readonly<Record<string, readonly string[]>> = RECORD_FIELDS;
-    const recordName = [...scopeFields, key].map(String).join('.');
-    if (record === 'scope' && Object.hasOwn(fields, recordName))
-        return `Write [[${recordName}]] at the root.${fields[recordName]?.includes('paths') === true ? RECORD_PATHS_MESSAGE : ''}`;
-    const settingPath = (record === 'scope' ? scopeFields : segments).filter((segment) => typeof segment === 'string');
+function formatUnknownKey(keys: KeyPath, key: string): string {
+    const [record, , ...scopeFields] = keys;
+    const settingPath = (record === 'scope' ? scopeFields : keys).filter((segment) => typeof segment === 'string');
     const name = [...settingPath, key].join('.');
+    if (record === 'scope') {
+        const recordName = [...scopeFields, key].map(String).join('.');
+        const fields = RECORD_FIELDS.get(recordName);
+        if (fields !== undefined) {
+            const paths = fields.includes('paths') ? RECORD_PATHS_MESSAGE : '';
+            return `Write [[${recordName}]] at the root.${paths}`;
+        }
+        if (isRootOnlySetting(name)) return `Write ${name} at the root.`;
+    }
     // The only union that holds a table is the { value, reason } form of a setting with a reason.
-    const schema = findSchemaAt(segments);
+    const schema = findSchemaAt(keys);
     if (schema !== undefined && unwrapSchemaPipes(schema) instanceof z.ZodUnion)
         return `There is no setting called ${name}. ${REASONED_TABLE_FORM.replace('{setting}', () => settingPath.join('.'))}`;
-    const schemaKeys = listSchemaKeys(segments);
+    const schemaKeys = listSchemaKeys(keys);
     return formatUnknownSetting(name, { available: schemaKeys, offered: new Set(schemaKeys) });
 }
 
@@ -120,27 +135,27 @@ export function formatSettingsIssue(issue: z.core.$ZodIssue, syntax: TomlSyntax)
     const reasonedValueErrors = branches.find((errors) =>
         errors.some((child) => child.path[0] === 'value' || child.path[0] === 'reason'),
     );
-    const segments = issue.path.filter((segment): segment is KeyPath[number] => typeof segment !== 'symbol');
+    const keys = issue.path.filter((segment): segment is KeyPath[number] => typeof segment !== 'symbol');
     if (reasonedValueErrors !== undefined)
         return reasonedValueErrors.flatMap((child) => {
             const [key] = child.path;
-            if (typeof key !== 'string' || findValueAt(syntax.value, [...segments, key]) !== undefined)
+            if (typeof key !== 'string' || findValueAt(syntax.value, [...keys, key]) !== undefined)
                 return formatSettingsIssue({ ...child, path: [...issue.path, ...child.path] }, syntax);
-            const [record, , ...scopeFields] = segments;
-            const setting = (record === 'scope' ? scopeFields : segments)
+            const [record, , ...scopeFields] = keys;
+            const setting = (record === 'scope' ? scopeFields : keys)
                 .filter((segment) => typeof segment === 'string')
                 .join('.');
             const form = REASONED_TABLE_FORM.replace('{setting}', () => setting);
-            return [{ path: segments, message: `${setting} needs a ${key}. ${form}` }];
+            return [{ path: keys, message: `${setting} needs a ${key}. ${form}` }];
         });
     if (issue.code === 'invalid_key')
         return issue.issues.flatMap((child) =>
             formatSettingsIssue({ ...child, path: [...issue.path, ...child.path] }, syntax),
         );
-    const emptyPaths = formatEmptyIgnorePaths(issue, segments, syntax);
-    if (emptyPaths !== undefined) return [emptyPaths];
+    const emptyPath = formatEmptyPath(issue, keys, syntax);
+    if (emptyPath !== undefined) return [emptyPath];
     if (issue.code === 'unrecognized_keys')
-        return issue.keys.map((key) => ({ path: [...segments, key], message: formatUnknownKey(segments, key) }));
-    const message = formatFileValueError(findSchemaAt(segments), issue, findValueAt(syntax.value, segments));
-    return [{ path: segments, message }];
+        return issue.keys.map((key) => ({ path: [...keys, key], message: formatUnknownKey(keys, key) }));
+    const message = formatFileValueError(findSchemaAt(keys), issue, findValueAt(syntax.value, keys));
+    return [{ path: keys, message }];
 }

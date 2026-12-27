@@ -23,10 +23,23 @@ import {
     NPM_SETTING_VARIABLE_PREFIX,
 } from '#cli/config/tools/installers.ts';
 
-function validateRegistrySettings(config: NpmConfig): void {
+function assertRegistryUrls(merged: Record<string, unknown>): void {
+    // npm accepts malformed percent escapes that a package manager can fail to decode later.
+    for (const [key, value] of Object.entries(merged)) {
+        if ((key !== 'registry' && !NPM_SCOPE_REGISTRY_KEY.test(key)) || typeof value !== 'string') continue;
+        const registry = new URL(value);
+        decodeURIComponent(registry.username);
+        decodeURIComponent(registry.password);
+    }
+}
+
+function mergeRegistrySettings(config: NpmConfig): Record<string, unknown> {
+    const merged: Record<string, unknown> = {};
     let isValid: boolean;
     try {
         isValid = config.validate();
+        for (const layer of config.list.toReversed()) Object.assign(merged, layer);
+        assertRegistryUrls(merged);
     } catch (error) {
         if (
             error instanceof URIError ||
@@ -36,6 +49,7 @@ function validateRegistrySettings(config: NpmConfig): void {
         throw error;
     }
     if (!isValid) throw new GspotError('install', NPMRC_SETTINGS_MESSAGE);
+    return merged;
 }
 
 async function readRegistrySettings(root: string): Promise<Record<string, unknown>> {
@@ -67,10 +81,7 @@ async function readRegistrySettings(root: string): Promise<Record<string, unknow
             cause: error,
         });
     }
-    validateRegistrySettings(config);
-    const merged: Record<string, unknown> = {};
-    for (const layer of config.list.toReversed()) Object.assign(merged, layer);
-    return merged;
+    return mergeRegistrySettings(config);
 }
 
 function readNpmPath(): string {

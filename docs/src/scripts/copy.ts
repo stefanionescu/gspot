@@ -20,8 +20,8 @@ document.addEventListener('click', (event) => {
     const button = event.target.closest<HTMLElement>('.copy-button');
     if (button === null) return;
     event.preventDefault();
-    const code = [...(button.closest('[data-window]')?.querySelectorAll('pre') ?? [])].find((pre) =>
-        pre.checkVisibility(),
+    const code = [...(button.closest('[data-window]')?.querySelectorAll('pre') ?? [])].find(
+        (pre) => pre.closest('[hidden]') === null && pre.checkVisibility(),
     );
     const text = button.dataset['copy'] ?? code?.textContent;
     if (text === undefined) throw new Error('A copy button has no text and no visible code to copy.');

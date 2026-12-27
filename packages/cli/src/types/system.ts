@@ -1,7 +1,7 @@
 import type { Result } from 'execa';
 import type { Stats } from 'node:fs';
 import type { Readable } from 'node:stream';
-import type { MISSING_KINDS } from '#cli/config/system.ts';
+import type { ERROR_CODES, MISSING_KINDS } from '#cli/config/system.ts';
 
 export type FileContents = { bytes: Buffer; mode: number; isSymlink?: true };
 
@@ -29,19 +29,7 @@ export type RunCache = {
     values: Map<symbol, Map<unknown, unknown>>;
 };
 
-export type ErrorCode =
-    | 'parse'
-    | 'runtime'
-    | 'unexpected'
-    | 'canceled'
-    | 'filesystem'
-    | 'settings'
-    | 'configuration'
-    | 'arguments'
-    | 'git'
-    | 'writing'
-    | 'install'
-    | 'tool';
+export type ErrorCode = (typeof ERROR_CODES)[number];
 
 export type MissingKind = (typeof MISSING_KINDS)[number];
 
@@ -109,5 +97,7 @@ export type CommandJson = { version: string; exitCode: number; notes: string[] }
 export type CanceledCommandJson = { error: 'canceled'; message: string };
 
 export type TextPosition = { line: number; column: number };
+
+export type TextEdit = { range: TextRange; form: string };
 
 export type TextRange = { start: number; end: number };

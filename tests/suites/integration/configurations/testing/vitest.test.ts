@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
@@ -10,6 +9,7 @@ import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
 import {
@@ -103,16 +103,30 @@ test('vitest/tests at the root leaves out a nested scope with its own config tha
 
 test('vitest/tests without a Vitest config runs none of the test files that other checks copy', async () => {
     await using sandbox = await createVitestProject(COVERAGE_ZERO_LIMITS);
-    for (const folder of ['', 'app']) await rm(join(sandbox.path, folder, 'vitest.config.mjs'));
+    const projects = ['', 'app'];
     const marker = join(sandbox.path, 'copy-ran.txt');
-    await createFileTree(join(sandbox.path, '.gspot-copies/1234-copy'), {
-        'test/copied.test.ts': `import { test } from 'vitest';\nimport { writeFileSync } from 'node:fs';\ntest('copied', () => { writeFileSync(${JSON.stringify(marker)}, ''); });\n`,
-    });
+    const copy = '.gspot-copies/1234-copy';
+    for (const folder of [...projects, copy]) {
+        const project = join(sandbox.path, folder);
+        const isCopied = folder === copy;
+        if (!isCopied) await rm(join(project, 'vitest.config.mjs'));
+        const path = isCopied ? marker : join(project, 'ran.txt');
+        await createFileTree(project, {
+            'test/ran.test.ts': `import { test } from 'vitest';
+import { writeFileSync } from 'node:fs';
+test('writes a marker', () => { writeFileSync(${JSON.stringify(path)}, ''); });
+`,
+        });
+    }
     const checked = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+    expect(parsePassingReport(checked).checks).toMatchObject([
+        { check: 'vitest/tests', scope: '' },
+        { check: 'vitest/tests', scope: 'app' },
+    ]);
+    for (const folder of projects) expect(existsSync(join(sandbox.path, folder, 'ran.txt'))).toBe(true);
     expect(existsSync(marker)).toBe(false);
 });
 
@@ -124,11 +138,11 @@ test('vitest/tests runs when only a template that a test reads changes, and name
     });
     commitAll(sandbox.path);
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    const passed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests'], {
+    const passed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    expect(passed.code, passed.stdout + passed.stderr).toBe(0);
+    expect(parsePassingReport(passed).checks).toMatchObject([{ check: 'vitest/tests', scope: '' }]);
     await writeFile(join(sandbox.path, 'src/template.html'), REMINDER_TEMPLATE_EDIT);
     const failedOutput = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--base', 'HEAD', '--only', 'vitest/tests', '--json'],

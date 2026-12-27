@@ -1,9 +1,9 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { GeneratedFile } from '#cli/types/tools.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { YAML_FORMAT } from '#cli/config/parsers/formats.ts';
 import type { SetupReference } from '#cli/types/repository.ts';
+import { formatCommandLine } from '#cli/system/text/messages.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { Scalar, Document, type Node, type YAMLMap, type YAMLSeq } from 'yaml';
 import type { Pipeline, ActionPin, JobCommand } from '#cli/types/generation.ts';
@@ -91,12 +91,8 @@ List the steps of a job before its checks: install the tools of gspot and put th
 command and the installs of the projects, then run gspot install and check that it changed no file.
 */
 function listSetupSteps(pipeline: Pipeline, tools: readonly string[]): Array<Record<string, unknown>> {
-    const miseInstall = ['mise', 'install', ...tools]
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
-    const miseBinPaths = ['mise', 'bin-paths', ...tools]
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
+    const miseInstall = formatCommandLine(['mise', 'install', ...tools]);
+    const miseBinPaths = formatCommandLine(['mise', 'bin-paths', ...tools]);
     return [
         { name: CI_STEP_NAMES.gspot, run: `${miseInstall}\n${miseBinPaths} >> "$GITHUB_PATH"` },
         ...(pipeline.setupCommand === undefined
@@ -104,11 +100,7 @@ function listSetupSteps(pipeline: Pipeline, tools: readonly string[]): Array<Rec
             : [
                   {
                       name: CI_STEP_NAMES.setup,
-                      run: pipeline.setupCommand
-                          .map((argument) =>
-                              UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`,
-                          )
-                          .join(' '),
+                      run: formatCommandLine(pipeline.setupCommand),
                   },
               ]),
         ...(pipeline.projectInstall.length === 0

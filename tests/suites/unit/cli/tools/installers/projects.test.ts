@@ -5,8 +5,6 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { listNpmProjectPins } from '#cli/tools/pins.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
-import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -14,6 +12,7 @@ import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { buildNpmLockfile, buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
 import {
@@ -22,25 +21,6 @@ import {
     isEveryEnvironmentReady,
     installPythonToolProjects,
 } from '#cli/tools/installers/projects.ts';
-
-function buildNpmLockfile(packageManager: 'bun' | 'npm', pins: Record<string, string>): string {
-    const entries = Object.entries(pins);
-    if (packageManager === 'bun')
-        return JSON.stringify({
-            workspaces: { '': { devDependencies: pins } },
-            packages: Object.fromEntries(
-                entries.map(([name, version]) => [name, [`${name}@${version}`, '', {}, 'sha512-YQ==']]),
-            ),
-        });
-    return JSON.stringify({
-        packages: {
-            '': { devDependencies: pins },
-            ...Object.fromEntries(
-                entries.map(([name, version]) => [`node_modules/${name}`, { version, integrity: 'sha512-YQ==' }]),
-            ),
-        },
-    });
-}
 
 test('a Yarn 1 repository plans the npm tool lockfile', async () => {
     await using sandbox = await createGitSandbox({
@@ -96,7 +76,7 @@ test('a changed npm tool lockfile installs into an empty node_modules', async ()
         const stdout = command.at(-1) === '--version' ? '0.0.0-test\n' : '';
         return { code: 0, stdout, stderr: '', end: 'exited', duration: 1 };
     });
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await installNpmToolProject(install);
     expect(existsSync(join(sandbox.path, GSPOT_PATHS.nodeModules, 'dropped'))).toBe(false);
 });
@@ -129,7 +109,6 @@ test.each([
             return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
         });
         const install = await buildToolInstall(session, {
-            checkTools: listHostCheckTools(session),
             rerun: GSPOT_INSTALL,
         });
         await installNpmToolProject(install);
@@ -156,7 +135,7 @@ test.each([
     using _lookup = fakeExecutableLookup((name) => (name === 'uv' ? '/tools/uv' : undefined));
     using uv = fakeCommands('uv', () => Promise.resolve({ code, stdout: '', stderr: '', end: 'exited', duration: 1 }));
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     expect(await isEveryEnvironmentReady(install, [])).toBe(synced);
     expect(uv.mock.calls.map(([command]) => command)).toStrictEqual(
         venv ? [['/tools/uv', 'sync', '--locked', '--inexact', '--check']] : [],
@@ -176,7 +155,7 @@ test('a uv-locked project whose .venv links to a folder runs uv sync --check and
         Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
     );
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     expect(await isEveryEnvironmentReady(install, [])).toBe(true);
     expect(uv.mock.calls.map(([command]) => command)).toStrictEqual([
         ['/tools/uv', 'sync', '--locked', '--inexact', '--check'],
@@ -186,7 +165,7 @@ test('a uv-locked project whose .venv links to a folder runs uv sync --check and
 test('a uv inside the repository never runs', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['python']) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const folder = await writeProgramCommand(sandbox.path, 'bin/uv', 'fakes/tool', '--line', 'committed uv');
     using _environment = overrideEnvironment({ PATH: folder });
     const previous = process.cwd();

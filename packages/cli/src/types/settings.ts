@@ -200,6 +200,7 @@ type ParsedTools = z.output<typeof toolsSchema>;
 type ReasonedValue<Value> = { value: Value; reason: string };
 
 export type ReasonedFieldDefinition<Output = unknown> = z.GlobalMeta & {
+    reason_for: ReasonRequirement;
     description: string;
     default: Readonly<z.util.NoUndefined<Output>>;
 };

@@ -11,8 +11,8 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { README, LICENSE } from '#tests/config/setup/configurations.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     GUIDE,
@@ -69,7 +69,7 @@ test("markdownlint at level all reports MD041 and a link text that gspot prohibi
         [process.execPath, CLI_BIN, 'check', 'app/guide.md', '--only', 'markdown/markdownlint', '--fix', '--json'],
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
-    expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
+    expect(parsePassingReport(fixed).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: 'app' }]);
     expect(await readFile(join(root, 'app/guide.md'), 'utf8')).toBe(MARKDOWN_FILES['app/guide.md']);
 });
 
@@ -142,9 +142,7 @@ test('markdownlint reports line, column, and fixable for findings in files whose
         cwd: root,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    const corrected = { ...correctedOutput, report: runReportSchema.parse(JSON.parse(correctedOutput.stdout)) };
-    expect(corrected.code, corrected.stderr).toBe(0);
-    expect(corrected.report.checks.flatMap((check) => check.findings)).toStrictEqual([]);
+    expect(parsePassingReport(correctedOutput).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: '' }]);
 });
 
 test('markdownlint reads an MDX page from after its import and export blocks', async () => {
@@ -167,5 +165,5 @@ test('markdownlint reads an MDX page from after its import and export blocks', a
         cwd: root,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: '' }]);
 });

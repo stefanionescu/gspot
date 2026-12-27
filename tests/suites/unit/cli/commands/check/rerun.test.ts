@@ -5,9 +5,9 @@ import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { FIXED_TEXT, UNREPORTED_TEXT } from '#tests/config/commands/check.ts';
 
@@ -17,21 +17,8 @@ const FIXABLE_CHECK = stringify({
             id: 'project/fixable',
             stage: 'commit',
             paths: ['*.txt'],
-            command: [
-                process.execPath,
-                join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-                '--line',
-                'broken.txt',
-                '--exit',
-                '1',
-            ],
-            fix: [
-                process.execPath,
-                join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-                '--text',
-                FIXED_TEXT,
-                '{files}',
-            ],
+            command: [...FAKE_TOOL, '--line', 'broken.txt', '--exit', '1'],
+            fix: [...FAKE_TOOL, '--text', FIXED_TEXT, '{files}'],
             output: { format: 'regex', pattern: '(?<file>.+)', fixable: 'broken' },
         },
     ],
@@ -44,15 +31,7 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
                 id: 'project/check$literal',
                 stage: 'commit',
                 paths: ['*.txt'],
-                command: [
-                    process.execPath,
-                    join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-                    '--line',
-                    'A finding.',
-                    '--exit',
-                    '1',
-                    '{file}',
-                ],
+                command: [...FAKE_TOOL, '--line', 'A finding.', '--exit', '1', '{file}'],
                 output: { format: 'regex', pattern: '(?<message>.+)' },
             },
         ],

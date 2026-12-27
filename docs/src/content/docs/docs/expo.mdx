@@ -1,29 +1,34 @@
 ---
-title: Expo
-description: "The `expo` configuration runs Expo Doctor, and adds the lint rules of eslint-plugin-expo for public environment variables and DOM components."
+title: Expo apps
+description: "Check Expo dependencies and use public environment variables in code that runs on a device."
 configurations: [expo]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-`expo` needs `react-native`, so the [React Native](/docs/react-native/) and
-[React](/docs/react/) rules also run.
+Expo Doctor checks the project setup. ESLint checks the code.
+
+## Check the project
+
+Install the dependencies in the app folder first. Before a push, `expo/expo-doctor` needs network access and an
+installed copy of `expo`. It reports each failed check on the app's `package.json`.
+
+If React Native has the wrong version for the Expo SDK, review the packages in the app folder.
+
+```shell
+npx expo install --check
+```
+
+To update the incompatible packages, run `npx expo install --fix` and review the changes to the manifest and lockfile.
+See the [Expo CLI reference](https://docs.expo.dev/more/expo-cli/#install).
 
 <ChecksTable />
 
-## Doctor check
+## Read public settings
 
-Before each push, `expo/expo-doctor` runs Expo Doctor and reports each problem that it finds. It needs network access and
-the installed dependencies of the project, and it stops when the scope has no installed `expo`.
+In app code, use `process.env.EXPO_PUBLIC_API_URL`. ESLint reports computed keys and destructuring, and
+`gspot/no-client-environment` checks the `EXPO_PUBLIC_` prefix. Anyone with the app can read these values.
+Keep credentials on the server.
 
-A Doctor test fails, for example, when the installed `react-native` version differs from the one that the Expo SDK
-needs. Run `npx expo install --check` to install the matching version.
-
-## ESLint rules
-
-`javascript/eslint` reports a destructured or computed read of `process.env`, and `expo/use-dom-exports` checks components
-that render with the `"use dom"` directive. Level `all` adds `expo/prefer-box-shadow`.
-
-The app runs on the device, so `gspot/no-client-environment` allows the app only the environment variables that start
-with `EXPO_PUBLIC_`. API routes that end in `+api.js` or `+api.ts`, config files such as `app.config.ts`, and files
-under a `scripts` folder do not run on the device, so the rule skips them.
+The prefix check skips API routes ending in `+api.js` or `+api.ts`, configuration files such as `app.config.ts`
+and files under `scripts/`. The [React Native](/docs/react-native/) and [React](/docs/react/) rules also run.

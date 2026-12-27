@@ -1,14 +1,15 @@
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { writeFile } from 'node:fs/promises';
 import { join, toNamespacedPath } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
+import { unlink, writeFile } from 'node:fs/promises';
 import { openFiles } from '#cli/system/files/open.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { JSCPD_SCOPE_FINDINGS } from '#tests/config/configurations/general/structure/code.ts';
@@ -133,4 +134,21 @@ test('a clone that spans ignored imports is reported with the count of its other
     expect(await listImportCloneFindings(`${body}\n`, 39)).toStrictEqual([
         { file: 'second.py', message: '9 lines repeat first.py:1.' },
     ]);
+});
+
+test('jscpd identifies the missing generated file before running the tool', async () => {
+    await using resources = new AsyncDisposableStack();
+    const root = await prepareDuplicationSandbox(resources);
+    const path = getManifestTarget('structure', 'jscpd.json');
+    await unlink(join(root, path));
+    using tool = fakeCommands('jscpd');
+    const { report } = await runSandboxChecks(root, { only: ['structure/jscpd'], stage: 'push' });
+    expect(report.checks).toMatchObject([
+        {
+            check: 'structure/jscpd',
+            status: 'error',
+            note: `The generated file ${path} is missing. Run gspot install.`,
+        },
+    ]);
+    expect(tool).not.toHaveBeenCalled();
 });

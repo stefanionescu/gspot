@@ -1,21 +1,29 @@
+import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { readContainedPath } from '#cli/system/files/reads.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
-import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
+import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readGitText, readGitSetting } from '#cli/repository/git/run.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
 import { sep, join, dirname, resolve, basename, relative } from 'node:path';
+import { LINE_BREAK, GSPOT_FOLDER, EXECUTABLE_BITS } from '#cli/config/system.ts';
+import { readOptionalBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { TRAILING_NEWLINE, GIT_PATH_ARGUMENTS, HOOKS_PATH_SETTING } from '#cli/config/repository/git.ts';
-import type { CiProvider, Repository, RepositoryHooks, RepositorySetup } from '#cli/types/repository.ts';
 
+import type {
+    CiProvider,
+    Repository,
+    LintCommandFile,
+    RepositoryHooks,
+    RepositorySetup,
+    LintCommandSearch,
+} from '#cli/types/repository.ts';
 import {
     LFS_HOOKS,
     HUSKY_PATH,
@@ -24,6 +32,7 @@ import {
     HOOK_SHEBANG,
     LINT_FOLDERS,
     RULE_FOLDERS,
+    COMMAND_FILES,
     KEPT_DOT_FILE,
     GITLAB_CI_FILE,
     LEFTHOOK_NAMES,
@@ -42,6 +51,12 @@ import {
     SIMPLE_GIT_HOOKS_KEY,
     GITHUB_WORKFLOWS_FOLDER,
 } from '#cli/config/repository/setup.ts';
+
+function isCiFile(path: string): boolean {
+    if (FOREIGN_CI_FILES.has(path) || path === GITLAB_CI_FILE) return true;
+    if (!path.startsWith(GITHUB_WORKFLOWS_FOLDER) && !path.startsWith(GITLAB_CI_FOLDER)) return false;
+    return YAML_EXTENSIONS.some((extension) => path.endsWith(extension));
+}
 
 function listFolder(root: string, folder: string): string[] {
     if (readUnlessMissing(() => statSync(join(root, folder))) === undefined) return [];
@@ -152,13 +167,7 @@ export async function readHooks(repository: Pick<Repository, 'root'>): Promise<R
     const folders = listHookFolders(root, isOwn ? '' : hooksPath, folder);
     const gitHooks = listGitFolderHooks(root, folder);
     const hooks = [
-        ...folders.filter(
-            (hook) =>
-                hook.kind === 'hooksPath' ||
-                hook.path === '' ||
-                hooksPath === hook.path ||
-                hooksPath.startsWith(`${hook.path}/`),
-        ),
+        ...folders.filter((hook) => hook.kind === 'hooksPath' || isInFolder(hooksPath, hook.path)),
         ...(gitHooks.length === 0 ? [] : listHookTools(root)),
         ...(written === undefined ? gitHooks : []),
     ];
@@ -166,13 +175,7 @@ export async function readHooks(repository: Pick<Repository, 'root'>): Promise<R
 }
 
 export async function detectCiProvider(root: string, paths: string[]): Promise<CiProvider | null> {
-    const ciFiles = paths.filter(
-        (path) =>
-            FOREIGN_CI_FILES.has(path) ||
-            path === GITLAB_CI_FILE ||
-            ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
-                YAML_EXTENSIONS.some((extension) => path.endsWith(extension))),
-    );
+    const ciFiles = paths.filter((path) => isCiFile(path));
     if (ciFiles.includes(GITLAB_CI_FILE)) return 'gitlab';
     if (ciFiles.some((path) => path.startsWith(GITHUB_WORKFLOWS_FOLDER))) return 'github';
     const remote = (await readGitSetting(root, ORIGIN_URL_SETTING)) ?? '';
@@ -207,15 +210,7 @@ export async function readRepositorySetup(
             .values()
             .toArray(),
         hooks,
-        ci: [...paths]
-            .filter(
-                (path) =>
-                    FOREIGN_CI_FILES.has(path) ||
-                    path === GITLAB_CI_FILE ||
-                    ((path.startsWith(GITHUB_WORKFLOWS_FOLDER) || path.startsWith(GITLAB_CI_FOLDER)) &&
-                        YAML_EXTENSIONS.some((extension) => path.endsWith(extension))),
-            )
-            .toSorted((a, b) => compareText(a, b)),
+        ci: [...paths].filter((path) => isCiFile(path)).toSorted(compareText),
         agentFiles: AGENT_FILES.filter((name) => paths.has(name)),
         ruleFolders: RULE_FOLDERS.filter(
             (name) =>
@@ -224,4 +219,17 @@ export async function readRepositorySetup(
         ),
         lintFolders: LINT_FOLDERS.filter((name) => listFolder(root, name).length > 0),
     };
+}
+
+/**
+Read CI, hook and package files that can run linter commands. The encoding check handles invalid UTF-8.
+*/
+export function readCommandFiles({ root, files }: Pick<LintCommandSearch, 'root' | 'files'>): LintCommandFile[] {
+    return files.flatMap(({ path, kind }) => {
+        if (kind !== 'source' || isInFolder(path, GSPOT_FOLDER)) return [];
+        const source = isCiFile(path) ? 'ci' : COMMAND_FILES.find((file) => file.path.test(path))?.source;
+        if (source === undefined) return [];
+        const bytes = readOptionalBytes(root, path, path);
+        return bytes === undefined || !isUtf8(bytes) ? [] : [{ path, text: bytes.toString('utf8'), source }];
+    });
 }

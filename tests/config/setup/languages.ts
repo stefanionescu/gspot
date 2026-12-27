@@ -68,6 +68,7 @@ export const SWIFT_LANGUAGE_PACKAGE = `${SWIFT_PACKAGE_HEADER}let package = Pack
 `;
 export const SWIFT_PACKAGE = `${SWIFT_PACKAGE_HEADER}let package = Package(name: "Example", targets: [.target(name: "Example", path: ".")])
 `;
+export const SWIFT_UI_FILES = { 'App.swift': 'import SwiftUI\n' } as const;
 export const SWIFT_VALUE_SOURCE = 'let value = 1\n';
 export const XCTEST_SOURCE = 'import XCTest\n';
 

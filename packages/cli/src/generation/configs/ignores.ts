@@ -9,6 +9,7 @@ import type { ConfigTargets } from '#cli/types/manifests.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { GITLINK_MODE } from '#cli/config/repository/files.ts';
 import { listWrittenPaths } from '#cli/generation/configs/paths.ts';
+import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import type { IgnoreSection } from '#cli/types/configurations/shared.ts';
 import { IGNORE_SECTION_TITLES } from '#cli/config/configurations/shared.ts';
 import { readAuthoredLinguistPatterns } from '#cli/repository/git/attributes.ts';
@@ -43,7 +44,7 @@ export function buildIgnoreSections(session: Session, generated: Pick<ConfigTarg
     const generatorOutputs = scopes.flatMap(({ path: scopePath, configurations }) =>
         configurations.flatMap((configuration) => configuration.generated.map((file) => join(scopePath, file))),
     );
-    const trackedPaths = (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path);
+    const trackedPaths = listProjectPaths(repository);
     const folders = [
         ...new Set(
             scopes.flatMap(({ configurations }) =>

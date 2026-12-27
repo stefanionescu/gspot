@@ -14,11 +14,19 @@ const { root, ruleTester } = createPackageRoot({
 
 ruleTester.run('no-unexplained-test-skips', noUnexplainedTestSkips, {
     valid: [
-        { code: 'it.skip("adds", run);', filename: join(root, 'other.test.ts') },
+        {
+            name: 'it.skip outside a test package',
+            code: 'it.skip("adds", run);',
+            filename: join(root, 'other.test.ts'),
+        },
         { code: '// Waits for the tax table.\nit.skip("adds", run);', filename: join(root, 'jest/a.test.ts') },
         { code: 'it.skip("adds", run); // Flaky on CI.', filename: join(root, 'mocha/a.test.ts') },
         { code: 'xtest("adds", run);', filename: join(root, 'vitest/a.test.ts') },
-        { code: 'it.skip("adds", run);', filename: join(root, 'jasmine/a.test.ts') },
+        {
+            name: 'it.skip in a Jasmine package',
+            code: 'it.skip("adds", run);',
+            filename: join(root, 'jasmine/a.test.ts'),
+        },
         { code: 'test.skip(isMobile, "no touch");', filename: join(root, 'playwright/a.test.ts'), name: 'conditional' },
         { code: 'test("adds", (t) => { t.skip("no network"); });', filename: join(root, 'node/a.test.ts') },
         { code: 'test("adds", { skip: false }, run);', filename: join(root, 'node/b.test.ts') },

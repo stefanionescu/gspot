@@ -7,7 +7,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { MiseProject } from '#tests/types/setup.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
@@ -28,7 +27,7 @@ an earlier install left it.
 */
 async function prepareMiseInstall(root: string): Promise<{ session: Session; install: ToolInstall }> {
     const session = await openSession(root);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(root, { [project.path]: project.content });
     return { session, install };
@@ -47,7 +46,7 @@ test('mise installs tools of manual checks under a trust for that call, and not 
         ...planned,
         check: { ...planned.check, stage: 'manual' },
     }));
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(sandbox.path, { [project.path]: project.content });
     const trusted = join(realpathSync(sandbox.path), GSPOT_PATHS.miseProject);
@@ -94,7 +93,7 @@ test('the refusal of a stray mise file in .gspot names the command of its run', 
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_SCAN });
+    const install = await buildToolInstall(session, { rerun: GSPOT_SCAN });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(sandbox.path, {
         [project.path]: project.content,
@@ -111,7 +110,7 @@ test('with no selected mise pin, the refusal of a stray mise file in .gspot name
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: new Set(), rerun: GSPOT_SCAN });
+    const install = await buildToolInstall({ ...session, listHostTools: () => new Set() }, { rerun: GSPOT_SCAN });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(sandbox.path, {
         [project.path]: project.content,

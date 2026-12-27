@@ -3,13 +3,13 @@ import { setImmediate } from 'node:timers/promises';
 import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { buildRunReport } from '#cli/engine/run/report.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { countCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { holdCopyFolder } from '#cli/engine/copies/folders.ts';
+import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import { finishResult, addStaleIgnoreFindings } from '#cli/engine/results.ts';
 import { rewriteProgress, formatUnexpectedError } from '#cli/system/terminal.ts';
-import { runCommandCheck, prepareToolInspections } from '#cli/engine/run/tool-runs/check.ts';
 import { PASSED_RESULT, CANCELED_CHECK_NOTE, PROGRESS_INTERVAL_MILLISECONDS } from '#cli/config/engine.ts';
 import { findMissingDocker, findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
 
@@ -59,7 +59,7 @@ function buildErrorResult(
     };
 }
 
-async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckResult> {
+async function runPlannedCheck(run: Run, planned: PlannedCheck, active: readonly PlannedCheck[]): Promise<CheckResult> {
     const { session } = run;
     const started = performance.now();
     let failure:
@@ -68,6 +68,7 @@ async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckRe
         failure = await findPrerequisiteFailure(session, planned);
         if (failure === undefined)
             return await runCheckCode(session, planned, run.codes.get(planned.check.id), {
+                active,
                 verbose: run.options.verbose,
             });
     } catch (error) {
@@ -82,19 +83,18 @@ async function runPlannedCheck(run: Run, planned: PlannedCheck): Promise<CheckRe
         check: planned.check.id,
         scope: planned.scope.path,
         ...PASSED_RESULT,
-        fileCount: listCheckedFiles(planned).length,
+        fileCount: countCheckedFiles(planned),
         ...failure,
     };
 }
 
 async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckResult[]> {
-    await prepareToolInspections(run.session, checks, run.codes);
     // Built-in checks hold the main thread, so they wait one turn of the event loop and the tools start first.
     const toolsStarted = setImmediate();
     const settled = await Promise.allSettled(
         checks.map(async (planned) => {
             if (run.codes.get(planned.check.id)?.check !== undefined) await toolsStarted;
-            const result = finishResult(run, planned, await runPlannedCheck(run, planned));
+            const result = finishResult(run, planned, await runPlannedCheck(run, planned, checks));
             run.progress.unfinished.delete(planned);
             run.options.onProgress?.({
                 kind: 'finished',
@@ -171,7 +171,7 @@ async function runBuiltInCheck(
         check: planned.check.id,
         scope: planned.scope.path,
         status: findings.length > 0 ? 'failed' : 'passed',
-        fileCount: files === undefined ? listCheckedFiles(planned).length : files.length,
+        fileCount: files === undefined ? countCheckedFiles(planned) : files.length,
         duration: Math.round(performance.now() - started),
         findings,
         ...(files !== undefined && { files }),

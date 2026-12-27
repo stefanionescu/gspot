@@ -18,12 +18,17 @@ ruleTester.run('no-default-utility-imports', noDefaultUtilityImports, {
         { code: 'import validator from "validator";', filename: join(root, 'old/cart.ts') },
         { code: 'import { map } from "lodash";', filename },
         { code: 'import dayjs from "dayjs";', filename },
-        { code: 'import R from "rambda";', filename: join(root, 'zero/cart.ts') },
-        { code: 'import R from "rambda";', filename: join(root, 'old/cart.ts') },
+        { name: 'rambda ^0.0', code: 'import R from "rambda";', filename: join(root, 'zero/cart.ts') },
+        {
+            name: 'rambda absent from dependencies',
+            code: 'import R from "rambda";',
+            filename: join(root, 'old/cart.ts'),
+        },
         { code: 'import type _ from "lodash";', filename },
     ],
     invalid: [
         {
+            name: 'lodash ^4.17.21',
             code: 'import _ from "lodash";',
             filename,
             errors: [{ messageId: 'method', data: { library: 'lodash', example: 'lodash/map' } }],
@@ -35,11 +40,13 @@ ruleTester.run('no-default-utility-imports', noDefaultUtilityImports, {
             errors: [{ messageId: 'method', data: { library: 'validator', example: 'validator/es/lib/isEmail' } }],
         },
         {
+            name: 'lodash <=4.0.0',
             code: 'import _ from "lodash";',
             filename: join(root, 'capped/cart.ts'),
             errors: [{ messageId: 'method', data: { library: 'lodash', example: 'lodash/map' } }],
         },
         {
+            name: 'lodash 4.x',
             code: 'import _ from "lodash";',
             filename: join(root, 'major/cart.ts'),
             errors: [{ messageId: 'method', data: { library: 'lodash', example: 'lodash/map' } }],

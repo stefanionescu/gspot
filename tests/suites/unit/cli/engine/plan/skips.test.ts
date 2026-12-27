@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
-import { host } from '#cli/tools/host-builds.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { listPackagePins } from '#cli/tools/pins.ts';
+import { hostPlatform } from '#cli/manifests/tools.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { listSettingReaders } from '#cli/engine/plan/skips.ts';
@@ -165,7 +165,7 @@ test.skipIf(isMacos)('a check for other systems names the host in its skip note'
         only: ['swift/swiftlint-analyze'],
     });
     expect(plannedChecks.map(({ skip }) => skip)).toStrictEqual([
-        { cause: 'system', note: `Runs on macos only, and this machine runs ${host.platform}.` },
+        { cause: 'system', note: `Runs on macos only, and this machine runs ${hostPlatform}.` },
     ]);
 });
 

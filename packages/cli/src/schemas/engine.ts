@@ -151,7 +151,7 @@ export const findingSchema = z.strictObject({
     rule: z.string().optional().meta({ description: 'The lint rule.' }),
     fingerprint: z.string().optional().meta({
         description:
-            'The ID of this one finding, from `supabase/storage-policies`, `postgres/foreign-key-indexes`, the Postgres checks of a function, the Gitleaks checks, and a `[[command_check]]` that sets `fingerprint` in `output.fields`. `gspot ignore --rule` also takes it.',
+            'The ID of this one finding, from `gspot/weakenings`, `supabase/storage-policies`, `postgres/foreign-key-indexes`, the Postgres checks of a function, the Gitleaks checks, and a `[[command_check]]` that sets `fingerprint` in `output.fields`. `gspot ignore --rule` also takes it.',
     }),
     help: z.string().optional().meta({
         description: 'How to fix this finding, when it differs from the `help` of its check.',
@@ -169,7 +169,9 @@ export const reportedCheckSchema = z.strictObject({
         description:
             'What a `missing` check needs. It is `tool` for a tool that is not installed or does not start, `environment` for a project environment or project dependencies that are not installed, and `service` for a service that is stopped, such as the Docker daemon or the local Supabase database.',
     }),
-    fileCount: z.int().meta({ description: 'The number of files that the check covers.' }),
+    fileCount: z.int().meta({
+        description: 'The number of selected input paths. A project command can read other files in its scope.',
+    }),
     files: z.string().array().readonly().optional().meta({
         description: 'The files that the check read, for a check that lists them.',
     }),
@@ -213,7 +215,7 @@ export const fixReportSchema = z.strictObject({
     results: fixResultSchema.array().meta({ description: 'The result of each fixer.' }),
     changed: z.string().array().meta({ description: 'The files that the fixes changed.' }),
     broken: z.string().array().meta({
-        description: 'The files that a fix left with a syntax error, which gspot restored.',
+        description: 'Files that gspot left unchanged because a fix would introduce a syntax error.',
     }),
     conflicted: z.string().array().meta({
         description: 'The files with merge-conflict markers, which the fixers skipped.',

@@ -1,4 +1,4 @@
-import { TYPO_MIN, LIST_LIMIT, TYPO_FRACTION, SIMILAR_NAME_LIMIT } from '#cli/config/system.ts';
+import { TYPO_MIN, LIST_LIMIT, TYPO_FRACTION, UNQUOTED_ARGUMENT, SIMILAR_NAME_LIMIT } from '#cli/config/system.ts';
 
 function measureEditDistance(from: string, to: string): number {
     const targets = [...to];
@@ -39,4 +39,15 @@ export function formatCodeList(names: readonly string[]): string {
     const rest = names.length - shown.length;
     const more = rest > 0 ? ` and ${String(rest)} more` : '';
     return shown.join(', ') + more;
+}
+
+export function quoteArgument(argument: string): string {
+    if (UNQUOTED_ARGUMENT.test(argument)) return argument;
+    const escaped = argument.replaceAll("'", "'\"'\"'");
+    return `'${escaped}'`;
+}
+
+export function formatCommandLine(words: readonly string[]): string {
+    const quoted = Array.from(words, (word) => quoteArgument(word));
+    return quoted.join(' ');
 }

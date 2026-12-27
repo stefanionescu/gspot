@@ -11,9 +11,9 @@ import { listChecksById } from '#cli/manifests/checks.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -28,8 +28,6 @@ import {
     FILE_LINE_PATTERN,
     REGEX_OUTPUT_CASES,
 } from '#tests/config/engine/run.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test.each([...REGEX_OUTPUT_CASES])('$title', async ({ check, result, expected }) => {
     await using sandbox = await testdir({ 'source.txt': 'source' });

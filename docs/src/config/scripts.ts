@@ -1,5 +1,8 @@
 // The browser scripts import this file, so it imports nothing.
 
+// contents
+export const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' ']);
+
 // copy
 export const COPY_MESSAGES = {
     copied: 'Copied to the clipboard.',

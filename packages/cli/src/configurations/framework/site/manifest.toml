@@ -1,5 +1,5 @@
 [configuration]
-description = "Sites built to a folder: the build, valid HTML, broken links, unused CSS and assets, and the sitemap."
+description = "Build a static site and check the generated pages, links, styles and sitemap."
 requires = ["html"]
 suggests = ["css", "javascript"]
 title = "Static site"

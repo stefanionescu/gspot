@@ -1,11 +1,23 @@
 ---
-title: Lint rules
-description: "Set the options of lint rules in `gspot.toml`, and gspot writes them into the config file of each tool."
+title: Configure lint rules
+description: "Inspect a rule, change its options and check the effect on one file."
 ---
 
-The level decides which rules run, so you set only options, not a severity such as `off` or `warn`. To turn a rule off,
-[ignore it](/docs/ignore/) with a reason. To add rules, use a [plugin record](#plugins), or add Ruff rule codes in
-`tools.ruff.rules`.
+Set rule options in `gspot.toml`. The level decides which rules run.
+
+Install the tools first. Then use `gspot explain` to see the rule, its options, and any command that changes it.
+
+```shell
+gspot explain javascript/eslint eqeqeq
+gspot explain css/stylelint color-no-invalid-hex
+gspot explain python/ruff F401 --verbose
+```
+
+For `F401`, Ruff explains why unused imports matter and how to remove them.
+See the [verbose JSON example](/docs/reference/json-output/#gspot-explain) to read the same explanation in a program.
+
+Change an option to change what a rule reports. To accept a finding for a specific file or line,
+[record an exception](/docs/ignore/) instead. Run `gspot check --only <check> <file>` to verify the result.
 
 | Tool                  | Setting                                              | Takes                              |
 | --------------------- | ---------------------------------------------------- | ---------------------------------- |
@@ -19,40 +31,24 @@ The level decides which rules run, so you set only options, not a severity such 
 
 ## ESLint
 
-For `export const matches = (value) => value == null;`, the `eqeqeq` lint rule reports:
-
-```text
-Expected '===' and instead saw '=='.
-```
-
-These settings allow the comparison with `null`, and still require `===` everywhere else:
-
-```toml
-[tools.eslint.rules]
-eqeqeq = ["always", { null = "ignore" }]
-```
+The `eqeqeq` rule reports `value == null` when it requires strict equality.
+To allow `==` only for comparisons with `null`, set the rule options.
 
 ```shell
 gspot set tools.eslint.rules '{ eqeqeq = ["always", { null = "ignore" }] }'
 ```
 
-`gspot explain javascript/eslint eqeqeq` prints what the rule looks for, a link to its options, and the commands that
-set its options or ignore it. Run `gspot install` first. Stylelint rules work the same way, such as
-`gspot explain css/stylelint color-no-invalid-hex`. For a Ruff rule, `gspot explain python/ruff E501` prints its
-summary, and `--verbose` adds its full explanation.
+Review `git diff -- gspot.toml`. To remove the override, run `gspot unset tools.eslint.rules eqeqeq`.
 
-The table holds only options, for a rule that runs at your level. `gspot set` rejects a severity, such as
-`eqeqeq = "off"`, and at level `basic`, a rule that gspot itself sets only at level `all`, such as
-`import-x/no-default-export`. Any other rule that your level does not run, such as `id-length`, stops the next ESLint
-run, and `javascript/eslint` reports `error`. Each message says what to do instead.
+Supply an option array for a rule that runs at your level. A severity such as `off` or `warn` is invalid.
+If the rule needs a different level or a plugin, check the error from `gspot set` or `javascript/eslint`.
 
-`gspot/weakenings` reports options that leave out or change a key of the options that gspot ships for a rule. Give the
-reason as [Changes that need a reason](/docs/gspot-toml/#changes-that-need-a-reason) shows.
+Changing options that gspot supplies can trigger `gspot/weakenings`.
+[Review the change](/docs/gspot-toml/#changes-that-need-a-reason) before pushing.
 
 ## Settings that set rule options
 
-gspot writes the options of some rules from other settings, and rejects these rules in the rule tables, so change the
-setting instead:
+Some rules read settings outside the rule table. Change the setting that owns the option.
 
 | Rules                                                                                                                    | Setting                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -64,14 +60,12 @@ setting instead:
 | `gspot/import-boundaries`                                                                                                | `javascript.import_boundaries`, see [Import rules](/docs/import-rules/#keep-relative-imports-inside-a-folder) |
 | `n/file-extension-in-import`                                                                                             | `javascript.import_extension`                                                                                 |
 
-`gspot/no-trivial-functions` reports every named function of `limits.trivial_function_statements` statements or fewer.
-Inline each reported function into its callers, and delete it.
-
 ## Plugins
 
-A plugin adds lint rules that gspot does not ship, from a module in your repository or from an npm package at an exact
-version. Each `[[tools.eslint.plugins]]` record names the rule prefix, the plugin, and the rules to turn on for the code
-files of the scope of the record:
+A plugin runs code during linting. Review it first. Use either a tracked JavaScript module in the project or
+an npm package pinned to an exact version.
+
+For example, this local rule flags the identifier `legacyFetch`.
 
 ```javascript title="tools/lint/plugin.mjs"
 export default {
@@ -97,11 +91,10 @@ path = "tools/lint/plugin.mjs"
 rules = { "no-legacy-api" = [] }
 ```
 
-The module must be a `.js` or `.mjs` file that Git tracks, and the `name` cannot be the prefix of a plugin that gspot
-loads itself. With this record, ESLint reports the findings of the rule as `local/no-legacy-api`. At level `all`, ignore
-`import-x/no-default-export` for this file, because gspot loads its default export.
+Use a `.js` or `.mjs` module with a default export. Give it a prefix that gspot does not use.
+ESLint reports the example as `local/no-legacy-api`.
 
-For an npm package, set `package` and `version` in place of `path`:
+For an npm plugin, replace `path` with `package` and `version`. The following examples use placeholder package names.
 
 ```toml
 [[tools.eslint.plugins]]
@@ -111,11 +104,7 @@ version = "1.2.3"
 rules = { "no-legacy-api" = [] }
 ```
 
-`gspot install` puts the package in `.gspot/node_modules`, next to the ESLint that gspot pins, so the plugin loads that
-ESLint and not a package from your project. Run `gspot install` after you change a record.
-
-`[[tools.stylelint.plugins]]` takes `path`, or `package` and `version`, and `rules`. It has no `name`, because a
-Stylelint plugin names its own rules:
+Stylelint plugins name their own rules. Omit `name`.
 
 ```toml
 [[tools.stylelint.plugins]]
@@ -124,19 +113,18 @@ version = "1.2.3"
 rules = { "acme/no-red" = true }
 ```
 
-A record holds no severity, so gspot reports every rule of a record as an error, and a rule that only warned in your old
-config fails the check.
+Run `gspot install` after changing a plugin record. It installs npm plugins alongside the lint tools in
+`.gspot/node_modules/`. Each rule you turn on can fail the check.
 
 ## Ruff
 
-`tools.ruff.rules` takes rule codes to add at any level, not rule options. The Ruff limits, such as
-`limits.max_cyclomatic_complexity` and `limits.max_function_parameters`, come from
-[limits](/docs/reference/gspot-toml/#limits), and `python.docstring_convention` sets the pydocstyle convention. To turn a
-Ruff rule off, ignore it by its code: `gspot ignore python/ruff --rule '<code>' --reason "<why>"`.
+Use `tools.ruff.rules` to add codes or prefixes at either level. Set the
+[limits](/docs/reference/gspot-toml/#limits) for complexity or parameter count.
+Use `python.docstring_convention` to choose the pydocstyle convention.
 
 ## Stylelint
 
-These settings require the long form of hexadecimal colors, such as `#ffffff`, and allow the at-rule `@container`:
+This example requires long hexadecimal colors such as `#ffffff` and allows the `@container` rule.
 
 ```toml
 [tools.stylelint.rules]
@@ -144,12 +132,10 @@ color-hex-length = "long"
 at-rule-no-unknown = [true, { ignoreAtRules = ["container"] }]
 ```
 
-To allow a property with a `-webkit-` prefix, use the `ignoreProperties` option of `property-no-vendor-prefix`.
-
 ## markdownlint
 
-Each entry takes a table of options, with no `true` or `false` value and no `default` key. With this option, MD024 reports
-a repeated heading anywhere in a document, not only under the same parent heading:
+Give each rule an option table. This example makes MD024 report repeated headings anywhere in a document,
+even under different parents.
 
 ```toml
 [tools.markdownlint.rules]

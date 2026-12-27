@@ -9,12 +9,11 @@ import { PYVENV_HOME } from '#tests/config/engine/run.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { readCallRecords } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { UV_PROJECT_ENVIRONMENT } from '#cli/config/tools/installers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
 
 test('a Python check that runs in a copy uses the environment that the working tree installed', async () => {
     await using working = await createGitSandbox({});
@@ -68,14 +67,7 @@ test('a command check that runs in a copy reports repository paths', async () =>
         id: 'project/copied',
         stage: 'commit',
         paths: ['source.txt'],
-        command: [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--record',
-            trace,
-            '--',
-            '{files}',
-        ],
+        command: [...FAKE_TOOL, '--record', trace, '--', '{files}'],
     };
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),

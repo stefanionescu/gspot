@@ -3,6 +3,7 @@ import { testdir } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import * as childProcess from 'node:child_process';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
@@ -54,11 +55,7 @@ async function captureProcess(
 test('a failed byte stream read stops the child and rejects with the stream error', async () => {
     await using sandbox = await testdir();
     using children = spyOn(childProcess, 'spawn');
-    const running = captureProcess(
-        'bytes',
-        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), '--wait'],
-        { cwd: sandbox.path },
-    );
+    const running = captureProcess('bytes', [...FAKE_TOOL, '--wait'], { cwd: sandbox.path });
     const launched = children.mock.results[0];
     if (launched?.type !== 'return') throw new Error('The capture started no child.');
     const child = launched.value;
@@ -158,13 +155,9 @@ test.skipIf(!isMacos)('the stop after a normal exit accepts the macOS refusal to
             return kill(pid, kind);
         }),
     );
-    const result = await captureProcess(
-        'text',
-        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
-        {
-            cwd: sandbox.path,
-        },
-    );
+    const result = await captureProcess('text', [...FAKE_TOOL], {
+        cwd: sandbox.path,
+    });
     expect(result.code, result.stderr).toBe(0);
     expect(result.end).toBe('exited');
 });

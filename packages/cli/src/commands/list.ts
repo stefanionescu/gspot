@@ -1,7 +1,7 @@
+import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { findSchemaAt } from '#cli/settings/lookup.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { isRootOnlyCheck } from '#cli/manifests/checks.ts';
@@ -10,6 +10,7 @@ import type { Configuration } from '#cli/types/manifests.ts';
 import type { Scope, Settings } from '#cli/types/settings.ts';
 import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
+import { findSchemaAt, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { formatSettingSource, listInheritedSettings } from '#cli/settings/values/inherit.ts';
 import { listRemovedConfigurations, listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { SettingsListJson, CommandDefinition, ConfigurationsListJson } from '#cli/types/commands.ts';
@@ -43,14 +44,7 @@ is too long to read.
 */
 function formatValueLines(value: unknown): string[] {
     if (value === undefined) return [NOT_SET];
-    if (
-        Array.isArray(value) &&
-        value.length > 0 &&
-        value.every(
-            (record) =>
-                typeof record === 'object' && record !== null && !Array.isArray(record) && !(record instanceof Date),
-        )
-    )
+    if (Array.isArray(value) && value.length > 0 && value.every((record) => isTable(record)))
         return value.map((record) => JSON.stringify(record));
     return [JSON.stringify(value)];
 }
@@ -158,7 +152,10 @@ function buildSettingRows(settings: Settings, scopes: Scope[]): SettingsListJson
         const scopePath = scope.path;
         const rows = listInheritedSettings(scope.availableSettings, settings, scopePath);
         return rows
-            .filter(({ key }) => findSchemaAt(key.split('.')) !== undefined)
+            .filter(
+                ({ key }) =>
+                    findSchemaAt(key.split('.')) !== undefined && (scopePath === '' || !isRootOnlySetting(key)),
+            )
             .map((row) => ({
                 setting: row.key,
                 value: row.value,
@@ -174,7 +171,7 @@ export const LIST_COMMAND: CommandDefinition<[(typeof LIST_KINDS)[number]]> = {
     arguments: [{ term: LIST_ARGUMENT, choices: LIST_KINDS, defaultValue: 'configurations' }],
     run: async ({ arguments: commandArguments, root }) => {
         const [kind] = commandArguments;
-        const session = await openSession(root);
+        using session = await openSession(root, { offline: true });
         return kind === 'settings' ? buildSettingsResult(session) : buildConfigurationsResult(session);
     },
 };

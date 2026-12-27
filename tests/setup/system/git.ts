@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { stat, chmod } from 'node:fs/promises';
 import { EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { GIT_LINE_END } from '#tests/config/setup/programs.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { GIT_HEAD_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 
@@ -24,17 +25,19 @@ export function runGitStep(
     const result = spawnBlockingCommand(['git', ...commandArguments], { cwd, env: environment });
     if (result.code !== 0)
         throw new Error(`Git ${commandArguments.join(' ')} failed: ${result.stderr}${result.stdout}`);
-    return result.stdout.trim();
+    return result.stdout.replace(GIT_LINE_END, '');
 }
 
 /**
-Read the commit that `HEAD` names, or `undefined` when `HEAD` names a branch with no commit, for which Git exits with
-code 1.
+An unresolved HEAD can also be a broken reference. Only a symbolic branch with no ref counts as unborn.
 */
 export function readHeadCommit(cwd: string): string | undefined {
     const result = spawnBlockingCommand(['git', ...GIT_HEAD_ARGUMENTS], { cwd, env: {} });
-    if (result.code === 0) return result.stdout.trim();
+    if (result.code === 0) return result.stdout.replace(GIT_LINE_END, '');
     if (result.code !== 1) throw new Error(`Git ${GIT_HEAD_ARGUMENTS.join(' ')} failed: ${result.stderr}`);
+    const branch = runGitStep(cwd, ['symbolic-ref', 'HEAD']);
+    const reference = spawnBlockingCommand(['git', 'show-ref', '--verify', '--quiet', branch], { cwd });
+    if (reference.code !== 1) throw new Error(`Cannot resolve HEAD at ${branch}: ${reference.stderr}`);
     return undefined;
 }
 

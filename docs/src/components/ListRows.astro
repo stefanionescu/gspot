@@ -6,10 +6,7 @@ import InlineText from '#docs/components/InlineText.astro';
 
 type Props = {
     rows: readonly ListRow[];
-    /**
-    The line that counts the rows the list leaves out, with `{count}` for their number.
-    */
-    more: string;
+    more?: string;
     /**
     The accessible name of the list.
     */
@@ -17,8 +14,8 @@ type Props = {
 };
 const { rows, more, label } = Astro.props;
 // A name wraps at its spaces and after its slashes, so no rule or path breaks at a hyphen.
-const shown = rows.slice(0, LIST_ROWS).map(({ name, detail, text }) => ({ words: name?.split(' '), detail, text }));
-const hidden = rows.length - shown.length;
+const shown = (more === undefined ? rows : rows.slice(0, LIST_ROWS)).map(({ name, detail, text }) => ({ words: name?.split(' '), detail, text }));
+const rest = rows.slice(shown.length);
 ---
 
 <ul class="list-rows" aria-label={label}>
@@ -40,7 +37,14 @@ const hidden = rows.length - shown.length;
         ))
     }
 </ul>
-{hidden > 0 && <p class="list-more">{more.replace('{count}', () => String(hidden))}</p>}
+{
+    more !== undefined && rest.length > 0 && (
+        <details class="list-more">
+            <summary>{more}</summary>
+            <Astro.self rows={rest} label={more} />
+        </details>
+    )
+}
 
 <style>
     .list-rows {
@@ -90,10 +94,17 @@ const hidden = rows.length - shown.length;
         font-size: inherit;
     }
 
-    .list-more {
-        margin: 4px 0 0;
+    .list-more summary {
+        align-content: center;
+        min-block-size: var(--target-size);
+        margin-block-start: 4px;
+        cursor: pointer;
         color: var(--color-text-muted);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
+    }
+
+    .list-more summary:hover {
+        color: var(--color-text);
     }
 </style>

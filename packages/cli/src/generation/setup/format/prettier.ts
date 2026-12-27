@@ -2,6 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
+import { findValueAt } from '#cli/system/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -48,6 +49,12 @@ function convertQuotes({ singleQuote }: Pick<PrettierStyle, 'singleQuote'>): 'si
     return singleQuote ? 'single' : 'double';
 }
 
+function buildFormatTable(fields: TomlTable, overrides: TomlTable[]): TomlTable {
+    const table: TomlTable = { ...fields };
+    if (overrides.length > 0) table['override'] = overrides;
+    return Object.values(table).every((value) => value === undefined) ? {} : { format: table };
+}
+
 function convertPrettierFormat(options: PrettierStyle): TomlTable {
     const indent = options.useTabs === true ? 'tab' : 'space';
     const indentStyle = options.useTabs === undefined ? undefined : indent;
@@ -62,6 +69,14 @@ function convertPrettierFormat(options: PrettierStyle): TomlTable {
         arrow_parens: options.arrowParens,
         prose_wrap: options.proseWrap,
     };
+}
+
+function getRootStyle(style: PrettierStyle | null, repository: Repository, draft: SettingsDraft) {
+    const width = findValueAt(draft.template?.table, ['format', 'print_width']);
+    const teamWidth = typeof width === 'number' ? width : undefined;
+    const options = hasNonProseSource(repository) ? { ...PRETTIER_DEFAULTS, ...style } : style;
+    if (teamWidth === undefined || style?.printWidth !== undefined) return { style: options, teamWidth };
+    return { style: { ...options, printWidth: teamWidth }, teamWidth };
 }
 
 function hasNonProseSource(repository: Repository): boolean {
@@ -232,12 +247,12 @@ export function readScopeFormat(
 ): TomlTable {
     if (!isConfigurationSelected([{ configurations }], FORMAT_CONFIGURATION)) return {};
     const read = getFormatOptions(scopePath, draft, repository);
-    const options = scopePath === '' && hasNonProseSource(repository) ? { ...PRETTIER_DEFAULTS, ...read } : read;
-    const fields = options === null ? {} : convertPrettierFormat(options);
-    const overrides = [
-        ...buildPrettierOverrides(options, scopePath, draft.repositoryPaths),
-        ...(scopePath === '' ? buildFormatterOverrides(fields, repository, draft) : []),
-    ];
-    const table: TomlTable = { ...fields, ...(overrides.length > 0 && { override: overrides }) };
-    return Object.values(table).every((value) => value === undefined) ? {} : { format: table };
+    const { style, teamWidth } =
+        scopePath === '' ? getRootStyle(read, repository, draft) : { style: read, teamWidth: undefined };
+    const fields = style === null ? {} : convertPrettierFormat(style);
+    const imported = buildPrettierOverrides(style, scopePath, draft.repositoryPaths);
+    if (scopePath !== '') return buildFormatTable(fields, imported);
+    const defaults = buildFormatterOverrides(fields, repository, draft, teamWidth);
+    // Imported overrides win for SQL. Ruff and shell settings still win for their files.
+    return buildFormatTable(fields, [...defaults.sql, ...imported, ...defaults.other]);
 }

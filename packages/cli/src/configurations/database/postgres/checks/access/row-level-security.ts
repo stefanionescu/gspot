@@ -1,18 +1,20 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
-import { getPosition } from '#cli/system/text/positions.ts';
-import type { DatabasePolicy } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { hasCommentAbove, readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import { hasCommentAbove } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import { findLineEnd, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
+import type { MigrationCheck, DatabasePolicy, MigrationStatement } from '#cli/types/configurations/postgres.ts';
 
 import {
-    SQL_COMMENT,
     POLICY_RULES,
+    POLICY_CLAUSE,
     ROW_SECURITY_RULE,
     IDENTITY_FUNCTIONS,
     OPEN_POLICY_MESSAGE,
@@ -33,17 +35,56 @@ function listIdentityCalls(node: unknown): string[] {
     ];
 }
 
-function isUnexplainedOpenPolicy({ qual, sources }: DatabasePolicy, cache: RunCache): boolean {
-    const constant = qual !== undefined && 'A_Const' in qual ? qual.A_Const : undefined;
-    if (constant?.boolval?.boolval !== true) return false;
-    const { migration, statement } = sources.qual;
-    const { text } = migration;
-    const lineStart = text.lastIndexOf('\n', statement.start - 1) + 1;
-    const lineEnd = text.indexOf('\n', text.indexOf(';', statement.start));
-    return (
-        !hasCommentAbove(text, statement.start, cache) &&
-        !SQL_COMMENT.test(text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd))
+function findUnexplainedClause(
+    { migration, statement }: MigrationStatement,
+    location: number | undefined,
+    cache: RunCache,
+): number | undefined {
+    const { text, source } = migration;
+    const [at] = listTextOffsets(source, [location]);
+    const end = findLineEnd(text, statement.end, '\n');
+    const sql = text.slice(statement.start, end);
+    const tokens = listSqlTokens(sql).toArray();
+    const masked = replaceRanges(sql, ' '.repeat(sql.length), tokens);
+    const clauses = masked
+        .matchAll(POLICY_CLAUSE)
+        .map(({ index }) => index)
+        .toArray();
+    const literal = (at ?? statement.start) - statement.start;
+    const start = clauses.findLast((offset) => offset <= literal) ?? literal;
+    const next = clauses.find((offset) => offset > literal) ?? sql.length;
+    const after = Math.min(next, findLineEnd(sql, literal, '\n'));
+    const isComment = tokens.some(
+        (token) => COMMENT_TOKENS.has(token.kind) && token.start >= start && token.start < after,
     );
+    const position = statement.start + start;
+    const isAbove =
+        hasCommentAbove(text, position, cache) ||
+        (clauses.length === 1 && hasCommentAbove(text, statement.start, cache));
+    return isComment || isAbove ? undefined : position;
+}
+
+/**
+Postgres stores a WITH CHECK inherited from USING only once. Inspect explicit clauses separately
+and keep the source of each one when a later ALTER POLICY changes just the other.
+*/
+function listOpenClauses(policy: DatabasePolicy, cache: RunCache): CheckFinding[] {
+    const findings: CheckFinding[] = [];
+    for (const clause of ['qual', 'with_check'] as const) {
+        const value = policy[clause];
+        if (value === undefined || !('A_Const' in value) || value.A_Const.boolval?.boolval !== true) continue;
+        const source = policy.sources[clause];
+        const position = findUnexplainedClause(source, value.A_Const.location, cache);
+        if (position === undefined) continue;
+        const { migration } = source;
+        findings.push({
+            file: migration.path,
+            ...getPosition(migration.text, position),
+            rule: POLICY_RULES.open,
+            message: OPEN_POLICY_MESSAGE[clause],
+        });
+    }
+    return findings;
 }
 
 /**
@@ -56,7 +97,7 @@ function listPolicyFindings(policy: DatabasePolicy, cache: RunCache): CheckFindi
         ...listIdentityCalls(policy.qual).map(() => policy.sources.qual),
         ...listIdentityCalls(policy.with_check).map(() => policy.sources.with_check),
     ];
-    const { roles: rolesSource, qual: qualSource } = policy.sources;
+    const { roles: rolesSource } = policy.sources;
     return [
         ...(role?.location === -1
             ? [
@@ -74,22 +115,13 @@ function listPolicyFindings(policy: DatabasePolicy, cache: RunCache): CheckFindi
             rule: POLICY_RULES.identityCall,
             message: IDENTITY_CALL_MESSAGE,
         })),
-        ...(isUnexplainedOpenPolicy(policy, cache)
-            ? [
-                  {
-                      file: qualSource.migration.path,
-                      ...getPosition(qualSource.migration.text, qualSource.statement.start),
-                      rule: POLICY_RULES.open,
-                      message: OPEN_POLICY_MESSAGE,
-                  },
-              ]
-            : []),
+        ...listOpenClauses(policy, cache),
     ];
 }
 
 async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
-    const schema = buildDatabaseSchema(migrations);
+    const schema = buildDatabaseSchema(migrations, session.cache);
     const schemas = new Set(getTable(planned.scope.settings, 'postgres').client_schemas);
     return [
         ...schema.tables
@@ -117,6 +149,6 @@ async function checkRowLevelSecurity(session: Session, planned: PlannedCheck): P
     ];
 }
 
-export const ROW_LEVEL_SECURITY_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const ROW_LEVEL_SECURITY_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/row-level-security': { check: checkRowLevelSecurity, explanations: ROW_SECURITY_EXPLANATIONS },
 };

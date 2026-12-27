@@ -15,10 +15,12 @@ const filename = join(root, 'three/cart.ts');
 ruleTester.run('no-vue-class-components', noVueClassComponents, {
     valid: [
         {
+            name: 'class component with Vue 2',
             code: 'import { Vue } from "vue-class-component";\nexport class Cart extends Vue {}',
             filename: join(root, 'two/cart.ts'),
         },
         {
+            name: 'class component without Vue',
             code: 'import { Vue } from "vue-class-component";\nexport class Cart extends Vue {}',
             filename: join(root, 'plain/cart.ts'),
         },

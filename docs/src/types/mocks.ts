@@ -60,7 +60,7 @@ A value of `gspot.toml` that a mock writes.
 export type TomlValue = string | number | boolean | readonly string[];
 
 /**
-The `gspot.toml` that `gspot init` writes for one stack: its configurations, then its tables of settings.
+An example `gspot.toml` file with configuration names and settings.
 */
 export type SetupSettings = {
     configurations: readonly string[];
@@ -109,7 +109,6 @@ or a sentence under it. Backticks in the sentence mark code.
 export type ListRow = { name?: string | undefined; detail?: string | undefined; text?: string | undefined };
 
 /**
-A group of rows in a list window, under a label when the window holds more than one group. `more` counts the rows that
-the group leaves out, with `{count}` for their number.
+A group of rows in a list window. The reader opens `more` to see the remaining rows.
 */
 export type ListGroup = { label?: string | undefined; rows: readonly ListRow[]; more: string };

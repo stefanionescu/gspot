@@ -1,5 +1,5 @@
 [configuration]
-description = "Vue components: template, script, and accessibility rules, HTML injection checks at both levels, and naming and ordering rules at level all."
+description = "Check Vue component types with vue-tsc."
 requires = ["javascript"]
 suggests = ["typescript", "css"]
 title = "Vue"

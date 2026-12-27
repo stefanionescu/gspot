@@ -1,0 +1,36 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import TableOfContents from '#docs/components/starlight/TableOfContents.astro';
+
+const { toc } = Astro.locals.starlightRoute;
+const title = Astro.locals.t('tableOfContents.onThisPage');
+---
+
+{
+    toc && (
+        <gspot-contents>
+            <nav class="contents-menu lg:sl-hidden" aria-label={`${title} menu`}>
+                <details>
+                    <summary>
+                        <span class="contents-label">
+                            {title}
+                            <Icon name="chevronRight" size={16} />
+                        </span>
+                        <span class="contents-current" />
+                    </summary>
+                    <div class="contents-dropdown">
+                        <TableOfContents items={toc.items} />
+                    </div>
+                </details>
+            </nav>
+            <nav class="contents-column sl-hidden lg:sl-block" aria-labelledby="contents-title">
+                <h2 id="contents-title">{title}</h2>
+                <TableOfContents items={toc.items} />
+            </nav>
+        </gspot-contents>
+    )
+}
+
+<script>
+    import '#docs/scripts/contents.ts';
+</script>

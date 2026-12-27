@@ -50,6 +50,16 @@ test('basedpyright takes the lowest Python of requires-python, and leaves a nest
     expect(config.exclude).toContain('../../../docs/source');
 });
 
+test('a Python entry point that is also a test keeps both Ruff exceptions', async () => {
+    const settings = buildSandboxSettings(['python', 'pytest'], { tables: 'test_files = ["**/__main__.py"]\n' });
+    const ruff = parse(
+        await readGeneratedFile(settings, getManifestTarget('python', 'ruff.toml'), {
+            'app/__main__.py': 'assert True\n',
+        }),
+    ) as RuffConfig;
+    expect(ruff.lint['per-file-ignores']?.['../../../**/__main__.py']).toStrictEqual(['S101', 'T20']);
+});
+
 test('ignores of one test path share one Ruff per-file-ignores list', async () => {
     const ignored = parse(
         await readGeneratedFile(
@@ -125,29 +135,29 @@ test('Ruff accepts print in a module that pyproject.toml names as a console scri
 
 test.each([
     {
+        name: 'FastAPI configuration',
         configurations: ['python', 'fastapi'],
         files: { 'example.py': 'value = 1\n' },
         expected: expect.arrayContaining(['pydantic.BaseModel']) as string[],
     },
     {
+        name: 'Pydantic dependency',
         configurations: ['python'],
         files: { 'pyproject.toml': '[project]\nname = "shop"\ndependencies = ["pydantic>=2"]\n' },
         expected: expect.arrayContaining(['pydantic.BaseModel']) as string[],
     },
-    { configurations: ['python'], files: { 'example.py': 'value = 1\n' }, expected: undefined },
-])(
-    'Ruff keeps the runtime imports that Pydantic and FastAPI read, and none without them: $configurations',
-    async ({ configurations, files, expected }) => {
-        const ruff = parse(
-            await readGeneratedFile(
-                buildSandboxSettings(configurations),
-                getManifestTarget('python', 'ruff.toml'),
-                files,
-            ),
-        ) as { lint: Record<string, Record<string, string[]>> };
-        expect(ruff.lint['flake8-type-checking']?.['runtime-evaluated-base-classes']).toEqual(expected);
+    {
+        name: 'no Pydantic dependency',
+        configurations: ['python'],
+        files: { 'example.py': 'value = 1\n' },
+        expected: undefined,
     },
-);
+])('Ruff runtime imports with $name', async ({ configurations, files, expected }) => {
+    const ruff = parse(
+        await readGeneratedFile(buildSandboxSettings(configurations), getManifestTarget('python', 'ruff.toml'), files),
+    ) as { lint: Record<string, Record<string, string[]>> };
+    expect(ruff.lint['flake8-type-checking']?.['runtime-evaluated-base-classes']).toEqual(expected);
+});
 
 test('Ruff takes its style from a format override that names every Python file', async () => {
     const tables =

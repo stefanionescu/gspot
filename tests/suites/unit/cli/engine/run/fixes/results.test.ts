@@ -7,17 +7,16 @@ import { runFixers } from '#cli/engine/run/fixes.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { FIXER_CHECK, FIXER_RESULTS } from '#tests/config/engine/run.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
 import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 const FIXER = { ...FIXER_CHECK, command: FAKE_TOOL, fix: [...FAKE_TOOL, '--exit', '3'] };
 const FIXER_SETTINGS = stringify({ configurations: [], command_check: [FIXER] });
 
@@ -78,7 +77,7 @@ test.each([...FIXER_RESULTS])(
     },
 );
 
-test('a fixer canceled while it runs keeps its changed paths and cancels the later fixers', async () => {
+test('canceling a fixer discards the partial edit and cancels later fixers', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
     const marker = join(sandbox.path, 'fixer-ready');
     const controller = new AbortController();
@@ -90,10 +89,12 @@ test('a fixer canceled while it runs keeps its changed paths and cancels the lat
     const running = runFixers(session, [first, second], new Map());
     expect(await waitForFile(marker)).toBe(true);
     controller.abort(143);
-    const { results } = await running;
+    const { results, changed } = await running;
+    expect(changed).toStrictEqual([]);
+    expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('original');
     expect(results[0]).toMatchObject({
         status: 'canceled',
-        changed: ['source.txt'],
+        changed: [],
         note: FIX_CANCELED_MESSAGE,
     });
     expect(results[1]?.status).toBe('canceled');

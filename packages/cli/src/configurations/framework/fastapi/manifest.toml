@@ -1,5 +1,5 @@
 [configuration]
-description = "FastAPI routes: the Ruff FastAPI rules, and Semgrep rules for request handlers."
+description = "Check FastAPI route declarations and how they handle request data."
 requires = ["python"]
 suggests = ["openapi"]
 title = "FastAPI"

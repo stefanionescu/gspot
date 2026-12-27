@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Commit messages: a conventional type, an optional scope, a first line of 72 characters or fewer, and a wrapped body."
+description = "Check the message before a commit and the messages included in a push."
 title = "Commits"
 
 [files]

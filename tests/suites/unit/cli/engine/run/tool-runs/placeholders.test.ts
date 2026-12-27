@@ -6,18 +6,17 @@ import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { CheckSession } from '#cli/types/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
 import { PROCESS_PLACEHOLDER_LIMIT } from '#cli/config/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { GENERATED_HEADER_TEXT } from '#cli/config/generation/builders.ts';
 import { prepareCommandLaunch } from '#cli/engine/run/tool-runs/launch.ts';
 import { expandCommand, replacePlaceholders } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { INHERITED_LIMIT_CASE, UNKNOWN_SETTING_CASES, WORKSPACE_SCOPE_CASES } from '#tests/config/engine/run.ts';
 
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 const GENERATE_ARGUMENTS = [process.execPath, 'generate.ts', '', 'two words'];
 // The test files share the process pool in one Bun process, so the pool gets its first size back after each test.
 const PROCESS_LIMIT = limitProcess.concurrency;

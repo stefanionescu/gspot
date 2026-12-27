@@ -5,21 +5,26 @@ import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SQLFLUFF_CONTROLS } from '#tests/config/integration/sql.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SQL_SANDBOX,
-    ROWS_FROM_SQL,
-    KEYWORD_CALLS_SQL,
     SQL_FUNCTION_SOURCE,
     WILDCARD_SELECT_SQL,
-    CORRELATED_LATERAL_SQL,
     SQLFLUFF_STYLE_SAMPLES,
     SQLFLUFF_DIALECT_SETTINGS,
-} from '#tests/config/integration/sql.ts';
+} from '#tests/config/integration/sqlfluff.ts';
+
+function buildSqlLine(width: number): string {
+    const start = "SELECT '";
+    const end = "' AS label FROM accounts;";
+    const value = 'x'.repeat(width - start.length - end.length);
+    return `${start}${value}${end}\n`;
+}
 
 const installedSandbox = createSharedSandbox(SQL_SANDBOX);
 
@@ -52,12 +57,12 @@ test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL defau
         [process.execPath, CLI_BIN, 'check', 'query.sql', '--only', 'sql/sqlfluff', '--json'],
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '' }]);
     const nested = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', 'warehouse/child/query.sql', '--only', 'sql/sqlfluff', '--json'],
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
-    expect(nested.code, nested.stdout + nested.stderr).toBe(0);
+    expect(parsePassingReport(nested).checks).toMatchObject([{ check: 'sql/sqlfluff', scope: 'warehouse/child' }]);
     const warehouseDialect = await spawnCommand(
         [process.execPath, CLI_BIN, 'set', 'sql.dialect', 'postgres', '--scope', 'warehouse'],
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
@@ -88,7 +93,7 @@ test('SQLFluff reports uppercase function names', async () => {
         cwd: root,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    expect(clean.code, clean.stdout + clean.stderr).toBe(0);
+    expect(parsePassingReport(clean).checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '' }]);
     await writeFile(join(root, 'functions.sql'), SQL_FUNCTION_SOURCE.replaceAll('get_user_name', 'GET_USER_NAME'));
     const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
         cwd: root,
@@ -135,47 +140,43 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
     expect(await readFile(join(root, 'wildcard.sql'), 'utf8')).toBe(WILDCARD_SELECT_SQL);
 });
 
-test('SQLFluff reads ANY and EXISTS before a bracket as keywords', async () => {
-    const { root } = installedSandbox();
-    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
-        files: {
-            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
-            'keywords.sql': KEYWORD_CALLS_SQL,
-        },
-    });
-    const checked = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', 'keywords.sql', '--only', 'sql/sqlfluff', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
-    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
-});
+test.each([...SQLFLUFF_CONTROLS])(
+    'SQLFluff accepts $name and still reports $rule',
+    async ({ path, source, level, control, rule }) => {
+        const sandbox = installedSandbox();
+        const { root } = sandbox;
+        await using _change = await writeSandboxChanges(sandbox, {
+            files: {
+                'gspot.toml': buildSandboxSettings(['sql'], { level, tables: '[sql]\ndialect = "postgres"\n' }),
+                [path]: source,
+            },
+        });
+        const command = ['check', path, '--only', 'sql/sqlfluff', '--json'];
+        const checked = await sandbox.run(root, command);
+        expect(parsePassingReport(checked).checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 1 }]);
+        await writeFile(join(root, path), control);
+        const failed = await sandbox.run(root, command);
+        expect(failed.code, failed.stderr + failed.stdout).toBe(1);
+        const report = runReportSchema.parse(JSON.parse(failed.stdout));
+        expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed', fileCount: 1 }]);
+        expect(listFindingRows(report).filter((row) => row.rule === rule)).toMatchObject([{ file: path, rule }]);
+    },
+);
 
-test('SQLFluff leaves ST05 off a LATERAL subquery that reads the row before it through a nested CTE', async () => {
-    const { root } = installedSandbox();
-    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
+test.each([100, 120, 160])('SQLFluff allows exactly %i columns and reports the next one', async (width) => {
+    const sandbox = installedSandbox();
+    const tables = width === 120 ? '' : `[format]\nprint_width = ${String(width)}\n`;
+    await using _change = await writeSandboxChanges(sandbox, {
         files: {
-            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
-            'lateral.sql': CORRELATED_LATERAL_SQL,
+            'gspot.toml': buildSandboxSettings(['sql'], { tables }),
+            'below.sql': buildSqlLine(width - 1),
+            'at.sql': buildSqlLine(width),
+            'over.sql': buildSqlLine(width + 1),
         },
     });
-    const checked = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', 'lateral.sql', '--only', 'sql/sqlfluff', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
-    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
-});
-
-test('SQLFluff reports nothing that its misreading of ROWS FROM causes', async () => {
-    const { root } = installedSandbox();
-    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
-        files: {
-            'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
-            'rows.sql': ROWS_FROM_SQL,
-        },
-    });
-    const checked = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', 'rows.sql', '--only', 'sql/sqlfluff', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
-    expect(checked.code, checked.stdout + checked.stderr).toBe(0);
+    const output = await sandbox.run(sandbox.root, ['check', '--only', 'sql/sqlfluff', '--json']);
+    expect(output.code, output.stdout + output.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 3, status: 'failed' }]);
+    expect(listFindingRows(report)).toStrictEqual([{ file: 'over.sql', rule: 'LT05', line: 1 }]);
 });

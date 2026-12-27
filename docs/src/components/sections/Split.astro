@@ -1,13 +1,12 @@
 ---
 import PageLink from '#docs/components/PageLink.astro';
 import InlineText from '#docs/components/InlineText.astro';
-import TitleLines from '#docs/components/TitleLines.astro';
 
 type Props = {
     /**
-    The two lines of the H2.
+    The section heading.
     */
-    title: readonly [string, string];
+    title: string;
     /**
     One or two sentences. Backticks mark code.
     */
@@ -23,7 +22,7 @@ const { title, text, link, mirror = false } = Astro.props;
 
 <section class:list={['split', { mirror }]}>
     <div class="split-text">
-        <h2 class="split-title"><TitleLines lines={title} /></h2>
+        <h2 class="split-title">{title}</h2>
         <p class="split-lead"><InlineText text={text} /></p>
         {link !== undefined && <PageLink class="split-link" href={link.href}>{link.label}</PageLink>}
     </div>
@@ -55,6 +54,7 @@ const { title, text, link, mirror = false } = Astro.props;
     }
 
     .split-title {
+        text-wrap: balance;
         margin-block-end: -0.1em;
         padding-block-end: 0.1em;
         background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));

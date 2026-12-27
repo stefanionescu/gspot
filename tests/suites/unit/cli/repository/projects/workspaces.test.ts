@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { testdir, type DirectoryJSON } from 'testdirs';
 import type { GspotError } from '#cli/system/errors.ts';
@@ -16,42 +16,13 @@ import {
     WORKSPACE_FILE_CASES,
     INACTIVE_LERNA_FILES,
     NESTED_WORKSPACE_FILES,
+    OUTSIDE_WORKSPACE_FILES,
 } from '#tests/config/repository/projects.ts';
-
-const OUTSIDE_WORKSPACE_FILES = [
-    ['package.json', '{"workspaces":["../*"]}', 'Workspace glob ../* in package.json ', ''],
-    ['pnpm-workspace.yaml', 'packages: ["../outside"]\n', 'Workspace glob ../outside in pnpm-workspace.yaml ', ''],
-    [
-        'rush.json',
-        '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}',
-        `Workspace package ${join('packages/linked')} in rush.json `,
-        '',
-    ],
-    [
-        'tools/package.json',
-        '{"workspaces":["../../outside"]}',
-        'Workspace glob ../../outside in tools/package.json ',
-        'tools',
-    ],
-    ['tools/package.json', '{"workspaces":["/etc/*"]}', 'Workspace glob /etc/* in tools/package.json ', 'tools'],
-    [
-        'tools/package.json',
-        '{"workspaces":["packages/*","!../../x"]}',
-        'Workspace glob !../../x in tools/package.json ',
-        'tools',
-    ],
-    [
-        'tools/rush.json',
-        '{"projects":[{"packageName":"outside","projectFolder":"../packages/linked"}]}',
-        `Workspace package ${join('../packages/linked')} in tools/rush.json `,
-        'tools',
-    ],
-] as const;
 
 async function listSandboxMembers(files: DirectoryJSON, workspaceFolder?: string): Promise<string[]> {
     await using sandbox = await testdir(files);
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     return listWorkspaceMembers(cache, workspaceFolder);
 }
 
@@ -63,7 +34,7 @@ test.each([...WORKSPACE_FILE_CASES])('each workspace file lists its package fold
     });
 
     const root = realpathSync(sandbox.path);
-    const members = listWorkspaceMembers({ root, sources: new Map(), texts: new WeakMap(), values: new Map() });
+    const members = listWorkspaceMembers(openRunCache(root));
     expect(members.toSorted(compareText)).toStrictEqual(['packages/api', 'packages/lint']);
 });
 
@@ -72,19 +43,17 @@ test('workspace detection stays inside the folder', async () => {
 
     for (const folder of ['child', 'empty']) {
         const root = realpathSync(join(sandbox.path, folder));
-        expect(
-            listWorkspaceMembers({ root, sources: new Map(), texts: new WeakMap(), values: new Map() }),
-        ).toStrictEqual([]);
+        expect(listWorkspaceMembers(openRunCache(root))).toStrictEqual([]);
     }
     await writeFile(join(sandbox.path, 'pnpm-workspace.yaml'), UNCLOSED_PACKAGES);
     const empty = realpathSync(join(sandbox.path, 'empty'));
-    const cache: RunCache = { root: empty, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(empty);
     expect(listWorkspaceMembers(cache)).toStrictEqual([]);
 });
 
 test.each([...OUTSIDE_WORKSPACE_FILES])(
-    'workspace detection refuses a package folder outside the repository, listed in %s, and names what leaves it',
-    async (path, declaration, message, workspaceFolder) => {
+    'workspace detection refuses $name in $path because it leaves the repository',
+    async ({ path, declaration, message, workspaceFolder }) => {
         await using sandbox = await testdir({
             'project/package.json': '{}',
             [`project/${path}`]: declaration,
@@ -96,12 +65,7 @@ test.each([...OUTSIDE_WORKSPACE_FILES])(
         const root = join(sandbox.path, 'project');
         await symlink('../../outside', join(root, 'packages/linked'), 'dir');
         const refusal = await captureRejection(
-            Promise.try(() =>
-                listWorkspaceMembers(
-                    { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() },
-                    workspaceFolder,
-                ),
-            ),
+            Promise.try(() => listWorkspaceMembers(openRunCache(root), workspaceFolder)),
         );
         expect(refusal).toMatchObject({ name: 'GspotError', code: 'filesystem' });
         expect(refusal.message).toContain(message);

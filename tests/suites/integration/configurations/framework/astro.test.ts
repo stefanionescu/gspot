@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
@@ -10,6 +9,7 @@ import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { ASTRO_PAGE, ASTRO_PAGE_PATH } from '#tests/config/integration/components.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
 
@@ -34,14 +34,16 @@ test('ESLint, astro check, and Prettier each report a finding in one Astro proje
             'src/pages/answer.ts': ANSWER_MODULE,
         },
     });
-    expect(linted).toMatchObject([
+    expect([linted.code, linted.report.exitCode]).toStrictEqual([1, 1]);
+    expect(linted.report.checks).toMatchObject([
         { status: 'failed', findings: [{ file: ASTRO_PAGE_PATH, line: 8, rule: 'astro/no-set-html-directive' }] },
     ]);
     const typed = await runCheckOnChanges(installedSandbox(), {
         check: 'astro/astro-check',
         files: { [ASTRO_PAGE_PATH]: ASTRO_PAGE.replace('const title: string', 'const title: number') },
     });
-    expect(typed).toMatchObject([
+    expect([typed.code, typed.report.exitCode]).toStrictEqual([1, 1]);
+    expect(typed.report.checks).toMatchObject([
         { status: 'failed', findings: [{ file: ASTRO_PAGE_PATH, line: 2, column: 7, rule: 'ts(2322)' }] },
     ]);
     await writeFile(join(root, ASTRO_PAGE_PATH), ASTRO_PAGE.replace('<h1>{title}</h1>', '<h1>{title}</h1   >'));
@@ -62,7 +64,10 @@ test('ESLint, astro check, and Prettier each report a finding in one Astro proje
         [process.execPath, CLI_BIN, 'check', '--json', '--only', 'javascript/eslint,astro/astro-check'],
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
-    expect(clean.code, clean.stdout + clean.stderr).toBe(0);
+    expect(parsePassingReport(clean).checks).toMatchObject([
+        { check: 'astro/astro-check', scope: '' },
+        { check: 'javascript/eslint', scope: '' },
+    ]);
 });
 
 test('install and doctor accept astro-check when the project has a type error', async () => {

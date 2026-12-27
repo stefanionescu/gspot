@@ -1,7 +1,7 @@
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { selectConfigurations } from '#cli/manifests/select.ts';
-import { buildDetectedTables } from '#cli/configurations/detected.ts';
+import { buildDetectedTables } from '#cli/generation/setup/settings.ts';
 import { overlayTable, removeTableKeys } from '#cli/settings/toml/edit.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { ADDED_ACTION, SELECTED_STATE } from '#cli/config/commands/edits.ts';
@@ -17,6 +17,7 @@ import {
 
 async function runAddCommand(options: ConfigurationsOptions): Promise<CommandResult> {
     const context = await readConfigurationEditContext(options, options.configurations);
+    using _session = context.session;
     const { scopePath, scopeTable, scopeSettings, selected } = context;
     if (options.configurations.every((name) => selected.includes(name))) {
         const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(options.configurations);

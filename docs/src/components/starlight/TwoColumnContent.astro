@@ -1,6 +1,6 @@
 ---
+import { SITE_VERSION } from '#docs/config/changelog.ts';
 import { DOCS_FOOTER_LABELS } from '#docs/config/site.ts';
-import cliPackage from '#cli-package' with { type: 'json' };
 import TwoColumnContent from '@astrojs/starlight/components/TwoColumnContent.astro';
 
 const { editUrl } = Astro.locals.starlightRoute;
@@ -12,7 +12,7 @@ const { editUrl } = Astro.locals.starlightRoute;
     <slot />
     <footer class="docs-footer">
         <div class="docs-footer-line">
-            <span>{DOCS_FOOTER_LABELS.version} {cliPackage.version}</span>
+            <span>{DOCS_FOOTER_LABELS.version} {SITE_VERSION}</span>
             {editUrl !== undefined && <a href={editUrl.href}>{DOCS_FOOTER_LABELS.edit}</a>}
         </div>
     </footer>

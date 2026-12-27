@@ -7,13 +7,14 @@ import type { integrationPageSchema } from '#docs/config/integrations.ts';
 export const INTEGRATION_TIMELINES = {
     typescript: {
         message: 'Add order export',
+        fix: 'Await the export and replace `any` with the order type.',
         findings: [
             {
                 file: 'src/orders.ts:42',
                 check: 'javascript/eslint',
                 rule: '@typescript-eslint/no-floating-promises',
                 message:
-                    'Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.',
+                    'Promises must be awaited, end with a call to .catch, or end with a call to .then with a rejection handler.',
             },
             {
                 file: 'src/orders/csv.ts:18',
@@ -25,6 +26,7 @@ export const INTEGRATION_TIMELINES = {
     },
     javascript: {
         message: 'Render order rows',
+        fix: 'Render the order as text and handle the failed request.',
         findings: [
             {
                 file: 'src/orders/render.js:18',
@@ -43,6 +45,7 @@ export const INTEGRATION_TIMELINES = {
     },
     python: {
         message: 'Add order report',
+        fix: 'Pass query values separately and create a fresh list for each call.',
         findings: [
             {
                 file: 'app/reports.py:31',
@@ -60,6 +63,7 @@ export const INTEGRATION_TIMELINES = {
     },
     swift: {
         message: 'Show order history',
+        fix: 'Unwrap the order safely and remove the exception for arbitrary connections.',
         findings: [
             {
                 file: 'Sources/Orders/OrderList.swift:42',
@@ -77,6 +81,7 @@ export const INTEGRATION_TIMELINES = {
     },
     postgres: {
         message: 'Create orders table',
+        fix: 'Enable row level security and grant only the permissions the app needs.',
         findings: [
             {
                 file: 'db/migrations/20261204_orders.sql:3',
@@ -94,6 +99,7 @@ export const INTEGRATION_TIMELINES = {
     },
     supabase: {
         message: 'Add refund webhook',
+        fix: 'Explain the webhook signature check and remove the privileged key from the app.',
         findings: [
             {
                 file: 'supabase/config.toml:48',
@@ -113,6 +119,7 @@ export const INTEGRATION_TIMELINES = {
     },
     nextjs: {
         message: 'Add order export',
+        fix: 'Restore type checks during the build and add `orderId` to the effect dependencies.',
         findings: [
             {
                 file: 'next.config.ts:6',
@@ -131,6 +138,7 @@ export const INTEGRATION_TIMELINES = {
     },
     react: {
         message: 'Add order list',
+        fix: 'Give each row a stable key and move the helper into its own module.',
         findings: [
             {
                 file: 'src/orders/OrderList.tsx:14',
@@ -149,6 +157,7 @@ export const INTEGRATION_TIMELINES = {
     },
     astro: {
         message: 'Add order page',
+        fix: 'Render the value as text and move the export out of the component.',
         findings: [
             {
                 file: 'src/pages/orders.astro:18',
@@ -166,6 +175,7 @@ export const INTEGRATION_TIMELINES = {
     },
     svelte: {
         message: 'Show order notes',
+        fix: 'Render the note as text and set the button type.',
         findings: [
             {
                 file: 'src/routes/orders/+page.svelte:22',
@@ -183,6 +193,7 @@ export const INTEGRATION_TIMELINES = {
     },
     vue: {
         message: 'Show order notes',
+        fix: 'Render the note as text and read the value from `props` directly.',
         findings: [
             {
                 file: 'src/components/OrderNote.vue:4',
@@ -194,12 +205,14 @@ export const INTEGRATION_TIMELINES = {
                 file: 'src/components/OrderList.vue:12',
                 check: 'javascript/eslint',
                 rule: 'vue/no-setup-props-reactivity-loss',
-                message: 'Destructuring the `props` will cause the value to lose reactivity.',
+                message:
+                    'Getting a value from the `props` in root scope of `<script setup>` will cause the value to lose reactivity.',
             },
         ],
     },
     django: {
         message: 'Add order download',
+        fix: 'Redirect to a named route and keep CSRF protection enabled.',
         findings: [
             {
                 file: 'orders/views.py:27',
@@ -219,6 +232,7 @@ export const INTEGRATION_TIMELINES = {
     },
     fastapi: {
         message: 'Add order routes',
+        fix: 'List the allowed origins and turn off debug mode.',
         findings: [
             {
                 file: 'app/main.py:14',
@@ -238,6 +252,7 @@ export const INTEGRATION_TIMELINES = {
     },
     docker: {
         message: 'Add the API image',
+        fix: 'Use `npm ci` and remove the Docker socket mount.',
         findings: [
             {
                 file: 'Dockerfile:7',
@@ -250,12 +265,13 @@ export const INTEGRATION_TIMELINES = {
                 file: 'compose.yaml:12',
                 check: 'docker/service-security',
                 rule: 'docker-socket',
-                message: 'Do not give the container the Docker socket. A process that reads it controls the host.',
+                message: 'Do not mount the Docker socket. A process that reads it controls the host.',
             },
         ],
     },
     'github-actions': {
         message: 'Add the test workflow',
+        fix: 'Pin the runner image and pass the input through an environment variable.',
         findings: [
             {
                 file: '.github/workflows/test.yml:9',

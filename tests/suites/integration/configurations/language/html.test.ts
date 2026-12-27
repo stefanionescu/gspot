@@ -7,13 +7,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { HTML_SANDBOX, AUTOPLAY_PAGE, CONTROLLED_PLAYBACK_PAGE } from '#tests/config/integration/languages.ts';
-
-import {
-    OUTLOOK_EMAIL_FILES,
-    OUTLOOK_EMAIL_RULES,
-    BASE_INSTALLED_PATHS,
-    OUTLOOK_EMAIL_IGNORES,
-} from '#tests/config/integration/general.ts';
+import { OUTLOOK_EMAIL_FILES, OUTLOOK_EMAIL_RULES, OUTLOOK_EMAIL_IGNORES } from '#tests/config/integration/general.ts';
 
 const installedSandbox = createSharedSandbox(HTML_SANDBOX);
 
@@ -25,7 +19,6 @@ test('html/html-validate reports audio and video autoplay and accepts user-contr
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
 
     const command = ['check', 'index.html', '--json', '--only', 'html/html-validate'];
@@ -55,7 +48,6 @@ test('html/html-validate reports the Outlook markup of an email at level all, an
     const sourceFiles = { 'gspot.toml': buildSandboxSettings(['html'], { level: 'all' }), ...OUTLOOK_EMAIL_FILES };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const command = ['check', '--json', '--only', 'html/html-validate'];
     const email = await run(root, command);

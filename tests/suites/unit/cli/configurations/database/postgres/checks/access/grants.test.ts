@@ -4,6 +4,11 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
+    RUN_OVERLOADS,
+    ROLE_DEFAULTS,
+    EXPLICIT_EMPTY_SIGNATURE,
+} from '#tests/config/configurations/database/postgres/routines.ts';
+import {
     PUBLIC_LEVEL_CASES,
     CALLER_GRANT_CASES,
     CHILD_SCOPE_GRANTS,
@@ -76,4 +81,47 @@ test.each([...PUBLIC_LEVEL_CASES])('grants with $name', async ({ level, files, f
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([...expected]);
+});
+
+test('an explicit empty argument list selects only the zero-argument function in its schema', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_run.sql': EXPLICIT_EMPTY_SIGNATURE,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
+    expect(findings.map(({ line, rule, fingerprint }) => [line, rule, fingerprint])).toStrictEqual([
+        [2, 'public-execute', 'public.run()'],
+        [4, 'public-execute', 'private.run(int4)'],
+    ]);
+});
+
+test.each([
+    'ALTER FUNCTION public.run SECURITY DEFINER',
+    'REVOKE EXECUTE ON FUNCTION public.run FROM PUBLIC',
+    'DROP FUNCTION public.run',
+    'ALTER FUNCTION public.run RENAME TO renamed',
+    'ALTER FUNCTION public.run SET SCHEMA other',
+])('the ambiguous command %s changes neither overload', async (command) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
+        'migrations/1_run.sql': `${RUN_OVERLOADS}${command};\n`,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
+    expect(findings.filter(({ rule }) => rule === 'ambiguous-routine')).toMatchObject([
+        { file: 'migrations/1_run.sql', line: 3, column: 1 },
+    ]);
+    expect(
+        findings.filter(({ rule }) => rule === 'public-execute').map(({ fingerprint }) => fingerprint),
+    ).toStrictEqual(['public.run(int4)', 'public.run(int8)']);
+});
+
+test.each([...ROLE_DEFAULTS])('$name', async ({ source, expected }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_defaults.sql': source,
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');
+    expect(findings.map(({ rule, fingerprint }) => [rule, fingerprint])).toStrictEqual(
+        expected.map((key) => ['public-execute', key]),
+    );
 });

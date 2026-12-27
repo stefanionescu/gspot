@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { resolve } from 'node:path';
 import { isUtf8 } from 'node:buffer';
+import { isTable } from '#cli/system/tables.ts';
 import { statSync, readFileSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import { buildSettings } from '#cli/settings/parse.ts';
@@ -25,8 +26,7 @@ List the values under a key of the settings: each value in a table that the sett
 settings, or else the value itself.
 */
 function listSettingValues(value: unknown, prefix: string): Array<{ key: string; value: unknown }> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
-        return [{ key: prefix, value }];
+    if (!isTable(value)) return [{ key: prefix, value }];
     return Object.entries(value).flatMap(([name, entry]: [string, unknown]) => {
         const key = prefix === '' ? name : `${prefix}.${name}`;
         const schema = findSchemaAt(key.split('.'));
@@ -39,11 +39,7 @@ function listSettingValues(value: unknown, prefix: string): Array<{ key: string;
 function hasPathRole(node: unknown): boolean {
     if (Array.isArray(node)) return node.some((value) => hasPathRole(value));
     return (
-        typeof node === 'object' &&
-        node !== null &&
-        !Array.isArray(node) &&
-        !(node instanceof Date) &&
-        (Object.hasOwn(node, 'path_role') || Object.values(node).some((value) => hasPathRole(value)))
+        isTable(node) && (Object.hasOwn(node, 'path_role') || Object.values(node).some((value) => hasPathRole(value)))
     );
 }
 

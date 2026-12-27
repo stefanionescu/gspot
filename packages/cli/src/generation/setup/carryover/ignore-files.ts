@@ -1,4 +1,5 @@
 import { isUtf8 } from 'node:buffer';
+import { isInFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GSPOT_FOLDER, FOLDER_CONTENTS } from '#cli/config/system.ts';
@@ -30,7 +31,7 @@ Convert an ignore pattern into the glob that init carries over: the glob of the 
 pattern names, whichever matches a tracked file. A pattern that matches none gives nothing.
 */
 export function convertIgnorePattern(pattern: string, folder: string, tracked: string[]): string | undefined {
-    const inFolder = tracked.filter((path) => folder === '' || path === folder || path.startsWith(`${folder}/`));
+    const inFolder = tracked.filter((path) => isInFolder(path, folder));
     const glob = convertToGlob(pattern, folder);
     return [glob, `${glob}${FOLDER_CONTENTS}`].find((selector) => {
         const isMatched = buildPathMatcher([selector]);

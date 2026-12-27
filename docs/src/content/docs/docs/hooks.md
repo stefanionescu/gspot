@@ -1,57 +1,57 @@
 ---
 title: Git hooks
-description: "gspot runs its checks from Git hooks before each commit and each push, and checks each new commit message."
+description: "See which changes each Git hook checks and reproduce a failure without committing or pushing."
 ---
 
-`gspot init` installs these hooks and turns them on, and in a new clone, `gspot install` turns them on. The hooks run
-code from your repository, as [Trust](/docs/concepts/#trust) describes.
+Git runs different checks when you commit, write a message, and push.
 
-| Hook         | Checks                                                                                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pre-commit` | The `commit` checks, on the files as you staged them.                                                                                           |
-| `pre-push`   | The `push` checks, on the files that the push changes. At level `all`, `commits/commitlint-pushed` also checks each pushed commit message.      |
-| `commit-msg` | The `message` checks, on the new commit message: `commits/references`, and at level `all` also `commits/commitlint` and `prose/commit-message`. |
+`gspot init` enables the hooks. In a new clone, run `gspot install`.
+Review [what the hooks can run](/docs/concepts/#trust) before using them on unfamiliar code.
 
-```mermaid
-flowchart TD
-    accTitle: What the hooks check
-    accDescr: git commit runs the commit checks in the pre-commit hook, then the message checks in the commit-msg hook, and a failed check stops the commit. git push runs the push checks in the pre-push hook, and a failed check stops the push.
-    commit["git commit"] --> precommit["pre-commit hook: commit checks on the staged files"]
-    precommit -- passed --> message["commit-msg hook: message checks"] -- passed --> committed["commit"]
-    precommit -- failed --> stopped["no commit"]
-    message -- failed --> stopped
-    push["git push"] --> prepush["pre-push hook: push checks on the pushed files"]
-    prepush -- passed --> pushed["push"]
-    prepush -- failed --> refused["no push"]
+| Hook         | Input                                                          | Local check                                                                         |
+| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `pre-commit` | The staged files                                               | `gspot check --staged --only commit`                                                |
+| `commit-msg` | The commit message file                                        | `gspot check --hook commit-msg -- .git/COMMIT_EDITMSG`                              |
+| `pre-push`   | The remote and old and new revisions for each pushed reference | `gspot check --only push --base origin/main` to preview changes since `origin/main` |
+
+A failed check stops the commit or push. A staged change can cause findings in other files.
+[Clean up the first findings](/docs/quickstart/#clean-up-the-first-findings) explains how to handle those errors.
+
+The push hook checks the latest commit of each branch you push. At level `all`,
+`commits/commitlint-pushed` also checks the intervening messages. [Test checks](/docs/testing/#what-starts-the-tests)
+can run a whole suite when one file changes.
+
+## Test a hook
+
+Run the command in the table with your own message file or base revision. Git supplies the exact push input
+on standard input. To repeat a failed check, copy the report's `rerun:` line. It names the base for that push.
+
+If a hook cannot start gspot, check [the Git client's program path](/docs/troubleshooting/#a-hook-cannot-find-nodejs-yarn-or-mise).
+Your terminal and Git client can use different Node.js versions.
+
+### Check a committed settings change
+
+A local run compares `gspot.toml` with `HEAD`. Once you commit, the two copies can match and
+`gspot/weakenings` skips the comparison. To check the last commit against its parent, run this command.
+
+```shell
+gspot check --only gspot/weakenings --base HEAD^ --verbose
 ```
 
-A commit checks what you stage, and what your staged change breaks in other files. A change to `gspot.toml` does not run
-the commit checks on other files. [Clean up the first findings](/docs/quickstart/#clean-up-the-first-findings) shows
-how to handle old findings.
-
-The pre-push hook checks only the newest commit of each pushed branch, so a newer commit can fix a mistake in an older
-one. It leaves out the commit checks, because the pre-commit hook ran them on each commit, and CI runs both.
-
-A test check, such as `vitest/tests`, runs the whole suite of a scope when a push changes any file of that scope, as
-[Tests](/docs/testing/#what-starts-the-tests) explains.
-
-Hooks in npm, pnpm, and Bun repositories start gspot from `node_modules/.bin`, so they need `node` on the `PATH` that the
-Git client gives hooks, and Yarn and mise repositories need `yarn` or `mise` there instead. That `PATH` can differ from
-the one in your terminal, so a hook can find an older Node.js and stop on the Node.js minimum. When a hook cannot start
-gspot, the commit stops, and [Troubleshooting](/docs/troubleshooting/#a-hook-cannot-find-nodejs-yarn-or-mise) shows how to
-fix it.
+For several commits, replace `HEAD^` with the revision just before your changes. The pre-push hook
+uses the old and new tips that Git supplies for each ref.
 
 ## Turn hooks on or off
 
-To turn the hooks on, run `gspot set hooks.enabled true`, then `gspot install`. To turn them off, run
-`gspot set hooks.enabled false`, and gspot deletes `.gspot/hooks` and unsets the Git setting `core.hooksPath`.
-`gspot/weakenings` then fails in CI until you [give a reason](/docs/gspot-toml/#changes-that-need-a-reason).
+To enable the hooks, run `gspot set hooks.enabled true` and `gspot install`.
+To disable them, run `gspot set hooks.enabled false`. The `hooks` rule of `gspot/weakenings` reports this change.
+[Record the reason](/docs/gspot-toml/#changes-that-need-a-reason) before pushing.
+Review the change to `core.hooksPath` with `git config --get core.hooksPath`.
 
 ## Existing hook managers
 
-If Husky, Lefthook, pre-commit, `simple-git-hooks`, or a hooks folder of your own already runs your Git hooks, gspot
-leaves it in charge, and `gspot install` prints what to add. A `.githooks/` or `.git-hooks/` folder counts only when
-`core.hooksPath` points into it. For a hook folder or `simple-git-hooks`, add each line to the hook of the same name:
+If Husky, Lefthook, pre-commit, `simple-git-hooks` or your own hooks already run, keep that setup.
+`gspot install` prints the commands to add. For a hooks folder or `simple-git-hooks`, put each line in the matching hook.
 
 ```shell
 # pre-commit
@@ -62,7 +62,7 @@ leaves it in charge, and `gspot install` prints what to add. A `.githooks/` or `
 .gspot/hooks/commit-msg "$@"
 ```
 
-Lefthook passes no push input to a command without `use_stdin`, so add this to `lefthook.yml`:
+In `lefthook.yml`, enable `use_stdin` so the push hook receives the revisions from Git.
 
 ```yaml
 pre-commit:
@@ -81,7 +81,7 @@ commit-msg:
 ```
 
 pre-commit passes no push input to any hook, so the push checks run from `.git/hooks/pre-push`. Add this to the `repos`
-of `.pre-commit-config.yaml`:
+list in `.pre-commit-config.yaml`.
 
 ```yaml
 - repo: local
@@ -101,27 +101,13 @@ of `.pre-commit-config.yaml`:
       stages: [commit-msg]
 ```
 
-Then run these commands in each clone, because `.git/hooks` is not tracked:
+Install the hooks in each clone. If `.git/hooks/pre-push` already exists, add the gspot line to it instead of replacing it.
 
 ```shell
 pre-commit install --hook-type pre-commit --hook-type commit-msg
 printf '#!/bin/sh\n.gspot/hooks/pre-push "$@"\n' > .git/hooks/pre-push
 chmod +x .git/hooks/pre-push
 ```
-
-## Test a hook
-
-These commands run the checks of the pre-commit and commit-msg hooks without a commit:
-
-```shell
-gspot check --staged --only commit
-gspot check --hook commit-msg -- .git/COMMIT_EDITMSG
-```
-
-The pre-push hook reads the remote and the list of pushed commits from Git, so test it with a real `git push`. After a
-failed push, the `rerun:` line of the report is `gspot check --only <check> --base <hash>`. `<hash>` is the commit that
-the remote had. For a new branch, it is the commit where the branch leaves its upstream or the default branch. To see
-the result without pushing, run `gspot check --base origin/HEAD`.
 
 ## Large files
 

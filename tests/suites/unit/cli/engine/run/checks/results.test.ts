@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import { CheckStop } from '#cli/system/errors.ts';
+import { testdir, createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { openSession } from '#cli/engine/session.ts';
@@ -12,14 +12,11 @@ import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
-import { readCallRecords } from '#tests/setup/system/programs.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+import { FAKE_TOOL, SEARCH_COMMAND, readCallRecords } from '#tests/setup/system/programs.ts';
 
 test('an aborted run stops its command and reports cancellation on every system', async () => {
     await using sandbox = await createGitSandbox({});
@@ -86,18 +83,16 @@ test('a run canceled during its tool lookups reports the check canceled', async 
 });
 
 test('a path ignore keeps the check and its fixer off those paths, and a run of only ignored paths is skipped', async () => {
+    await using log = await testdir();
+    const record = join(log.path, 'fixed.txt');
     const search = ['--text', 'corrected\n', '--match', 'differs', '--log', 'checked.txt', '--', '{files}'];
     const settings = buildSandboxSettings([], {
         tables: stringify({
             command_check: [
                 {
                     id: 'project/quality',
-                    command: [
-                        process.execPath,
-                        join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
-                        ...search,
-                    ],
-                    fix: [...FAKE_TOOL, '--record', 'fixed.txt', '--text', 'corrected\n', '--', '{files}'],
+                    command: [...SEARCH_COMMAND, ...search],
+                    fix: [...FAKE_TOOL, '--record', record, '--text', 'corrected\n', '--', '{files}'],
                     paths: ['inputs/**'],
                     stage: 'commit',
                 },
@@ -122,8 +117,12 @@ test('a path ignore keeps the check and its fixer off those paths, and a run of 
     expect(corrected.report.exitCode).toBe(0);
     expect(corrected.report.checks[0]).toMatchObject({ status: 'passed', fileCount: 2, findings: [] });
     const checked = await readFile(join(sandbox.path, 'checked.txt'), 'utf8');
-    const fixed = await readFile(join(sandbox.path, 'fixed.txt'), 'utf8');
-    const fixedCalls = await readCallRecords(join(sandbox.path, 'fixed.txt'));
+    const fixed = await readFile(record, 'utf8');
+    const fixedCalls = await readCallRecords(record);
+    expect(fixedCalls).toHaveLength(1);
+    for (const path of ['regular.txt', 'skip-keep.txt'])
+        expect(await readFile(join(sandbox.path, 'inputs', path), 'utf8')).toBe('corrected\n');
+    expect(await readFile(join(sandbox.path, 'inputs', 'skip café.txt'), 'utf8')).toBe('defect\n');
     const fileLists = [
         ...checked
             .trim()
@@ -138,7 +137,7 @@ test('a path ignore keeps the check and its fixer off those paths, and a run of 
     expect(skipped.report.exitCode).toBe(0);
     expect(skipped.report.checks[0]).toMatchObject({ status: 'skipped', cause: 'ignore', findings: [] });
     expect(await readFile(join(sandbox.path, 'checked.txt'), 'utf8')).toBe(checked);
-    expect(await readFile(join(sandbox.path, 'fixed.txt'), 'utf8')).toBe(fixed);
+    expect(await readFile(record, 'utf8')).toBe(fixed);
 });
 
 test('a path ignore covers its own paths, not the scopes below or beside it', async () => {

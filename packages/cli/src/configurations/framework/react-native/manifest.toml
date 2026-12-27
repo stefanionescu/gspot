@@ -1,5 +1,5 @@
 [configuration]
-description = "React Native apps: stable list keys, virtualized lists, touch targets that respond, and no credentials in AsyncStorage."
+description = "Check list keys, long lists and other React Native component choices."
 requires = ["react"]
 suggests = ["typescript"]
 title = "React Native"

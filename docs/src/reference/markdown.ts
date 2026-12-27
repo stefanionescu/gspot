@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { DOCS_ROUTES } from '@gspothq/cli/reference';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import { gfmTableToMarkdown } from 'mdast-util-gfm-table';
@@ -68,7 +68,7 @@ export function formatTable(header: readonly string[], rows: ReadonlyArray<reado
 }
 
 export function formatConfigurationLink(name: string, check?: string): string {
-    const path = `${DOCS_ROUTES.configurations}${name}/`;
+    const path = `${CLI_REFERENCE.routes.configurations}${name}/`;
     const anchor = check === undefined ? '' : `#${posix.basename(check)}`;
     return `[\`${check ?? name}\`](${path}${anchor})`;
 }

@@ -1,13 +1,11 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { getTool } from '#cli/manifests/tools.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import type { RunCache } from '#cli/types/system.ts';
-import type { ToolSearch } from '#cli/types/tools.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { createToolSearch } from '#tests/setup/cli/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -23,7 +21,6 @@ import {
     MALFORMED_PACKAGES,
     OUTDATED_TOOL_CASES,
     NESTED_LOCKFILE_HELP,
-    TOOL_SEARCH_DEFAULTS,
 } from '#tests/config/tools/programs.ts';
 
 test('a pinned program whose only executable is a mise shim that mise cannot resolve gives the mise error', async () => {
@@ -45,11 +42,7 @@ test('a pinned program whose only executable is a mise shim that mise cannot res
         join(root, name === 'mise' ? 'bin' : 'mise/shims', `${name}${isWindows ? '.cmd' : ''}`),
     );
     const work = join(root, 'work');
-    const search: ToolSearch = {
-        ...TOOL_SEARCH_DEFAULTS,
-        root: work,
-        toolCache: { root: realpathSync(work), sources: new Map(), texts: new WeakMap(), values: new Map() },
-    };
+    const search = createToolSearch(work);
     const inspection = await readUncachedToolInspection(search, {
         name: 'vale',
         kind: 'program',
@@ -74,11 +67,7 @@ test('a missing managed program names mise being absent from PATH instead of cla
         version: '0.0.0-test',
         installers: { mise: { name: 'scanner', version: '0.0.0-test', checksums: {} } },
     };
-    const search: ToolSearch = {
-        ...TOOL_SEARCH_DEFAULTS,
-        root: sandbox.path,
-        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
-    };
+    const search = createToolSearch(sandbox.path);
     const inspection = await readUncachedToolInspection(search, tool);
     expect(inspection.state).toBe('missing');
     const note = formatUnavailableNote(tool, inspection, search.toolCache);
@@ -90,15 +79,9 @@ test('a project tool names the install command of its package manager, or the mi
     const tool = getTool(readConfigurations().values(), 'vitest');
     using _which = fakeExecutableLookup(null);
     await using sandbox = await testdir(PROJECT_TOOL_HELP.files);
-    const cacheRoot = realpathSync(sandbox.path);
     const helps = await Promise.all(
         Object.keys(PROJECT_TOOL_HELP.helps).map(async (folder) => {
-            const search: ToolSearch = {
-                ...TOOL_SEARCH_DEFAULTS,
-                root: sandbox.path,
-                toolCache: { root: cacheRoot, sources: new Map(), texts: new WeakMap(), values: new Map() },
-                cwd: join(sandbox.path, folder),
-            };
+            const search = createToolSearch(sandbox.path, folder);
             const { help } = await readUncachedToolInspection(search, tool);
             return [folder, help];
         }),
@@ -110,23 +93,9 @@ test('a project tool names the package manager of the tracked lockfile in a nest
     const tool = getTool(readConfigurations().values(), 'vitest');
     using _which = fakeExecutableLookup(null);
     await using sandbox = await createGitSandbox(NESTED_LOCKFILE_HELP.files, { commit: true });
-    const toolCache: RunCache = {
-        root: realpathSync(sandbox.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
-    const repository = await readRepository(toolCache, await listRepositoryFiles(toolCache), {
-        generatedPaths: [],
-        scopes: [],
-    });
-    const search: ToolSearch = {
-        ...TOOL_SEARCH_DEFAULTS,
-        root: sandbox.path,
-        repository,
-        toolCache,
-        cwd: join(sandbox.path, NESTED_LOCKFILE_HELP.folder),
-    };
+    const search = createToolSearch(sandbox.path, NESTED_LOCKFILE_HELP.folder);
+    const { toolCache } = search;
+    search.repository = await readRepository(toolCache, await listRepositoryFiles(toolCache));
     const { help } = await readUncachedToolInspection(search, tool);
     expect(help).toBe(NESTED_LOCKFILE_HELP.help);
 });
@@ -138,19 +107,10 @@ test.each([...OUTDATED_TOOL_CASES])(
         await writeProgramCommand(sandbox.path, 'node_modules/.bin/teller', 'fakes/tool', '--line', '1.0.0');
         using _which = fakeExecutableLookup(null);
         const tool: Tool = { ...OUTDATED_TOOL, ...fields };
-        const cacheRoot = realpathSync(sandbox.path);
-        const rootSearch: ToolSearch = {
-            ...TOOL_SEARCH_DEFAULTS,
-            root: sandbox.path,
-            toolCache: { root: cacheRoot, sources: new Map(), texts: new WeakMap(), values: new Map() },
-        };
+        const rootSearch = createToolSearch(sandbox.path);
         const root = await readUncachedToolInspection(rootSearch, tool);
         expect(root).toMatchObject({ state: 'outdated', help: help.root });
-        const projectSearch: ToolSearch = {
-            ...rootSearch,
-            toolCache: { root: cacheRoot, sources: new Map(), texts: new WeakMap(), values: new Map() },
-            cwd: join(sandbox.path, 'app'),
-        };
+        const projectSearch = createToolSearch(sandbox.path, 'app');
         const inProject = await readUncachedToolInspection(projectSearch, tool);
         expect(inProject).toMatchObject({ state: 'outdated', help: help.project });
     },
@@ -159,12 +119,7 @@ test.each([...OUTDATED_TOOL_CASES])(
 test('a malformed package.json of the project fails the tool lookup with a parse error that names it by its path from the repository root', async () => {
     await using sandbox = await testdir(MALFORMED_PACKAGES.files);
     using _which = fakeExecutableLookup(null);
-    const search: ToolSearch = {
-        ...TOOL_SEARCH_DEFAULTS,
-        root: sandbox.path,
-        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
-        cwd: join(sandbox.path, 'app'),
-    };
+    const search = createToolSearch(sandbox.path, 'app');
     const error = await captureRejection(readUncachedToolInspection(search, TELLER_NPM_TOOL));
     expect(error.message).toBe(MALFORMED_PACKAGES.errors.project);
 });
@@ -180,12 +135,7 @@ test('a mise-pinned program keeps the refusal of the mise lookup when PATH holds
         installers: { mise: { name: 'vale', version: '3.0.0', checksums: {} } },
     };
     const refusal = 'gspot may not read the mise tool project.';
-    const search: ToolSearch = {
-        ...TOOL_SEARCH_DEFAULTS,
-        root: sandbox.path,
-        toolCache: { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
-        miseFailure: refusal,
-    };
+    const search = { ...createToolSearch(sandbox.path), miseFailure: refusal };
     const inspection = await readUncachedToolInspection(search, tool);
     expect(inspection.state).toBe('missing');
     expect(formatUnavailableNote(tool, inspection, search.toolCache)).toBe(refusal);

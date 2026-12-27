@@ -1,6 +1,5 @@
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
@@ -9,12 +8,7 @@ import { NAMED_TARGET_SOURCE, NATIVE_TARGET_SOURCE } from '#tests/config/setup/l
 import { PROJECT_SYNTAX_CASES, FIRST_GROUP_SWIFT_PATH } from '#tests/config/parsers/projects.ts';
 
 test('the project folder offset and source roots apply separately', () => {
-    const cache: RunCache = {
-        root: realpathSync(process.cwd()),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace('mainGroup = MAIN;', 'mainGroup = MAIN; projectDirPath = ../Code;');
     const project = parseProjectSources('/repo/project/App.xcodeproj/project.pbxproj', source, cache);
     expect([...project.sources]).toStrictEqual(['/repo/Code/First Group/Shared.swift', '/repo/project/Root.swift']);
@@ -24,12 +18,7 @@ test('the project folder offset and source roots apply separately', () => {
 });
 
 test('quoted project strings keep escapes and ignore comment-like text', () => {
-    const cache: RunCache = {
-        root: realpathSync(process.cwd()),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace(
         'path = "First Group";',
         String.raw`path = "First \U00e9 \"Group\"";`,
@@ -50,12 +39,7 @@ test('quoted project strings keep escapes and ignore comment-like text', () => {
 });
 
 test('a project with an unresolved source tree is refused', () => {
-    const cache: RunCache = {
-        root: realpathSync(process.cwd()),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace('sourceTree = SOURCE_ROOT;', 'sourceTree = CUSTOM_BUILD_ROOT;');
     expect(() => parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache)).toThrow(
         matchFields<GspotError>({ name: 'GspotError', code: 'parse' }),
@@ -63,12 +47,7 @@ test('a project with an unresolved source tree is refused', () => {
 });
 
 test.each([...PROJECT_SYNTAX_CASES])('the project reader accepts $name', ({ source }) => {
-    const cache: RunCache = {
-        root: realpathSync(process.cwd()),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(process.cwd());
     expect([...parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache).sources]).toStrictEqual([
         FIRST_GROUP_SWIFT_PATH,
         '/repo/Root.swift',
@@ -76,12 +55,7 @@ test.each([...PROJECT_SYNTAX_CASES])('the project reader accepts $name', ({ sour
 });
 
 test('each native target keeps its own name, sources, and folders', () => {
-    const cache: RunCache = {
-        root: realpathSync(process.cwd()),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(process.cwd());
     const source = GROUPED_PBXPROJ.replace(NATIVE_TARGET_SOURCE, () => NAMED_TARGET_SOURCE);
     expect(parseProjectSources('/repo/App.xcodeproj/project.pbxproj', source, cache).targets).toStrictEqual([
         {

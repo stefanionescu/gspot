@@ -12,7 +12,9 @@ export const COMMITS_DEFINITIONS = {
 export const DOCSTRING_CONVENTIONS = ['google', 'numpy', 'pep257'] as const;
 export const FROZEN_ALL = 'all';
 export const FROZEN_NONE = 'none';
-export const FROZEN_VERSION = /^V?\d+$/u;
+export const DOTTED_VERSION = String.raw`\d+(?:\.\d+)*`;
+export const VERSION_COMPONENTS = `${DOTTED_VERSION}(?:_${DOTTED_VERSION})*`;
+export const FROZEN_VERSION = new RegExp(`^V?(?<version>${VERSION_COMPONENTS})$`, 'u');
 export const PYTHON_DEFINITIONS = {
     externals: {
         reason_for: 'adding',
@@ -33,7 +35,8 @@ export const SITE_DEFINITIONS = {
     },
     allowed_unlisted_pages: {
         configurations: ['site'],
-        description: 'Built pages the sitemap leaves out on purpose.',
+        description:
+            'Pages to leave out of the sitemap. Write each path relative to the build folder, such as `extra.html`.',
         reason_for: 'adding',
         default: ['404.html'],
     },
@@ -54,24 +57,28 @@ export const COVERAGE_DEFINITIONS = {
         configurations: ['jest', 'pytest', 'vitest', 'swift'],
         description: 'The minimum percentage of source lines covered by tests.',
         default_all: 80,
+        reason_for: 'lowering',
         default: 0,
     },
     min_branch_percent: {
         configurations: ['jest', 'vitest'],
         description: 'The minimum percentage of source branches covered by tests.',
         default_all: 80,
+        reason_for: 'lowering',
         default: 0,
     },
     min_function_percent: {
         configurations: ['jest', 'vitest'],
         description: 'The minimum percentage of source functions covered by tests.',
         default_all: 80,
+        reason_for: 'lowering',
         default: 0,
     },
     min_statement_percent: {
         configurations: ['jest', 'vitest'],
         description: 'The minimum percentage of source statements covered by tests.',
         default_all: 80,
+        reason_for: 'lowering',
         default: 0,
     },
 } as const satisfies ReasonedFieldDefinitions;
@@ -79,6 +86,7 @@ export const DEPENDENCIES_DEFINITIONS = {
     min_release_age_days: {
         configurations: ['dependencies'],
         description: 'How many days a package waits after its release before gspot installs it.',
+        reason_for: 'lowering',
         default: 7,
     },
     allowed_registries: {
@@ -96,20 +104,32 @@ export const DOCS_DEFINITIONS = {
         default: [],
     },
 } as const satisfies ReasonedFieldDefinitions;
+export const LICENSES_DEFINITIONS = {
+    allowed: {
+        configurations: ['licenses'],
+        description:
+            'SPDX license IDs a dependency may report. An empty list turns off license checks and needs a reason.',
+        reason_for: 'disabling',
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const PROSE_DEFINITIONS = {
     max_sentence_words: {
         configurations: ['prose'],
         description: 'The most words one sentence of documentation may have.',
+        reason_for: 'raising',
         default: 30,
     },
     max_list_item_words: {
         configurations: ['prose'],
         description: 'The most words one list item may have.',
+        reason_for: 'raising',
         default: 45,
     },
     max_paragraph_sentences: {
         configurations: ['prose'],
         description: 'The most sentences one paragraph may have.',
+        reason_for: 'raising',
         default: 6,
     },
 } as const satisfies ReasonedFieldDefinitions;
@@ -119,6 +139,7 @@ export const REPOSITORY_DEFINITIONS = {
         configurations: ['repository'],
         description:
             'The largest file, in kilobytes, that Git may track without Git LFS or a linguist-generated or linguist-vendored mark in .gitattributes.',
+        reason_for: 'raising',
         default: 1024,
     },
 } as const satisfies ReasonedFieldDefinitions;
@@ -188,6 +209,7 @@ export const NAMING_CATEGORY_DEFINITIONS = {
         description: 'The most characters one identifier may have.',
         languages: NAMING_LANGUAGES,
         language_defaults: { swift: 40, sql: 55 },
+        reason_for: 'raising',
         default: 35,
     },
     max_words: {
@@ -195,6 +217,7 @@ export const NAMING_CATEGORY_DEFINITIONS = {
         description: 'The most words one identifier may have.',
         languages: NAMING_LANGUAGES,
         language_defaults: { swift: 5, sql: 7 },
+        reason_for: 'raising',
         default: 4,
     },
     cases: {
@@ -216,6 +239,14 @@ export const RUFF_SELECTOR = /^[A-Z]+\d*$/u;
 // tool tables
 export const BIOME_COMPLEXITY_MAX = 255;
 export const IMPORT_EXTENSION_STYLES = ['js', 'ts', 'extensionless'] as const;
+export const DOCKER_DEFINITIONS = {
+    allowed_registries: {
+        configurations: ['docker'],
+        description: 'Registries a base image may come from. An empty list allows every registry and needs a reason.',
+        reason_for: 'disabling',
+        default: [],
+    },
+} as const satisfies ReasonedFieldDefinitions;
 export const JAVASCRIPT_DEFINITIONS = {
     script_files: {
         reason_for: 'adding',

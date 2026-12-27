@@ -1,5 +1,13 @@
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import type { DatabasePolicy, StatementApplier, MigrationStatement } from '#cli/types/configurations/postgres.ts';
+import { moveEntry, recordRename } from '#cli/configurations/database/postgres/checks/schema/state.ts';
+
+import type {
+    Location,
+    SchemaState,
+    DatabasePolicy,
+    StatementApplier,
+    MigrationStatement,
+} from '#cli/types/configurations/postgres.ts';
 
 function setPolicyClause<Clause extends keyof DatabasePolicy['sources']>(
     policy: DatabasePolicy,
@@ -33,3 +41,13 @@ export const applyAlterPolicy: StatementApplier<'AlterPolicyStmt'> = (statement,
     setPolicyClause(policy, 'qual', fields.qual, source);
     setPolicyClause(policy, 'with_check', fields.with_check, source);
 };
+
+export function renamePolicy(state: SchemaState, source: Location, previous: string, name: string): void {
+    const policies = state.policies.get(source.table);
+    const policy = policies?.get(previous);
+    if (policy !== undefined) {
+        policy.policy_name = name;
+        recordRename(state, source, { kind: 'policy', policy: { ...policy } });
+    }
+    moveEntry(policies, previous, name);
+}

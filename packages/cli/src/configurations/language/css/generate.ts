@@ -1,4 +1,5 @@
 import { sep, posix, relative } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
@@ -45,9 +46,7 @@ function buildCssModulesOverrides(
 ) {
     const scopePath = planned.scope.path;
     const hasModules = planned.session.repository.files.some(
-        (file) =>
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
-            file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
+        (file) => isInFolder(file.path, scopePath) && file.path.endsWith(CSS_MODULES_OVERRIDE.suffix),
     );
     if (!hasModules) return [];
     const rules: Record<string, unknown> = {

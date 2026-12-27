@@ -81,6 +81,11 @@ export async function installValePackages(install: ToolInstall, miseBinPaths: st
             step: `installing Vale packages into ${GSPOT_PATHS.valePackages}`,
             name: VALE_INSTALL_STEP,
         });
+        if (!hasValePackages(temporary))
+            throw new GspotError(
+                'install',
+                `Vale sync did not install every package. gspot kept the installed packages. Run ${install.rerun} again.`,
+            );
         writeFileSync(join(temporary, GSPOT_PATHS.valeReleases), releases);
         files.deleteTree(GSPOT_PATHS.valePackages);
         renameSync(join(temporary, GSPOT_PATHS.valePackages), join(root, GSPOT_PATHS.valePackages));

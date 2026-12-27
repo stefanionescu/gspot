@@ -1,11 +1,11 @@
 import { posix } from 'node:path';
 import { parseSyml } from '@yarnpkg/parsers';
 import { GspotError } from '#cli/system/errors.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import type { LockfileName, FoundLockfile } from '#cli/types/parsers.ts';
@@ -31,6 +31,7 @@ import {
     PNPM_ROOT_IMPORTER,
     LOCKFILE_URL_FIELDS,
     YARN_CLASSIC_HEADER,
+    JAVASCRIPT_LOCKFILES,
     YARN_CLASSIC_PROPERTY,
     type IMPORTER_LOCKFILES,
 } from '#cli/config/parsers/projects.ts';
@@ -115,8 +116,7 @@ function listUrlChildren(value: unknown): Array<[string, unknown]> {
 
 function listBunUrls(document: unknown): string[] {
     const packages = findValueAt(document, ['packages']);
-    if (typeof packages !== 'object' || packages === null || Array.isArray(packages) || packages instanceof Date)
-        return [];
+    if (!isTable(packages)) return [];
     const records: unknown[] = Object.values(packages);
     return records.flatMap((record): string[] => {
         if (!Array.isArray(record)) return [];
@@ -259,4 +259,10 @@ export function listLockfileUrls(path: string, text: string): string[] {
         pending.push(...fields.children.toReversed());
     }
     return urls;
+}
+
+export function readRootLockedVersion(cache: RunCache, tracked: readonly string[], name: string): string | undefined {
+    const lockfiles = JAVASCRIPT_LOCKFILES.filter((path) => tracked.includes(path));
+    const found = findNearestLockfile(cache, '', lockfiles);
+    return found === undefined ? undefined : readLockedVersions(cache, '', found).get(name);
 }

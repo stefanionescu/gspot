@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
-import { listCheckFiles } from '#cli/engine/plan/files.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
@@ -14,19 +14,21 @@ import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/ty
 import type { ComposeFiles, ComposeDocuments } from '#cli/types/configurations/infrastructure.ts';
 import { COMPOSE_CHECK, COMPOSE_OVERRIDE, COMPOSE_FILE_FLAG } from '#cli/config/configurations/docker.ts';
 
-function listComposeFiles(files: TrackedFile[]): ComposeFiles[] {
+function findComposeBase(file: TrackedFile, files: TrackedFile[]): TrackedFile {
+    const baseName = COMPOSE_OVERRIDE.exec(posix.basename(file.path))?.groups?.['base'];
+    if (baseName === undefined) return file;
+    const folder = posix.dirname(file.path);
+    const names = new Set(YAML_EXTENSIONS.map((suffix) => `${baseName}${suffix}`));
+    return files.find(({ path }) => posix.dirname(path) === folder && names.has(posix.basename(path))) ?? file;
+}
+
+function listComposeFiles(planned: PlannedCheck): ComposeFiles[] {
+    const check = planned.configuration?.checks.find(({ id }) => id === COMPOSE_CHECK);
+    if (check === undefined) throw new Error(`Missing ${COMPOSE_CHECK} in the Docker configuration.`);
+    const files = listCheckedFiles({ ...planned, check });
     const groups = new Map<string, ComposeFiles>();
     for (const file of files) {
-        const baseName = COMPOSE_OVERRIDE.exec(posix.basename(file.path))?.groups?.['base'];
-        const base =
-            baseName === undefined
-                ? undefined
-                : files.find(
-                      ({ path }) =>
-                          posix.dirname(path) === posix.dirname(file.path) &&
-                          YAML_EXTENSIONS.map((suffix) => `${baseName}${suffix}`).includes(posix.basename(path)),
-                  );
-        const project = base ?? file;
+        const project = findComposeBase(file, files);
         const group = groups.get(project.path) ?? { last: project, before: [] };
         if (file !== project) {
             group.before.push(group.last);
@@ -60,7 +62,7 @@ function listBuildContexts(declarations: ComposeDeclaration[], folder: string): 
 async function checkCompose(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const checkCommand = planned.check.command;
-    const groups = listComposeFiles(listCheckFiles(planned, COMPOSE_CHECK));
+    const groups = listComposeFiles(planned);
     return runCommandBatches(
         session,
         planned,
@@ -83,7 +85,7 @@ async function checkCompose(session: CheckSession, planned: PlannedCheck): Promi
 
 export function readComposeDocuments(session: Session, planned: PlannedCheck): ComposeDocuments {
     const documents: ComposeDocuments = { declarations: [], contexts: new Map(), findings: [] };
-    const groups = listComposeFiles(listCheckFiles(planned, COMPOSE_CHECK));
+    const groups = listComposeFiles(planned);
     for (const group of groups) {
         const declarations = [...group.before, group.last].flatMap(({ path }) => {
             const parsed = parseCheckedFile(path, () => parseComposeFile(path, readTrackedText(session.cache, path)));

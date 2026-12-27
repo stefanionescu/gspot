@@ -28,9 +28,6 @@ test("javascript/tsc uses gspot's own TypeScript when the project has none", asy
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: Object.keys(JSCONFIG_SANDBOX.files).filter(
-            (path) => path !== '.gitignore' && !Object.hasOwn(sourceFiles, path),
-        ),
     });
     const brokenOutput = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--only', 'javascript/tsc', '--json', '--verbose'],
@@ -58,9 +55,6 @@ test('Knip checks an independent package with directory instead of workspace', a
     };
     await using _changes = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: Object.keys(JSCONFIG_SANDBOX.files).filter(
-            (path) => path !== '.gitignore' && !Object.hasOwn(sourceFiles, path),
-        ),
     });
     const resultOutput = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--only', 'javascript/knip', '--json'],

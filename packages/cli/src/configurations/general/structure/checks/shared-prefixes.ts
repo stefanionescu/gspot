@@ -1,11 +1,11 @@
 import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { getBaseName, getExtension } from '#cli/system/paths.ts';
 import { INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
 import type { FolderChild } from '#cli/types/configurations/structure.ts';
+import { isInFolder, getBaseName, getExtension } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
@@ -68,7 +68,7 @@ function listComparedFiles(planned: PlannedCheck): Set<string> {
                 return (
                     HOOK_FOLDERS.every((hook) => {
                         const hookFolder = planned.scope.path === '' ? hook : `${planned.scope.path}/${hook}`;
-                        return !(hookFolder === '' || folder === hookFolder || folder.startsWith(`${hookFolder}/`));
+                        return !isInFolder(folder, hookFolder);
                     }) && !folder.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
                 );
             }),

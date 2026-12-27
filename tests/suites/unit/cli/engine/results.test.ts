@@ -1,12 +1,11 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
 import { PURGE_IGNORE, STALE_IGNORES, PURGE_FUNCTIONS, STALE_IGNORE_FINDING } from '#tests/config/engine/results.ts';
@@ -87,14 +86,7 @@ test('an ignore that names a fingerprint accepts that finding and not a sibling 
     }));
     const check = {
         id: 'project/buckets',
-        command: [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--stdout',
-            JSON.stringify(findings),
-            '--exit',
-            '1',
-        ],
+        command: [...FAKE_TOOL, '--stdout', JSON.stringify(findings), '--exit', '1'],
         paths: ['supabase/config.toml'],
         stage: 'commit',
         output: {

@@ -1,5 +1,26 @@
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
+
+// biome
+export const BIOME_SAMPLE = {
+    check: 'javascript/biome',
+    apply: true,
+    settings: '[limits.javascript]\nmax_cognitive_complexity = 2\n',
+    files: {
+        'src/count.js': `export function count(value) {
+    if (value) {
+        if (value.ready) {
+            if (value.id) return 1;
+        }
+    }
+    return 0;
+}
+`,
+    },
+    expected: { file: 'src/count.js', line: 1, rule: 'lint/complexity/noExcessiveCognitiveComplexity' },
+    corrected: {
+        files: { 'src/count.js': 'export function count(value) { return value?.ready && value.id ? 1 : 0; }\n' },
+    },
+};
 
 // eslint
 export const JAVASCRIPT_MODULE = `// Doubles numbers.
@@ -57,7 +78,7 @@ export const CORRECTED_MATH_TEST_SOURCE = `${MATH_TEST_SOURCE}test("triples an i
 
 // tsc
 export const COMPILER_SOURCE = 'export const value = missing;\n';
-export const JSCONFIG_SANDBOX = { configurations: ['javascript'], level: 'all', files: BASE_INSTALLED_FILES } as const;
+export const JSCONFIG_SANDBOX = { configurations: ['javascript'], level: 'all', files: {} } as const;
 export const KNIP_FOLDER_FILES = {
     'package.json': '{"name":"root","private":true,"type":"module","main":"index.js"}',
     'index.js': 'import "./docs/index.js";\n',

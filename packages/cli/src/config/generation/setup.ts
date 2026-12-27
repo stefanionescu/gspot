@@ -1,8 +1,9 @@
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { PYTHON_EXTENSIONS } from '#cli/config/parsers/code.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
+import { PRINT_WIDTH_DEFAULT } from '#cli/config/settings/fields.ts';
+import { SQL_TAG, SQL_FILES } from '#cli/config/configurations/sql.ts';
 import { SWIFT_FILES } from '#cli/config/configurations/swift/linters.ts';
 import { RUFF_CHECK, PYTHON_FILES } from '#cli/config/configurations/python.ts';
 import { GITHUB_WORKFLOW, GITLAB_WORKFLOW } from '#cli/config/generation/builders.ts';
@@ -159,7 +160,11 @@ export const FORMATTER_DEFAULTS = [
         format: { indent_style: 'space', indent_width: 4, print_width: 88, quotes: 'double' },
     },
     { tag: 'swift', paths: SWIFT_FILES, format: { indent_style: 'space', indent_width: 4, print_width: 120 } },
-    { tag: 'sql', paths: SQL_FILES, format: { indent_style: 'space', indent_width: 4, print_width: 80 } },
+    {
+        tag: SQL_TAG,
+        paths: SQL_FILES,
+        format: { indent_style: 'space', indent_width: 4, print_width: PRINT_WIDTH_DEFAULT },
+    },
 ] as const;
 export const PRETTIER_DEFAULTS = { tabWidth: 2, printWidth: 80, singleQuote: false, useTabs: false } as const;
 export const PRETTIER_FILE_FORMATS: Readonly<Record<string, 'yaml' | 'json' | 'toml'>> = {

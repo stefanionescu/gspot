@@ -20,7 +20,8 @@ export const SHIPPED_DEFAULT_ORIGIN = 'gspot default';
 export const SHIPPED_DEFAULT_OWNER = 'gspot';
 
 // setting paths
-export const GLOB_BRACKETS = /[()[\]]/u;
+export const GLOB_EXPRESSION = /["\\()[\]{}*?|]/u;
+export const GLOB_WILDCARD = /[?*]/u;
 export const REASONED_VALUE_KEY = 'value';
 export const RECORD_PATHS_KEY = 'paths';
 

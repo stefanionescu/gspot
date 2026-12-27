@@ -20,8 +20,9 @@ relevant exit path.
 ## Options
 
 Start an executable script with `#!/usr/bin/env bash` and `set -euo pipefail`, and give it the executable bit. When it
-defines functions, define one `main` and end the script with `main "$@"`. A sourced library only defines functions and
-variables: it sets no option, calls no `main`, and does not exit.
+defines functions, define one `main` and end the script with `main "$@"`. Keep `main` when other functions
+remain. If it is the only function and just runs one or two commands, put those commands in the script body.
+A sourced library only defines functions and variables. It sets no option, calls no `main`, and does not exit.
 
 Do not rely on `errexit` for control flow. It does not stop the script inside conditionals, pipelines, command
 substitutions, subshells, and some functions. Check the status of `cd`, `rm`, builds, publishing, uploads, and

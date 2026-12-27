@@ -33,6 +33,13 @@ export function fakeCommands(
     });
 }
 
+export function refuseDownloads(): Mock<typeof fetch> {
+    const refuse = Object.assign(() => Promise.reject(new Error('The test serves no download.')), {
+        preconnect: fetch.preconnect,
+    });
+    return spyOn(globalThis, 'fetch').mockImplementation(refuse);
+}
+
 export function fakeExecutableLookup(
     path: string | null | ((name: string) => string | null | undefined),
 ): Mock<typeof executables.sync> {

@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { it, describe, afterAll } from 'bun:test';
 import * as parser from '@typescript-eslint/parser';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -12,6 +13,11 @@ import {
     TYPED_RULE_FOLDER_PREFIX,
     RULE_TESTER_PARSER_OPTIONS,
 } from '#tests/config/setup/sandboxes.ts';
+
+// A run of only rule files may load RuleTester before Bun registers the test globals.
+RuleTester.afterAll = afterAll;
+RuleTester.describe = describe;
+RuleTester.it = it;
 
 function buildTypedRuleTester(): RuleTester {
     const root = mkdtempSync(join(tmpdir(), TYPED_RULE_FOLDER_PREFIX));

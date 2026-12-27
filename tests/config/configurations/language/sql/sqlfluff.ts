@@ -22,7 +22,7 @@ END $$;
 `;
 // At level basic, with RF04 ignored: the ignored rule, the rules that only level all runs, then the rules that a body
 // skips.
-export const BODY_EXCLUDED_RULES = 'RF04,AM05,AM09,CV11,ST05,ST07,ST09,LT02,LT12,LT13,LT15,RF01,RF02,RF03';
+export const BODY_EXCLUDED_RULES = 'RF04,AM05,AM09,CV11,ST05,ST07,ST09,LT02,LT12,LT13,LT15';
 export const BODY_LINT_COPY_LINE = '    update app.items set seen = true where id = NEW.id;';
 export const BODY_LINT_FUNCTION = `CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -247,12 +247,4 @@ preferred_not_equal_style = ansi
 [sqlfluff:rules:ambiguous.column_references]
 group_by_and_order_by_style = explicit
 `;
-export const UNSAFE_SQL_FIXES = [
-    { name: 'a syntax error', sql: 'SELECT 1;\n', written: 'SELECT FROM;\n' },
-    {
-        name: 'a lost parameter',
-        sql: 'CREATE FUNCTION app.pick(p_id INT) RETURNS INT LANGUAGE sql RETURN p_id;\n',
-        written: 'CREATE FUNCTION app.pick(p_id INT) RETURNS INT LANGUAGE sql RETURN 1;\n',
-    },
-    { name: 'a new SQLFluff finding', sql: 'SELECT 1;\n', written: 'SELECT * FROM app.orders;\n' },
-] as const;
+export const SQL_MIGRATION = 'migrations/1_touch.sql';

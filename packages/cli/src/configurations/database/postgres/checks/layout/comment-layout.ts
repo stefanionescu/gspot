@@ -1,13 +1,18 @@
 import { getTable } from '#cli/settings/tables.ts';
-import type { CheckCode } from '#cli/types/engine.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import type { Migration, Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
+import type {
+    Migration,
+    Paragraph,
+    SourceLine,
+    CommentLine,
+    MigrationCheck,
+} from '#cli/types/configurations/postgres.ts';
 import {
     COMMENT_GAP,
     LIST_MARKER,
@@ -243,7 +248,7 @@ function listCommentEdits(migration: Migration, width: number): LayoutEdit[] {
     ].filter(({ range, form }) => form !== text.slice(range.start, range.end));
 }
 
-export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_COMMENT_LAYOUT_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/comment-layout': {
         check: (session, planned) =>
             reportLayoutEdits(session, planned, (migration, format) =>

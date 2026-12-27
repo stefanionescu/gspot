@@ -3,10 +3,10 @@ import type { RunCache } from '#cli/types/system.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
-import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import type { DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
+import type { MigrationCheck, DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
@@ -145,14 +145,14 @@ Report the functions that set no safe search_path or declare no volatility, from
 an ALTER FUNCTION in a new migration fixes a function that a migration already created.
 */
 async function checkFunctionDeclarations(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const { functions } = buildDatabaseSchema(await readParsedMigrations(session, planned));
+    const { functions } = buildDatabaseSchema(await readParsedMigrations(session, planned), session.cache);
     const findings = await Promise.all(
         functions.entries().map(async ([key, routine]) => listFunctionFindings(key, routine, session.cache)),
     );
     return findings.flat();
 }
 
-export const FUNCTION_DECLARATIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const FUNCTION_DECLARATIONS_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/function-declarations': {
         check: checkFunctionDeclarations,
         explanations: FUNCTION_DECLARATION_EXPLANATIONS,

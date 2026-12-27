@@ -2,15 +2,15 @@ import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
 import type { PrerequisiteFailure } from '#cli/types/engine.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import { PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
 import { findActiveEnvironment } from '#cli/tools/python-environment.ts';
+import { hasInstalledDependencies } from '#cli/engine/copies/dependencies.ts';
 import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
-import { NODE_MODULES, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { Session, ScopeCheck, ToolLookupSession } from '#cli/types/tools.ts';
 import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
@@ -53,11 +53,9 @@ export function findMissingDependencies(
     const owner = findNearestPackageJson(session.repository.dependencyFiles, scopePath);
     const names = owner === undefined ? [] : Object.keys(owner.dependencies);
     if (names.every((name) => GSPOT_PACKAGES.includes(name))) return undefined;
-    const files = openFiles(session.workTree);
-    const isInstalled = listEnclosingFolders(scopePath).some((folder) => {
-        const modules = files.readStats(folder === '' ? NODE_MODULES : `${folder}/${NODE_MODULES}`);
-        return modules?.isDirectory() === true || modules?.isSymbolicLink() === true;
-    });
+    const isInstalled = listEnclosingFolders(scopePath).some((folder) =>
+        hasInstalledDependencies(session.workTree, folder),
+    );
     return isInstalled
         ? undefined
         : {

@@ -47,7 +47,7 @@ test('the release age can be written at the root and cannot be written in a scop
         validateSettingsText('[[scope]]\npath = "api"\n[scope.dependencies]\nmin_release_age_days = 30\n'),
     ).toStrictEqual([
         expect.stringMatching(
-            /^gspot\.toml:4: scope\.0\.dependencies\.min_release_age_days: There is no setting called dependencies\.min_release_age_days\./u,
+            /^gspot\.toml:4: scope\.0\.dependencies\.min_release_age_days: Write dependencies\.min_release_age_days at the root\./u,
         ) as string,
     ]);
 });
@@ -153,4 +153,61 @@ test('limits that no check reads are refused', () => {
     expect(errors[1]).toStartWith(
         'gspot.toml:3: limits.sql.max_function_returns: There is no setting called limits.sql.max_function_returns.',
     );
+});
+
+test('only the root can set a Vale rule', () => {
+    const prose = { max_sentence_words: 25, max_list_item_words: 35, max_paragraph_sentences: 5 };
+    const settings = { configurations: ['prose'], prose };
+    expect(validateSettingsText(stringify(settings))).toStrictEqual([]);
+    const misplaced = stringify({ ...settings, scope: [{ path: 'app', prose: { max_sentence_words: 40 } }] });
+    expect(validateSettingsText(misplaced)).toStrictEqual([
+        expect.stringContaining('scope.0.prose: Write prose at the root.') as string,
+    ]);
+});
+
+test('empty paths give one error each and a misplaced level is distinct from a misspelling', () => {
+    const text = stringify({
+        scope: [
+            { path: '', level: 'all' },
+            { path: '', levelz: 'all' },
+        ],
+    });
+    const messages = validateSettingsText(text);
+    expect(messages).toHaveLength(4);
+    expect(messages.join('\n')).toContain('scope.0.path: Write a folder path.');
+    expect(messages.join('\n')).toContain('scope.1.path: Write a folder path.');
+    expect(messages.join('\n')).toContain('scope.0.level: Write level at the root.');
+    expect(messages.join('\n')).toContain('scope.1.levelz: There is no setting called levelz.');
+});
+
+test.each(['app/dist/extra.html', 'dist/extra.html'])('warn about the old build prefix in %s', (path) => {
+    const site = { allowed_unlisted_pages: { value: [path], reason: 'Campaign landing page' } };
+    const text = stringify({ configurations: ['site'], scope: [{ path: 'app', site }] });
+    expect(validateSettingsText(text)).toStrictEqual([
+        expect.stringContaining(`Write extra.html relative to app/dist instead of ${path}.`) as string,
+    ]);
+});
+
+test.each([
+    { configuration: 'licenses', name: 'allowed' },
+    { configuration: 'docker', name: 'allowed_registries' },
+])('an empty $configuration allowlist disables protection and needs a reason', ({ configuration, name }) => {
+    const configurations = [configuration];
+    const missing = stringify({ configurations, [configuration]: { [name]: [] } });
+    const approved = stringify({
+        configurations,
+        [configuration]: { [name]: { value: [], reason: 'An external service checks this' } },
+    });
+    expect(validateSettingsText(missing)).toStrictEqual([
+        expect.stringContaining(`${configuration}.${name} needs a reason.`) as string,
+    ]);
+    expect(validateSettingsText(approved)).toStrictEqual([]);
+});
+
+test('an empty dependency registry list refuses every registry and needs no reason', () => {
+    expect(
+        validateSettingsText(
+            buildSandboxSettings(['dependencies'], { tables: '[dependencies]\nallowed_registries = []\n' }),
+        ),
+    ).toStrictEqual([]);
 });

@@ -27,9 +27,7 @@ export type IntegrationPage = z.output<typeof integrationPageSchema>;
 type TimelineStage = keyof (typeof INTEGRATION_SECTIONS)['timeline']['stages'];
 
 /**
-The facts of an integration page that the CLI reference gives: the gspot.toml of the stack, the stage and level of each
-check that the page lists, its timeline with the stage that stops its commits, and the lists of the sections after it.
-A list that the stack lacks holds no rows.
+The settings, checks and examples that a page gets from the CLI reference. Empty lists hide their sections.
 */
 export type IntegrationFacts = {
     page: IntegrationPage;
@@ -38,7 +36,7 @@ export type IntegrationFacts = {
     timeline: IntegrationPage['timeline'] & { stage: TimelineStage };
     examples: ListRow[];
     lint: { plugins: ListRow[]; added: ListRow[]; off: ListRow[] };
-    rule: { file: string; text: string; excerpt: FileExcerpt; headings: string[] } | undefined;
+    rule: { file: string; text: string; excerpt: FileExcerpt } | undefined;
     settings: ListRow[];
     level: ListRow[];
     tools: ListRow[];
@@ -66,6 +64,19 @@ export type OpenGraphAssets = { font: string; art: Map<string, string> };
 The image file of a page, and the HTML of the card that Chromium draws into it.
 */
 export type OpenGraphCard = { output: URL; html: string };
+
+export type ContentsMenu = {
+    menu: HTMLDetailsElement;
+    summary: HTMLElement;
+    label: Element;
+    dropdown: HTMLElement;
+};
+
+export type ContentsHeading = {
+    target: HTMLElement;
+    columnLink: HTMLAnchorElement;
+    menuLink: HTMLAnchorElement;
+};
 
 export type SidebarEntry = StarlightRouteData['sidebar'][number];
 
@@ -97,3 +108,24 @@ export type SidebarTreeGroup = {
     */
     current: '' | undefined;
 };
+
+type PageRule =
+    | 'bad-status'
+    | 'broken-image'
+    | 'clipped-text'
+    | 'contents'
+    | 'copy'
+    | 'console-error'
+    | 'icon'
+    | 'link'
+    | 'markdown'
+    | 'metadata'
+    | 'overlap'
+    | 'setup-window'
+    | 'table-label'
+    | 'page-overflow'
+    | 'small-target'
+    | 'small-text'
+    | 'truncated-text';
+export type PageFailure = { rule: PageRule; selector: string; text: string; measure: string };
+export type PageLimits = { target: number; text: number };

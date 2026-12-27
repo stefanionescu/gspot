@@ -8,7 +8,7 @@ test('init leaves out an override that matches no tracked file', async () => {
         '.editorconfig': '[*]\nindent_size = 2\n[*.py]\nindent_size = 4\n[Makefile]\nindent_style = tab\n',
         'source.js': 'export const value = 1;\n',
     });
-    const { settings } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
+    const { settings } = await planSandboxInit(sandbox.path);
     expect(settings['format']).not.toHaveProperty('override');
 });
 

@@ -66,7 +66,7 @@ export type Identifier = {
     ignoredPrefix?: RegExp;
 };
 
-export type SqlName = { category: NamedCategory; name: string; location?: number; offset?: number };
+export type SqlName = { input?: boolean; category: NamedCategory; name: string; location?: number; offset?: number };
 
 export type FileIdentifiers = { file: string; language: string; identifiers: Identifier[] };
 

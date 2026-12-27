@@ -1,7 +1,7 @@
 import { patch } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { EDITED_TOML_FORMAT, TABLE_PROPERTY_FLAGS } from '#cli/config/parsers/formats.ts';
 
@@ -88,12 +88,7 @@ function setTomlValue({
         if (value === undefined) return;
         const field = parents.find((_, index) => {
             const parentValue = findValueAt(document, parents.slice(0, index + 1));
-            return (
-                typeof parentValue !== 'object' ||
-                parentValue === null ||
-                Array.isArray(parentValue) ||
-                parentValue instanceof Date
-            );
+            return !isTable(parentValue);
         });
         throw new GspotError(
             'parse',
@@ -119,8 +114,7 @@ export function findTomlTable(document: Record<string, unknown>, options: TomlTa
             });
         }
         const child: unknown = Reflect.get(table, key);
-        if (typeof child !== 'object' || child === null || Array.isArray(child) || child instanceof Date)
-            return undefined;
+        if (!isTable(child)) return undefined;
         table = child;
     }
     return table;

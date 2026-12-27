@@ -6,8 +6,8 @@ import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { serveGrammar } from '#tests/setup/cli/tools.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { installGrammars } from '#cli/tools/installers/grammars.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -18,23 +18,24 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 test.each([
     { command: 'gspot check', read: (path: string) => openSession(path) },
     { command: 'gspot init', read: (path: string) => planInit(path, {}, GSPOT_INSTALL) },
-])('$command downloads the Swift grammar before it reads a Swift file', async ({ read }) => {
+])('$command downloads the Swift grammar to identify SwiftUI imports', async ({ read }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'App.swift': 'import Foo\n',
+        ...SWIFT_UI_FILES,
     });
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
     );
-    await read(sandbox.path);
+    const result = await read(sandbox.path);
+    using session = 'session' in result ? result.session : result;
+    expect(session.repository.files.find(({ path }) => path === 'App.swift')?.tags).toContain('swift-import:SwiftUI');
     expect(existsSync(join(cache.path, 'gspot/grammars/swift.wasm'))).toBe(true);
 });
 
 test('gspot init replaces a damaged Swift grammar before it reads a Swift file', async () => {
-    // The read of the repository parses a Swift file that holds a tag word, such as SwiftUI.
-    await using sandbox = await createGitSandbox({ 'App.swift': 'import SwiftUI\n' });
+    await using sandbox = await createGitSandbox(SWIFT_UI_FILES);
     await using cache = await testdir({ 'gspot/grammars/swift.wasm': 'other bytes' });
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
@@ -51,7 +52,7 @@ test('install downloads the grammars of the repository once, and refuses other b
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
     );
@@ -73,7 +74,7 @@ test('install downloads the css grammar for any component file, also one without
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
     );

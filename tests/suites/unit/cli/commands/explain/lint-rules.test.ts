@@ -12,9 +12,9 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -25,8 +25,6 @@ import {
     UNKNOWN_RULES,
     MARKDOWNLINT_INSTALLED_FILES,
 } from '#tests/config/commands/lookup.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 async function readToolRules(name: string, specifier: string): Promise<Record<string, unknown>> {
     if (name === '@gspothq/eslint-plugin') return plugin.rules;

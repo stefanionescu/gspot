@@ -2,7 +2,7 @@ allowed_words = ["Python", "Ruff"]
 ignored_paths = ["**/.venv/**", "**/venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/.mypy_cache/**"]
 
 [configuration]
-description = "Python sources: lint, layout, strict types, docstrings that match their signatures, and no unused code or dependencies."
+description = "Check Python types, imports, documentation and formatting."
 title = "Python"
 
 [detect]
@@ -422,14 +422,7 @@ why = "A long function does more than one job, and a reader has to hold all of i
 
 [[check]]
 example = "A `requirements.txt` kept by hand beside a locked project reports a second dependency list. Export it from the lockfile, declare it generated, and install from the lock."
-files = { filenames = [
-    "uv.lock",
-    "poetry.lock",
-    "pdm.lock",
-], kinds = [
-    "source",
-    "generated",
-] }
+files = { filenames = ["uv.lock", "poetry.lock", "pdm.lock"], kinds = ["source", "generated"], paths = ["**/requirements*.txt", "**/requirements/*.txt"], tags = ["shell", "dockerfile", "yaml", "toml"] }
 help = "Export the requirements file from the lockfile, declare it generated, and replace `pip install` with the locked command."
 level = "all"
 name = "pip-installs"

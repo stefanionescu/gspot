@@ -80,6 +80,7 @@ export const LIST_ARGUMENT = `[${LIST_KINDS.join('|')}]`;
 export const NOT_SET = 'not set';
 export const REASON_CONDITIONS = {
     adding: 'you add items',
+    disabling: 'you clear the list',
     lowering: 'you lower it',
     raising: 'you raise it',
 } as const;

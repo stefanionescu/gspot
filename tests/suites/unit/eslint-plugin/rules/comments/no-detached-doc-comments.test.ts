@@ -65,3 +65,33 @@ test('one fix run removes an unused disable directive and joins the doc comment 
         messages: [],
     });
 });
+
+test.each(['LF', 'CRLF'])('the two comment fixes keep the local %s endings and their directives', (style) => {
+    const linter = new Linter({ configType: 'flat' });
+    const config = {
+        plugins: { gspot: plugin },
+        rules: { 'gspot/no-comments-in-imports': 'error', 'gspot/no-detached-doc-comments': 'error' },
+    };
+    const lines = [
+        '// File header.',
+        'import {',
+        '    // Group note.',
+        '    a',
+        '} from "./a";',
+        '// @ts-expect-error Missing declarations.',
+        'import b from "./b";',
+        '/** Reads both values. */',
+        '',
+        'export const read = () => a + b;',
+    ];
+    const eol = style === 'LF' ? '\n' : '\r\n';
+    const expected = [lines[0], '// Group note.', lines[1], ...lines.slice(3, 8), lines[9]].join(eol);
+    const settings: object[] = [config];
+    const result = linter.verifyAndFix(lines.join(eol), settings);
+    expect(result).toMatchObject({ output: expected, messages: [] });
+    expect(linter.verifyAndFix(result.output, settings)).toMatchObject({
+        output: expected,
+        fixed: false,
+        messages: [],
+    });
+});

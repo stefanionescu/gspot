@@ -6,9 +6,9 @@ import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { OPENAPI_CASES, OPENAPI_SANDBOX } from '#tests/config/integration/infrastructure.ts';
 
 const installedSandbox = createSharedSandbox(OPENAPI_SANDBOX);
@@ -41,5 +41,5 @@ test('openapi/stale-document reports a document that differs from what its comma
         [process.execPath, CLI_BIN, 'check', '--only', 'openapi/stale-document', '--json'],
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
-    expect(fresh.code, fresh.stdout + fresh.stderr).toBe(0);
+    expect(parsePassingReport(fresh).checks).toMatchObject([{ check: 'openapi/stale-document', scope: '' }]);
 });

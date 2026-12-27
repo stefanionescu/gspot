@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
-import { DOCS_ROUTES } from '@gspothq/cli/reference';
+import { SITE_TITLE } from '#docs/config/site.ts';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import Split from '#docs/components/sections/Split.astro';
@@ -9,7 +10,6 @@ import FileView from '#docs/components/mocks/FileView.astro';
 import MockCard from '#docs/components/mocks/MockCard.astro';
 import Timeline from '#docs/components/mocks/Timeline.astro';
 import type { IntegrationRoute } from '#docs/types/pages.ts';
-import Closing from '#docs/components/sections/Closing.astro';
 import Columns from '#docs/components/sections/Columns.astro';
 import PageHero from '#docs/components/sections/PageHero.astro';
 import ListWindow from '#docs/components/mocks/ListWindow.astro';
@@ -27,7 +27,7 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
         const docsHref =
             facts.page.docs === 'guide' && guide !== undefined
                 ? `/${guide.id}/`
-                : `${DOCS_ROUTES.configurations}${integration.slug}/`;
+                : `${CLI_REFERENCE.routes.configurations}${integration.slug}/`;
         return { params: { integration: integration.slug }, props: { integration, facts, docsHref } };
     });
 }
@@ -37,17 +37,13 @@ const { integration, facts, docsHref } = Astro.props;
 const { name, slug, logo } = integration;
 const { page, settingsFile, checks, timeline, examples, lint, rule } = facts;
 const sections = INTEGRATION_SECTIONS;
-const pageTitle = sections.pageTitle.replaceAll('{name}', () => name);
-const description = sections.description.replaceAll('{name}', () => name).replaceAll('{runs}', () => page.runs);
-const heroTitle = [sections.hero.title[0].replaceAll('{name}', () => name), sections.hero.title[1]] as const;
-const docsLabel = sections.hero.docs.replaceAll('{name}', () => name);
-const runsTitle = [sections.runs.title[0], sections.runs.title[1].replaceAll('{name}', () => name)] as const;
-const runsText = sections.runs.text.replaceAll('{reads}', () => page.reads);
-const settingsLabel = sections.runs.fileLabel.replaceAll('{name}', () => name);
+const docsLabel = sections.hero[page.docs].replaceAll('{name}', () => name);
+const setupText = sections.setup.text.replaceAll('{detects}', () => page.detects);
+const settingsLabel = sections.setup.fileLabel.replaceAll('{name}', () => name);
 // The timeline names the hook that stopped its commits, and ends with the commit that passed.
 const stage = sections.timeline.stages[timeline.stage];
 const [timelineText = '', timelineLabel = ''] = [sections.timeline.text, sections.timeline.label].map((text) =>
-    text.replaceAll('{hook}', () => stage.hook).replaceAll('{stage}', () => timeline.stage),
+    text.replaceAll('{hook}', () => stage.hook).replaceAll('{stage}', () => timeline.stage).replace('{fix}', () => timeline.fix),
 );
 const timelineRows = [
     ...timeline.findings.map((finding) => ({
@@ -68,67 +64,60 @@ const timelineRows = [
     },
 ];
 const examplesLabel = sections.examples.label.replaceAll('{name}', () => name);
-// The lint sentence names the parts that the window shows.
-const hasPlugins = lint.plugins.length > 0;
-const hasRules = lint.added.length > 0 || lint.off.length > 0;
-const pluginsText = hasRules ? 'pluginsAndRules' : 'plugins';
-const lintText = sections.lint.text[hasPlugins ? pluginsText : 'rules'].replaceAll('{name}', () => name);
-const lintTitle = [sections.lint.title[0], sections.lint.title[1].replaceAll('{name}', () => name)] as const;
+const hasLint = lint.plugins.length + lint.added.length + lint.off.length > 0;
 const lintLabel = sections.lint.label.replaceAll('{name}', () => name);
 const lintGroups = [
-    { label: sections.lint.groups.plugins, rows: lint.plugins, more: sections.lint.more.plugins },
-    { label: sections.lint.groups.added, rows: lint.added, more: sections.lint.more.added },
-    { label: sections.lint.groups.off, rows: lint.off, more: sections.lint.more.added },
+    { label: sections.lint.groups.plugins, rows: lint.plugins, more: sections.lint.more.plugins.replace('{name}', () => name) },
+    { label: sections.lint.groups.added, rows: lint.added, more: sections.lint.more.added.replace('{name}', () => name) },
+    { label: sections.lint.groups.off, rows: lint.off, more: sections.lint.more.off.replace('{name}', () => name) },
 ];
 const ruleFile = rule?.file ?? '';
-const ruleText = sections.rules.text
-    .replaceAll('{file}', () => ruleFile)
-    .replaceAll('{headings}', () => new Intl.ListFormat('en', { type: 'conjunction' }).format(rule?.headings ?? []));
+const ruleText = sections.rules.text.replaceAll('{file}', () => ruleFile);
 const ruleCopyLabel = sections.rules.copyLabel.replaceAll('{file}', () => ruleFile);
 const ruleFileLabel = sections.rules.fileLabel.replaceAll('{file}', () => ruleFile);
 // The sections beside a mock alternate their sides, starting with the text on the left.
 const splits = [
-    'runs',
+    'setup',
     'timeline',
     examples.length > 0 && 'examples',
-    (hasPlugins || hasRules) && 'lint',
+    hasLint && 'lint',
     rule !== undefined && 'rules',
 ].filter((split) => split !== false);
 const mirrored = new Set(splits.filter((_, index) => index % SPLIT_SIDES === 1));
 const listColumns = [
-    { ...sections.settings, title: sections.settings.title.replaceAll('{name}', () => name), rows: facts.settings },
+    { ...sections.settings, rows: facts.settings },
     { ...sections.level, rows: facts.level },
     { ...sections.tools, rows: facts.tools },
-].filter(({ rows }) => rows.length > 0);
+].filter(({ rows }) => rows.length > 0).map((column) => ({ ...column, more: column.more.replace('{name}', () => name) }));
 const docsColumn = {
     mark: { logo },
-    title: sections.columns.docs.title.replaceAll('{name}', () => name),
-    text: sections.columns.docs.text.replaceAll('{name}', () => name),
-    link: { label: sections.columns.docs.link.replaceAll('{name}', () => name), href: docsHref },
+    title: name,
+    text: sections.columns.docs.text,
+    link: { label: docsLabel, href: docsHref },
 };
 ---
 
-<Layout title={pageTitle} description={description}>
+<Layout title={`${page.title} · ${SITE_TITLE}`} description={page.lead}>
     <div class="integration-page">
         <PageHero
             art={`tile-${slug}.png`}
-            title={heroTitle}
-            lead={page.runs}
+            title={page.title}
+            lead={page.lead}
             action={{ label: docsLabel, href: docsHref }}
         >
             <InstallPill menuId={sections.hero.installMenu} manager={page.packageManager} />
         </PageHero>
-        <Split title={runsTitle} text={runsText}>
-            <Window file={sections.runs.file} copy={{ label: sections.runs.copyLabel }}>
+        <Split title={sections.setup.title} text={setupText}>
+            <Window file={sections.setup.file} copy={{ label: sections.setup.copyLabel }}>
                 <FileView code={settingsFile} lang="toml" label={settingsLabel} />
-                <ul class="stack-checks" aria-label={sections.runs.checksLabel}>
+                <ul class="stack-checks" aria-label={sections.setup.checksLabel}>
                     {
                         checks.map(({ id, stage: checkStage, level }) => (
                             <li class="stack-check">
                                 <code>{id}</code>{' '}
                                 <span class="stack-check-stage">
                                     {checkStage}
-                                    {level === 'all' && [' ', <span class="stack-check-level">{sections.runs.levelLabel}</span>]}
+                                    {level === 'all' && [' ', <span class="stack-check-level">{sections.setup.levelLabel}</span>]}
                                 </span>
                             </li>
                         ))
@@ -149,14 +138,14 @@ const docsColumn = {
                     <ListWindow
                         title={sections.examples.command}
                         label={examplesLabel}
-                        groups={[{ rows: examples, more: sections.examples.more }]}
+                        groups={[{ rows: examples, more: sections.examples.more.replace('{name}', () => name) }]}
                     />
                 </Split>
             )
         }
         {
-            (hasPlugins || hasRules) && (
-                <Split title={lintTitle} text={lintText} mirror={mirrored.has('lint')}>
+            hasLint && (
+                <Split title={sections.lint.title} text={sections.lint.text} mirror={mirrored.has('lint')}>
                     <ListWindow title={sections.lint.app} label={lintLabel} groups={lintGroups} />
                 </Split>
             )
@@ -178,18 +167,17 @@ const docsColumn = {
                     mark: { icon: 'zap' },
                     title: sections.columns.quickstart.title,
                     text: sections.columns.quickstart.text,
-                    link: { label: sections.columns.quickstart.link, href: DOCS_ROUTES.quickstart },
+                    link: { label: sections.columns.quickstart.link, href: CLI_REFERENCE.routes.quickstart },
                 },
                 docsColumn,
                 {
                     mark: { icon: 'list' },
                     title: sections.columns.checks.title,
                     text: sections.columns.checks.text,
-                    link: { label: sections.columns.checks.link, href: DOCS_ROUTES.checks },
+                    link: { label: sections.columns.checks.link, href: CLI_REFERENCE.routes.checks },
                 },
             ]}
         />
-        <Closing manager={page.packageManager} />
     </div>
 </Layout>
 

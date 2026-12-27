@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -17,6 +16,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 import {
@@ -75,9 +75,13 @@ load_helper() { :; }
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    const checkedFindings = runReportSchema
-        .parse(JSON.parse(checked.stdout))
-        .checks.flatMap(({ findings }) => findings);
+    const report = runReportSchema.parse(JSON.parse(checked.stdout));
+    const code = row.findings.length === 0 ? 0 : 1;
+    expect([checked.code, report.exitCode]).toStrictEqual([code, code]);
+    expect(report.checks).toMatchObject([
+        { check: 'bash/shellcheck', scope: '', status: code === 0 ? 'passed' : 'failed' },
+    ]);
+    const checkedFindings = report.checks.flatMap(({ findings }) => findings);
     expect(checkedFindings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([...row.findings]);
 });
 
@@ -221,6 +225,5 @@ test.each([
     expect(correction.exitCode, JSON.stringify(correction)).toBe(0);
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(fixed);
     const verifiedOutput = await spawnCommand(command, options);
-    const verified = runReportSchema.parse(JSON.parse(verifiedOutput.stdout));
-    expect(verified.exitCode, JSON.stringify(verified)).toBe(0);
+    expect(parsePassingReport(verifiedOutput).checks).toMatchObject([{ check: 'bash/shfmt', scope: '' }]);
 });

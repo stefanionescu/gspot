@@ -1,6 +1,8 @@
 import picomatch from 'picomatch';
 import { isUtf8 } from 'node:buffer';
 import { posix, extname } from 'node:path';
+import { isTable } from '#cli/system/tables.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
@@ -50,23 +52,15 @@ function listConfigurationConflicts(
         );
         const isUnlistedLiteralPath =
             !picomatch.scan(replacement.path).isGlob && !files.inventory.has(replacement.path);
-        const bytes = isUnlistedLiteralPath ? readOptionalBytes(root, replacement.path, replacement.path) : undefined;
-        const isRootOnly = bytes !== undefined && isUtf8(bytes);
-        return listReplacementConflicts(root, [...paths, ...(isRootOnly ? [replacement.path] : [])], replacement);
+        if (isUnlistedLiteralPath) paths.push(replacement.path);
+        return listReplacementConflicts(root, paths, replacement);
     });
 }
 
 function hasTablePath(value: unknown, segments: readonly string[]): boolean {
     let node = value;
     for (const segment of segments) {
-        if (
-            typeof node !== 'object' ||
-            node === null ||
-            Array.isArray(node) ||
-            node instanceof Date ||
-            !Object.hasOwn(node, segment)
-        )
-            return false;
+        if (!isTable(node) || !Object.hasOwn(node, segment)) return false;
         node = Reflect.get(node, segment);
     }
     return true;
@@ -100,12 +94,7 @@ export function listConflictingConfigs(
     configurations: Iterable<Configuration>,
 ): ConflictingConfig[] {
     const inventory = new Set(
-        files
-            .filter(
-                (file) =>
-                    file.kind === 'source' && !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)),
-            )
-            .map((file) => file.path),
+        files.filter((file) => file.kind === 'source' && !isInFolder(file.path, GSPOT_FOLDER)).map((file) => file.path),
     );
     const selected = [...configurations];
     const located = { inventory, projectFolders: new Set(['.', ...listProjectFolders(inventory, selected)]) };

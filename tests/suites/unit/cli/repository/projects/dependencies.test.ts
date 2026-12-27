@@ -1,9 +1,8 @@
 import { join } from 'node:path';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import type { RunCache } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
@@ -23,8 +22,8 @@ import {
 } from '#tests/config/repository/projects.ts';
 
 async function readSandboxFiles(root: string): Promise<Pick<Repository, 'files' | 'dependencyFiles'>> {
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const cache = openRunCache(root);
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache));
     return { files, dependencyFiles: await readDependencyFiles(cache, files) };
 }
 
@@ -32,12 +31,7 @@ test.each(INVALID_DEPENDENCY_FILES)('invalid %s content %s gives no dependency f
     await using sandbox = await createGitSandbox({ [path]: content, 'source.ts': 'export {};\n' });
 
     const files = [{ path, ...TRACKED_SOURCE }];
-    expect(
-        await readDependencyFiles(
-            { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
-            files,
-        ),
-    ).toStrictEqual([]);
+    expect(await readDependencyFiles(openRunCache(sandbox.path), files)).toStrictEqual([]);
 });
 
 test('declared framework dependencies follow the nearest npm project', async () => {

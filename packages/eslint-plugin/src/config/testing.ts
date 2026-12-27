@@ -58,7 +58,6 @@ export const DEBUG_METHODS: ReadonlyMap<string | null, readonly string[]> = new 
     ['debug', ['cypress', 'library']],
     ['logTestingPlaygroundURL', ['library']],
 ]);
-export const DEBUG_ROOTS = new Set(['cy', 'page', 'screen']);
 export const TESTING_LIBRARY_DEBUGGERS = [
     'screen.debug',
     'screen.logTestingPlaygroundURL',

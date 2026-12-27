@@ -3,11 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { rm, mkdir, rmdir, unlink, readFile, writeFile } from 'node:fs/promises';
 import type { Sandbox, SandboxWrite, SandboxChanges } from '#tests/types/setup.ts';
 import { runGitStep, markExecutable, readHeadCommit } from '#tests/setup/system/git.ts';
+
+function listIgnoredFiles(root: string): Set<string> {
+    const paths = runGitStep(root, ['ls-files', '--others', '--ignored', '--exclude-standard', '-z']);
+    const ignored = decodeGitPaths(Buffer.from(paths));
+    return new Set(ignored);
+}
 
 async function deleteLeftover(root: string, path: string): Promise<void> {
     await rm(join(root, path), { force: true });
@@ -39,13 +46,11 @@ Change a sandbox, and on disposal restore its files, its index and `HEAD` from a
 a failed change still restores them. Disposal deletes new ignored files and the folders they leave empty, but cannot
 bring back an ignored file that the change deleted.
 */
-export async function changeSandbox(sandbox: Sandbox, changes: SandboxChanges): Promise<AsyncDisposable> {
+export async function changeSandbox(sandbox: Pick<Sandbox, 'root'>, changes: SandboxChanges): Promise<AsyncDisposable> {
     const cwd = sandbox.root;
     const index = runGitStep(cwd, ['write-tree']);
     const head = readHeadCommit(cwd);
-    const ignored = new Set(
-        runGitStep(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '-z']).split('\0'),
-    );
+    const ignored = listIgnoredFiles(cwd);
     const savedIndex = join(runGitStep(cwd, ['rev-parse', '--absolute-git-dir']), randomUUID());
     const environment = { GIT_INDEX_FILE: savedIndex };
     runGitStep(cwd, ['add', '-A'], environment);
@@ -56,19 +61,13 @@ export async function changeSandbox(sandbox: Sandbox, changes: SandboxChanges): 
         .join('\n');
     const restore = async (): Promise<void> => {
         try {
-            const ignoredAfter = runGitStep(cwd, [
-                'ls-files',
-                '--others',
-                '--ignored',
-                '--exclude-standard',
-                '-z',
-            ]).split('\0');
+            const ignoredAfter = listIgnoredFiles(cwd);
             runGitStep(cwd, ['add', '-A'], environment);
             runGitStep(cwd, ['read-tree', '-u', '--reset', savedTree], environment);
             if (head !== undefined) runGitStep(cwd, ['reset', '--soft', head]);
             else if (readHeadCommit(cwd) !== undefined) runGitStep(cwd, ['update-ref', '-d', 'HEAD']);
             runGitStep(cwd, ['read-tree', index]);
-            for (const path of ignoredAfter) if (path !== '' && !ignored.has(path)) await deleteLeftover(cwd, path);
+            for (const path of ignoredAfter.difference(ignored)) await deleteLeftover(cwd, path);
         } finally {
             await unlink(savedIndex);
         }

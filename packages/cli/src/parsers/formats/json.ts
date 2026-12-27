@@ -6,7 +6,7 @@ import type { TextPosition } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import type { KeyPath, EditableFile } from '#cli/types/parsers.ts';
-import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
+import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { JSONC_OPTIONS, DEFAULT_JSON_INDENT, JSON_INDENT_PATTERN } from '#cli/config/parsers/formats.ts';
 
 import {
@@ -43,8 +43,7 @@ export function parseJsonFile(path: string, text: string, schema?: z.ZodType): u
             position,
         );
     }
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
-        throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);
+    if (!isTable(value)) throw new GspotError('parse', `${path} must contain a JSON object. Fix the file.`);
     return schema === undefined ? value : parseFileFields(path, value, schema);
 }
 

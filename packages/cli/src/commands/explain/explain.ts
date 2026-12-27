@@ -40,7 +40,7 @@ async function runExplainCommand(input: ExplainOptions): Promise<CommandResult> 
 
     const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     const text = bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE);
-    const session = text === undefined ? undefined : await openSession(root);
+    using session = text === undefined ? undefined : await openSession(root, { offline: true });
 
     const result =
         rule === undefined

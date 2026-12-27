@@ -1,5 +1,5 @@
-import type { Migration } from '#cli/types/configurations/postgres.ts';
-import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres.ts';
 
 import {
     MIGRATION_RULES,
@@ -8,6 +8,7 @@ import {
 } from '#cli/config/configurations/postgres/migrations.ts';
 import {
     readMigrations,
+    listVersionNumbers,
     readCommittedMigrations,
     compareMigrationVersions,
 } from '#cli/configurations/database/postgres/checks/migrations.ts';
@@ -23,7 +24,8 @@ function listVersionFindings(migrations: Migration[]): CheckFinding[] {
                 rule: MIGRATION_RULES.version,
                 message: MISSING_VERSION_MESSAGE,
             });
-        const earlier = seen.get(migration.version);
+        const identity = listVersionNumbers(migration.version).join('.');
+        const earlier = seen.get(identity);
         if (earlier !== undefined && migration.version !== '')
             findings.push({
                 file: migration.path,
@@ -31,7 +33,7 @@ function listVersionFindings(migrations: Migration[]): CheckFinding[] {
                 rule: MIGRATION_RULES.duplicateVersion,
                 message: `${earlier} already has the version ${migration.version}.`,
             });
-        seen.set(migration.version, migration.name);
+        seen.set(identity, migration.name);
     }
     return findings;
 }
@@ -48,7 +50,7 @@ async function checkMigrationOrder(session: CheckSession, planned: PlannedCheck)
         (migration) =>
             migration.version !== '' &&
             newest.version !== '' &&
-            compareMigrationVersions(migration.version, newest.version) < 0 &&
+            compareMigrationVersions(listVersionNumbers(migration.version), listVersionNumbers(newest.version)) < 0 &&
             !texts.has(migration.path),
     );
     return [
@@ -62,6 +64,6 @@ async function checkMigrationOrder(session: CheckSession, planned: PlannedCheck)
     ];
 }
 
-export const POSTGRES_MIGRATION_ORDER_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_MIGRATION_ORDER_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/migration-order': { check: checkMigrationOrder, explanations: MIGRATION_ORDER_EXPLANATIONS },
 };

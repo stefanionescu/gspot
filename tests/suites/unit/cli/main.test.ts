@@ -31,6 +31,15 @@ test.each([
     },
 );
 
+test.each(['--only', '--skip'])('check quotes an empty %s value in the argument error', async (flag) => {
+    await using sandbox = await testdir();
+    const result = await runGspot(sandbox.path, ['check', `${flag}=`, '--json']);
+    expect(result.code).toBe(2);
+    const { error, message } = JSON.parse(result.stdout) as CommandFailureJson;
+    expect(error).toBe('arguments');
+    expect(message).toContain(`The value "" is not valid for ${flag}.`);
+});
+
 test('an argument error wins over a repository error', async () => {
     await using sandbox = await testdir();
     const result = await runGspot(sandbox.path, ['check', '--staged', '--fix', '--json']);
@@ -186,4 +195,36 @@ test('check refuses a gspot pin that differs from the running version', async ()
     const refused = await runGspot(sandbox.path, ['check', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'arguments' });
+});
+
+test.each(
+    [
+        ['set', 'level', '--reason', '--json'],
+        ['set', 'level', '--reason=--json'],
+        ['set', 'level', '--scope', '--json'],
+        ['set', '--', 'level', '--json', 'extra'],
+        ['check', '--hook', '--json'],
+    ].map((args) => ({ args })),
+)('an operand named --json leaves the error for $args in text', async ({ args }) => {
+    await using sandbox = await createGitSandbox({});
+    const result = await runGspot(sandbox.path, args);
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).not.toBe('');
+});
+
+test.each(
+    [
+        ['--json', 'set', 'level', '--reason', '--json'],
+        ['set', 'level', '--reason', '--json', '--json'],
+        ['set', 'level', '--json', '--json', '--reason'],
+        ['check', '--hook', 'bad', '--json'],
+        ['--json', 'set', '--', '--json'],
+    ].map((args) => ({ args })),
+)('the --json flag on either side of an invalid argument prints JSON for $args', async ({ args }) => {
+    await using sandbox = await createGitSandbox({});
+    const result = await runGspot(sandbox.path, args);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toMatchObject({ error: 'arguments', exitCode: 2 });
 });

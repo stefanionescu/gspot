@@ -1,8 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
+import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
+import { POSTGRES_WORD, WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
 
 import type {
     Parsed,
@@ -12,6 +13,7 @@ import type {
     MatchedToken,
     SqlStatement,
     SqlNodeFields,
+    PostgresToken,
 } from '#cli/types/parsers.ts';
 
 async function parsePostgres(text: string): Promise<Parsed<ParseResult, { text: string; offset: number }>> {
@@ -22,11 +24,6 @@ async function parsePostgres(text: string): Promise<Parsed<ParseResult, { text: 
         if (!(error instanceof SqlError) || error.sqlDetails === undefined) throw error;
         return { error: { text: error.message, offset: error.sqlDetails.cursorPosition } };
     }
-}
-
-function findLineEnd(text: string, offset: number, stops: string): number {
-    for (let at = offset; at < text.length; at += 1) if (stops.includes(text[at] ?? '')) return at;
-    return text.length;
 }
 
 function findDoubledQuoteEnd(text: string, offset: number, quote: string): number {
@@ -70,8 +67,10 @@ function matchDollarTag(text: string, offset: number): MatchedToken | undefined 
     return text[end] === '$' ? { end: end + 1, kind: 'dollar' } : undefined;
 }
 
-function matchColonToken(text: string, offset: number): MatchedToken | undefined {
+function matchColonToken(text: string, offset: number, brackets: number): MatchedToken | undefined {
     if (text[offset + 1] === ':') return { end: offset + '::'.length, kind: 'other' };
+    // A colon in an array slice separates its bounds, as in items[1:limit_value].
+    if (brackets > 0) return undefined;
     const end = findVariableEnd(text, offset);
     return end === -1 ? undefined : { end, kind: 'variable' };
 }
@@ -142,10 +141,14 @@ const PARSED_SQL_FILES = Symbol('parsed sql files');
 
 function* walkSqlFields(table: object): Generator<[string, Record<string, unknown>]> {
     for (const [key, fields] of Object.entries(table)) {
-        if (typeof fields === 'object' && fields !== null && !Array.isArray(fields) && !(fields instanceof Date))
-            yield [key, fields];
+        if (isTable(fields)) yield [key, fields];
         yield* walkSqlNodes(fields);
     }
+}
+
+export function findLineEnd(text: string, offset: number, stops: string): number {
+    for (let at = offset; at < text.length; at += 1) if (stops.includes(text[at] ?? '')) return at;
+    return text.length;
 }
 
 /**
@@ -168,6 +171,31 @@ export function listTextOffsets(text: string, locations: ReadonlyArray<number | 
         offsets[index] = offset;
     }
     return offsets;
+}
+
+/**
+Read the spelling of a token from the source. The scan binding can truncate a long quoted literal when it
+serializes the token list. The parse tree still supplies every reference and its byte location.
+*/
+export function listPostgresTokens(text: string): PostgresToken[] {
+    const words: PostgresToken[] = [];
+    let offset = 0;
+    let location = 0;
+    const append = (start: number, end: number) => {
+        location += Buffer.byteLength(text.slice(offset, start));
+        words.push({ start, end, location, text: text.slice(start, end) });
+        offset = start;
+    };
+    let from = 0;
+    for (const { start, end, kind } of listSqlTokens(text)) {
+        for (const match of text.slice(from, start).matchAll(POSTGRES_WORD))
+            append(from + match.index, from + match.index + match[0].length);
+        if (kind !== 'line-comment' && kind !== 'block-comment' && kind !== 'command') append(start, end);
+        from = end;
+    }
+    for (const match of text.slice(from).matchAll(POSTGRES_WORD))
+        append(from + match.index, from + match.index + match[0].length);
+    return words;
 }
 
 export function listNodeFields<Kind extends keyof SqlNodeFields>(
@@ -227,21 +255,7 @@ export function parseSqlFile(text: string, cache: RunCache): Promise<SqlFile> {
     });
 }
 
-/**
-List the names of the identifiers of SQL text as the text writes them, before Postgres cuts a long one: an unquoted name
-in lower case, and a quoted one without its quotes.
-*/
-export async function listWrittenNames(text: string): Promise<string[]> {
-    const { scan } = await import('libpg-query');
-    const { tokens } = await scan(text);
-    return tokens
-        .filter(({ tokenName }) => tokenName === 'IDENT')
-        .map(({ text: written }) =>
-            written.startsWith('"') ? written.slice(1, -1).replaceAll('""', '"') : written.toLowerCase(),
-        );
-}
-
-const TOKEN_MATCHERS: Record<string, (text: string, at: number) => MatchedToken | undefined> = {
+const TOKEN_MATCHERS: Record<string, (text: string, at: number, brackets: number) => MatchedToken | undefined> = {
     '-': (text, at) => {
         return text[at + 1] === '-' ? { end: findLineEnd(text, at, '\n'), kind: 'line-comment' } : undefined;
     },
@@ -249,10 +263,6 @@ const TOKEN_MATCHERS: Record<string, (text: string, at: number) => MatchedToken 
         return text[at + 1] === '*' ? { end: at + '/*'.length, kind: 'block-comment' } : undefined;
     },
     E: (text, offset) =>
-        text[offset + 1] !== "'" || WORD_CHARACTER.test(text[offset - 1] ?? '')
-            ? undefined
-            : { end: findEscapedStringEnd(text, offset + "E'".length), kind: 'other' },
-    e: (text, offset) =>
         text[offset + 1] !== "'" || WORD_CHARACTER.test(text[offset - 1] ?? '')
             ? undefined
             : { end: findEscapedStringEnd(text, offset + "E'".length), kind: 'other' },
@@ -270,8 +280,12 @@ Read SQL strings, comments, and client syntax without interpreting quoted bodies
 */
 export function* listSqlTokens(text: string): Generator<SqlToken> {
     let at = 0;
+    let brackets = 0;
     while (at < text.length) {
-        const matched = TOKEN_MATCHERS[text[at] ?? '']?.(text, at);
+        if (text[at] === '[') brackets += 1;
+        else if (text[at] === ']' && brackets > 0) brackets -= 1;
+        const character = text.charAt(at);
+        const matched = TOKEN_MATCHERS[character === 'e' ? 'E' : character]?.(text, at, brackets);
         if (matched === undefined) {
             at += 1;
             continue;

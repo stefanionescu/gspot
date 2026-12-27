@@ -3,7 +3,7 @@ generated = ["worker-configuration.d.ts", "cloudflare-env.d.ts"]
 ignored_paths = ["**/.wrangler/**"]
 
 [configuration]
-description = "Cloudflare Pages and Workers: valid headers and redirects files and current binding types. Level all adds security rules for worker code."
+description = "Check response headers, redirects and generated Cloudflare types."
 requires = ["javascript"]
 title = "Cloudflare"
 

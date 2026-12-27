@@ -1,5 +1,4 @@
 import type { FileContext } from '../types/plugin.ts';
-import { findFunction } from '../language/functions.ts';
 import { isGlobalName } from '../language/variables.ts';
 import { readPackageFacts } from '../language/packages.ts';
 import { getModuleName, getRequiredModule, listImportedModules } from '../language/modules.ts';
@@ -142,9 +141,8 @@ export function getMarkedTestCall(node: TSESTree.Node, source: TSESLint.SourceCo
 
 export function readTestTable(node: TableCall, context: FileContext): TSESTree.Node | undefined {
     const [table] = node.callee.arguments;
-    const callback = findFunction(node.arguments[1], context.sourceCode);
     const isTable = isTableTest(getTestCall(node, context.sourceCode), context);
-    return isTable && callback !== undefined && table?.type !== AST_NODE_TYPES.SpreadElement ? table : undefined;
+    return isTable && table?.type !== AST_NODE_TYPES.SpreadElement ? table : undefined;
 }
 
 export function isTestRelatedPath(path: string): boolean {

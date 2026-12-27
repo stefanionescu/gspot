@@ -1,17 +1,15 @@
-import { isUtf8 } from 'node:buffer';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { fixSourceFiles } from '#cli/engine/run/fixes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import { applyLayoutEdits } from '#cli/configurations/text-edits.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import type { CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { applyEdits, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
@@ -23,7 +21,6 @@ import {
     KEYWORD_MESSAGES,
     PLPGSQL_KEYWORDS,
     KEYWORD_DIALECT_NOTE,
-    KEYWORD_EXPLANATIONS,
 } from '#cli/config/configurations/sql.ts';
 
 function buildEdit(rule: keyof typeof KEYWORD_RULES, start: number, written: string, form: string): LayoutEdit[] {
@@ -76,7 +73,7 @@ function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], name
         .toArray();
 }
 
-async function checkKeywords(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
+export async function checkKeywords(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     // The check reads the Postgres dialects, whose parser it uses.
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect))
         throw new CheckStop('skipped', KEYWORD_DIALECT_NOTE);
@@ -96,27 +93,11 @@ async function checkKeywords(session: CheckSession, planned: PlannedCheck): Prom
     return findings.flat();
 }
 
-/**
-Write the edits of each file into it. The fix reads the file as it is now, because an earlier fix of the same run may
-have written it. An edit changes the case of a keyword or a name, or the space before a bracket, neither of which
-Postgres reads.
-*/
-async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
-    // runBuiltInFix rethrows a CheckStop and ends gspot check --fix, so the fix returns no file in another dialect.
+export async function fixKeywords(session: CheckSession, planned: PlannedCheck): Promise<string[]> {
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect)) return [];
-    const files = openFiles(session.root);
-    const changed = await Promise.all(
-        planned.files.map(async ({ path }) => {
-            const contents = files.read(path);
-            const text = contents !== undefined && isUtf8(contents.bytes) ? contents.bytes.toString('utf8') : undefined;
-            if (contents === undefined || text === undefined) return [];
-            const written = applyLayoutEdits(text, await listFileEdits(text, session.cache));
-            if (written === text) return [];
-            files.write(path, { bytes: Buffer.from(written), mode: contents.mode });
-            return [path];
-        }),
+    return fixSourceFiles(session, planned.files, async (_, text) =>
+        applyEdits(text, await listFileEdits(text, session.cache)),
     );
-    return changed.flat();
 }
 
 /**
@@ -138,9 +119,9 @@ export async function listFileEdits(text: string, cache: RunCache): Promise<Layo
         const names = new Set(parsed.names.map((name) => name.toLowerCase()));
         edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, body, cache), names));
     }
-    return new Map(edits.map((edit) => [edit.range.start, edit])).values().toArray();
+    // A comment may occupy the apparent gap between a keyword and the opening bracket in the masked text.
+    const kept = edits.filter(
+        ({ rule, range }) => rule !== KEYWORD_RULES.bracket || text.slice(range.start, range.end).trim() === '',
+    );
+    return new Map(kept.map((edit) => [edit.range.start, edit])).values().toArray();
 }
-
-export const SQL_KEYWORD_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'sql/keywords': { check: checkKeywords, fix: fixKeywords, explanations: KEYWORD_EXPLANATIONS },
-};

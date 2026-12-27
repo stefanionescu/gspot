@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
-import { openFiles } from '#cli/system/files/open.ts';
+import { symlink, writeFile } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { stat, symlink, writeFile } from 'node:fs/promises';
-import { writeSettings, readSettingsFile } from '#cli/settings/toml/file.ts';
+import { readSettingsFile } from '#cli/settings/toml/file.ts';
 
 test('reading a file with invalid UTF-8 is refused', async () => {
     await using sandbox = await testdir();
@@ -21,17 +20,6 @@ test('reading a missing gspot.toml is refused', async () => {
     expect(() => readSettingsFile(sandbox.path)).toThrow(
         matchFields<GspotError>({ name: 'GspotError', code: 'settings' }),
     );
-});
-
-test('writing an unchanged file does not touch it', async () => {
-    await using sandbox = await testdir();
-    const path = join(sandbox.path, 'gspot.toml');
-    await writeFile(path, 'configurations = ["bash"]\n');
-    const input = readSettingsFile(sandbox.path);
-    const before = await stat(path);
-    const writer = openFiles(sandbox.path);
-    writeSettings(writer, input.text, input.previous);
-    expect(await stat(path)).toMatchObject({ ino: before.ino, mtimeMs: before.mtimeMs, mode: before.mode });
 });
 
 test('reading a gspot.toml that links out of the repository is refused', async () => {

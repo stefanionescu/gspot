@@ -1,28 +1,18 @@
 import { GspotError } from '#cli/system/errors.ts';
 import type { Check } from '#cli/types/manifests.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
-import { readConfigurations } from '#cli/manifests/read.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
-import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { shipped, listChecksById } from '#cli/manifests/checks.ts';
+import { formatCommandLine } from '#cli/system/text/messages.ts';
+import { describeUnselectedCheck } from '#cli/settings/scopes.ts';
 import type { Session, RuleExplanation, RuleExplanationOptions } from '#cli/types/tools.ts';
 import { readLintRuleExplanation, canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
 
-function findUnselectedOwner(check: Check, session: Session | undefined): string | undefined {
-    if (session === undefined) return undefined;
-    shipped.checks ??= listChecksById(readConfigurations().values());
-    const owner = shipped.checks.get(check.id)?.configuration.name;
-    return owner === undefined || isConfigurationSelected(session.scopes, owner) ? undefined : owner;
-}
-
 function rethrowForUnselectedCheck(error: unknown, check: Check, session: Session | undefined): never {
-    const name = findUnselectedOwner(check, session);
-    if (!(error instanceof GspotError) || error.code !== 'tool' || name === undefined) throw error;
-    throw new GspotError('tool', `${check.id} belongs to ${name}, which no scope selects. Run gspot add ${name}.`, {
-        cause: error,
-    });
+    if (!(error instanceof GspotError) || error.code !== 'tool' || session === undefined) throw error;
+    const message = describeUnselectedCheck(session, check.id);
+    if (message === undefined) throw error;
+    throw new GspotError('tool', message, { cause: error });
 }
 
 function buildRuleExplanationOptions(check: Check, session: Session | undefined): RuleExplanationOptions {
@@ -93,9 +83,7 @@ export function formatExplainCommand(
         (code?.explanations === undefined || Object.hasOwn(code.explanations, finding.rule))
     )
         argumentsList.push(finding.rule);
-    const quotedArguments = argumentsList
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
+    const quotedArguments = formatCommandLine(argumentsList);
     return `gspot explain ${quotedArguments}`;
 }
 

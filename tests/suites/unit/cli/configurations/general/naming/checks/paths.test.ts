@@ -152,3 +152,19 @@ test('a migration named with a sequence number passes', async () => {
     });
     expect(await runSandboxCheck(sandbox.path, 'naming/paths')).toStrictEqual([]);
 });
+
+test('Swift extension file names require a plus and a PascalCase name on each side', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['swift', 'naming'], {
+            tables: '[naming.swift.files]\ncases = ["pascal-extension"]\n',
+        }),
+        'String+Format.swift': 'extension String {}',
+        'String+convert.swift': 'extension String {}',
+        'String+.swift': 'extension String {}',
+        'String.swift': 'extension String {}',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'naming/paths');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
+        ['String+.swift', 'String+convert.swift', 'String.swift'].map((file) => ({ file, rule: 'case' })),
+    );
+});

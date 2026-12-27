@@ -1,4 +1,13 @@
 // plpgsql
+export const TRIGGER_ASSIGNMENTS = `CREATE FUNCTION clean() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE label text;
+BEGIN
+    label := trim(NEW.name);
+    NEW.name := upper(label);
+    RETURN NEW;
+END
+$$;
+`;
 export const PLPGSQL_FUNCTION_SQL = `CREATE FUNCTION app.sync_order(p_order_id uuid, p_note text DEFAULT NULL)
 RETURNS SETOF uuid
 LANGUAGE plpgsql
@@ -131,6 +140,26 @@ END $$;
     { name: 'a SQL body', sql: SQL_LANGUAGE_FUNCTION, statements: [{ kind: 'SelectStmt', line: 1, column: 62 }] },
 ] as const;
 
+// sql comments
+export const NESTED_COMMENT_SQL = [
+    '-- 前言',
+    '/* outer',
+    ' /* nested */',
+    '*/',
+    'DROP TABLE app.users;',
+    '-- Between statements.',
+    '/* next */',
+    ' SELECT 1;',
+].join('\n');
+export const QUOTED_PSQL_SOURCES = [
+    String.raw`SELECT ':value', E'\\:value', $$:value$$, $body$
+\set literal
+$body$;`,
+    '/* :value /* :nested */ :value */',
+    '-- :value',
+    'SELECT 1::int;',
+] as const;
+
 // sql masks
 export const MASKED_SQL = "SELECT 'a (b' AS t -- c (d\nFROM f($$ (e $$);";
 export const MASKED_SQL_RESULT = 'SELECT        AS t        \nFROM f(        );';
@@ -143,3 +172,72 @@ export const BYTE_LOCATION_SAMPLE = {
     locations: [11, 3, 8, undefined, -1],
     offsets: [8, 3, 6, undefined, undefined],
 } as const;
+
+export const SQL_REFERENCES = [
+    {
+        name: 'a non-lateral subquery can refer to its grandparent but not its siblings',
+        text: 'SELECT (SELECT n.total FROM b, (SELECT a.id + b AS total) n) FROM a;',
+        positions: [
+            ['n', 'qualifier'],
+            ['a', 'qualifier'],
+        ],
+    },
+    {
+        name: 'a lateral subquery can refer to its siblings',
+        text: 'SELECT n.id FROM b, LATERAL (SELECT b.id) n;',
+        positions: [
+            ['n', 'qualifier'],
+            ['b', 'qualifier'],
+        ],
+    },
+    {
+        name: 'a lateral subquery cannot see a later alias',
+        text: 'SELECT sub.id FROM a, LATERAL (SELECT later AS id) sub, b AS later;',
+        positions: [['sub', 'qualifier']],
+    },
+    {
+        name: 'a lateral join sees the left relation and its join condition sees both inputs',
+        text: 'SELECT n.id FROM b JOIN LATERAL (SELECT b.id) n ON b.id = n.id;',
+        positions: [
+            ['n', 'qualifier'],
+            ['b', 'qualifier'],
+            ['b', 'qualifier'],
+            ['n', 'qualifier'],
+        ],
+    },
+    {
+        name: 'a join alias hides both input names',
+        text: 'SELECT joined, a, b, joined.id FROM (a JOIN b USING (id)) joined;',
+        positions: [
+            ['joined', 'row'],
+            ['joined', 'qualifier'],
+        ],
+    },
+    {
+        name: 'unaliased joins expose both inputs',
+        text: 'SELECT a, b, p, a.p, missing FROM a JOIN b USING (id);',
+        positions: [
+            ['a', 'row'],
+            ['b', 'row'],
+            ['p', 'parameter'],
+            ['a', 'qualifier'],
+        ],
+    },
+    {
+        name: 'an insert target is visible in the conflict action and hidden from the source',
+        text: 'INSERT INTO a SELECT a, p FROM b ON CONFLICT (id) DO UPDATE SET val = excluded.val + a.val;',
+        positions: [
+            ['p', 'parameter'],
+            ['excluded', 'qualifier'],
+            ['a', 'qualifier'],
+        ],
+    },
+    {
+        name: 'a CTE sees no aliases from its parent query',
+        text: 'WITH t AS (SELECT a, p FROM u) SELECT a.id FROM a;',
+        positions: [
+            ['p', 'parameter'],
+            ['a', 'qualifier'],
+        ],
+    },
+] as const;

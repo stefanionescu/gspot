@@ -1,5 +1,5 @@
 [configuration]
-description = "PyJWT tokens: Semgrep rules for a decode that skips the signature check, the none algorithm, and a signing key in the source."
+description = "Find PyJWT calls that skip signature verification or allow unsafe algorithms."
 requires = ["python"]
 title = "PyJWT"
 

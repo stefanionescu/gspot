@@ -1,98 +1,87 @@
 ---
-title: Files and caches
-description: "gspot writes its files from the settings in `gspot.toml`."
+title: Generated files and caches
+description: "See what to commit, which tools stay in the clone and how to clear caches without losing settings."
 ---
 
-To change a generated file, change the setting with `gspot set`,
-`gspot add`, or `gspot ignore`, which rewrite the files. After you edit `gspot.toml` by hand, run `gspot install`.
+Commit the generated settings and hooks. Keep local tool installs out of Git.
 
 ```mermaid
 flowchart LR
-    accTitle: What gspot init writes
-    accDescr: gspot init writes gspot.toml and generated files that you commit, installs tools into folders that Git ignores, and fills caches outside the repository.
-    init["gspot init"]
-    subgraph commit["Files to commit"]
-        direction LR
-        settings["gspot.toml"]
-        folder[".gspot/: tool configs, rules, hooks, tool pins"]
-        outside["Small config files, and the gspot blocks of AGENTS.md and .gitattributes"]
-    end
-    subgraph ignored["Kept out of Git"]
-        tools[".gspot/node_modules/, .gspot/.venv/, .gspot/vale/"]
-    end
-    subgraph machine["Outside the repository"]
-        caches["mise tools, uv Python versions, the gspot cache"]
-    end
-    init --> commit
-    init --> ignored
-    init --> machine
+    accTitle: Where gspot puts files
+    accDescr: Commit settings and hooks. Each clone has its own tool installs. Projects on the same computer share caches.
+    init["gspot init"] --> tracked["Commit to Git"]
+    tracked --> settings["Settings and hooks"]
+    init --> clone["Keep in this clone"]
+    clone --> installed["Installed tools"]
+    init --> machine["Share across projects"]
+    machine --> caches["Caches"]
 ```
 
 ## Files to commit
 
-| Path                                                                                 | Holds                                                                              |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `gspot.toml`                                                                         |                                                                                    |
-| `.gspot/configurations/<configuration>/`                                             | The config files of the tools of one configuration.                                |
-| `.gspot/rules/`                                                                      |                                                                                    |
-| `.gspot/hooks/`                                                                      |                                                                                    |
-| `package.json`, `pyproject.toml`, and `mise.toml` in `.gspot/`, with their lockfiles | The tools and their pinned versions.                                               |
-| Small files in your folders, such as `eslint.config.mjs` and `ruff.toml`             | They load the real config from `.gspot/`, so editors use the same rules.           |
-| `.editorconfig` and `.prettierignore`                                                | Editor settings, and the files that Prettier skips.                                |
-| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml`                              | The CI job, when you [let gspot write it](/docs/ci/#let-gspot-write-the-workflow). |
-| The gspot blocks in `AGENTS.md` and `.gitattributes`                                 | The text between the gspot markers. The rest of each file stays yours.             |
-| Keys in your files, such as `install.security.scanner` in `bunfig.toml`              | Install options. The other keys stay yours.                                        |
+Review `git status --short` and `git diff` after setup or an upgrade. Commit these files together when they change.
 
-The gspot block of `.gitattributes` marks the generated files `linguist-generated`, except the hooks and the CI workflow,
-which stay open in review.
+| Path                                                    | Purpose                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `gspot.toml`                                            | Your settings and exceptions                                                           |
+| `.gspot/configurations/<configuration>/`                | Tool settings for one configuration                                                    |
+| `outputs.json` in `.gspot/`                             | Records the generated files so gspot can detect edits before removing an obsolete file |
+| `.gspot/rules/`                                         | Instructions for coding agents                                                         |
+| `.gspot/hooks/`                                         | Programs that Git runs at commit and push                                              |
+| Manifests and lockfiles in `.gspot/`                    | Tool packages and pinned versions                                                      |
+| `eslint.config.mjs`, `ruff.toml` and similar files      | Load the config in `.gspot/` for tools and editors                                     |
+| `.editorconfig` and `.prettierignore`                   | Editor settings and files that Prettier skips                                          |
+| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml` | The generated [CI workflow](/docs/ci/#let-gspot-write-the-workflow), if enabled        |
+| `AGENTS.md` and `.gitattributes`                        | Managed blocks between gspot markers                                                   |
+| Shared files such as `bunfig.toml`                      | Individual settings such as `install.security.scanner`                                 |
+
+The managed block in `.gitattributes` marks generated files for GitHub. Hooks and workflows stay visible in review.
 
 ## Do not edit generated files
 
-`gspot install` and `gspot check --fix` overwrite each generated file, and with it any local edit or merge conflict
-marker, so make the change in `gspot.toml` first.
+Change settings with `gspot set`, `gspot add` or `gspot ignore`. These commands update the generated files.
+After editing a record in `gspot.toml`, preview the differences and regenerate the files.
+
+```shell
+gspot check --only gspot/generated-files --verbose
+gspot install
+```
+
+Keep a copy of any edits you still need before regenerating a file. If a local edit blocks removal of an obsolete
+file, review the diff, save the work you need, and resolve the conflict before retrying.
+Leave your own instructions outside the managed block in `AGENTS.md`.
 
 ## Installed tools
 
-`gspot install` installs the tools, and a `.gitignore` in `.gspot/` and in `.gspot-copies/` keeps these folders out of Git.
+These folders stay local to the clone. Keep the tool manifests and lockfiles when clearing an installation.
 
-| Path                   | Holds                                                                                                                                                      | To clear it                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `.gspot/node_modules/` | The npm tools.                                                                                                                                             | Delete it, then run `gspot install`.                                                          |
-| `.gspot/.venv/`        | The Python tools. It is separate from the `.venv/` of your project.                                                                                        | Delete it, then run `gspot install`.                                                          |
-| `.gspot/vale/`         |                                                                                                                                                            | Delete it, then run `gspot install`.                                                          |
-| `.gspot-copies/`       | Temporary copies for `gspot scan`, a commit while any tracked file has unstaged edits, a push from a tree with other changes, and checks that write files. | gspot deletes each copy after its run. If a copy stays behind, delete it while no check runs. |
+| Folder                 | Contents                                                                 |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `.gspot/node_modules/` | JavaScript tools and plugins                                             |
+| `.gspot/.venv/`        | Python tools, separate from your project's environment                   |
+| `.gspot/vale/`         | Vale packages                                                            |
+| `.gspot-copies/`       | Temporary copies for scans, Git revisions and tools that can write files |
 
-Do not delete the tool pins, their lockfiles, or the other files in `.gspot/`.
+If a tool installation fails, remove only its folder and run `gspot install`.
+gspot removes each temporary copy after use. Check that no run is active before deleting any leftover copy.
 
 ## Caches outside the repository
 
-| What                         | Where                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| mise tools                   | The mise data folder. Other repositories share them.                                                                           |
-| Python versions and packages | The uv data and cache folders.                                                                                                 |
-| The gspot cache              | `gspot/` in your cache folder. It holds code parsers that some checks download during `gspot install`, and Swift build output. |
+- mise stores tool versions in its data folder. Other projects can use the same tools.
+- uv stores Python versions and packages in its data and cache folders.
+- gspot keeps downloaded parsers and Swift build output under `gspot/` in the system cache.
 
-The cache folder is `$XDG_CACHE_HOME` when you set it to an absolute path. Otherwise, it is `%LOCALAPPDATA%` on Windows,
-`~/Library/Caches` on macOS, and `~/.cache` on other systems.
+An absolute `XDG_CACHE_HOME` selects the cache folder. Otherwise, look in `%LOCALAPPDATA%` on Windows,
+`~/Library/Caches` on macOS or `~/.cache` on other systems.
 
 ## Free disk space
 
-Preview the mise versions that no project uses, then remove them:
-
-```shell
-mise prune --dry-run
-mise prune
-```
-
-Other repositories can still need a version, so read the preview first.
-
-`uv cache prune` removes cached packages that nothing uses. It keeps the Python versions. To remove one, run
-`uv python uninstall <version>`.
-
-You can delete `gspot/` in your cache folder. `gspot install` downloads the code parsers again, and the next Swift check
-builds again.
+1. Run `mise prune --dry-run` to list unused tool versions. Review the list before running `mise prune`.
+2. Run `uv cache prune` to remove unused packages. It keeps the Python versions.
+   Use `uv python uninstall <version>` only after checking that no project needs it.
+3. Removing the gspot cache clears parsers and Swift build output across projects.
+   Run `gspot install` to fetch parsers again. The next Swift check rebuilds its output.
 
 ## Dependency bots
 
-gspot updates the tool versions in `.gspot/` when you upgrade gspot. Set your dependency bot to skip that folder. For
-Renovate, set `"ignorePaths": [".gspot/**"]`.
+Exclude `.gspot/**` from automated dependency updates. Upgrade gspot to change the pinned tools.

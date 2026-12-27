@@ -1,30 +1,30 @@
 ---
-title: Flask
-description: "The `flask` configuration adds Semgrep rules for the routes and settings of a Flask application."
+title: Flask routes
+description: "Check Flask session settings and find routes that pass request data straight to a redirect or a template."
 configurations: [flask]
 ---
 
-gspot turns it on when
-the project depends on `flask`.
+Semgrep checks Flask routes and application settings.
 
-## Semgrep rules
+## Review the app settings
 
-`security/semgrep` runs these rules on macOS and Linux before each push. The rules that follow request data report a
-value that reaches the call within one function:
+Keep [Flask debug mode](https://flask.palletsprojects.com/en/stable/config/#DEBUG) off in production.
+Review it separately. The `gspot.flask.insecure-setting` rule checks cookie and form settings.
 
-| Rule                                           | Reports                                                                                                             |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `gspot.flask.request-data-in-redirect`         | A `redirect` to a URL from the request.                                                                             |
-| `gspot.flask.request-data-in-file-path`        | `open` or `send_file` with a path from the request, unless `secure_filename` or `os.path.basename` cleans it.       |
-| `gspot.flask.request-data-in-outbound-request` | An outbound request, through `requests`, `httpx`, or `urlopen`, to a URL from the request.                          |
-| `gspot.flask.request-data-in-template-source`  | `render_template_string` with template text that holds request data.                                                |
-| `gspot.flask.request-data-in-html-response`    | A route or `make_response` that returns request data as HTML, unless `escape` escapes it.                           |
-| `gspot.flask.insecure-setting`                 | `WTF_CSRF_ENABLED`, `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, or `REMEMBER_COOKIE_SECURE` set to `False`. |
+For example, this assignment lets the browser send a session cookie over plain HTTP.
 
-To accept a finding, ignore the rule with a reason:
+```python title="app.py"
+from flask import Flask
 
-```shell title="example"
-gspot ignore security/semgrep --rule gspot.flask.insecure-setting --paths "tests/conftest.py" --reason "The test client posts forms without a CSRF token."
+app = Flask(__name__)
+app.config["SESSION_COOKIE_SECURE"] = False
 ```
 
-To add rules of your own, follow [Semgrep](/docs/security/#semgrep).
+On macOS and Linux, `security/semgrep` reports the assignment before a push.
+Serve the app over HTTPS and set `SESSION_COOKIE_SECURE` to `True`.
+
+## Check routes
+
+The [Flask rules](/docs/reference/configurations/flask/#semgrep-rules) also flag request data in
+redirects, outbound requests, file paths, templates, and HTML responses. See [Semgrep](/docs/security/#semgrep)
+to add project rules.

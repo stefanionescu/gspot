@@ -4,20 +4,14 @@ import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/sha
 import { HTML_VALIDATE_RULES, HTML_VALIDATE_EXTENDS } from '#cli/config/configurations/html.ts';
 
 /**
-Build html-validate.json from the rules of a configuration. The rules that the scope ignores or its level leaves out
-are off, and so are offRules.
+Source files and built pages read different overrides for the same validator.
 */
-export function buildHtmlValidateFile(
-    planned: PlannedConfig,
-    rules: Readonly<Record<string, unknown>>,
-    offRules: readonly string[],
-): string {
+export function buildHtmlValidateFile(planned: PlannedConfig, rules: Readonly<Record<string, unknown>>): string {
     const { ignored, always, levelOff } = splitDisabledRules(planned);
-    const disabled = [...new Set([...ignored, ...always, ...levelOff])];
-    const off = Object.fromEntries([...disabled, ...offRules].map((rule) => [rule, 'off']));
+    const off = Object.fromEntries([...ignored, ...always, ...levelOff].map((rule) => [rule, 'off']));
     return JSON.stringify({ extends: HTML_VALIDATE_EXTENDS, rules: { ...rules, ...off } }, null, JSON_INDENT);
 }
 
 export const HTML_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
-    'html/html-validate.json': (planned) => buildHtmlValidateFile(planned, HTML_VALIDATE_RULES, []),
+    'html/html-validate.json': (planned) => buildHtmlValidateFile(planned, HTML_VALIDATE_RULES),
 };

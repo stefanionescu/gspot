@@ -1,5 +1,5 @@
 [configuration]
-description = "Flask routes: Semgrep rules for request data in redirects, file paths, outbound requests, template source, and HTML responses, and settings that turn off CSRF or cookie protection."
+description = "Find Flask routes that use request data without the required validation."
 requires = ["python"]
 title = "Flask"
 

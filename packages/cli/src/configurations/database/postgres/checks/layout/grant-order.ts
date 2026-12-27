@@ -3,9 +3,9 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import type { Migration } from '#cli/types/configurations/postgres.ts';
+import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
-import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres.ts';
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
@@ -116,7 +116,7 @@ does not know, or a list that names a column the replay does not know, is left a
 function listColumnFindings(
     migration: Migration,
     statements: readonly SqlStatement[],
-    columns: ReadonlyMap<string, string[]>,
+    columns: ReadonlyMap<string, readonly string[]>,
 ): CheckFinding[] {
     return statements.flatMap((statement) => {
         if (statement.kind !== 'GrantStmt') return [];
@@ -167,7 +167,7 @@ function listGrantStatements(migration: Migration): SqlStatement[] {
 
 async function checkGrantOrder(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
-    const { columns } = buildDatabaseSchema(migrations);
+    const { columns } = buildDatabaseSchema(migrations, session.cache);
     return listUnfrozenMigrations(migrations, planned).flatMap((migration) => {
         const statements = listGrantStatements(migration);
         return [
@@ -191,7 +191,7 @@ function listGrantRunEdits(migration: Migration): LayoutEdit[] {
     return listRunEdits(migration.text, runs, GRANT_ORDER_RULES.length, GRANT_RUN_MESSAGE);
 }
 
-export const POSTGRES_GRANT_ORDER_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_GRANT_ORDER_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/grant-order': {
         check: checkGrantOrder,
         fix: (session, planned) => fixLayoutEdits(session, planned, [listGrantRunEdits], 'reordered'),

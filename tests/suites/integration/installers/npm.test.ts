@@ -8,12 +8,10 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import type { ToolPackageManager } from '#cli/types/tools.ts';
 import type { NpmProject } from '#tests/types/integration.ts';
 import { readToolProjectFiles } from '#tests/setup/cli/tools.ts';
-import { PNPM_WORKSPACE } from '#tests/config/setup/sandboxes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { rootSettingSchemas } from '#cli/schemas/settings/file.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
@@ -22,11 +20,13 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import prettierPackage from 'prettier/package.json' with { type: 'json' };
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import type { NpmRegistry, ToolProjectFiles } from '#tests/types/setup.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
 import { chmod, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { doctorOutputSchema, installOutputSchema } from '#tests/schemas/setup.ts';
+import { PNPM_WORKSPACE, SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
@@ -47,6 +47,8 @@ async function writeNpmProject(options: {
     const { root, artifacts, registry, packageManager } = options;
     const version = await spawnCommand([packageManager, '--version'], { cwd: artifacts });
     if (version.code !== 0) throw new Error(`Package manager version failed: ${version.stdout}${version.stderr}`);
+    if (packageManager === 'pnpm' && version.stdout.trim() !== SANDBOX_PACKAGES.pnpm)
+        throw new Error(`Expected pnpm ${SANDBOX_PACKAGES.pnpm}, got ${version.stdout.trim()}.`);
     const rootPackage = JSON.stringify({
         ...NPM_PROJECT_ROOT_PACKAGE,
         packageManager: `${packageManager}@${version.stdout.trim()}`,
@@ -156,8 +158,7 @@ test.concurrent('a write of the generated files keeps a stale npm lockfile and i
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
     const repaired = await spawnCommand(generatedCheck, options);
-    const repairedReport = runReportSchema.parse(JSON.parse(repaired.stdout));
-    expect(repairedReport.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+    expect(parsePassingReport(repaired).checks).toMatchObject([{ check: 'gspot/generated-files', scope: '' }]);
 });
 
 test.concurrent.each([...PACKAGE_MANAGERS])(
@@ -198,9 +199,7 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
         );
         const generatedCheck = [process.execPath, CLI_BIN, 'check', '--only', 'gspot/generated-files', '--json'];
         const checked = await spawnCommand(generatedCheck, options);
-        const checkedReport = runReportSchema.parse(JSON.parse(checked.stdout));
-        const checkedFindings = checkedReport.checks.flatMap(({ findings }) => findings);
-        expect(checkedFindings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([]);
+        expect(parsePassingReport(checked).checks).toMatchObject([{ check: 'gspot/generated-files', scope: '' }]);
         using generationSession = await openSession(root);
         const second = await writeEveryGeneratedFile(generationSession, openFiles(root));
         expect(second.written).toStrictEqual([]);

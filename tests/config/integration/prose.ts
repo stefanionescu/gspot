@@ -21,7 +21,7 @@ BasedOnStyles = Example
 
 // prose sandbox
 export const PROSE_SANDBOX = {
-    configurations: ['prose'],
+    configurations: ['markdown', 'prose'],
     files: { 'README.md': README, 'docs/guide.md': GUIDE, 'docs/second.md': GUIDE, LICENSE },
 } as const;
 

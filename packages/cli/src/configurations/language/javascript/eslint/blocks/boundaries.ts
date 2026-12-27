@@ -1,20 +1,19 @@
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
-import { includeFolderContents } from '#cli/system/patterns.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
-import { IMPORT_RULE_CATEGORY } from '#cli/config/configurations/shared.ts';
+import { escapeGlobLiteral, includeFolderContents } from '#cli/system/patterns.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { TRPC_CONFIGURATION, JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 
-import {
-    formatRefusedImport,
-    listAllowedImportRules,
-} from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import type {
     EslintBlock,
     ScopeBoundaries,
     PlannedEslintFile,
     EslintBoundaryPolicy,
 } from '#cli/types/configurations/javascript.ts';
+import {
+    formatRefusedImport,
+    formatImportRuleName,
+    listAllowedImportRules,
+} from '#cli/configurations/general/structure/checks/allowed-imports.ts';
 import {
     TEMPLATE_OPEN,
     TEST_IMPORT_POLICY,
@@ -39,7 +38,7 @@ function buildDependencyPolicies({
     externals,
 }: ScopeBoundaries): EslintBoundaryPolicy[] {
     const policies: EslintBoundaryPolicy[] = importRules.flatMap((rule, index) => {
-        const from = { file: { categories: `${IMPORT_RULE_CATEGORY}${rule.name}` } };
+        const from = { file: { categories: formatImportRuleName(rule.name) } };
         const allowed = listAllowedImportRules(importRules, index);
         const message = formatRefusedImport(
             allowed.map((name) => name.replaceAll(TEMPLATE_OPEN, () => TEMPLATE_OPEN_ESCAPED)),
@@ -51,7 +50,7 @@ function buildDependencyPolicies({
             {
                 from,
                 allow: {
-                    to: { file: { categories: { anyOf: allowed.map((name) => `${IMPORT_RULE_CATEGORY}${name}`) } } },
+                    to: { file: { categories: { anyOf: allowed.map((name) => formatImportRuleName(name)) } } },
                 },
             },
         ];
@@ -61,7 +60,7 @@ function buildDependencyPolicies({
     if (externals.length > 0) policies.push({ allow: { dependency: { source: externals } } });
     if (hasFixedPolicies) {
         const outsideModules = {
-            categories: { noneOf: importRules.map(({ name }) => `${IMPORT_RULE_CATEGORY}${name}`) },
+            categories: { noneOf: importRules.map(({ name }) => formatImportRuleName(name)) },
         };
         policies.push(
             ...UNKNOWN_IMPORT_POLICIES,
@@ -90,7 +89,7 @@ function buildBoundarySettings({
 }: ScopeBoundaries): NonNullable<EslintBlock['settings']> {
     const files: Array<{ category: string; pattern: readonly string[]; stopMatching?: boolean }> = importRules.map(
         (rule) => ({
-            category: `${IMPORT_RULE_CATEGORY}${rule.name}`,
+            category: formatImportRuleName(rule.name),
             pattern: includeFolderContents(rule.paths),
             stopMatching: true,
         }),
@@ -127,7 +126,7 @@ export function buildBoundaryBlocks(planned: Pick<PlannedEslintFile, 'session' |
         serverFiles.length === 0
             ? []
             : trpcScopes.map(({ path }) => {
-                  const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                  const folder = escapeGlobLiteral(path);
                   return path === '' ? '**/*' : `${folder}/**/*`;
               });
     const hasFixedPolicies = trpcPaths.length > 0 || isEnforceTests;

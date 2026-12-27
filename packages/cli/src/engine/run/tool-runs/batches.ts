@@ -29,7 +29,9 @@ export function buildCommandLines(
         fixed.filter((argument) => typeof argument === 'string'),
         process.platform,
     ).flatMap((files) =>
-        buildFileCommandLines(expandCommand(session, planned, command, { ...substitutions, files }), files),
+        buildFileCommandLines(expandCommand(session, planned, command, { ...substitutions, files }), files).map(
+            (line) => ({ ...line, batch: files }),
+        ),
     );
 }
 

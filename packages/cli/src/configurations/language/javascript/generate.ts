@@ -1,6 +1,7 @@
 import type ts from 'typescript';
 import { isUtf8 } from 'node:buffer';
 import { join, posix } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import { setKey } from '#cli/settings/toml/edit.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { Repository } from '#cli/types/repository.ts';
@@ -49,7 +50,7 @@ function hasTsImports(repository: Repository, scopePath: string, cache: RunCache
         .filter(
             (file) =>
                 file.kind === 'source' &&
-                (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
+                isInFolder(file.path, scopePath) &&
                 extensions.includes(posix.extname(file.path)),
         )
         .some((file) => {

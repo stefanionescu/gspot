@@ -1,5 +1,5 @@
 [configuration]
-description = "Model and data loading: Semgrep rules for loads that run code from the file and for remote code from a model repository. Level all adds joblib loads and hub downloads without a pinned revision."
+description = "Find model and data loaders that accept untrusted serialized objects."
 requires = ["python"]
 title = "Machine learning"
 

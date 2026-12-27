@@ -159,13 +159,75 @@ const stacks = languages.map((language) => ({
         margin: 48px auto 0;
     }
 
-    .setup-file {
-        min-block-size: 300px;
+    /* The tallest example sets the window height. Without scripts, every file stays in the normal flow. */
+    @media (scripting: enabled) {
+        .setup,
+        .setup-panel,
+        .setup-panel :global(.window) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .setup-panel {
+            grid-area: 2 / 1;
+            inline-size: 100%;
+        }
+
+        .setup-panel :global(.window) {
+            grid-template-rows: auto 1fr auto;
+        }
+
+        .setup-panel :global(.window-footer) {
+            grid-area: 3 / 1;
+        }
+
+        .setup-file {
+            display: block;
+            grid-area: 2 / 1;
+        }
+
+        .setup [hidden] {
+            visibility: hidden;
+        }
     }
 
-    @media (width < 64rem) {
-        .setup-file {
-            min-block-size: 0;
+    .setup-file {
+        font-size: var(--font-size-code);
+        line-height: var(--line-height-code);
+    }
+
+    .setup-file :global(pre) {
+        white-space: pre-wrap;
+    }
+
+    .setup-file :global(pre code) {
+        inline-size: 100%;
+        min-inline-size: 0;
+    }
+
+    .setup-file :global(pre .line) {
+        position: relative;
+        max-inline-size: 100%;
+        min-block-size: 1lh;
+        padding-inline: 52px 24px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        vertical-align: top;
+    }
+
+    .setup-file :global(pre .line::before) {
+        position: absolute;
+        inset-inline-start: 0;
+    }
+
+    @container window (width < 36rem) {
+        .setup-file :global(pre .line) {
+            padding-inline: 36px 12px;
+        }
+
+        .setup-file :global(pre .line::before) {
+            inline-size: 36px;
+            padding-inline-end: 12px;
         }
     }
 

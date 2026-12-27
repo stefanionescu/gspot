@@ -5,9 +5,9 @@ import type { CheckFinding } from '#cli/types/engine.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
-import type { ScriptSyntax, ParsedTsconfig } from '#cli/types/parsers.ts';
 import type { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 import type { xccovSchema, deptrySchema } from '#cli/schemas/configurations.ts';
+import type { ScriptSyntax, PostgresToken, ParsedTsconfig } from '#cli/types/parsers.ts';
 
 export type LayoutFinding = Pick<CheckFinding, 'line' | 'rule' | 'message'>;
 
@@ -74,11 +74,28 @@ export type YamlFinding = Pick<CheckFinding, 'rule' | 'message'> & { offset: num
 
 export type YamlAnchorToken = Pick<CST.SourceToken, 'offset' | 'source'>;
 
-export type PostgresRange = TextRange & { kind: 'parameter' | 'operator' | 'savepoint'; position?: number };
-export type SqlCopy = { text: string; replacements: Map<string, string> };
+export type SqlRegion = { at: number; source: SqlfluffSource; tokens: PostgresToken[]; positions: Map<number, number> };
+export type LimitClause = { index: number; keyword: PostgresToken };
 
-// The text that SQLFluff read, split into lines with the offset where each starts, and with its tokens masked by spaces.
-export type SqlfluffSource = { lines: string[]; starts: number[]; masked: string; planning: Set<number> };
+export type PostgresRange = TextRange & { kind: 'parameter' | 'row' | 'operator' | 'savepoint' };
+export type SqlReplacement = PostgresRange & { at: number; word: string; form: string; statement: number };
+export type SqlfluffInput = {
+    source: SqlfluffSource;
+    text: string;
+    starts: number[];
+    replacements: SqlReplacement[];
+    references: string | undefined;
+};
+
+export type SqlfluffSource = {
+    lines: string[];
+    starts: number[];
+    masked: string;
+    nonColumns: Set<number>;
+    qualifiers: Set<number>;
+    planning: Set<number>;
+    syntax: Set<number>;
+};
 
 // A ROWS FROM clause: the offsets of its ROWS word and of its closing bracket, its alias, and the statement that holds
 // it.
@@ -92,10 +109,9 @@ export type CopiedBodies = {
     gaps: TextRange[];
     selects: TextRange[];
     expressions: TextRange[];
-    planning: Set<number>;
 };
 
-export type BodyCopy = { file: TrackedFile; copy: string; bodies: CopiedBodies };
+export type BodyCopy = { file: TrackedFile; input: SqlfluffInput; bodies: CopiedBodies };
 
 export type SqlfluffFindingPlace = {
     rule: string;

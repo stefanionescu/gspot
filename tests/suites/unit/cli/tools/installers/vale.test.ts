@@ -1,23 +1,30 @@
-import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
+import { readdir, readFile } from 'node:fs/promises';
 import type { ToolInstall } from '#cli/types/tools.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
+import * as downloads from '#cli/tools/installers/network/downloads.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { hasValePackages, installValePackages } from '#cli/tools/installers/vale.ts';
-import { VALE_PACKAGE_FOLDERS, VALE_PACKAGE_RELEASES } from '#cli/config/tools/vale.ts';
 import { PREVIOUS_BYTES, VALE_PACKAGES_INI } from '#tests/config/setup/configurations.ts';
+
+import {
+    VALE_PACKAGES,
+    VALE_TEMPORARY_NAME,
+    VALE_PACKAGE_FOLDERS,
+    VALE_PACKAGE_RELEASES,
+} from '#cli/config/tools/vale.ts';
 
 /**
 Write a Vale program at its pin into a mise bin folder of the sandbox, and build the tool install of the sandbox.
@@ -26,7 +33,7 @@ async function buildValeInstall(root: string): Promise<{ install: ToolInstall; m
     const tool = getTool(readConfigurations().values(), 'vale');
     const miseBin = await writeProgramCommand(root, 'mise/bin/vale', 'fakes/tool', '--line', String(tool.version));
     const session = await openSession(root);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     return { install, miseBin };
 }
 
@@ -56,7 +63,7 @@ test('install reclaims interrupted Vale downloads while preserving live download
         return kill(pid, signal);
     });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await installValePackages(install, []);
     expect(existsSync(join(sandbox.path, stale))).toBe(false);
     expect(existsSync(join(sandbox.path, `${active}/archive.zip`))).toBe(true);
@@ -95,7 +102,7 @@ test('the Vale release file skips downloads while it names the pinned releases a
     });
     using request = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected download'));
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     expect(await installValePackages(install, [])).toBe('');
     expect(request).not.toHaveBeenCalled();
 });
@@ -117,4 +124,40 @@ test.each([
     const failure = await captureRejection(installValePackages(install, [miseBin]));
     expect(failure).toMatchObject({ name: 'GspotError', code: 'install' });
     expect(request).toHaveBeenCalled();
+});
+
+test.each([
+    { name: 'failed extraction', code: 3, expected: 'Vale sync failed (exit 3)' },
+    { name: 'incomplete extraction', code: 0, expected: 'did not install every package' },
+])('Vale keeps installed styles and removes temporary archives after $name', async ({ code, expected }) => {
+    const previous = `${GSPOT_PATHS.valePackages}/Google/terms.yml`;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['prose'], { level: 'all' }),
+        [GSPOT_PATHS.valeConfig]: VALE_PACKAGES_INI,
+        [previous]: PREVIOUS_BYTES,
+    });
+    const { install, miseBin } = await buildValeInstall(sandbox.path);
+    using download = spyOn(downloads, 'downloadArchive').mockImplementation((_session, archive) =>
+        Promise.resolve(Buffer.from(archive.url)),
+    );
+    using sync = fakeCommands(
+        (command) => command.at(-1) === 'sync',
+        async (command) => {
+            const config = command[2]!;
+            const text = await readFile(config, 'utf8');
+            const paths = text.split('Packages = ', 2)[1]!.trim().split(', ');
+            const archives = await Promise.all(paths.map(async (path) => readFile(path, 'utf8')));
+            expect(archives).toStrictEqual(VALE_PACKAGES.map(({ url }) => url));
+            await createFileTree(dirname(paths[0]!), { [`${GSPOT_PATHS.valePackages}/alex/half.yml`]: 'partial' });
+            return { code, stdout: '', stderr: 'extract failed', end: 'exited', duration: 1 };
+        },
+    );
+    const error = await captureRejection(installValePackages(install, [miseBin]));
+    expect(download).toHaveBeenCalledTimes(VALE_PACKAGES.length);
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
+    expect(error.message).toContain(expected);
+    expect(await readFile(join(sandbox.path, previous), 'utf8')).toBe(PREVIOUS_BYTES);
+    const files = await readdir(join(sandbox.path, '.gspot'));
+    expect(files.filter((name) => VALE_TEMPORARY_NAME.test(name))).toStrictEqual([]);
 });

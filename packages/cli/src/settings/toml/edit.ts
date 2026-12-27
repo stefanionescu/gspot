@@ -1,6 +1,6 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { findSetting } from '#cli/settings/values/inherit.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { buildSettingsText } from '#cli/settings/toml/text.ts';
@@ -8,11 +8,11 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { SETTINGS_PREFACE } from '#cli/config/settings/file.ts';
 import { findTomlTable } from '#cli/parsers/formats/toml/edit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { buildSettings, safeParseSettings } from '#cli/settings/parse.ts';
 import { formatSettingsErrors } from '#cli/settings/validation/messages.ts';
 import { removeRecordPaths, removeUnselectedIgnores } from '#cli/settings/ignores.ts';
 import { listWrittenKeys, findWrittenSetting } from '#cli/settings/values/written.ts';
+import { listWrittenScopes, listSelectedConfigurations, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 
 import type {
     Setting,
@@ -21,7 +21,6 @@ import type {
     SettingsTable,
     EditedSettings,
     AvailableSettings,
-    WrittenScopeTable,
     ParsedSettingValue,
 } from '#cli/types/settings.ts';
 
@@ -30,19 +29,13 @@ Find the table that a scope table writes for a setting key, inside its `{ value,
 */
 function findWrittenTable(scopeTable: TomlTable, key: string): object | undefined {
     const value = findWrittenSetting({ written: scopeTable }, key)?.value;
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return undefined;
+    if (!isTable(value)) return undefined;
     return value;
 }
 
 function setSettingValue(scopeTable: TomlTable, change: ParsedSettingValue, setting: Setting, key: string): void {
     if (change.type === 'list') setKey(scopeTable, key, change.value);
-    else if (
-        setting.type === 'table' &&
-        typeof change.value === 'object' &&
-        change.value !== null &&
-        !Array.isArray(change.value) &&
-        !(change.value instanceof Date)
-    )
+    else if (setting.type === 'table' && isTable(change.value))
         setKey(scopeTable, key, { ...findWrittenTable(scopeTable, key), ...change.value });
     else setKey(scopeTable, key, change.value);
 }
@@ -74,7 +67,7 @@ function removeWrittenValues(parent: object, name: string, values: string[]): un
     const listed = written.value.filter(
         (element: unknown) => !gone.has(typeof element === 'object' ? findValueAt(element, ['name']) : element),
     );
-    const kept = removeRecordPaths(listed, values, (recordPath, removed) => recordPath === removed);
+    const kept = removeRecordPaths(listed, values);
     if (kept.length > 0)
         Reflect.set(parent, name, 'reason' in written ? { ...Reflect.get(parent, name), value: kept } : kept);
     return kept;
@@ -82,13 +75,7 @@ function removeWrittenValues(parent: object, name: string, values: string[]): un
 
 function overlayFieldTable(target: object, key: string, value: object): object {
     const targetValue: unknown = Reflect.get(target, key);
-    if (
-        typeof targetValue !== 'object' ||
-        targetValue === null ||
-        Array.isArray(targetValue) ||
-        targetValue instanceof Date
-    )
-        return value;
+    if (!isTable(targetValue)) return value;
     return overlayTable(targetValue, value);
 }
 
@@ -122,7 +109,7 @@ export function removeKey(table: TomlTable, key: string): void {
     let walked: object = table;
     for (const segment of path) {
         const next: unknown = Reflect.get(walked, segment);
-        if (typeof next !== 'object' || next === null || Array.isArray(next) || next instanceof Date) return;
+        if (!isTable(next)) return;
         tables.push(next);
         walked = next;
     }
@@ -143,29 +130,26 @@ export function removeUnknownKeys(
 }
 
 /**
-Delete the settings that no selected configuration reads: the keys that the selection of an edited scope does not
-offer, and the ignores of the checks whose configuration no scope of the session selects. An ignore sits in the root
-table, so it stays while any such scope selects its configuration. The session leaves out a scope whose folder is
-missing, so the selection of that scope keeps no ignore.
+A root setting may still be inherited by a different scope. Check every selection before removing it. Missing
+folders retain their declared settings but do not keep an ignore active.
 */
 export function removeUnreadSettings(
     table: TomlTable,
     scopePath: string,
     sessionScopePaths: ReadonlySet<string>,
-): string {
+): { summary: string; removedSettings: boolean } {
     const edited = buildSettings(settingsSchema.parse(table), table);
     const removed: string[] = [];
-    const affected = [
-        { table: edited, scopePath: '', path: [] },
-        ...[...edited.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].filter(
-        (written) =>
-            scopePath === '' || written.scopePath === scopePath || written.scopePath.startsWith(`${scopePath}/`),
+    const selections = listWrittenScopes(edited).map((written) => ({
+        ...written,
+        configurations: selectConfigurationsForScope(edited, written.scopePath),
+    }));
+    const affected = selections.filter(
+        ({ scopePath: path }) =>
+            scopePath === '' || path === '' || path === scopePath || path.startsWith(`${scopePath}/`),
     );
     for (const written of affected) {
-        const selected = selectConfigurationsForScope(edited, written.scopePath);
+        const selected = written.scopePath === '' ? listSelectedConfigurations(selections) : written.configurations;
         const available = buildAvailableSettings(selected, edited.level);
         const keys = removeUnknownKeys(addScopeTable(table, written.scopePath), written.table, available);
         removed.push(...keys.map((key) => (written.scopePath === '' ? key : `${key} (scope ${written.scopePath})`)));
@@ -176,25 +160,21 @@ export function removeUnreadSettings(
             : ` Removed settings ${new Intl.ListFormat('en', { type: 'conjunction' }).format(removed)}.`;
     const ignores = removeUnselectedIgnores(
         table,
-        ['', ...edited.scopes.keys()]
-            .filter((path) => sessionScopePaths.has(path))
-            .map((scopePath) => ({
-                scopePath,
-                configurations: selectConfigurationsForScope(edited, scopePath),
-            })),
+        selections.filter(({ scopePath }) => sessionScopePaths.has(scopePath)),
     );
-    if (ignores.length === 0) return summary;
+    const isRemovedSettings = removed.length > 0;
+    if (ignores.length === 0) return { summary, removedSettings: isRemovedSettings };
     const checks = [...new Set(ignores.map(({ check }) => check))];
     const ignoreCount = `${String(ignores.length)} ignore${ignores.length === 1 ? '' : 's'}`;
     const checkNames = new Intl.ListFormat('en', { type: 'conjunction' }).format(checks);
-    return `${summary} Removed ${ignoreCount} of ${checkNames}.`;
+    return { summary: `${summary} Removed ${ignoreCount} of ${checkNames}.`, removedSettings: isRemovedSettings };
 }
 
 export function removeFromList(table: TomlTable, key: string, values: string[]): void {
     const boundary = key.lastIndexOf('.');
     const path = boundary === -1 ? [] : key.slice(0, boundary).split('.');
     const parent = findValueAt(table, path);
-    if (typeof parent !== 'object' || parent === null || Array.isArray(parent) || parent instanceof Date) return;
+    if (!isTable(parent)) return;
     const kept = removeWrittenValues(parent, key.slice(boundary + 1), values);
     if (kept?.length === 0) removeKey(table, key);
 }
@@ -204,10 +184,7 @@ export function addScopeTable(table: TomlTable, scopePath: string): TomlTable {
     const scopes = table['scope'];
     const scopeTable = Array.isArray(scopes)
         ? scopes.find((each: unknown): each is TomlTable => {
-              const path =
-                  typeof each === 'object' && each !== null && !Array.isArray(each) && !(each instanceof Date)
-                      ? findValueAt(each, ['path'])
-                      : undefined;
+              const path = isTable(each) ? findValueAt(each, ['path']) : undefined;
               return typeof path === 'string' && stripTrailingSlashes(path) === stripTrailingSlashes(scopePath);
           })
         : undefined;
@@ -220,13 +197,7 @@ export function addScopeTable(table: TomlTable, scopePath: string): TomlTable {
 export function overlayTable<Table extends object>(target: Table, source: object): Table {
     const entries: Array<[string, unknown]> = Object.entries(source);
     for (const [key, value] of entries)
-        Reflect.set(
-            target,
-            key,
-            typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date)
-                ? overlayFieldTable(target, key, value)
-                : value,
-        );
+        Reflect.set(target, key, isTable(value) ? overlayFieldTable(target, key, value) : value);
     return target;
 }
 

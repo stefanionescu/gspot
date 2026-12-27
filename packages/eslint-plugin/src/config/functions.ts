@@ -259,7 +259,10 @@ export const DIRECTIONAL_KEY = /\b(?:rtl|ltr|reverse|flip|swap|forward|backward)
 export const NAMED_ARGUMENT_MINIMUM = 2;
 
 // no-trivial-functions rule
+export const DECISION_NODES = new Set(['LogicalExpression', 'ConditionalExpression', 'IfStatement']);
+export const DECISION_OPERATORS = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof']);
 export const EXECUTABLE_DECLARATIONS = new Set(['VariableDeclaration', 'TSEnumDeclaration', 'ClassDeclaration']);
+export const MINIMUM_DECISION_CALLS = 2;
 // These places give a function a name of its own that other code calls. A function inside any other expression sits at
 // its one use.
 export const NAMED_FUNCTION_SELECTOR = [
@@ -273,12 +276,24 @@ export const NAMED_FUNCTION_SELECTOR = [
 ].join(', ');
 export const NON_EXECUTABLE_STATEMENTS = new Set(['BlockStatement', 'EmptyStatement']);
 export const ONE_STATEMENT = '1 statement';
+export const ROUTE_EXPORTS = new Set([
+    'GET',
+    'HEAD',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'OPTIONS',
+    'ALL',
+    'getStaticPaths',
+]);
+export const ROUTE_MODULE = /(?:^|[/\\])(?:src[/\\]pages[/\\].+|app[/\\](?:.+[/\\])?route)\.[cm]?[jt]sx?$/u;
 export const TRANSPARENT_EXPRESSIONS = ['ConditionalExpression', 'LogicalExpression', ...TYPE_ASSERTION_NODES] as const;
 export const TRIVIAL_FUNCTION_OPTIONS_SCHEMA = {
     type: 'object',
     properties: {
         trivialFunctionStatements: {
-            description: 'The rule reports each function with this many statements or fewer.',
+            description: 'The largest number of statements in a function the rule checks.',
             type: 'integer',
             minimum: 1,
         },

@@ -8,10 +8,10 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { rm, writeFile, appendFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { UNREAD_ARGUMENT_SCRIPTS, ARGUMENT_READING_LIBRARY } from '#tests/config/commands/check.ts';
@@ -60,12 +60,7 @@ test('a fix that the commit leaves out does not hide a finding of the staged cha
 test('an unstaged deletion of a file whose name is not UTF-8 makes a staged check run in a copy', async () => {
     const check = {
         id: 'project/writes',
-        command: [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--write',
-            'created.txt=written',
-        ],
+        command: [...FAKE_TOOL, '--write', 'created.txt=written'],
         paths: ['notes.txt'],
         stage: 'commit',
     };

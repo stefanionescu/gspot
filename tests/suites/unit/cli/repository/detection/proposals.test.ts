@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { NESTED_NEXT_APP } from '#tests/config/repository/projects.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -20,12 +20,12 @@ test('scope evidence keeps the files whose deepest scope is the named one', asyn
         'app/child/source.ts': 'export {};\n',
     });
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const scopes = [
         { path: 'app', configurations: [] },
         { path: 'app/child', configurations: [] },
     ];
-    const repository = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes });
+    const repository = await readRepository(cache, await listRepositoryFiles(cache), scopes);
     const { scopeEvidence } = selectProposedConfigurations({ repository, options: {} });
     expect(
         ['app', ''].map((path) =>

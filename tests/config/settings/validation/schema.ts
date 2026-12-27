@@ -168,7 +168,6 @@ export const REFUSED_SCOPE_PATHS = [
     ['C:/absolute', RELATIVE_PATH_GUIDANCE],
     [String.raw`\\host\share`, RELATIVE_PATH_GUIDANCE],
     ['bad\0path', RELATIVE_PATH_GUIDANCE],
-    ['', RELATIVE_PATH_GUIDANCE],
     ['.gspot/tools', SCOPE_PATH_MESSAGES.gspot],
     ['.GSPOT', SCOPE_PATH_MESSAGES.gspot],
     ['nul.txt', SCOPE_PATH_MESSAGES.portable],

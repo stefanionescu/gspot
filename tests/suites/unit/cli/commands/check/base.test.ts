@@ -7,13 +7,16 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { pushOutputSchema } from '#tests/schemas/setup.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON } from 'testdirs';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
+import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/configurations/general/gspot/weakenings.ts';
 
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 const SETTINGS = stringify({
     configurations: [],
     command_check: [
@@ -87,4 +90,41 @@ test('--base origin/HEAD in a repository that never set it names the fix', async
     const result = await runGspot(sandbox.path, ['check', '--base', 'origin/HEAD']);
     expect(result.code).toBe(2);
     expect(result.stderr).toContain('git remote set-head origin --auto');
+});
+
+test('a committed import rule removal compares the same previous tip in a base check and pre-push', async () => {
+    const check = 'gspot/weakenings';
+    const settings = buildSandboxSettings([], { tables: IMPORT_RULE_TABLE });
+    await using sandbox = await createGitSandbox({ ...APP_RULE_FILES, 'gspot.toml': settings });
+    const base = commitAll(sandbox.path);
+    const tables = IMPORT_RULE_TABLE.slice(0, IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "app"'));
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables }));
+    const head = commitAll(sandbox.path, 'remove app');
+    const command = ['check', '--only', check, '--json', '--verbose'];
+    const local = await runGspot(sandbox.path, command);
+    expect(local.code, local.stdout + local.stderr).toBe(0);
+    expect(runReportSchema.parse(JSON.parse(local.stdout)).checks).toMatchObject([
+        {
+            check,
+            status: 'skipped',
+            cause: 'condition',
+            note: 'gspot.toml matches HEAD. To check the last commit, run gspot check --only gspot/weakenings --base HEAD^ --verbose.',
+        },
+    ]);
+    const compared = await runGspot(sandbox.path, [...command, '--base', 'HEAD^']);
+    expect(compared.code, compared.stdout + compared.stderr).toBe(1);
+    const expected = [
+        { check, status: 'failed', findings: [{ rule: 'import-rule', fingerprint: 'import-rule:app:removed' }] },
+    ];
+    expect(runReportSchema.parse(JSON.parse(compared.stdout)).checks).toMatchObject(expected);
+    const stdin = `refs/heads/main ${head} refs/heads/main ${base}\n`;
+    const result = await runGspot(
+        sandbox.path,
+        [...command, '--hook', 'pre-push', '--', 'origin', 'unused'],
+        {},
+        { stdin },
+    );
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const pushed = pushOutputSchema.parse(JSON.parse(result.stdout));
+    expect(pushed.revisions).toMatchObject([{ report: { checks: expected } }]);
 });

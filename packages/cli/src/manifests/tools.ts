@@ -1,4 +1,5 @@
 import { compareText } from '#cli/system/text/order.ts';
+import { OPERATING_SYSTEMS } from '#cli/config/system.ts';
 import type { Tool, Check, Configuration } from '#cli/types/manifests.ts';
 
 export function listToolNames(configurations: Configuration[]): Set<string> {
@@ -37,7 +38,13 @@ export function findCheckTool(
 ): Tool | undefined {
     const name = check.tool ?? check.command?.[0];
     if (name === undefined) return undefined;
-    return findTool(configurations, name) ?? { name, kind: 'program', system: true, installers: {} };
+    return getCommandTool(configurations, name);
+}
+
+export function getCommandTool(configurations: Iterable<Configuration>, name: string): Tool {
+    const tool = findTool(configurations, name);
+    if (tool !== undefined) return tool;
+    return { name, kind: 'program', system: true, installers: {} };
 }
 
 /**
@@ -49,4 +56,13 @@ export function getTool(configurations: Iterable<Configuration>, name: string): 
     const tool = findTool(configurations, name);
     if (tool === undefined) throw new Error(`No configuration declares the tool ${name}.`);
     return tool;
+}
+
+const host = OPERATING_SYSTEMS.find(({ nodeName }) => nodeName === process.platform);
+export const hostPlatform = host?.name ?? process.platform;
+
+export function findMissingBuild(tool: Tool): string | undefined {
+    const builds: readonly string[] | undefined = tool.builds;
+    if (builds === undefined || builds.includes(hostPlatform)) return undefined;
+    return host?.label ?? hostPlatform;
 }

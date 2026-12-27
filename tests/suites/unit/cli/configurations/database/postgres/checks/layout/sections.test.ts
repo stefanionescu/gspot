@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
@@ -16,6 +16,7 @@ import {
 import {
     SECTION_CASES,
     TITLE_CASE_SAMPLE,
+    STATEMENT_SECTIONS,
     COMMENTED_RUN_SAMPLE,
     ROW_SECURITY_RUN_SQL,
     ROW_SECURITY_SORTED_SQL,
@@ -82,5 +83,16 @@ test('sections skips the frozen migrations', async () => {
         }),
         'migrations/1_layout.sql': SECTION_CASES[0].sql,
     });
+    expect(await runSandboxCheck(sandbox.path, 'postgres/sections')).toStrictEqual([]);
+});
+
+test.each(STATEMENT_SECTIONS)('sections places $statement in $section', async ({ wrong, right, section }) => {
+    const path = 'migrations/1_layout.sql';
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [path]: wrong });
+    const result = await runSandboxCheck(sandbox.path, 'postgres/sections');
+    expect(result).toMatchObject([
+        { file: path, line: 5, rule: 'misplaced-statement', message: `Move this statement to the ${section} section.` },
+    ]);
+    await writeFile(join(sandbox.path, path), right);
     expect(await runSandboxCheck(sandbox.path, 'postgres/sections')).toStrictEqual([]);
 });

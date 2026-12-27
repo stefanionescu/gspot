@@ -192,7 +192,7 @@ test('POSTGRES.md shows the limits of the sub-scope that selects Postgres when t
         'db/migrations/0001_init.sql': 'CREATE TABLE notes (id bigint PRIMARY KEY);\n',
     });
     const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
-    expect(postgres?.content).toContain('Inline every function of 2 statements or fewer');
+    expect(postgres?.content).toContain('Inline functions of 2 statements or fewer');
 });
 
 test('a rule file that names a setting of an unselected configuration is refused', async () => {

@@ -1,5 +1,50 @@
 import { TYPO } from '#tests/config/setup/configurations.ts';
 
+// crash output
+export const ASTRO_CHECK_SUMMARY = [
+    '\u{1B}[1mResult (1 file): \u{1B}[22m',
+    '- \u{1B}[1m\u{1B}[31m1 error\u{1B}[39m\u{1B}[22m',
+].join('\n');
+export const TYPE_ERROR_MESSAGE = "Type 'string' is not assignable to type 'number'.";
+export const ASTRO_CHECK_OUTPUT = [
+    `\u{1B}[96msrc/env.ts\u{1B}[0m:\u{1B}[93m1\u{1B}[0m:\u{1B}[93m14\u{1B}[0m - \u{1B}[91merror\u{1B}[0m\u{1B}[90m ts(2322): \u{1B}[0m${TYPE_ERROR_MESSAGE}`,
+    '',
+    "\u{1B}[7m1\u{1B}[0m export const count: number = 'three';",
+    '\u{1B}[7m \u{1B}[0m \u{1B}[91m             ~~~~~\u{1B}[0m',
+    '',
+    ASTRO_CHECK_SUMMARY,
+].join('\n');
+export const CRASH_TAIL_CASES = [
+    {
+        name: 'frames after the cause',
+        stdout: '',
+        stderr: `Error: Cannot find package example
+    at load (loader.js:1:2)
+    at start (main.js:2:3)`,
+        expected: 'Error: Cannot find package example',
+        verbose: `Error: Cannot find package example
+    at load (loader.js:1:2)
+    at start (main.js:2:3)`,
+    },
+    {
+        name: 'frames at the start of both streams',
+        stdout: '    at output (stdout.js:1:2)\nError: stdout cause',
+        stderr: '    at error (stderr.js:2:3)\nError: stderr cause',
+        expected: 'Error: stderr cause\nError: stdout cause',
+        verbose: `at error (stderr.js:2:3)
+Error: stderr cause
+at output (stdout.js:1:2)
+Error: stdout cause`,
+    },
+] as const;
+export const ESLINT_CRASH = { code: 1, stderr: 'Oops! Something went wrong\n' } as const;
+export const ESLINT_TOOL = {
+    name: 'eslint',
+    installers: {},
+    kind: 'program' as const,
+    crash_pattern: '^Oops! Something went wrong',
+} as const;
+
 // json output
 export const FIX_FIELD_CASES = [
     ['absent', {}, false],

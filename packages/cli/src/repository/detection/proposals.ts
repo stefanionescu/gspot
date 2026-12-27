@@ -1,4 +1,5 @@
-import { getRequired } from '#cli/system/maps.ts';
+import { isInFolder } from '#cli/system/paths.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
@@ -67,11 +68,7 @@ function hasSourceOutsideScopes(
     return request.repository.files.some(
         (file) =>
             file.kind === 'source' &&
-            scopeFolders.every(
-                (scope) =>
-                    scope.path === '' ||
-                    !(scope.path === '' || file.path === scope.path || file.path.startsWith(`${scope.path}/`)),
-            ) &&
+            scopeFolders.every((scope) => scope.path === '' || !isInFolder(file.path, scope.path)) &&
             isConfigurationFile(file),
     );
 }
@@ -161,9 +158,7 @@ export function listDetectedAdditions(
         const removed = new Set([
             ...Object.keys(session.settings.removed_configurations),
             ...[...session.settings.scopes]
-                .filter(
-                    ([ancestor]) => ancestor === '' || scopePath === ancestor || scopePath.startsWith(`${ancestor}/`),
-                )
+                .filter(([ancestor]) => isInFolder(scopePath, ancestor))
                 .flatMap(([, table]) => Object.keys(table.removed_configurations)),
         ]);
         const configurations = names.filter(

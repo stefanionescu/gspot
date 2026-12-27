@@ -57,7 +57,8 @@ Use the roles and schemas the application declares.
   stale claims after a membership change.
 - Grants and row-level security (RLS) control access separately: restrict table and schema privileges, then limit rows
   with policies. RLS does not cover `TRUNCATE`.
-- A `USING (true)` policy fits only a public or service-only table, and the migration says why.
+- Use `USING (true)` or `WITH CHECK (true)` only for a public or service-only table. Explain each open clause
+  in its own comment.
 - A privileged service role still needs explicit table grants, never a bypass for precise ones.
 - A view that clients can read sets `security_invoker = true` on Postgres 15 and later to apply the RLS of its tables.
   Otherwise, revoke access to it or keep it in a private schema.
@@ -83,12 +84,13 @@ Use the roles and schemas the application declares.
 - Keep a function within {setting:limits.sql.max_function_lines} code lines, {setting:limits.sql.max_function_statements}
   statements, {setting:limits.sql.max_block_nesting} levels of nesting, and
   {setting:limits.sql.max_function_parameters} parameters. Split a larger one into helper functions or a view.
-- Inline every function of {setting:limits.sql.trivial_function_statements} statements or fewer into its callers, and
-  drop it.
-- Return an expression directly, and read every variable and parameter you declare. Prefix with `_` a parameter that
-  callers must still pass.
+- Inline functions of {setting:limits.sql.trivial_function_statements} statements or fewer into their callers,
+  except trigger and event trigger functions.
+- Return an expression directly. Read every variable and parameter you declare. If a PL/pgSQL function must accept
+  an input it never reads, prefix its usual name with one underscore, as in `_p_order_id`.
 - Declare a variable that holds one literal `CONSTANT`.
-- Use dollar quotes for a function body or write a SQL body with `RETURN` or `BEGIN ATOMIC`.
+- Follow `SQL.md` for body syntax. The [SQL guide](https://generativespotting.com/docs/sql/#functions) explains how
+  gspot counts lines and statements.
 - A `WHEN OTHERS` handler re-raises the error, or puts `SQLERRM` and `SQLSTATE` in what it logs.
 - Give every function `SET search_path = ''` and a volatility: `IMMUTABLE`, `STABLE`, or `VOLATILE`. Name no schema in a
   search_path but `pg_catalog` and `pg_temp`, and qualify every other name.

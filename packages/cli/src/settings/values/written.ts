@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { findValueAt } from '#cli/system/tables.ts';
+import { isInFolder } from '#cli/system/paths.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { findSchemaAt, unwrapSetting } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
@@ -17,14 +18,7 @@ function isKeyGroup(
     key: string,
     value: unknown,
 ): value is Record<string, unknown> {
-    if (
-        availableSettings.settings.has(key) ||
-        typeof value !== 'object' ||
-        value === null ||
-        Array.isArray(value) ||
-        value instanceof Date
-    )
-        return false;
+    if (availableSettings.settings.has(key) || !isTable(value)) return false;
     const schema = findSchemaAt(key.split('.'));
     return schema !== undefined && unwrapSetting(schema) instanceof z.ZodObject;
 }
@@ -42,12 +36,7 @@ export function listApplicableTables(settings: Settings, scopePath: string): Wri
             ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
         ),
     ]
-        .filter(
-            (settingsTable) =>
-                settingsTable.scopePath === '' ||
-                scopePath === settingsTable.scopePath ||
-                scopePath.startsWith(`${settingsTable.scopePath}/`),
-        )
+        .filter((settingsTable) => isInFolder(scopePath, settingsTable.scopePath))
         .toSorted((left, right) => compareScopeDepth(left.scopePath, right.scopePath));
 }
 
@@ -68,13 +57,7 @@ export function listWrittenKeys(settings: SettingsTable, availableSettings: Avai
     const keys: string[] = [];
     const pending = Object.entries(settings.written).flatMap(([name, table]) => {
         const fields: Array<[string, unknown]> =
-            name !== REMOVED_CONFIGURATIONS &&
-            typeof table === 'object' &&
-            table !== null &&
-            !Array.isArray(table) &&
-            !(table instanceof Date)
-                ? Object.entries(table)
-                : [];
+            name !== REMOVED_CONFIGURATIONS && isTable(table) ? Object.entries(table) : [];
         return availableSettings.settings.has(name)
             ? { key: name, value: table }
             : fields.map(([field, value]) => ({ key: `${name}.${field}`, value }));

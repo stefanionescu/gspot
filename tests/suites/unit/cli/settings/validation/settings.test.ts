@@ -4,7 +4,8 @@ import { DOCS_PATHS } from '#cli/config/manifests.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { REVIEWED_REASON } from '#tests/config/settings/validation/reasons.ts';
-import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
+import { SETTING_RULE_OPTIONS } from '#tests/config/settings/validation/keys.ts';
+import { validateSettingsText, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 import {
     VALID_LICENSES,
@@ -129,11 +130,9 @@ test('an ignore without check needs paths and takes no rule', () => {
 
 test.each([...REFUSED_SCOPE_PATHS])('scope refuses the path %j', (path, guidance) => {
     const errors = validateSettingsText(stringify({ scope: [{ path }] }));
-    expect(new Set(errors)).toStrictEqual(
-        new Set([
-            `gspot.toml:2: scope.0.path: The value ${JSON.stringify(path)} is not valid for scope.0.path. ${guidance}`,
-        ]),
-    );
+    expect(errors).toStrictEqual([
+        `gspot.toml:2: scope.0.path: The value ${JSON.stringify(path)} is not valid for scope.0.path. ${guidance}`,
+    ]);
 });
 
 test.each([...REFUSED_RULE_OPTIONS])(
@@ -153,4 +152,17 @@ test('the freeze cutoff refuses a word that is not none, all, or a version', () 
     expect(errors[0]).toStartWith(
         'gspot.toml:3: postgres.frozen_through: The value "latest" is not valid for postgres.frozen_through.',
     );
+});
+
+test.each([...SETTING_RULE_OPTIONS])('options for $rule are refused with $setting', ({ tables, setting, start }) => {
+    const errors = validateSettingsText(`configurations = ["javascript", "markdown"]\n${tables}`);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toStartWith(start);
+    expect(errors[0]).toContain(setting);
+});
+
+test('a rule named constructor is not mistaken for a setting-owned rule', () => {
+    expect(
+        validateSettingsText('configurations = ["javascript"]\n[tools.eslint.rules]\n"constructor" = [{}]\n'),
+    ).toStrictEqual([]);
 });

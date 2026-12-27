@@ -234,10 +234,10 @@ test_files = ["e2e/**"]
         ],
     },
     {
-        name: 'leaves out a pattern that puts files back among the code files, which coverage cannot express',
+        name: 'omits just the selected test when a negative pattern puts a helper back among source files',
         tables: 'test_files = ["tests/**", "!tests/helpers.py"]\n',
         scopePath: '',
-        omitted: ['    tests/**', ''],
+        omitted: ['    tests/test_case.py', ''],
     },
 ] as const;
 export const COVERAGE_PROJECT_FILES = [

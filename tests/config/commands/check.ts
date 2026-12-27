@@ -15,6 +15,9 @@ export const SIGNAL_EXITS = [
 
 // check fixes
 export const FIXED_TEXT = 'fixed\n';
+export const FIXER_FAILURE = `the formatter loaded a fallback
+TypeError [ERR_BAD_CONFIG]: Invalid option.
+at readConfig`;
 export const UNREPORTED_TEXT = 'input\n';
 
 // check refusals

@@ -1,24 +1,30 @@
 ---
-title: Security
-description: "gspot scans each commit and each push for secrets."
+title: Check for secrets
+description: "Respond to a leaked credential, narrow a false positive and add Semgrep rules."
 configurations: [security, docker, github-actions, secrets, pyjwt, machine-learning]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-A push that changes a lockfile also looks up the locked packages for
-known vulnerabilities, as [Dependencies](/docs/dependencies/) describes, and Semgrep runs when a configuration or your
-settings give it rules.
+Gitleaks scans changes for secrets before you commit and push.
 
 ## When gspot finds a secret
 
-When the pre-commit hook reports a secret, the commit did not happen. Remove the value from your staged files, and load
-it from the environment. When `secrets/gitleaks-pushed` reports a secret, it is in a commit, and deleting the line leaves
-it in the history. Revoke it at the service that issued it, then rewrite the commit. A full `gspot check` also scans
-files that you have not committed; if the value was never committed, only remove it.
+If a credential escaped your control, revoke it with the service that issued it. Replace it wherever
+the application needs it. Keep the replacement out of Git.
 
-When the value is not a secret, such as a sample key in a test fixture, ignore its Gitleaks rule in that file in both
-checks. The finding names the rule, such as `generic-api-key`, and other kinds of secret in that file still report:
+- `secrets/gitleaks-staged` can stop a commit. Remove the value from the staged files and read it from
+  the environment. Stage the correction and try the commit again.
+- `secrets/gitleaks-pushed` checks the commits about to leave the repository. A later deletion leaves the
+  value in earlier commits. Remove it from those commits before you push.
+
+A full `gspot check` also scans the working files. With `--base`, gspot checks the index for changes
+that the working copy can hide. For packages in a lockfile, see [Dependencies](/docs/dependencies/).
+
+## Review a false positive
+
+If a test fixture holds a sample key that cannot grant access, restrict the exception to that file and
+the rule in the report. For example, run these commands at the repository root.
 
 ```shell title="example"
 gspot ignore secrets/gitleaks-staged --rule generic-api-key --paths "tests/fixtures/keys.json" \
@@ -27,35 +33,28 @@ gspot ignore secrets/gitleaks-pushed --rule generic-api-key --paths "tests/fixtu
     --reason "The fixture holds a sample key."
 ```
 
-An ignore with no check leaves both scans on, and both scans also read the files that gspot writes. Gitleaks still
-skips binary content and the paths in the allowlist of its
-[default config](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
+Other rules still run on that file. An ignore without a check leaves both secret scans on.
+Gitleaks skips binary data and paths in its
+[default configuration](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
+gspot checks generated files and ignores `gitleaks:allow` comments.
 
-gspot runs Gitleaks with `--ignore-gitleaks-allow`, so a `gitleaks:allow` comment hides nothing. With Git 2.40 or later,
-a `.gitattributes` line such as `-diff` cannot make a text file look binary to the scans. At commit and push, Gitleaks
-still skips the files that Git Large File Storage keeps.
-
-Gitleaks reads a `.gitleaksignore` file at the root and drops the secrets that it lists, and no flag turns that off.
-Both scans therefore fail while the file is there. Move each of its entries to an ignore as above, then delete the file.
-
-## Security checks
-
-<ChecksTable />
+If a `.gitleaksignore` file exists at the root, both checks fail.
+Review each entry, move any valid exceptions into `gspot.toml` and remove the old file.
 
 ## Semgrep
 
-Semgrep runs before each push, on macOS and Linux, when a configuration ships Semgrep rules, or when you list rule files of
-your own. With neither, gspot does not install it. [FastAPI](/docs/fastapi/), [Django](/docs/django/), and
-[Flask](/docs/flask/) ship rules for request handlers, and these two configurations ship rules for Python
-libraries:
+On macOS and Linux, `security/semgrep` runs before a push if a configuration supplies rules or you add your own.
+See the rules for [Django](/docs/reference/configurations/django/#semgrep-rules),
+[FastAPI](/docs/reference/configurations/fastapi/#semgrep-rules),
+[Flask](/docs/reference/configurations/flask/#semgrep-rules),
+[PyJWT](/docs/reference/configurations/pyjwt/#semgrep-rules), and
+[machine learning](/docs/reference/configurations/machine-learning/#semgrep-rules).
 
-| Configuration      | On when                                                                                        | Reports                                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pyjwt`            | The project depends on `PyJWT`                                                                 | A decode that skips the signature check, the `none` algorithm, and a signing key written in the source.                                                                                    |
-| `machine-learning` | The project depends on `torch`, `transformers`, `huggingface-hub`, `joblib`, or `scikit-learn` | `torch.load` with `weights_only=False`, `numpy.load` with `allow_pickle=True`, and `trust_remote_code=True`. Level `all` adds `joblib.load` and hub downloads without a pinned `revision`. |
+To load `semgrep.yml` from the `rules` folder, run this command at the repository root.
+gspot reports a path that matches no file.
 
-To add rule files of your own, list them in `security.semgrep_rules`. gspot rejects a path that names no file:
-
-```shell title="example"
+```shell title="Add local Semgrep rules"
 gspot set security.semgrep_rules rules/semgrep.yml
 ```
+
+<ChecksTable />

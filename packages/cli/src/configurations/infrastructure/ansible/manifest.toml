@@ -1,5 +1,5 @@
 [configuration]
-description = "Ansible playbooks, roles, and collections: the lint rules of the Ansible project."
+description = "Check playbooks and roles with ansible-lint."
 title = "Ansible"
 
 [detect]

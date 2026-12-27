@@ -1,6 +1,8 @@
+import { posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import { PYTHON_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
 import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 
@@ -8,7 +10,6 @@ import {
     PIP_INSTALL,
     PYTHON_RULES,
     NO_LOCKFILE_NOTE,
-    INSTALL_FILE_TAGS,
     PIP_INSTALL_MESSAGE,
     REQUIREMENTS_FOLDER_FILE,
     PIP_INSTALL_EXPLANATIONS,
@@ -16,14 +17,10 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding[] {
-    if (
-        (planned.check.files?.filenames ?? []).every((file) =>
-            planned.files.every(
-                ({ path }) => path !== (planned.scope.path === '' ? file : `${planned.scope.path}/${file}`),
-            ),
-        )
-    )
-        throw new CheckStop('skipped', NO_LOCKFILE_NOTE);
+    const isLocked = PYTHON_LOCKFILES.some((name) =>
+        session.repository.paths.has(posix.join(planned.scope.path, name)),
+    );
+    if (!isLocked) throw new CheckStop('skipped', NO_LOCKFILE_NOTE);
     const files = planned.files.filter((file) => file.kind === 'source');
     const requirements = files
         .filter((file) => REQUIREMENTS_FILE.test(file.path) || REQUIREMENTS_FOLDER_FILE.test(file.path))
@@ -34,7 +31,7 @@ function checkPipInstalls(session: Session, planned: PlannedCheck): CheckFinding
             message: REQUIREMENTS_FILE_MESSAGE,
         }));
     const installs = files
-        .filter((file) => INSTALL_FILE_TAGS.some((tag) => file.tags.includes(tag)))
+        .filter((file) => planned.check.files?.tags.some((tag) => file.tags.includes(tag)) === true)
         .flatMap((file) =>
             readTrackedText(session.cache, file.path)
                 .split('\n')

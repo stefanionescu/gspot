@@ -1,7 +1,7 @@
 allowed_words = ["Supabase"]
 
 [configuration]
-description = "A Supabase project: edge functions under Deno. Every storage bucket has a policy, and privileged keys stay in their allowed files."
+description = "Check storage policies, function authentication and the use of service role keys."
 requires = ["postgres", "javascript"]
 suggests = ["typescript"]
 title = "Supabase"
@@ -53,13 +53,13 @@ selector = 'ObjectExpression:has(> Property[key.value="Access-Control-Allow-Orig
 
 [[check]]
 example = "A storage bucket with no policy on `storage.objects` reports a finding. Add a migration that defines access for that bucket."
-files = { filenames = ["config.toml"], paths = ["{setting:postgres.migrations_folder}/**/*.sql"] }
+files = { filenames = ["config.toml"], migrations = true }
 help = "Add a policy on storage.objects for the bucket in a migration."
 name = "storage-policies"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every storage bucket in the project file has a policy on storage.objects that names it."
-why = "A bucket with no policy refuses every upload, and when public serves every file to anyone, and nobody recorded that choice."
+summary = "Checks that a policy on `storage.objects` names each bucket in the Supabase project file. It cannot verify access or find buckets created only by SQL."
+why = "A missing bucket name can reveal a gap in the storage policies. Review the roles and conditions to confirm who can access the files."
 
 [[check]]
 example = "`verify_jwt = false` with no comment reports `verify-jwt`. Write `verify_jwt = false # A signed provider webhook.` on the line."

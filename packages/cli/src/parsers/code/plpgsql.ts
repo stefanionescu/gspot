@@ -1,8 +1,8 @@
 import { remember } from '#cli/system/cache.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import { buildArraySource } from '#cli/parsers/code/composite-arrays.ts';
+import { replaceRanges } from '#cli/system/text/positions.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
@@ -15,7 +15,9 @@ import type {
     PlpgsqlStatement,
 } from '#cli/types/parsers.ts';
 import {
+    ARRAY_RETURN,
     RECORD_TYPE_NAME,
+    ARRAY_DECLARATION,
     ASSIGNMENT_TARGET,
     ARRAY_PARSE_ERRORS,
     PLPGSQL_QUERY_FIELDS,
@@ -25,6 +27,35 @@ import {
     PLPGSQL_STATEMENT_PREFIX,
     PLPGSQL_IMPLICIT_VARIABLES,
 } from '#cli/config/parsers/code.ts';
+
+/**
+Without a database the PL/pgSQL parser treats a named composite array as a record. A built-in scalar array
+lets it parse RETURN and INTO. Only replace the type name so the query text and its positions stay intact.
+*/
+function replaceArrayTypes(text: string, pattern: RegExp): string {
+    const tokens = listSqlTokens(text).toArray();
+    const masked = replaceRanges(text, ' '.repeat(text.length), tokens);
+    const characters = text.split('');
+    for (const match of masked.matchAll(pattern)) {
+        const [, type = ''] = match;
+        const start = match.index + match[0].lastIndexOf(type);
+        characters.splice(start, type.length, ...'int'.padEnd(type.length));
+    }
+    return characters.join('');
+}
+
+function buildArraySource(text: string): string {
+    const header = replaceArrayTypes(text, ARRAY_RETURN);
+    let copy = header;
+    for (const { kind, start, end } of listSqlTokens(header)) {
+        if (kind !== 'dollar') continue;
+        const tag = header.indexOf('$', start + 1) - start + 1;
+        const code = header.slice(start + tag, end - tag);
+        const replaced = replaceArrayTypes(code, ARRAY_DECLARATION);
+        copy = copy.slice(0, start + tag) + replaced + copy.slice(end - tag);
+    }
+    return copy;
+}
 
 const PARSED_PLPGSQL = Symbol('parsed plpgsql functions');
 
@@ -39,7 +70,7 @@ function getExpression(value: unknown): { text: string; mode: number } | undefin
 Read the kind and the fields of a node of the parse tree, a table with one key.
 */
 function getNodeEntry(value: unknown): [string, unknown] | undefined {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return undefined;
+    if (!isTable(value)) return undefined;
     const [entry, ...rest]: Array<[string, unknown]> = Object.entries(value);
     return rest.length === 0 ? entry : undefined;
 }
@@ -48,13 +79,12 @@ function getStatementNode(value: unknown): StatementNode | undefined {
     const entry = getNodeEntry(value);
     if (entry?.[0].startsWith(PLPGSQL_STATEMENT_PREFIX) !== true) return undefined;
     const [key, fields] = entry;
-    if (typeof fields !== 'object' || fields === null || Array.isArray(fields) || fields instanceof Date)
-        return undefined;
+    if (!isTable(fields)) return undefined;
     return { kind: key.slice(PLPGSQL_STATEMENT_PREFIX.length), fields };
 }
 
 function listDatumNames(value: unknown): string[] {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date) return [];
+    if (!isTable(value)) return [];
     const datums: unknown[] = Object.values(value);
     return datums.flatMap((datum) => {
         const fields = findValueAt(datum, ['fields']);
@@ -70,8 +100,7 @@ function listDatumNames(value: unknown): string[] {
 
 function listChildNodes(value: unknown): unknown[] {
     if (Array.isArray(value)) return value;
-    if (typeof value !== 'object' || value === null || value instanceof Date) return [];
-    return Object.values(value);
+    return isTable(value) ? Object.values(value) : [];
 }
 
 /**
@@ -120,7 +149,7 @@ function listCatches(value: unknown, names: readonly string[]): PlpgsqlCatch[] {
     const catches = Array.isArray(exceptions) ? exceptions : [];
     return catches.flatMap((entry) => {
         const clause = findValueAt(entry, ['PLpgSQL_exception']);
-        if (typeof clause !== 'object' || clause === null || Array.isArray(clause) || clause instanceof Date) return [];
+        if (!isTable(clause)) return [];
         const conditions = findValueAt(clause, ['conditions']);
         const statements = listStatements(findValueAt(clause, ['action']), names);
         return [
@@ -136,15 +165,19 @@ function listCatches(value: unknown, names: readonly string[]): PlpgsqlCatch[] {
     });
 }
 
-/**
-Read the fields of a statement into it. The line is the line of the nearest part that has one, such as an ELSIF, so
-that each expression keeps the line where its part starts.
-*/
+function addExpression(statement: PlpgsqlStatement, expression: { text: string; mode: number }, line: number): void {
+    // The assignment target locates the expression, but only its right side reads values.
+    const assignment = statement.kind === 'assign' ? expression.text : undefined;
+    const text = assignment?.replace(ASSIGNMENT_TARGET, '') ?? expression.text;
+    statement.expressions.push(text);
+    statement.sources.push({ text, mode: expression.mode, line, ...(assignment !== undefined && { assignment }) });
+}
+
+// An expression inherits the nearest line number, such as the line of its ELSIF branch.
 function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonly string[], line: number): void {
     const expression = getExpression(value);
     if (expression !== undefined) {
-        statement.expressions.push(expression.text);
-        statement.sources.push({ ...expression, line });
+        addExpression(statement, expression, line);
         return;
     }
     const child = getStatementNode(value);
@@ -194,9 +227,6 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
         else visitFields(value, statement, names, statement.line);
     }
     statement.expressions.push(...listNumberedReads(fields, names));
-    // An assignment expression carries its target, such as `total := total + 1`; only the value reads variables.
-    if (kind === 'assign')
-        statement.expressions = statement.expressions.map((text) => text.replace(ASSIGNMENT_TARGET, ''));
     return statement;
 }
 

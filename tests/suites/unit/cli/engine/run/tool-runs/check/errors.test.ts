@@ -8,11 +8,10 @@ import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
-import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { FAKE_TOOL, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { runCommandCheck, runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { BATCH_CHECK, FIXER_CHECK, BATCH_IGNORE, BATCH_FINDINGS } from '#tests/config/engine/run.ts';
@@ -75,7 +74,7 @@ test('a fatal command group stops before the next group runs', async () => {
 });
 
 test('a later crash preserves only selected, unignored findings', async () => {
-    const command = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), '{file}'];
+    const command = [...FAKE_TOOL, '{file}'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [{ ...BATCH_CHECK, command }] }) }),
         'one.txt': 'one',
@@ -108,7 +107,7 @@ test('a later crash preserves only selected, unignored findings', async () => {
 });
 
 test('a tool whose version command fails makes its command check an error', async () => {
-    const tool = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+    const tool = FAKE_TOOL;
     const fixer = { ...FIXER_CHECK, command: tool, fix: [...tool, '--exit', '3'] };
     await using sandbox = await createGitSandbox({
         'gspot.toml': stringify({ configurations: [], command_check: [fixer] }),

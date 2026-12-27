@@ -74,7 +74,7 @@ export const toolInspectionSchema = z.strictObject({
 
 export const installResultSchema = z.strictObject({
     installed: z.string().array().meta({
-        description: 'One line per install step that changed something, such as the npm tools.',
+        description: 'Actions taken to install or repair tools and hooks. A readiness check adds no entry.',
     }),
     missing: z
         .string()
@@ -82,6 +82,7 @@ export const installResultSchema = z.strictObject({
         .meta({ description: 'What stays missing after the install, with what to do about it.' }),
     notes: z.string().array(),
     steps: z.string().array().readonly().array().readonly().meta({
-        description: 'The commands that the install ran, as argument lists.',
+        description:
+            'Commands run by the install steps, in start order, as argument lists. The setup preview lists planned changes separately.',
     }),
 });

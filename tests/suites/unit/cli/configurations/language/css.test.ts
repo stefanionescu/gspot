@@ -15,6 +15,27 @@ const { default: stylelint } = (await import(Bun.resolveSync('stylelint', toolMo
     default: typeof stylelintModule;
 };
 
+async function lintCssModule(overrides: string) {
+    const settings = buildSandboxSettings(['css'], { level: 'all', tables: overrides });
+    const config = JSON.parse(
+        await readGeneratedFile(settings, getManifestTarget('css', 'stylelint.json'), { 'card.module.css': '' }),
+    ) as Config;
+    const { results } = await stylelint.lint({
+        code: `.card {
+    unknown-property: blue;
+    color: #ggg;
+}
+`,
+        codeFilename: 'card.module.css',
+        config,
+        configBasedir: toolModules,
+    });
+    return {
+        isPropertyDisabled: config.rules?.['property-no-unknown'] === null,
+        rules: results.flatMap(({ warnings }) => warnings.map((warning) => warning.rule)),
+    };
+}
+
 test('level basic turns off each Stylelint rule that only level all runs', async () => {
     const config = JSON.parse(
         await readGeneratedFile(buildSandboxSettings(['css']), getManifestTarget('css', 'stylelint.json'), {
@@ -51,4 +72,17 @@ test('a scope with CSS Modules files accepts composes, :global, and @value in th
         'property-no-unknown',
         'selector-pseudo-class-no-unknown',
     ]);
+});
+
+test('a disabled Stylelint rule stays off for CSS modules without hiding another error', async () => {
+    const tables = `[[ignore]]
+check = "css/stylelint"
+rule = "property-no-unknown"
+reason = "The renderer accepts custom properties."
+`;
+    const enabled = await lintCssModule('');
+    expect(enabled.rules).toContain('property-no-unknown');
+    const disabled = await lintCssModule(tables);
+    expect(disabled.isPropertyDisabled).toBe(true);
+    expect(disabled.rules).toStrictEqual(['declaration-property-value-no-unknown']);
 });

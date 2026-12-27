@@ -68,7 +68,7 @@ const TYPESCRIPT_PACKAGE = `{
 }
 `;
 export const TYPESCRIPT_SANDBOX = {
-    configurations: ['typescript'],
+    configurations: ['typescript', 'markdown'],
     without: ['markdown'],
 
     json: {
@@ -251,6 +251,22 @@ export const STANDALONE_TYPESCRIPT_FINDINGS = {
         },
     ],
 } as const;
+const ALIAS_PROJECT = '{"compilerOptions":{"paths":{"@app/*":["./src/*"]}},"include":["src"]}';
+export const TYPESCRIPT_ALIAS_FILES = {
+    'tsconfig.json': ALIAS_PROJECT,
+    'src/main.ts': "import { peer } from '@app/peer';\nexport const name = peer;\n",
+    'src/peer.ts': "export const peer = 'root';\n",
+    'app/tsconfig.json': ALIAS_PROJECT,
+    'app/src/main.ts': "import { peer } from '@app/peer';\nexport const name = peer;\n",
+    'app/src/peer.ts': "import { name } from './main';\nexport const peer = name;\n",
+    'app/src/examples/one.ts': "import { two } from './two';\nexport const one = two;\n",
+    'app/src/examples/two.ts': "import { one } from './one';\nexport const two = one;\n",
+};
+export const TYPESCRIPT_ALIAS_IGNORES = `[[ignore]]
+check = "javascript/import-cycles"
+paths = ["app/src/examples/**"]
+reason = "These examples show a dependency cycle."
+`;
 export const TYPESCRIPT_SCOPES_SANDBOX = {
     install: false,
     configurations: ['typescript'],

@@ -7,4 +7,4 @@
 #USAGE flag "--base <url>" help="Check the server at this origin instead of starting wrangler"
 set -euo pipefail
 
-bun scripts/audit.ts "$@"
+bun --tsconfig-override ../tsconfig.json scripts/audit.ts "$@"

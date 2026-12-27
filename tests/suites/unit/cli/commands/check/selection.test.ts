@@ -5,14 +5,13 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import type { CommandFailureJson } from '#cli/types/system.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { NAMING_SCOPE_SETTINGS } from '#tests/config/commands/check.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 const REPORTING_CHECK = {
     command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
     stage: 'commit',

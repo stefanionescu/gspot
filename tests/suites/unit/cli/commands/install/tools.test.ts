@@ -10,6 +10,7 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
 import * as installers from '#cli/tools/installers/install.ts';
+import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { GSPOT_FOLDER, MISSING_CODE } from '#cli/config/system.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -198,10 +199,10 @@ test('a refused pinned package manager keeps project files and gives no install 
 
 test('install replaces a damaged Swift grammar before its session reads a Swift file', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    // The read of the repository parses a Swift file that holds a tag word, such as SwiftUI.
+
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'App.swift': 'import SwiftUI\n',
+        ...SWIFT_UI_FILES,
     });
     await using cache = await testdir({ 'gspot/grammars/swift.wasm': 'other bytes' });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(

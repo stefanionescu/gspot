@@ -1,17 +1,17 @@
 import type { Session } from '#cli/types/tools.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
+import { describeMissingScope, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
 import type { PathVisitor, SettingLocation, UnselectedIgnore, WrittenScopeTable } from '#cli/types/settings.ts';
 
@@ -102,16 +102,7 @@ Name the setting that holds a path as the settings file writes it, in double bra
 function formatSettingKey({ table, path }: Pick<WrittenScopeTable, 'table' | 'path'>, names: string[]): string {
     const key = [...path, ...names].join('.');
     const written = findValueAt(table.written, names);
-    return Array.isArray(written) &&
-        written.some(
-            (element) =>
-                typeof element === 'object' &&
-                element !== null &&
-                !Array.isArray(element) &&
-                !(element instanceof Date),
-        )
-        ? `[[${key}]]`
-        : key;
+    return Array.isArray(written) && written.some((element) => isTable(element)) ? `[[${key}]]` : key;
 }
 
 function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFinding[] {
@@ -155,7 +146,9 @@ function checkUnmatchedPaths(session: Session, _planned: PlannedCheck): CheckFin
             file: SETTINGS_FILE,
             line,
             rule: GSPOT_RULES.unselectedCheck,
-            message: `${check} under [[ignore]] belongs to ${configuration}, which no scope selects. ${advice}`,
+            message:
+                describeMissingScope(session.settings, check, configuration) ??
+                `${check} under [[ignore]] belongs to ${configuration}, which no scope selects. ${advice}`,
         };
     });
     return [

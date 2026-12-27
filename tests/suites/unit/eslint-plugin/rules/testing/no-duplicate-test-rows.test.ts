@@ -7,11 +7,40 @@ const filename = join(root, 'jest/a.test.ts');
 
 ruleTester.run('no-duplicate-test-rows', noDuplicateTestRows, {
     valid: [
+        ...[
+            'nextCase(), nextCase()',
+            'x, x',
+            '{ get a() { return next(); } }, { get a() { return next(); } }',
+            '{ [key]: 1 }, { [key]: 1 }',
+            '{ ...data }, { ...data }',
+            '[1, , 3], [1, , 3]',
+            '[next()], [next()]',
+        ].map((rows) => ({ code: `test.each([${rows}])("row", run);`, filename })),
         { code: 'test.each([1, 1])("adds %d", () => {});', filename: join(root, 'plain/a.test.ts') },
         { code: 'test.each([1, 2, "1"])("adds %d", () => {});', filename },
         { code: 'test.each([...rows, ...rows])("adds %d", () => {});', filename },
     ],
     invalid: [
+        ...[
+            '1, (1)',
+            '1, /* reason */ 1',
+            '1, /*,*/ 1, 2',
+            '1, 1 /*]*/, 2',
+            '1, 1 /* reason */',
+            '[1], [/*keep*/ 1]',
+            '1,,1',
+        ].map((rows) => ({
+            code: `test.each([${rows}])("row", run);`,
+            filename,
+            output: null,
+            errors: [{ messageId: 'duplicate' as const, line: 1 }],
+        })),
+        {
+            code: 'import { run } from "./run";\nit.each([[1], [1], [1], [2],])("row", run);',
+            filename,
+            output: 'import { run } from "./run";\nit.each([[1], [2],])("row", run);',
+            errors: [{ messageId: 'duplicate', line: 2, column: 15 }],
+        },
         {
             code: 'test.each([1, 2, 1, 3, 2])("adds %d", () => {});',
             filename,

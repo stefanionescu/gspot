@@ -3,8 +3,8 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { GeneratedFile } from '#cli/types/tools.ts';
 import { join, dirname, basename } from 'node:path/posix';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
 import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildPlannedEslintFile } from '#cli/configurations/language/javascript/eslint/plan.ts';
@@ -96,7 +96,7 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
     if (blockWriter.ruleOptions.length === 0) return `export default ${blocks};\n`;
     blockWriter.functions.add('setRuleOptions');
     const ruleOptions = blockWriter.ruleOptions.map((options) => {
-        const folder = options.scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const folder = escapeGlobLiteral(options.scopePath);
         const scopeFiles = options.scopePath === '' ? '**/*' : `${folder}/**/*`;
         return {
             paths: options.includes.map((path) => [scopeFiles, path].map((glob) => convertToMinimatchGlob(glob))),

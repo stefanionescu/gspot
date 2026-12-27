@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { createFileTree } from 'testdirs';
 import { join, basename } from 'node:path';
+import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -196,15 +197,18 @@ test('Knip keeps a declared package that a mise file task runs through a package
         await readGeneratedFile(buildSandboxSettings(['javascript']), getManifestTarget('javascript', 'knip.json'), {
             'package.json': JSON.stringify({
                 private: true,
-                devDependencies: { wrangler: '4.0.0', 'left-pad': '1.3.0' },
+                devDependencies: { wrangler: '4.0.0', 'left-pad': '1.3.0', 'acme-cli': '2.0.0' },
             }),
             'main.js': 'export const value = 1;\n',
             '.mise/tasks/deploy':
                 '#!/usr/bin/env bash\n# npx left-pad\necho "#" issue#4; bunx wrangler@4 deploy # npx left-pad\n',
-            'mise-tasks/typecheck': '#!/usr/bin/env bash\nnpx --yes undeclared-tool\n',
+            'mise-tasks/typecheck': '#!/usr/bin/env bash\nnpx --yes undeclared-tool\nnpx acme-cli\n',
         }),
     ) as { ignoreDependencies: string[] };
-    expect(knip.ignoreDependencies).toContain('wrangler');
+    expect(knip.ignoreDependencies.filter((name) => ['acme-cli', 'wrangler'].includes(name))).toStrictEqual([
+        'acme-cli',
+        'wrangler',
+    ]);
     expect(knip.ignoreDependencies).not.toContain('left-pad');
     expect(knip.ignoreDependencies).not.toContain('undeclared-tool');
 });
@@ -219,4 +223,21 @@ test('Knip treats script patterns and the ESLint import chain as used entries, a
         'unused.mjs': 'export const unused = 1;\n',
     });
     expect(await listKnipFindings(sandbox.path, 'files')).toStrictEqual([{ file: 'unused.mjs', rule: 'files' }]);
+});
+
+test('Knip keeps nested entry files alongside inherited entries and their exclusions', async () => {
+    const tables = stringify({
+        javascript: { entry_files: ['tools/**', '**/shared/**', '!**/shared/private/**'] },
+        scope: [{ path: 'api', javascript: { entry_files: ['routes/**', '!routes/dead.js'] } }],
+    });
+    const settings = buildSandboxSettings(['javascript'], { tables });
+    const knip = JSON.parse(
+        await readGeneratedFile(settings, getManifestTarget('javascript', 'knip.json'), KNIP_WORKSPACE_FILES),
+    ) as KnipConfig;
+    const expected = ['**/shared/**', '!**/shared/private/**', 'routes/**', '!routes/dead.js'];
+    const child = knip.workspaces['api']!.entry;
+    expect(child.filter((pattern) => expected.includes(pattern))).toStrictEqual(expected);
+    expect(child).not.toContain('tools/**');
+    expect(knip.workspaces['.']!.entry).toContain('tools/**');
+    expect(knip.workspaces['.']!.entry).not.toContain('routes/**');
 });

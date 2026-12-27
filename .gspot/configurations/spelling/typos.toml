@@ -13,6 +13,7 @@ Simple = "Simple"
 Stylelint = "Stylelint"
 TanStack = "TanStack"
 ede = "ede"
+larg = "larg"
 markdownlint = "markdownlint"
 next-intl = "next-intl"
 pytest = "pytest"
@@ -37,7 +38,6 @@ extend-exclude = [
   "/eslint.config.mjs",
   "/prettier.config.mjs",
   # Generator outputs
-  "packages/cli/README.md",
   "tests/setup/runner/test-tools.lock",
   "docs/worker-configuration.d.ts",
   "docs/cloudflare-env.d.ts",

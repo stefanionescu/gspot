@@ -4,7 +4,6 @@ import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import type { ProseLine } from '#cli/types/parsers.ts';
 import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
@@ -14,15 +13,16 @@ import { miseTasksSchema } from '#cli/schemas/configurations.ts';
 import { listProseLines } from '#cli/parsers/formats/markdown.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
+import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { buildGitignoreMatcher } from '#cli/repository/files/gitignore.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { listGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import type { PathIndex, TaskNames } from '#cli/types/configurations/general.ts';
-import { TRAILING_SLASH, WHITESPACE_RUN, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { readUnlessMissing, includeParentFolders, listEnclosingFolders } from '#cli/system/paths.ts';
@@ -153,7 +153,7 @@ function listMiseTaskNames(session: Session, ancestors: Scope[]): string[] {
         ...ancestors.flatMap(({ path }) =>
             MISE_TASK_FOLDERS.flatMap((taskFolder) => {
                 const folder = posix.join(path, taskFolder);
-                const escaped = folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                const escaped = escapeGlobLiteral(folder);
                 return session.repository.files
                     .map(({ path }) => path)
                     .filter(buildPathMatcher([`${escaped}/**`]))

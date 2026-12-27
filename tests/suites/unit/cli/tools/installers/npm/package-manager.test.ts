@@ -5,14 +5,14 @@ import { MISSING_CODE } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { interruptCommand } from '#tests/setup/system/processes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TOOL_NODE, RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { TOOL_ENVIRONMENT, MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
 import { readToolPackageManager, assertPackageManagerVersion } from '#cli/tools/installers/npm/package-manager.ts';
 
@@ -50,7 +50,7 @@ test('npm in place of Yarn 1 below the release age floor names its upgrade comma
         Promise.resolve({ code: 0, stdout: '11.18.0\n', stderr: '', end: 'exited', duration: 1 }),
     );
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const versionError = await captureRejection(assertPackageManagerVersion(install));
     expect(versionError).toMatchObject({ name: 'GspotError', code: 'install' });
     expect(versionError.message).toContain('Found 11.18.0.');
@@ -63,7 +63,7 @@ test('an install with an unpinned package manager runs its version command once 
     using run = fakeCommands('npm', () =>
         Promise.resolve({ code: 0, stdout: `${RELEASE_AGE_VERSIONS.npm}\n`, stderr: '', end: 'exited', duration: 1 }),
     );
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await assertPackageManagerVersion(install);
     expect(run.mock.calls.map(([command]) => command)).toStrictEqual([['npm', '--version']]);
     expect(install.steps).toStrictEqual([['npm', '--version']]);
@@ -78,7 +78,7 @@ test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) =>
         Promise.resolve({ code: 0, stdout: `${version}\n`, stderr: '', end: 'exited', duration: 1 }),
     );
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const [checked] = await Promise.allSettled([assertPackageManagerVersion(install)]);
     expect(checked).toMatchObject(outcome);
 });
@@ -92,7 +92,7 @@ test('a pinned pnpm that runs another major names both versions', async () => {
         Promise.resolve({ code: 0, stdout: '9.15.0\n', stderr: '', end: 'exited', duration: 1 }),
     );
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const error = await captureRejection(assertPackageManagerVersion(install));
     expect(error).toMatchObject({ name: 'GspotError', code: 'tool' });
     expect(error.message).toContain('pnpm@10.x');
@@ -108,7 +108,7 @@ test('a pinned pnpm without mise names mise, which starts the pin, as missing', 
         Promise.resolve({ code: MISSING_CODE, stdout: '', stderr: '', end: 'missing', duration: 1 }),
     );
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const error = await captureRejection(assertPackageManagerVersion(install));
     expect(error).toMatchObject({
         name: 'GspotError',
@@ -213,4 +213,33 @@ test('a pnpm only inside the repository fails the version read, and the error na
     } finally {
         process.chdir(previous);
     }
+});
+
+test('canceling the npm probe stops its child before discovery finishes', async () => {
+    const controller = new AbortController();
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+    using session = await openSession(sandbox.path, { cancelSignal: controller.signal });
+    using spawn = fakeCommands('npm', (_command, options) => interruptCommand(controller, options));
+    const error = await captureRejection(readToolPackageManager(session, []));
+    expect(error.message).toBe('Interrupted probe');
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(await spawn.mock.results[0]?.value).toMatchObject({ end: 'canceled' });
+});
+
+test('the pinned package manager for tools runs with the tool Node.js version when the project pins Node.js 22', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript']),
+        'package.json': '{"packageManager":"pnpm@10.30.0"}',
+        'mise.toml': '[tools]\nnode = "22"\n',
+    });
+    using session = await openSession(sandbox.path);
+    using mise = fakeCommands('mise', () =>
+        Promise.resolve({ code: 0, stdout: '10.30.0\n', stderr: '', end: 'exited', duration: 1 }),
+    );
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
+    await assertPackageManagerVersion(install);
+    const expected = ['mise', 'exec', TOOL_NODE, 'pnpm@10.30.0', '--', 'pnpm', '--version'];
+    expect(mise.mock.calls.map(([command]) => command)).toContainEqual(expected);
+    expect(install.steps).toContainEqual(expected);
+    expect(TOOL_NODE).not.toBe('node@22');
 });

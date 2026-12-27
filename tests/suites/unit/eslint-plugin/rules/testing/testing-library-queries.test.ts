@@ -3,6 +3,8 @@ import { testingLibraryQueries } from '#eslint-plugin/rules/testing/testing-libr
 
 ruleTester.run('testing-library-queries', testingLibraryQueries, {
     valid: [
+        'import { screen } from "@testing-library/react";\nconst getByText = "getByText";\nexpect(screen[getByText]("Ok")).not.toBeInTheDocument();',
+        'import { screen, waitForElementToBeRemoved } from "@testing-library/react";\nconst getByText = "getByText";\nawait waitForElementToBeRemoved(() => screen[getByText]("Ok"));',
         'import { screen } from "@testing-library/react";\nexpect(screen.getByText("Saved")).toBeInTheDocument();',
         'import { screen } from "@testing-library/react";\nexpect(screen.queryByText("Saved")).not.toBeInTheDocument();',
         'import { screen } from "./screen";\nexpect(screen.getByText("Saved")).toBeNull();',

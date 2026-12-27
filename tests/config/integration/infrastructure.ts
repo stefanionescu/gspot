@@ -21,6 +21,8 @@ USER 1000
 `;
 export const DOCKER_COMPOSE_SAMPLE = {
     check: 'docker/compose',
+    scope: 'api',
+    noFiles: [''],
     files: {
         'api/compose.yml': `services:
     api:
@@ -62,6 +64,7 @@ USER root
 HEALTHCHECK CMD ["node", "--version"]
 CMD ["node", "index.js"]
 `;
+export const TRIVY_INVALID_CONFIG = 'severity: [';
 export const TRIVY_SCOPE_RESULTS = [
     { scope: '', status: 'failed' as const, files: ['Dockerfile'] },
     { scope: 'app', status: 'passed' as const, files: [] },

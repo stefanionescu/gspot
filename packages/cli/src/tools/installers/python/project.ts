@@ -11,6 +11,7 @@ import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { statSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
+import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
@@ -189,11 +190,7 @@ same projects. When the index is empty, each file on disk that Git does not igno
 */
 export function listLockedPythonProjects(session: Pick<ToolInstall['session'], 'repository' | 'scopes'>): string[] {
     const { repository } = session;
-    const tracked = new Set(
-        (repository.index.length === 0 ? repository.files : repository.index)
-            .map(({ path }) => path)
-            .filter((path) => repository.paths.has(path)),
-    );
+    const tracked = new Set(listProjectPaths(repository).filter((path) => repository.paths.has(path)));
     return session.scopes
         .map((scope) => scope.path)
         .filter(

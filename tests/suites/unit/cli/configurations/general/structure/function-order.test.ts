@@ -4,58 +4,9 @@ import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { UPPERCASE_PYTHON_FILE } from '#tests/config/configurations/general/structure/code.ts';
+import { FUNCTION_ORDER_CASES, UPPERCASE_PYTHON_FILE } from '#tests/config/configurations/general/structure/code.ts';
 
-test.each([
-    {
-        name: 'a private function below the public function that calls it is reported',
-        path: 'src/rows.ts',
-        line: 5,
-        message: 'Move parseRow above loadRows.',
-        source: `export function loadRows(text: string): string[][] {
-    return text.split(' ').map((line) => parseRow(line));
-}
-
-function parseRow(line: string): string[] {
-    return line.split(',');
-}
-`,
-        corrected: `function parseRow(line: string): string[] {
-    return line.split(',');
-}
-
-export function loadRows(text: string): string[][] {
-    return text.split(' ').map((line) => parseRow(line));
-}
-`,
-    },
-    {
-        name: 'a helper below the first test of a test file is reported',
-        path: 'tests/rows.test.ts',
-        line: 7,
-        message: 'Move splitRow above the first test.',
-        source: `import { expect, test } from 'bun:test';
-
-test.each([['a,b']])('a row splits at each comma', (line) => {
-    expect(splitRow(line)).toHaveLength(2);
-});
-
-function splitRow(line: string): string[] {
-    return line.split(',');
-}
-`,
-        corrected: `import { expect, test } from 'bun:test';
-
-function splitRow(line: string): string[] {
-    return line.split(',');
-}
-
-test.each([['a,b']])('a row splits at each comma', (line) => {
-    expect(splitRow(line)).toHaveLength(2);
-});
-`,
-    },
-])('$name', async ({ path, line, message, source, corrected }) => {
+test.each([...FUNCTION_ORDER_CASES])('$name', async ({ path, line, message, source, corrected }) => {
     await using sandbox = await createSandbox({
         configurations: ['typescript'],
         files: { 'package.json': '{"private":true}\n' },

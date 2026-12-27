@@ -1,3 +1,4 @@
+import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
@@ -27,13 +28,7 @@ function findScopeText(session: Session, scopePath: string, name: string): strin
 function hasPyprojectCoverage(session: Session, scopePath: string): boolean {
     const project = readPyproject(session.cache, scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`);
     const tool = project?.['tool'];
-    return (
-        typeof tool === 'object' &&
-        tool !== null &&
-        !Array.isArray(tool) &&
-        !(tool instanceof Date) &&
-        Object.hasOwn(tool, 'coverage')
-    );
+    return isTable(tool) && Object.hasOwn(tool, 'coverage');
 }
 
 function hasProjectCoverage(session: Session, scopePath: string): boolean {

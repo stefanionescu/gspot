@@ -1,19 +1,17 @@
 import { testdir } from 'testdirs';
+import { delimiter } from 'node:path';
 import { test, expect } from 'bun:test';
-import { join, delimiter } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { environment } from '#tests/setup/system/environment.ts';
 import { NPM_GSPOT_PACKAGE } from '#tests/config/commands/check.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
-import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 const COMMAND = ['check', '--only', 'sandbox/finding'];
 
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 const FAILING_FILES = {
     'gspot.toml': buildSandboxSettings([], {
         tables: stringify({

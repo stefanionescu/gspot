@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { buildPathMatcher, escapeGlobLiteral, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
 test('a path selector crosses folders with ** and negates with !', () => {
     const isSelected = buildPathMatcher(['scripts/**', '!scripts/vendor/**']);
@@ -21,4 +21,20 @@ test('a filename glob that names a folder matches the whole path', () => {
     expect(isNamed('app/supabase/config.toml')).toBe(true);
     expect(isNamed('config.toml')).toBe(false);
     expect(isNamed('supabase/other.toml')).toBe(false);
+});
+
+test.each([
+    ['[ui]', 'u'],
+    ['{a,b}', 'b'],
+    ['!config', 'config'],
+    ['a+(b)', 'abb'],
+    ['question?', 'questions'],
+    ['"sample"', 'sample'],
+    ['"*"', '*'],
+    [String.raw`a\\b`, String.raw`a\b`],
+])('a literal %s does not select %s', (literal, neighbor) => {
+    const isMatch = buildPathMatcher([`${escapeGlobLiteral(literal)}/**/*.ts`]);
+    expect(isMatch(`${literal}/source/main.ts`)).toBe(true);
+    expect(isMatch(`${neighbor}/source/main.ts`)).toBe(false);
+    expect(isMatch(`${literal}/source/style.css`)).toBe(false);
 });

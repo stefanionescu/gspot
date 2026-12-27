@@ -18,7 +18,7 @@ Drop the tables that a test selects, with what the replay keeps for them. A migr
 a table that no migration creates, so each part of the state drops the entries that the test selects.
 */
 export function dropTables(state: SchemaState, isDropped: (table: string) => boolean): void {
-    for (const entries of [state.tables, state.columns, state.policies, state.foreignKeys])
+    for (const entries of [state.tables, state.columns, state.policies, state.foreignKeys, state.constraints])
         for (const table of entries.keys()) if (isDropped(table)) entries.delete(table);
     for (const table of state.secured) if (isDropped(table)) state.secured.delete(table);
     state.indexes = state.indexes.filter((index) => !isDropped(index.table));
@@ -77,6 +77,7 @@ export function renameColumn(state: SchemaState, table: string, previous: string
 }
 
 export function renameRelation(state: SchemaState, table: string, renamed: string): void {
+    moveEntry(state.constraints, table, renamed);
     moveEntry(state.tables, table, renamed);
     moveEntry(state.unprotectedViews, table, renamed);
     moveEntry(state.columns, table, renamed);

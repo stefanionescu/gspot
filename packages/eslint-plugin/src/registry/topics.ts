@@ -113,7 +113,7 @@ Every rule topic. Each key names the folder of `rules/` that holds its rules. Th
 */
 export const TOPICS = {
     ...LANGUAGE_TOPICS,
-    accessibility: [embedAlternativeText, noTableAsLayout, tableHeaderReference, tableHeader],
+    accessibility: [embedAlternativeText, noTableAsLayout, tableHeader, tableHeaderReference],
     assertions: [
         noConstantAssertions,
         noCypressThenAssertions,
@@ -230,3 +230,12 @@ export const TOPICS = {
         requireServerOnly,
     ],
 };
+
+export function indexRules<Rule extends { name: string }>(rules: readonly Rule[]): Record<string, Rule> {
+    const entries = new Map<string, Rule>();
+    for (const rule of rules) {
+        if (entries.has(rule.name)) throw new Error(`Duplicate ESLint rule: ${rule.name}.`);
+        entries.set(rule.name, rule);
+    }
+    return Object.fromEntries(entries);
+}

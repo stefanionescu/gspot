@@ -1,5 +1,6 @@
 import { runTool } from '#cli/tools/run.ts';
 import { CheckStop } from '#cli/system/errors.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
@@ -69,10 +70,13 @@ function findMissingConfig(
     { command, root }: { command: string[]; root: string },
 ): ProcessFailure | undefined {
     const files = openFiles(root);
+    const source = root === session.root ? session.cache : root;
     const missing = listCommandConfigs(session, planned, command).find((path) => {
-        if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return files.read(path) === undefined;
-        const bytes = readOptionalBytes(session.cache, path, path);
-        return (bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path)) === undefined;
+        if (isInFolder(path, GSPOT_FOLDER)) return files.read(path) === undefined;
+        const bytes = readOptionalBytes(source, path, path);
+        if (bytes === undefined) return true;
+        decodeCachedText(source, bytes, path);
+        return false;
     });
     return missing === undefined
         ? undefined
@@ -165,7 +169,7 @@ async function createCommandLaunch(
 ): Promise<CommandLaunch & Disposable> {
     const { folders, ...expansion } = request;
     const copy =
-        planned.check.run_in_copy === true
+        planned.check.run_in_copy === true && expansion.root === session.root
             ? await createCopy(session, listCopyFiles(session, planned, expansion.command))
             : undefined;
     try {

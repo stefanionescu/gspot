@@ -1,128 +1,81 @@
 ---
 title: Quickstart
-description: Try gspot on a copy of your repository, then set it up with one command.
+description: "Try gspot, review the files it replaces, install the tools and fix the first findings."
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import InitCommands from '#docs/components/InitCommands.astro';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { SETUP_PROMPT } from '#docs/config/frame.ts';
-import { LANGUAGE_LIST, EVALUATION_PROMPT } from '#docs/config/setup.ts';
+import { EVALUATION_PROMPT } from '#docs/config/setup.ts';
 
-gspot supports these languages: {LANGUAGE_LIST}. Files in other languages, such as Go, Rust, or Java, get only the
-checks that run in every repository, such as the secret scan. The [configuration reference](/docs/reference/configurations/)
-lists every language, framework, and tool.
+Scan a copy of your project, review the result, then set up the checks you want.
 
-You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`},
-{`npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm}, or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer`},
-and [mise](https://mise.jdx.dev/). A Yarn project needs npm too. [What you need](/docs/install/#what-you-need) covers
-the older npm of Node.js 22 and setups without mise.
+If your project has `gspot.toml`, [set up your clone](/docs/install/#set-up-a-clone).
+You can [check which languages and tools gspot supports](/docs/reference/configurations/).
 
 ## Try gspot on a copy
 
-Install your project's dependencies and commit your lockfile, then run this command in the root folder of your Git
-repository:
+You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}, a
+[supported package manager](/docs/install/#what-you-need), and [mise](https://mise.jdx.dev/).
+Install the project dependencies and commit the lockfile. Run the scan from the Git root.
+
+**Scan only projects you trust.** The scan can load your Prettier config and run tools from your project.
+It downloads tools, and the tools that mise installs stay on your computer.
 
 ```shell
 npx @gspothq/cli scan
 ```
 
-`gspot scan` sets gspot up in a temporary copy of the files that you committed or staged, and runs the level `basic`
-checks there, with no fixes. Your files do not change, but mise installs the tools for your whole machine. The scan skips
-your tests, your build, and other checks that run your code. The report lists the checks that it left out. The scan still
-loads your Prettier config and runs your installed ESLint, Stylelint, and TypeScript, so run it only on code that you
-trust.
+The copy includes staged changes and leaves out unstaged edits. The scan skips your tests, build, and other checks
+that run project code. It applies no fixes.
 
-The report counts the findings of each kind, such as `Code` or `Secrets`, with examples of each. It lists the files that
-`gspot init` writes and deletes, the settings it copies from your old configs, and the scripts and CI steps that call the
-old tools. Add `--json` to get every finding.
+Read the findings by category. Add `--json` for the full list. Review the settings that
+[carry over](/docs/migrate/), the files that setup replaces and the scripts that still call the old tools.
 
 ## Set up gspot
 
-gspot starts at level `basic`, which checks for bugs, security problems, code style, broken docs and config, formatting,
-and a reason on each suppression. For stricter rules, add `--level all` to the `gspot init` line, or run
-`gspot set level all`, then `gspot install`, later. [Levels](/docs/concepts/#levels) compares the two.
+The default level is `basic`. For more rules, try `scan --level all` first and add `--level all` to the
+`gspot init` command below. [Compare the levels](/docs/concepts/#levels).
 
-<div class="steps">
-
-1. Commit your work first.
-
-    `gspot init` deletes the tool config files that it replaces, such as `.eslintrc.json`, and runs only when Git holds
-    each one unchanged, so you can restore it. Old findings in an existing repository then fail the first commit and
-    push, as [Clean up the first findings](#clean-up-the-first-findings) shows.
-
-2. Run these commands in the root folder of your repository:
-
-    <InitCommands />
-
-    `gspot init` prints a plan, then carries it out without asking. It writes `gspot.toml`, a `.gspot/` folder that you
-    commit, small config files such as `eslint.config.mjs`, and a block in `AGENTS.md`. It also installs the tools and
-    turns on the Git hooks.
-
-    Start each later gspot command the same way as `gspot init`, such as `bun x --no-install gspot check`. These docs
-    write it as `gspot check`.
-
-3. Commit the setup files, then fix each file as you touch it.
-
-</div>
-
-:::note
-CI stays off: [run gspot in your pipeline](/docs/ci/#run-gspot-in-your-pipeline), or
-[let gspot write the workflow](/docs/ci/#let-gspot-write-the-workflow).
+:::caution
+**Commit your work first.** `gspot init` deletes the tool configs that it replaces. Git must have an unchanged
+copy of each one at `HEAD`. Setup prints its plan and runs it without asking for confirmation.
 :::
+
+Choose your package manager. For a project without `package.json`, use mise.
+
+<InitCommands />
+
+Setup writes `gspot.toml`, the files under `.gspot/`, tool configs and a block in `AGENTS.md`.
+It installs the tools and turns on Git hooks. [CI setup](/docs/ci/) is a separate step.
+
+For later commands, use the same prefix as the init command. For example, with pnpm run `pnpm exec gspot check`.
+The guides shorten this to `gspot check`.
 
 ## Clean up the first findings
 
-The setup commit passes once you delete what `gspot/conflicting-configs` reports and fix or ignore the findings of the files that it stages, such as `package.json` or
-an edited CI file. With Bun, pnpm, or Yarn, `dependencies/package-manager-pin` asks for the package manager and its
-version in the `packageManager` field of `package.json`, such as `"packageManager": "bun@<version>"`, or in
-`devEngines.packageManager`. `gspot/conflicting-configs` reports old tool settings, and
-the scripts, mise tasks, hook lines, and CI steps that still call the old tools. After you edit `package.json`, run the install
-command of your package manager and `gspot install`, then stage the result.
-[Files to commit](/docs/reference/generated-files/#files-to-commit) lists the setup files.
+1. Read the setup report. Remove old tool settings and update any scripts, hooks or CI steps that
+   `gspot/conflicting-configs` names. If you change `package.json`, update the lockfile and run `gspot install`.
+2. Review [the setup files](/docs/reference/generated-files/#files-to-commit) and stage them.
+   Run `gspot check --staged --only commit`. Fix each finding, stage the changes, and commit.
+3. Run `gspot check --only push`. Checks such as `typescript/tsc` and your tests can fail on files outside
+   the setup commit. Fix those problems before pushing.
 
-A later commit checks what you stage, and what your staged change breaks in other files, so touching an old file fails
-the commit on that file's old findings. The hook prints a `fix:` line for what a fixer can change. `gspot check --fix` runs
-the formatters and the lint fixers. Run them only on the files that you touch, with `gspot check --fix <file>`, because a
-repository-wide run rewrites many files, and each then fails on its old lint findings.
-
-On an existing repository, some findings are a matter of taste: `gspot ignore` takes the rule and a reason.
-
-```shell
-gspot ignore javascript/eslint --rule no-console \
-  --paths "src/legacy/**" \
-  --reason "Old code from before gspot."
-```
-
-An ignore also hides new findings of that rule in those paths, so name the rule and the paths, and remove the ignore with
-`gspot unignore` after you fix the old code.
-
-The first push fails until you fix or ignore the old findings of the checks that read the whole project, such as
-`typescript/tsc`, `python/basedpyright`, `javascript/knip`, and your tests. `dependencies/osv-scanner` also runs, because
-the setup commit changes the lockfile. `gspot check --only push` shows these findings before you push.
-
-`gspot check` lists every old finding in the repository. Run gspot in CI after you clear them, because a pull request
-that changes `gspot.toml` checks every file. Start an existing repository at `basic`, because level `all` adds checks of
-the whole repository, such as `structure/lone-files`, which fail the setup commit until you fix or ignore their findings.
+To fix one file, run `gspot check --fix <file>` and review the diff. Without a path, fixers can rewrite files
+across the project. Run `gspot check` to see all remaining findings. If one needs an exception,
+[limit it to the affected rule and files](/docs/ignore/).
 
 ## Set up gspot with a coding agent
 
-Paste this prompt into a coding agent that can run commands, such as Claude Code, Codex, or Cursor:
-
-<Code code={SETUP_PROMPT} lang="text" />
-
-The agent reads the setup steps from `setup.md`. It runs `gspot scan`, asks you which level to use, and waits for your
-answer. Then it runs `gspot init`, deletes the old tool settings that gspot reports, commits the setup, and lists the
-remaining findings and what it ignored.
-
-To see what gspot finds before the agent sets anything up, paste this prompt instead, and the agent changes nothing until
-you answer:
+To get a report before choosing a level, give your agent this prompt.
 
 <Code code={EVALUATION_PROMPT} lang="text" />
 
+To let the agent install the tools and commit the setup, [review the setup prompt](/docs/setup-prompt/).
+
 ## Next steps
 
-- [Concepts](/docs/concepts/)
-- [Run checks](/docs/run-checks/)
+- [Choose a level](/docs/concepts/#levels)
+- [Run and fix checks](/docs/run-checks/)
 - [Change settings](/docs/gspot-toml/)
-- [Coding agents](/docs/coding-agents/)
+- [Give agents project rules](/docs/coding-agents/)

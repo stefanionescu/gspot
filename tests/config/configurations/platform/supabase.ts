@@ -38,6 +38,21 @@ export const STOPPED_DATABASE_OUTPUTS = [
 ] as const;
 export const STORAGE_POLICIES = [
     {
+        name: 'nested positive equality',
+        sql: "CREATE POLICY p ON storage.objects USING (owner_id IS NOT NULL AND (bucket_id = 'avatars' OR NOT (bucket_id = 'other')));",
+        allowed: true,
+    },
+    {
+        name: 'nested positive membership',
+        sql: "CREATE POLICY p ON storage.objects USING ((bucket_id IN ('photos', 'avatars') AND owner_id IS NOT NULL) OR NOT (bucket_id = 'other'));",
+        allowed: true,
+    },
+    {
+        name: 'negated group with membership',
+        sql: "CREATE POLICY p ON storage.objects USING (bucket_id = 'photos' OR NOT (bucket_id IN ('avatars', 'other') AND owner_id IS NOT NULL));",
+        allowed: false,
+    },
+    {
         name: 'dropped policy',
         sql: "CREATE POLICY p ON storage.objects USING (bucket_id = 'avatars'); DROP POLICY p ON storage.objects;",
         allowed: false,

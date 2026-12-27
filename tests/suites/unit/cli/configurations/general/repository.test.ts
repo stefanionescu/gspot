@@ -10,59 +10,30 @@ import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { LOCAL_FILE_CASES, LOCAL_FILE_SCOPES } from '#tests/config/configurations/general/repository.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
-test(`local-files reports each tracked path that a scope's configurations leave untracked, once, including a path only in the Git index`, async () => {
-    const paths = {
-        indexOnly: ['.env.'],
-        refused: [
-            '.env',
-            '.env.local',
-            '.env.example.local',
-            'nested/.dev.vars.production',
-            'node_modules/.env.example',
-            'python/.venv/lib/package.py',
-            'python/nested/venv/lib/package.py',
-            'python/deep/.venv/lib/package.py',
-            'swift/.build/output.bin',
-            'sibling/node_modules/package/index.js',
-            'sibling/.dev.vars',
-        ],
-        allowed: [
-            '.env.example',
-            'nested/.env.example',
-            'python/node_modules/package/index.js',
-            'swift/node_modules/package/index.js',
-            'sibling/.venv/lib/package.py',
-            '.venv/lib/package.py',
-            '.build/output.bin',
-            'python/source.py',
-        ],
-        scopes: `[[scope]]
-path = "python"
-configurations = ["python"]
-removed_configurations = { javascript = "This scope uses its own language tools without JavaScript dependencies." }
-[[scope]]
-path = "python/deep"
-[[scope]]
-path = "swift"
-configurations = ["swift"]
-removed_configurations = { javascript = "This scope uses its own language tools without JavaScript dependencies." }
-[[scope]]
-path = "sibling"
-`,
-    } as const;
-    const { refused, allowed, scopes, indexOnly } = paths;
-    const settings = buildSandboxSettings(['javascript'], { level: 'all', tables: scopes });
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': settings,
-        ...Object.fromEntries([...refused, ...allowed].map((path) => [path, 'PUBLIC_EXAMPLE=value\n'])),
+async function createLocalFileProject(paths: readonly string[]) {
+    const sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: LOCAL_FILE_SCOPES }),
+        ...Object.fromEntries(paths.map((path) => [path, 'PUBLIC_EXAMPLE=value\n'])),
     });
-
-    runGitStep(sandbox.path, ['init', '-q']);
     runGitStep(sandbox.path, ['add', '-f', '.']);
+    return sandbox;
+}
 
-    const session = await openSession(sandbox.path);
+test.each([...LOCAL_FILE_CASES])('repository/local-files when $name', async ({ allowed, refused }) => {
+    await using sandbox = await createLocalFileProject([...refused, ...allowed]);
+    const findings = await runSandboxCheck(sandbox.path, 'repository/local-files');
+    expect(findings.map(({ file }) => file).toSorted(compareText)).toStrictEqual([...refused].toSorted(compareText));
+});
+
+test('local files in different scopes and the index alone are reported once each', async () => {
+    const refused = LOCAL_FILE_CASES.flatMap(({ refused }) => [...refused]);
+    const allowed = LOCAL_FILE_CASES.flatMap(({ allowed }) => [...allowed]);
+    const indexOnly = ['.env.'];
+    await using sandbox = await createLocalFileProject([...refused, ...allowed]);
+    using session = await openSession(sandbox.path);
     const input = planSandboxCheck(session, 'repository/local-files', { paths: [] });
     session.repository.index = [
         ...session.repository.index,

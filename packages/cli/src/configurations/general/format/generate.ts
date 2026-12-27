@@ -1,17 +1,18 @@
+import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { PrettierPlugin } from '#cli/types/engine.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listPrettierPlugins } from '#cli/engine/plan/tools.ts';
-import { includeFolderContents } from '#cli/system/patterns.ts';
 import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { BASH_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import type { Settings, WrittenScopeTable } from '#cli/types/settings.ts';
-import { GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral, includeFolderContents } from '#cli/system/patterns.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import type { ScopeFormat, WrittenFormat, FormatOverride } from '#cli/types/configurations/general.ts';
@@ -31,7 +32,7 @@ function buildSectionPath(pattern: string, scopePath: string): string {
             'settings',
             `EditorConfig cannot represent selector ${JSON.stringify(pattern)}. Keep this override in a \`[[format.override]]\` record with a selector that EditorConfig can read.`,
         );
-    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const folder = escapeGlobLiteral(scopePath);
     if (scopePath === '' || pattern.startsWith(`${folder}/`)) return pattern;
     if (!pattern.startsWith('**/') || pattern.slice('**/'.length).includes('/'))
         throw new GspotError(
@@ -51,14 +52,7 @@ function listScopeFormats(settings: Settings): ScopeFormat[] {
     const tables: Array<{ scopePath: string; format: WrittenFormat }> = [];
     for (const { scopePath, table } of orderedTables) {
         const authored = table.written['format'];
-        if (
-            table.format === undefined ||
-            typeof authored !== 'object' ||
-            authored === null ||
-            Array.isArray(authored) ||
-            authored instanceof Date
-        )
-            continue;
+        if (table.format === undefined || !isTable(authored)) continue;
         const format = Object.fromEntries(
             Object.entries(table.format).filter(([key]) => Object.hasOwn(authored, key)),
         ) as WrittenFormat;
@@ -85,7 +79,7 @@ function listFormatOverrides(settings: Settings): FormatOverride[] {
             .filter((path) => GLOB_EXCLUSION.test(path))
             .map((path) => path.replace(GLOB_EXCLUSION, ''));
         if (scopePath !== '') {
-            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const folder = escapeGlobLiteral(scopePath);
             excludeFiles.push(`!${folder}/**`);
         }
         return {

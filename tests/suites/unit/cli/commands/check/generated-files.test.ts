@@ -4,6 +4,7 @@ import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
@@ -148,8 +149,8 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
     expect({ code: fixed.code, fixes: fixed.report.fixes, findings: listFindingRows(fixed.report) }).toStrictEqual({
         code: 0,
         fixes: {
-            results: [{ check: 'gspot/generated-files', status: 'changed', changed: [eslint] }],
-            changed: [eslint],
+            results: [{ check: 'gspot/generated-files', status: 'changed', changed: [eslint, GSPOT_PATHS.outputs] }],
+            changed: [eslint, GSPOT_PATHS.outputs],
             broken: [],
             conflicted: [],
         },
@@ -179,7 +180,7 @@ test('a plain check reports the stale generated file as fixable and leaves every
         checked.report.checks
             .flatMap(({ findings }) => findings)
             .map(({ file, rule, fixable }) => ({ file, rule, fixable })),
-    ).toStrictEqual([{ file: eslint, rule: 'changed', fixable: true }]);
+    ).toStrictEqual([eslint, GSPOT_PATHS.outputs].map((file) => ({ file, rule: 'changed', fixable: true })));
     expect(checked.report.fixes).toBeNull();
     expect(await readTree(sandbox.path)).toStrictEqual(before);
 });

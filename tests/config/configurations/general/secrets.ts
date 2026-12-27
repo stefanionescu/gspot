@@ -88,3 +88,15 @@ export const LARGE_NOTES_SAMPLE = {
     report: [{ File: 'notes.md', StartLine: 1, RuleID: 'generic-api-key', Description: 'Generic API Key' }],
     findings: [{ file: 'notes.md', rule: 'generic-api-key' }],
 } as const;
+
+export const GITLEAKS_SELECTION = {
+    selected: ['café.ts', 'dist/forced.js', 'match.bin'],
+    files: {
+        '.gitignore': 'dist/\n',
+        'dist/forced.js': 'keep',
+        'dist/ignored.js': 'ignored',
+        'outside.js': 'skip',
+        'café.ts': 'keep',
+        'match.bin': Buffer.from([0, 255, 10]),
+    },
+} as const;

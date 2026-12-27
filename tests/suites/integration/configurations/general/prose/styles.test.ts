@@ -3,12 +3,13 @@ import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { FindingRow } from '#tests/types/setup.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     STYLE_CASES,
@@ -142,6 +143,7 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
     });
     const command = ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json'];
     const result = await run(root, command);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(
         runReportSchema
             .parse(JSON.parse(result.stdout))
@@ -154,8 +156,20 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
         VOCABULARY_SOURCE.replace(TYPO.receive, 'receive').replace("Avoid vale's and ajv's.", 'Use Vale and ajv.'),
     );
     const corrected = await run(root, command);
-    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
-    expect(correctedChecks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+    expect(parsePassingReport(corrected).checks).toMatchObject([
+        { check: 'prose/vale', scope: '' },
+        { check: 'spelling/typos', scope: '' },
+        { check: 'spelling/typos', scope },
+    ]);
+    await writeFile(join(root, scope, 'guide.md'), '# Guide\n\nWe shipped this change last week.\n');
+    const report = await run(root, ['check', '--only', 'prose/vale', '--json']);
+    expect(report.code, report.stdout + report.stderr).toBe(1);
+    const parsed = runReportSchema.parse(JSON.parse(report.stdout));
+    expect(listFindingRows(parsed)).toContainEqual({
+        file: posix.join(scope, 'guide.md'),
+        line: 3,
+        rule: 'Google.We',
+    });
 });
 
 test('Vale accepts passive code comments and reports passive prose in Markdown', async () => {
@@ -181,9 +195,16 @@ test('prose/commit-message reports the word rules in a new commit message, and s
     const message = join(root, 'message.txt');
     await writeFile(message, 'fix(cli): keep the file\n\nWe should simply retry.\n# You should not read this.\n');
     runGitStep(root, ['add', 'gspot.toml']);
-    const output = await run(root, ['check', '--hook', 'commit-msg', '--json', '--', message]);
+    const command = ['check', '--hook', 'commit-msg', '--json', '--', message];
+    const output = await run(root, command);
+    expect(output.code, output.stdout + output.stderr).toBe(1);
     const report = runReportSchema.parse(JSON.parse(output.stdout));
     const findings = report.checks.find(({ check }) => check === 'prose/commit-message')?.findings ?? [];
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['gspot.modals', 'gspot.marketing']);
     expect(findings.every(({ message: text }) => text.startsWith('Line 3:'))).toBe(true);
+    await writeFile(message, 'fix(cli): keep the file\n\nRetry once.\n# You should not read this.\n');
+    const corrected = await run(root, command);
+    expect(parsePassingReport(corrected).checks).toContainEqual(
+        matchFields({ check: 'prose/commit-message', scope: '' }),
+    );
 });

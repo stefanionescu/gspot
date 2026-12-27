@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { PYPROJECT, GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
+import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     PYTHON_SANDBOX,
@@ -88,5 +88,5 @@ check-yield-types = true
             .replace('Three times the number.', 'int: Three times the number.'),
     );
     const typed = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
-    expect(typed.code, typed.stdout + typed.stderr).toBe(0);
+    expect(parsePassingReport(typed).checks).toMatchObject([{ check: 'python/pydoclint', scope: '' }]);
 });

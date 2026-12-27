@@ -1,26 +1,25 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { parseSettings } from '#cli/settings/parse.ts';
+import { findCheck } from '#cli/manifests/checks.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
-import { readGitText } from '#cli/repository/git/run.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { runPushCheck } from '#cli/commands/check/push.ts';
-import { runTreeCheck } from '#cli/commands/check/tree.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { HOOK_CHECKS } from '#cli/config/tools/installers.ts';
 import { runStagedCheck } from '#cli/commands/check/staged.ts';
 import { sep, resolve, relative, isAbsolute } from 'node:path';
+import { runGit, readGitText } from '#cli/repository/git/run.ts';
 import { readPushInput } from '#cli/repository/revisions/push.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { FIX_FLAG, BASE_FLAG, STAGED_FLAG } from '#cli/config/engine.ts';
 import { constants, accessSync, existsSync, realpathSync } from 'node:fs';
-import { GIT_STAGED_SETTINGS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
+import { runTreeCheck, assertHookChecks } from '#cli/commands/check/tree.ts';
+import { parseSettings, parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { beginCheckReport, formatAnnotations } from '#cli/commands/check/annotations.ts';
+import { CHECK_STAGES, HOOK_COMMANDS, CHECK_INPUT_HOOKS } from '#cli/config/manifests.ts';
 import type { CheckFlags, CheckOptions, CheckCommandJson, CommandDefinition } from '#cli/types/commands.ts';
+import { GIT_HEAD_SETTINGS_ARGUMENTS, GIT_STAGED_SETTINGS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { BASE_OPTION, HOOK_OPTION, ONLY_OPTION, SKIP_OPTION, PATHS_ARGUMENT } from '#cli/config/commands/help.ts';
 
 import {
-    CHECK_STAGES,
-    CHECK_INPUT_HOOKS,
     PUSH_STDIN_MESSAGE,
     STAGED_FIX_MESSAGE,
     COMMIT_FILE_MESSAGE,
@@ -108,20 +107,35 @@ function formatMessageArgument(typed: string, cwd: string): string {
     return sep === '/' ? relativePath : relativePath.split(sep).join('/');
 }
 
+async function runPushSelection(
+    root: string,
+    options: CheckOptions,
+    cancelSignal: AbortSignal,
+): Promise<CommandResult<CheckCommandJson>> {
+    // Check a local command against HEAD before reading stdin. Each pushed revision checks its own settings too.
+    if (options.only?.some((id) => findCheck(id, undefined) === undefined) === true) {
+        const head = await runGit(root, GIT_HEAD_SETTINGS_ARGUMENTS, { cancelSignal });
+        if (head.code === 0) assertHookChecks(options, parseAcceptedSettings(head.stdout).commandChecks);
+    }
+    const input = await readPushInput(cancelSignal);
+    const push = { stdin: input, ...(options.paths[0] !== undefined && { remote: options.paths[0] }) };
+    return await runPushCheck(root, { ...options, paths: [], push }, cancelSignal);
+}
+
 async function runCheckSelection(
     root: string,
     options: CheckOptions,
     cancelSignal: AbortSignal,
 ): Promise<CommandResult<CheckCommandJson>> {
-    if (options.hook === 'pre-push') {
-        const input = await readPushInput(cancelSignal);
-        const push = { stdin: input, ...(options.paths[0] !== undefined && { remote: options.paths[0] }) };
-        return await runPushCheck(root, { ...options, paths: [], push }, cancelSignal);
-    }
+    if (options.hook === 'pre-push') return await runPushSelection(root, options, cancelSignal);
     if (options.hook === 'commit-msg') {
         const text = await readGitText(root, GIT_STAGED_SETTINGS_ARGUMENTS, { cancelSignal });
         const listing = { root, index: [], attributes: new Map(), files: [], unreadablePaths: [] };
         const session = { settings: parseSettings(text, root), listing };
+        if (options.only !== undefined) {
+            assertHookChecks(options, session.settings.commandChecks);
+            assertReadableMessageFile(options);
+        }
         return await runTreeCheck(root, { ...options, session }, cancelSignal);
     }
     return await (options.staged
@@ -170,11 +184,12 @@ export const CHECK_COMMAND: CommandDefinition<[string[]], CheckFlags, CheckOptio
             base: flags.base,
             messageFile: messagePath === undefined ? undefined : resolve(cwd, messagePath),
             messageArgument: messagePath === undefined ? undefined : formatMessageArgument(messagePath, cwd),
-            stage: hook === undefined ? onlyStage : HOOK_CHECKS[hook].stages[0],
+            stage: hook === undefined ? onlyStage : HOOK_COMMANDS[hook].stage,
         };
         assertCheckSelection(options, flags);
         assertMessageSelection(options, paths);
-        assertReadableMessageFile(options);
+        assertHookChecks(options);
+        if (options.only === undefined) assertReadableMessageFile(options);
         return options;
     },
     run: runCheckCommand,

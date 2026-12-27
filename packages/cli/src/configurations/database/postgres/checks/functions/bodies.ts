@@ -1,11 +1,12 @@
+import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
 import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
-import type { FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
+import type { Migration, FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
@@ -25,25 +26,12 @@ function countFrameLines(body: string): number {
     return code.split('\n').filter((line) => BLOCK_FRAME_LINE.test(line.trim())).length;
 }
 
-/**
-Read the final definition of each function in the migrations of the check. Without `frozen`, a function whose last
-CREATE sits at or before `postgres.frozen_through` is left out: changing its code takes a new migration. The code lines
-of a PL/pgSQL body leave out the lines that only frame a block. An atomic body leaves out its outer frame but counts the END of a CASE.
-*/
-export async function readFunctionBodies(
-    session: Session,
-    planned: PlannedCheck,
-    { frozen }: { frozen: boolean },
-): Promise<FunctionBody[]> {
-    const migrations = await readParsedMigrations(session, planned);
-    const included = new Set(
-        (frozen ? migrations : listUnfrozenMigrations(migrations, planned)).map(({ path }) => path),
-    );
-    const { functions } = buildDatabaseSchema(migrations);
+async function listBodies(session: Session, migrations: Migration[]): Promise<FunctionBody[]> {
+    const { functions } = buildDatabaseSchema(migrations, session.cache);
     const defined = functions
         .entries()
-        .flatMap(([key, { definition }]) =>
-            definition === undefined || !included.has(definition.migration.path) ? [] : [{ key, ...definition }],
+        .flatMap(([key, { definition, trigger }]) =>
+            definition === undefined ? [] : [{ key, trigger, ...definition }],
         )
         .toArray();
     return Promise.all(
@@ -74,6 +62,26 @@ export async function readFunctionBodies(
         }),
     );
 }
+
+/**
+Read the final definition of each function in the migrations of the check. Without `includeFrozen`, a function whose last
+CREATE sits at or before `postgres.frozen_through` is left out: changing its code takes a new migration. The code lines
+of a PL/pgSQL body leave out the lines that only frame a block. An atomic body leaves out its outer frame but counts the END of a CASE.
+*/
+export async function readFunctionBodies(
+    session: Session,
+    planned: PlannedCheck,
+    { includeFrozen }: { includeFrozen: boolean },
+): Promise<FunctionBody[]> {
+    const migrations = await readParsedMigrations(session, planned);
+    const included = new Set(
+        (includeFrozen ? migrations : listUnfrozenMigrations(migrations, planned)).map(({ path }) => path),
+    );
+    const entries = await remember(session.cache, FUNCTION_BODIES, migrations, () => listBodies(session, migrations));
+    return entries.filter(({ migration }) => included.has(migration.path));
+}
+
+const FUNCTION_BODIES = Symbol('parsed function bodies');
 
 /**
 Count the statements of a function body: each statement of a `LANGUAGE sql` body, or each PL/pgSQL statement between

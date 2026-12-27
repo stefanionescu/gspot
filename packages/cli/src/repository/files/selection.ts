@@ -1,10 +1,9 @@
-import { getExtension } from '#cli/system/paths.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import type { TrackedFile, SelectionScope } from '#cli/types/repository.ts';
-import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { buildPathMatcher, escapeGlobLiteral, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
 function buildSelectionMatcher(
     table: Configuration['files'],
@@ -58,7 +57,7 @@ export function fillSettingGlobs(glob: string, valuesByKey: Readonly<Record<stri
     if (values.some((value) => typeof value !== 'string')) return [];
     return [
         glob.replaceAll(SETTING_PLACEHOLDER, (_placeholder, name: string) =>
-            (valuesByKey[name] as string).replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
+            escapeGlobLiteral(valuesByKey[name] as string),
         ),
     ];
 }
@@ -93,12 +92,10 @@ Build a test of whether a files table selects a file of the scope, by its kind a
 export function buildSelectedFileMatcher(
     table: Configuration['files'],
     scope: SelectionScope,
+    excluded: readonly string[] = [],
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
     const isSelected = buildSelectionMatcher(table, scope);
-    return (file) =>
-        (scope.path === '' || file.path === scope.path || file.path.startsWith(`${scope.path}/`)) &&
-        table.kinds.includes(file.kind) &&
-        isSelected(file);
+    return (file) => isInFolder(file.path, scope.path, excluded) && table.kinds.includes(file.kind) && isSelected(file);
 }
 
 export function listSelectedFiles(

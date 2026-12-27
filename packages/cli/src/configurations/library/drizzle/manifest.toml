@@ -1,7 +1,7 @@
 allowed_words = ["Drizzle"]
 
 [configuration]
-description = "No update or delete without a where clause, and migrations that match the schema."
+description = "Check whether changes to a Drizzle schema need a new migration."
 requires = ["javascript"]
 title = "Drizzle"
 

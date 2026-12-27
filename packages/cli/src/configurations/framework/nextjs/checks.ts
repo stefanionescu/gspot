@@ -1,6 +1,5 @@
 import { join } from 'node:path';
-import { realpathSync } from 'node:fs';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
@@ -17,12 +16,7 @@ async function checkNextjsTsc(session: CheckSession, planned: PlannedCheck): Pro
     const scratchSession = {
         ...session,
         root,
-        cache: {
-            root: realpathSync(root),
-            sources: new Map(),
-            texts: new WeakMap(),
-            values: new Map(),
-        } satisfies RunCache,
+        cache: openRunCache(root),
     };
     await runCheckTool(scratchSession, planned, NEXT_TYPEGEN_COMMAND, {
         cwd: join(root, planned.scope.path),

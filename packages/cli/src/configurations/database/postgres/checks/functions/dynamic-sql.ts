@@ -1,8 +1,10 @@
 import type { Node } from '@pgsql/types';
+import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
-import type { CheckCode, CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
 
@@ -28,10 +30,7 @@ function getFormatPattern(fields: Record<string, unknown>): string | undefined {
     const values: unknown[] = Array.isArray(fields['args']) ? fields['args'] : [];
     let node: unknown = values[0];
     for (const key of STRING_CONSTANT_PATH) {
-        node =
-            typeof node === 'object' && node !== null && !Array.isArray(node) && !(node instanceof Date)
-                ? (node as Record<string, unknown>)[key]
-                : undefined;
+        node = isTable(node) ? node[key] : undefined;
     }
     return typeof node === 'string' ? node : undefined;
 }
@@ -53,7 +52,7 @@ async function hasJoinedText(expression: string, session: Session): Promise<bool
 }
 
 async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
-    const functions = await readFunctionBodies(session, planned, { frozen: true });
+    const functions = await readFunctionBodies(session, planned, { includeFrozen: true });
     const findings = await Promise.all(
         functions.flatMap(({ key, plpgsql, migration, firstLine }) =>
             walkStatements(plpgsql?.body ?? [])
@@ -77,7 +76,7 @@ async function checkDynamicSql(session: Session, planned: PlannedCheck): Promise
     return findings.flat();
 }
 
-export const POSTGRES_DYNAMIC_SQL_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_DYNAMIC_SQL_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/dynamic-sql': {
         check: checkDynamicSql,
         explanations: DYNAMIC_SQL_EXPLANATIONS,

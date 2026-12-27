@@ -34,9 +34,7 @@ export function formatFixes(fixes: FixReport): string[] {
             : [
                   `Fixed ${String(count)} file${count === 1 ? '' : 's'}: ${fixes.changed.join(', ')}. The changes are not staged.`,
               ]),
-        ...fixes.broken.map(
-            (path) => `The fixers left a syntax error in ${path}; gspot put back the file as it was before the fixers.`,
-        ),
+        ...fixes.broken.map((path) => `gspot kept ${path} unchanged because the fix would introduce a syntax error.`),
         ...fixes.conflicted.map((path) => `The fixers skipped ${path}, because it holds merge-conflict markers.`),
     ];
 }

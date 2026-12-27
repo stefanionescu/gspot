@@ -50,6 +50,7 @@ test('check --fix removes an unused disable comment and leaves the doc comment a
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
 
+    expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
     expect(await readFile(path, 'utf8'), fixed.stdout + fixed.stderr).toBe(JAVASCRIPT_MODULE);
 });
 

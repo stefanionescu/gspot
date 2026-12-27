@@ -111,6 +111,7 @@ exceptions:
   - html\-validate
   - jscpd
   - knip
+  - larg
   - lychee
   - macOS
   - markdownlint

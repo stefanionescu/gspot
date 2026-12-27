@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { checkStateSchema } from '#cli/schemas/engine.ts';
 import { ignoreSchema } from '#cli/schemas/settings/file.ts';
 import { toolInspectionSchema } from '#cli/schemas/tools.ts';
-import { GROUPS, TOOL_KINDS } from '#cli/config/manifests.ts';
 import { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import { fileKindSchema } from '#cli/schemas/manifests/fields.ts';
 import { checkFieldsSchema } from '#cli/schemas/manifests/checks.ts';
+import { GROUPS, TOOL_KINDS, CHECK_RUNS } from '#cli/config/manifests.ts';
 import { SETTING_TYPES, REASON_DESCRIPTIONS } from '#cli/config/settings/fields.ts';
 import { settingOriginSchema, removedConfigurationSchema } from '#cli/schemas/settings/fields.ts';
 
@@ -229,6 +229,9 @@ export const configurationExplanationSchema = z.strictObject({
 });
 
 const pathCheckShape = {
+    runs: z
+        .enum(CHECK_RUNS)
+        .meta({ description: 'Whether the path selects individual files, the whole scope, or the whole repository.' }),
     check: z.string().meta({ description: 'The check ID.' }),
     stage: z.string().meta({ description: 'The stage that runs the check.' }),
     configuration: z.string().optional().meta({
@@ -248,7 +251,7 @@ export const pathExplanationSchema = z.strictObject({
     checks: z
         .discriminatedUnion('status', [onCheckSchema.extend(pathCheckShape), skippedCheckSchema.extend(pathCheckShape)])
         .array()
-        .meta({ description: 'The checks that read it.' }),
+        .meta({ description: 'The checks that this path can start.' }),
     ignores: ignoreFieldsSchema
         .pick({ check: true, rule: true, reason: true })
         .array()

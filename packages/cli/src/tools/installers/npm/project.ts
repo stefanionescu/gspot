@@ -10,6 +10,7 @@ import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { GSPOT_FOLDER, NODE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
+import { buildPackageManagerCommand } from '#cli/tools/installers/npm/package-manager.ts';
 import { writeNpmrc, listRegistryCredentials } from '#cli/tools/installers/npm/registry.ts';
 import { listNpmReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { writeBunReleaseAge, buildReleaseAgeCommand } from '#cli/tools/installers/npm/release-age.ts';
@@ -29,7 +30,6 @@ import type {
     PackageManagerRequest,
 } from '#cli/types/tools.ts';
 import {
-    CI_NODE,
     NPMRC_FILE,
     NPM_TOOL_NOUN,
     INSTALL_FAILURE,
@@ -78,18 +78,7 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
         toolPackageManager.name === 'bun'
             ? [...commandArguments, `--config=${writeBunReleaseAge(settings.path, install.releaseAgeDays)}`]
             : commandArguments;
-    const directCommand = [toolPackageManager.command.name, ...args];
-    const command =
-        toolPackageManager.command.version === undefined
-            ? directCommand
-            : [
-                  'mise',
-                  'exec',
-                  CI_NODE,
-                  `${toolPackageManager.command.name}@${toolPackageManager.command.version}`,
-                  '--',
-                  ...directCommand,
-              ];
+    const command = buildPackageManagerCommand(toolPackageManager.command, args);
     const result = await runInstallStep(install, command, {
         cwd: runFolder,
         env,

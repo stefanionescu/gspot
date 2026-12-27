@@ -65,12 +65,12 @@ export function listSecondaryTools(scope: Scope, check: Check, command: string[]
     );
 }
 
-export function listCheckTools(planned: ScopeCheck): string[] {
-    const secondaryTools = listSecondaryTools(planned.scope, planned.check, selectCheckCommand(planned));
+export function listCheckTools(scopeCheck: ScopeCheck): string[] {
+    const secondaryTools = listSecondaryTools(scopeCheck.scope, scopeCheck.check, selectCheckCommand(scopeCheck));
     const names = new Set(
-        [planned.tool?.name, ...secondaryTools, planned.check.fix?.[0]].filter((name) => name !== undefined),
+        [scopeCheck.tool?.name, ...secondaryTools, scopeCheck.check.fix?.[0]].filter((name) => name !== undefined),
     );
-    addPeerPackages(names, planned.scope.configurations);
+    addPeerPackages(names, scopeCheck.scope.configurations);
     return [...names];
 }
 

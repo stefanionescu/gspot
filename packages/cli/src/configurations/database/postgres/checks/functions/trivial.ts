@@ -1,7 +1,8 @@
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 
 import {
     readFunctionBodies,
@@ -19,9 +20,10 @@ Report each function whose last definition comes after the frozen migrations and
 */
 async function checkTrivialFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const limit = getLimit(planned.scope.settings, 'trivial_function_statements', 'sql');
-    const functions = await readFunctionBodies(session, planned, { frozen: false });
+    const functions = await readFunctionBodies(session, planned, { includeFrozen: false });
     const findings = await Promise.all(
         functions.map(async (entry): Promise<CheckFinding[]> => {
+            if (entry.trigger) return [];
             const count = await countBodyStatements(entry, session);
             if (count === undefined || count > limit) return [];
             const { key, migration, statement } = entry;
@@ -31,7 +33,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
                     ...getPosition(migration.text, statement.start),
                     rule: TRIVIAL_FUNCTION_RULE,
                     fingerprint: key,
-                    message: `${key} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
+                    message: `${key} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.`,
                 },
             ];
         }),
@@ -39,7 +41,7 @@ async function checkTrivialFunctions(session: Session, planned: PlannedCheck): P
     return findings.flat();
 }
 
-export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_TRIVIAL_FUNCTIONS_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/trivial-functions': {
         check: checkTrivialFunctions,
         explanations: POSTGRES_TRIVIAL_EXPLANATIONS,

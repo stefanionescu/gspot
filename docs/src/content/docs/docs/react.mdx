@@ -1,47 +1,35 @@
 ---
-title: React
-description: "`react` adds the React, hooks, and Fast Refresh lint rules to every React project."
+title: Check React components
+description: "Fix a React DOM version mismatch, check hook calls and review browser accessibility."
 configurations: [react, react-dom]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-`react-dom` adds accessibility rules for
-React apps in the browser, and runs one check:
+ESLint checks components and hook calls.
+
+## Match React and React DOM
+
+If a project declares both `react` and `react-dom`, `react-dom/react-versions` compares their locked versions
+before a commit. Without a lockfile, it checks whether the version ranges in `package.json` overlap.
+
+If the report lists two different versions, install the same version of both packages.
+Commit the updated manifest and lockfile together.
 
 <ChecksTable />
 
-React sources get the browser globals, as [JavaScript runtimes](/docs/javascript-typescript/#javascript-runtimes)
-describes.
+## Check components
 
-## ESLint rules of `react`
+The `react` configuration checks hook calls, component exports, unstable default props, and context values.
+For example, put a hook before an early return so the component calls it on every render.
 
-`javascript/eslint` runs the `recommended` presets of `@eslint-react/eslint-plugin` and eslint-plugin-react-refresh, and
-the `recommended-latest` preset of eslint-plugin-react-hooks. It also reports `dangerouslySetInnerHTML`, unstable context
-values, and unstable default props.
+For browser apps, `react-dom` adds checks for labels, alternative text, and keyboard access. See
+[JavaScript runtimes](/docs/javascript-typescript/#javascript-runtimes) for the globals available in each file.
 
-Level `all` adds rules for array index keys, component display names, and the names of `useState` values, contexts, IDs,
-and refs. It also reports the `FC` type, with the message "Declare the props type on the parameter instead of FC."
+## Level `all`
 
-## ESLint rules of `react-dom`
+ESLint also checks array index keys, component display names and the names of state values, contexts, and refs.
+Declare the props type on the component parameter instead of using `FC`.
 
-`react-dom` adds the `recommended` preset of eslint-plugin-jsx-a11y-x, which checks labels, alternative text, and keyboard
-access.
-
-## Matching versions
-
-React stops at run time when `react` and `react-dom` differ, so before each commit, `react-dom/react-versions` checks
-that they resolve to the same version. It reads the lockfile of the scope, or the version ranges of `package.json` when
-no lockfile exists:
-
-```text
-failed   react-dom/react-versions  1 finding
-  package.json:1  react-versions  react 19.1.0 and react-dom 19.0.0 differ, and React stops at run time when they do. Install the same version of both.
-```
-
-## What level `all` accepts
-
-Level `all` reports a file that only forwards to another module, except a `.jsx` or `.tsx` file. The naming checks
-accept a file name in PascalCase or kebab-case in these files, and PascalCase for a component function and for a
-variable that holds a component. In every JavaScript and TypeScript file of the scope, the naming checks do not count
-the `set` of a state setter, such as `setSelectedItem`, as a word.
+Component files ending in `.jsx` or `.tsx` can use PascalCase or kebab-case.
+The naming checks accept PascalCase component functions and variables.

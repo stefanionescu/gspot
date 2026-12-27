@@ -1,10 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
+import { stringify } from '@decimalturn/toml-patch';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     APP_RULE_FILES,
@@ -65,7 +66,10 @@ test.each([
     {
         name: 'an import rule that moves below others may import them, which is a weakening',
         head: `${IMPORT_RULE_TABLE.slice(IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "store"'))}\n${IMPORT_RULE_TABLE.slice(0, IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "store"'))}`,
-        changes: ['The import rule "core" may import "store" and "app", with no reason.'],
+        changes: [
+            'The import rule "core" may import "store", with no reason.',
+            'The import rule "core" may import "app", with no reason.',
+        ],
     },
     {
         name: 'an import rule that gains a path at the head is a weakening',
@@ -199,4 +203,35 @@ test('a scope limit raised without a reason is reported with its scope', async (
     expect(findings.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([
         { rule: 'setting', message: expect.stringContaining('app') as string },
     ]);
+});
+
+test.each([
+    { rule: 'import-rule', targets: ['store', 'app'] },
+    { rule: 'import-rule:core->store', targets: ['app'] },
+])('an approval of $rule cannot authorize another import', async ({ rule, targets }) => {
+    const base = buildSandboxSettings([], { tables: IMPORT_RULE_TABLE });
+    await using sandbox = await createGitSandbox({ ...APP_RULE_FILES, 'gspot.toml': base }, { commit: true });
+    const head = IMPORT_RULE_TABLE.replace('name = "core"', 'name = "core"\ncan_import = ["store", "app"]');
+    const tables =
+        head + stringify({ ignore: [{ check: 'gspot/weakenings', rule, reason: 'Store calls are allowed' }] });
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables }));
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['gspot/weakenings'] });
+    expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'failed' }]);
+    const findings = report.checks[0]!.findings;
+    expect(findings.map(({ rule: category, fingerprint }) => ({ category, fingerprint }))).toStrictEqual(
+        targets.map((name) => ({ category: 'import-rule', fingerprint: `import-rule:core->${name}` })),
+    );
+    expect(findings.at(-1)?.help).toContain('import-rule:core->app');
+});
+
+test('the old level supplies the baseline for a newly written coverage limit', async () => {
+    await using sandbox = await createGitSandbox(
+        { 'gspot.toml': buildSandboxSettings(['pytest'], { level: 'all' }) },
+        { commit: true },
+    );
+    const tables = '[coverage]\nmin_line_percent = 60\n';
+    await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings(['pytest'], { level: 'basic', tables }));
+    const findings = await runSandboxCheck(sandbox.path, 'gspot/weakenings');
+    expect(findings.map(({ rule }) => rule)).toStrictEqual(['level', 'setting']);
+    expect(findings[1]?.message).toContain('coverage.min_line_percent moves from 80 to 60');
 });

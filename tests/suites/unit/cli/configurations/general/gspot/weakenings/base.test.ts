@@ -5,7 +5,7 @@ import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
-import { WEAKENING_UNCHANGED_NOTE, WEAKENING_ADDED_FILE_NOTE } from '#cli/config/configurations/gspot.ts';
+import { WEAKENING_LOCAL_NOTE, WEAKENING_ADDED_FILE_NOTE } from '#cli/config/configurations/gspot.ts';
 
 test('gspot/weakenings compares with the base of the run, not the last commit', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { level: 'all' }) });
@@ -46,7 +46,7 @@ test('gspot/weakenings reports a skip when the run has no base and gspot.toml ma
     const selection = { content: 'working-tree', reference: base, base } as const;
     const compared = await runSandboxChecks(sandbox.path, { only, selection });
     expect(skipped.report.checks).toMatchObject([
-        { check: 'gspot/weakenings', status: 'skipped', cause: 'condition', note: WEAKENING_UNCHANGED_NOTE },
+        { check: 'gspot/weakenings', status: 'skipped', cause: 'condition', note: WEAKENING_LOCAL_NOTE },
     ]);
     expect(compared.report.checks).toMatchObject([{ check: 'gspot/weakenings', status: 'passed', findings: [] }]);
     expect([...skipped.report.notes, ...compared.report.notes]).toStrictEqual([]);
@@ -61,7 +61,7 @@ test('gspot/weakenings reports a skip for a CRLF checkout of gspot.toml that Git
     const only = ['gspot/weakenings'];
     const { report } = await runSandboxChecks(sandbox.path, { only });
     expect(report.checks).toMatchObject([
-        { check: 'gspot/weakenings', status: 'skipped', cause: 'condition', note: WEAKENING_UNCHANGED_NOTE },
+        { check: 'gspot/weakenings', status: 'skipped', cause: 'condition', note: WEAKENING_LOCAL_NOTE },
     ]);
     expect(report.notes).toStrictEqual([]);
 });

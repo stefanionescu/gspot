@@ -2,25 +2,27 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
+import { stringify } from '@decimalturn/toml-patch';
+import { openSession } from '#cli/engine/session.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { SITE_BUILD } from '#tests/setup/system/programs.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework/site.ts';
+import { runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { readSitemapUrls } from '#cli/configurations/framework/site/checks/sitemap.ts';
+import { ALLOWED_LINKS, INVALID_SITEMAP_URLS } from '#tests/config/configurations/framework/site.ts';
 
 test('a sitemap index supplies the base path for encoded and CDATA page URLs and Lychee remaps', async () => {
-    const buildCommand = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'built=dist',
-    ];
+    const buildCommand = [...SITE_BUILD, '--copy', 'built=dist'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
-            tables: `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`,
+            tables: stringify({
+                site: { build_command: buildCommand },
+                docs: { allowed_urls: { value: ALLOWED_LINKS, reason: 'The help pages are deployed independently.' } },
+            }),
         }),
         'built/index.html': '<h1>Home</h1><a href="/docs/guide/">Guide</a>\n',
         'built/guide/index.html': '<h1>Guide</h1>\n',
@@ -33,6 +35,7 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
     using _pins = fakeToolExecutables(['lychee']);
     const remaps: string[][] = [];
     using _spawn = fakeCommands('lychee', (command, options) => {
+        expect(command.filter((_, index) => command[index - 1] === '--exclude')).toStrictEqual(ALLOWED_LINKS);
         const mappings = command.filter((_, index) => command[index - 1] === '--remap');
         const buildUrl = `${pathToFileURL(options.cwd).href}/`;
         const remapped: string[] = [];
@@ -69,12 +72,7 @@ test('a sitemap index supplies the base path for encoded and CDATA page URLs and
 });
 
 test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', async (url) => {
-    const buildCommand = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'sitemap.xml=dist/sitemap.xml',
-    ];
+    const buildCommand = [...SITE_BUILD, '--copy', 'sitemap.xml=dist/sitemap.xml'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
@@ -94,12 +92,7 @@ test.each(INVALID_SITEMAP_URLS)('site/sitemap reports %s as an invalid URL', asy
 });
 
 test('site/sitemap reports a built page that the sitemap leaves out, unless the setting allows it', async () => {
-    const buildCommand = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'built=dist',
-    ];
+    const buildCommand = [...SITE_BUILD, '--copy', 'built=dist'];
     const tables = `[site]\nbuild_command = ${JSON.stringify(buildCommand)}\n`;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], { level: 'all', tables }),
@@ -115,8 +108,45 @@ test('site/sitemap reports a built page that the sitemap leaves out, unless the 
         join(sandbox.path, 'gspot.toml'),
         buildSandboxSettings(['site'], {
             level: 'all',
-            tables: `${tables}allowed_unlisted_pages = { value = ["dist/extra.html"], reason = "A landing page." }\n`,
+            tables: `${tables}allowed_unlisted_pages = { value = ["extra.html"], reason = "A landing page." }\n`,
         }),
     );
     expect(await runSandboxCheck(sandbox.path, 'site/sitemap')).toStrictEqual([]);
+});
+
+test.each(['dist', 'public/out'])('site/sitemap compares page exceptions inside app/%s only', async (buildFolder) => {
+    const command = [...SITE_BUILD, '--copy', `built=${buildFolder}`];
+    const pages = { value: ['extra.html'], reason: 'Campaign landing page' };
+    const site = { build_command: command, build_folder: buildFolder, allowed_unlisted_pages: pages };
+    const tables = stringify({ scope: [{ path: 'app', configurations: ['site'], site }] });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { level: 'all', tables }),
+        'app/built/index.html': '<h1>Home</h1>\n',
+        'app/built/extra.html': '<h1>Extra</h1>\n',
+        'app/built/other.html': '<h1>Other</h1>\n',
+        'app/built/sitemap.xml': '<urlset><url><loc>https://example.com/</loc></url></urlset>\n',
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'site/sitemap');
+    expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
+        { file: `app/${buildFolder}/other.html`, rule: 'unlisted-page' },
+    ]);
+});
+
+test.each([
+    { name: 'shortest first', paths: ['pages.xml', 'guide/pages.xml'] },
+    { name: 'longest first', paths: ['guide/pages.xml', 'pages.xml'] },
+])('a sitemap index uses the longest matching path, $name', async ({ paths }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['site'], { level: 'all' }),
+        'sitemap.xml':
+            '<sitemapindex><sitemap><loc>https://example.com/docs/guide/pages.xml</loc></sitemap></sitemapindex>\n',
+        'pages.xml': '<urlset><url><loc>https://example.com/docs/other</loc></url></urlset>\n',
+        'guide/pages.xml': '<urlset><url><loc>https://example.com/docs/right</loc></url></urlset>\n',
+    });
+    using session = await openSession(sandbox.path);
+    const planned = planSandboxCheck(session, 'site/sitemap');
+    const { urls, base, findings } = readSitemapUrls(sandbox.path, new Set(['sitemap.xml', ...paths]), planned);
+    expect(findings).toStrictEqual([]);
+    expect(base).toBe('/docs/');
+    expect(urls.map((url) => url.href)).toStrictEqual(['https://example.com/docs/right']);
 });

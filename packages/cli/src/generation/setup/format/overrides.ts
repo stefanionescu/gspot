@@ -4,6 +4,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { SQL_TAG } from '#cli/config/configurations/sql.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -30,6 +31,17 @@ function convertRuffFormat(options: RuffOptions): TomlTable {
         quotes: options.format?.['quote-style'],
     };
     return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+}
+
+function getFormatterDefaults(sources: FormatSources, teamWidth: number | undefined) {
+    const ruff = sources.ruff?.options;
+    const printWidth = sources.prettier.get('')?.find(({ path }) => path === EDITORCONFIG_FILE)?.options.printWidth;
+    const written = printWidth === undefined ? {} : { print_width: printWidth };
+    return FORMATTER_DEFAULTS.map(({ tag, paths, format }) => {
+        const inherited = tag === SQL_TAG && teamWidth !== undefined ? { print_width: teamWidth } : {};
+        const carried = tag === PYTHON_TAG && ruff !== undefined ? convertRuffFormat(ruff) : {};
+        return { tag, paths, format: { ...format, ...inherited, ...written, ...carried } };
+    });
 }
 
 function listDifferingOverrides(
@@ -103,18 +115,18 @@ export function readRuffSource(root: string, conflictingConfigs: readonly Confli
 export function buildFormatterOverrides(
     fields: TomlTable,
     repository: Repository,
-    { repositoryPaths, formatSources }: Pick<SettingsDraft, 'repositoryPaths' | 'formatSources'>,
-): TomlTable[] {
+    { repositoryPaths, formatSources }: SettingsDraft,
+    teamWidth: number | undefined,
+): { sql: TomlTable[]; other: TomlTable[] } {
     const tags = new Set(repository.files.filter((file) => file.kind === 'source').flatMap((file) => file.tags));
-    const ruff = formatSources.ruff?.options;
-    const printWidth = formatSources.prettier.get('')?.find(({ path }) => path === EDITORCONFIG_FILE)
-        ?.options.printWidth;
-    const written = printWidth === undefined ? {} : { print_width: printWidth };
-    return [
-        ...FORMATTER_DEFAULTS.filter(({ tag }) => tags.has(tag)).flatMap(({ tag, paths, format }) => {
-            const carried = tag === PYTHON_TAG && ruff !== undefined ? convertRuffFormat(ruff) : {};
-            return listDifferingOverrides(paths, { ...format, ...written, ...carried }, { fields, repositoryPaths });
-        }),
-        ...listDifferingOverrides(SCRIPT_FILES, detectScriptIndent(repository), { fields, repositoryPaths }),
-    ];
+    const sql: TomlTable[] = [];
+    const other: TomlTable[] = [];
+    const base = { fields, repositoryPaths };
+    for (const { tag, paths, format } of getFormatterDefaults(formatSources, teamWidth)) {
+        if (!tags.has(tag)) continue;
+        const target = tag === SQL_TAG ? sql : other;
+        target.push(...listDifferingOverrides(paths, format, base));
+    }
+    other.push(...listDifferingOverrides(SCRIPT_FILES, detectScriptIndent(repository), base));
+    return { sql, other };
 }

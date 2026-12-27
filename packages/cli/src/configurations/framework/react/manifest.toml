@@ -1,7 +1,7 @@
 allowed_words = ["React"]
 
 [configuration]
-description = "React components: the recommended React and hooks rules as errors, and react-refresh rules, so Fast Refresh keeps component state."
+description = "Check React components and hooks with the rules enabled for your project."
 requires = ["javascript"]
 suggests = ["typescript", "css", "react-dom"]
 title = "React"

@@ -1,27 +1,35 @@
 ---
-title: Vue
-description: "The `vue` configuration lints Vue components with eslint-plugin-vue and eslint-plugin-vuejs-accessibility, and type-checks them with vue-tsc."
+title: Vue components
+description: "Give Vue buttons an explicit type and run the compiler on templates that use TypeScript."
 configurations: [vue]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-Prettier formats `.vue` files, and the [CSS guide](/docs/css/#component-styles)
-covers the style blocks of components.
+`vue-tsc` checks types in Vue components. ESLint checks the templates.
+
+## Fix a template
+
+Before a commit, `javascript/eslint` reports `vue/html-button-has-type` on
+`<button @click="close">Close</button>`. If a click closes the panel, give the button
+`type="button"` so it cannot submit the surrounding form.
+
+```vue
+<template>
+    <button type="button" @click="close">Close</button>
+</template>
+```
+
+The snippet assumes the component defines `close`. Prettier formats the component, and Stylelint checks
+[component styles](/docs/css/#component-styles).
+
+## Check types
+
+In a TypeScript project, `vue/vue-tsc` replaces `typescript/tsc` before a push.
+It checks the components and TypeScript files with the compiler options for the selected level.
+A project without the `typescript` configuration skips this check.
+
+Level `all` requires `<script setup>` and, in TypeScript projects, type declarations for `defineProps`
+and `defineEmits`. See the [Vue reference](/docs/reference/configurations/vue/) for the rules.
 
 <ChecksTable />
-
-## Type check
-
-When the scope uses `typescript`, `vue/vue-tsc` runs in place of `typescript/tsc`, before each push, and checks every
-component and TypeScript file with the strict compiler options of the level. A scope without `typescript` runs no type
-check of its components.
-
-## ESLint rules
-
-`javascript/eslint` runs the `flat/recommended` presets of eslint-plugin-vue and eslint-plugin-vuejs-accessibility. It also
-reports lost reactivity, unused and untyped refs, a button without a `type`, and an unsafe `target="_blank"` link.
-`vue/require-default-prop` is off at both levels, so an optional prop needs no default value.
-
-Level `basic` turns off the style, naming, and ordering rules of the eslint-plugin-vue preset. Level `all` runs them, allows
-only `<script setup>`, and when the scope uses `typescript`, requires the type form of `defineProps` and `defineEmits`.

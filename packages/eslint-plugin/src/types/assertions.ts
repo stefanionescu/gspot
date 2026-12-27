@@ -81,7 +81,10 @@ export type ThrowAssertion = {
     matcher: string;
 };
 
+export type CompilerNode = Parameters<TypeReader['checker']['getTypeAtLocation']>[0];
+
 export type AssertionSearch = {
+    done: ReadonlySet<TSESTree.Node>;
     context: FileContext;
     source: TSESLint.SourceCode;
     types: TypeReader | undefined;

@@ -1,5 +1,5 @@
 [configuration]
-description = "React apps in the browser: labels, alternative text, keyboard access, and valid ARIA attributes."
+description = "Check that React and React DOM use matching versions."
 requires = ["react"]
 title = "React DOM"
 

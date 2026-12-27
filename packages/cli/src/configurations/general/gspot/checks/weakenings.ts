@@ -1,15 +1,16 @@
 import { isDeepStrictEqual } from 'node:util';
+import { isTable } from '#cli/system/tables.ts';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { CheckStop } from '#cli/system/errors.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { parseAcceptedSettings } from '#cli/settings/parse.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
-import { isWeakening } from '#cli/settings/validation/reasons.ts';
-import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { listWrittenKeys } from '#cli/settings/values/written.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { Weakening } from '#cli/types/configurations/general.ts';
+import { isWeakening, getSettingValue } from '#cli/settings/values/inherit.ts';
 import type { Settings, IgnoreRecord, SettingsTable } from '#cli/types/settings.ts';
 import type { CheckCode, CheckSession, BuiltInCheckResult } from '#cli/types/engine.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
@@ -21,7 +22,9 @@ import {
     EVERY_CHECK,
     WEAKENING_FIXES,
     WEAKENING_RULES,
+    WEAKENING_TARGETS,
     SHIPPED_ESLINT_RULES,
+    WEAKENING_LOCAL_NOTE,
     WEAKENING_EXPLANATIONS,
     WEAKENING_UNCHANGED_NOTE,
     WEAKENING_ADDED_FILE_NOTE,
@@ -61,11 +64,7 @@ function listScopeTablePairs(
 function listConfigurationWeakenings(base: Settings, head: Settings, tracked: string[]): Weakening[] {
     const removals = listRemovedConfigurations(head);
     return listScopeTablePairs(base, head).flatMap(({ scopePath, table, counterpart: kept }) => {
-        if (
-            kept === undefined &&
-            tracked.every((path) => !(scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`)))
-        )
-            return [];
+        if (kept === undefined && tracked.every((path) => !isInFolder(path, scopePath))) return [];
         const removed = new Set([
             ...table.configurations.filter((name) => kept?.configurations.includes(name) !== true),
             ...(kept === undefined ? [] : Object.keys(kept.removed_configurations)).filter(
@@ -107,18 +106,28 @@ function listSettingMoves(base: Settings, head: Settings): Weakening[] {
     return listScopeTablePairs(head, base).flatMap(({ scopePath, table, counterpart: previous }) => {
         if (previous === undefined) return [];
         const available = buildAvailableSettings(selectConfigurationsForScope(head, scopePath), head.level);
-        const keys = new Set([...listWrittenKeys(table, available), ...listWrittenKeys(previous, available)]);
+        const baseSettings = buildAvailableSettings(selectConfigurationsForScope(base, scopePath), base.level);
+        const keys = new Set([...listWrittenKeys(table, available), ...listWrittenKeys(previous, baseSettings)]);
         const place = scopePath === '' ? '' : ` in ${scopePath}`;
         return [...keys].flatMap((key) => {
             const moved = getSettingValue(available, head, key, scopePath);
-            const before = getSettingValue(available, base, key, scopePath);
-            if (moved === undefined || !isWeakening(moved.setting, moved.value, before?.value)) return [];
-            const values = `from ${JSON.stringify(before?.value)} to ${JSON.stringify(moved.value)}`;
+            const before = getSettingValue(baseSettings, base, key, scopePath);
+            if (
+                moved === undefined ||
+                before === undefined ||
+                isDeepStrictEqual(before.value, moved.value) ||
+                !isWeakening(moved.setting, moved.value, before.value)
+            )
+                return [];
+            const from = JSON.stringify(before.value);
+            const to = JSON.stringify(moved.value);
+            const fingerprint = `setting:${encodeURIComponent(scopePath || '.')}/${key}:${encodeURIComponent(from)}->${encodeURIComponent(to)}`;
             return [
                 {
                     rule: WEAKENING_RULES.setting,
                     file: SETTINGS_FILE,
-                    change: `${key} moves ${values}${place}`,
+                    fingerprint,
+                    change: `${key} moves from ${from} to ${to}${place}`,
                     reason: moved.reason,
                 },
             ];
@@ -140,32 +149,41 @@ function listImportRuleWeakenings(base: Settings, head: Settings, tracked: strin
         ...base.import_rule.flatMap(({ name, paths }, baseIndex) => {
             const index = head.import_rule.findIndex((each) => each.name === name);
             const kept = head.import_rule[index];
+            const target = `${rule}:${encodeURIComponent(name)}`;
             if (kept === undefined)
-                return owned.has(baseIndex) ? [{ rule, file, change: `The import rule "${name}" goes` }] : [];
+                return owned.has(baseIndex)
+                    ? [{ rule, file, fingerprint: `${target}:removed`, change: `The import rule "${name}" goes` }]
+                    : [];
             // The first name is the rule itself. Compare only the names that can_import or the rules above give.
             const [, ...allowed] = listAllowedImportRules(base.import_rule, baseIndex);
             const [, ...reached] = listAllowedImportRules(head.import_rule, index);
-            const imports = reached
-                .filter((each) => names.has(each) && !allowed.includes(each))
-                .map((name) => `"${name}"`);
+            const imports = reached.filter((each) => names.has(each) && !allowed.includes(each));
             const added = kept.paths.filter((path) => !paths.includes(path));
-            const importList = new Intl.ListFormat('en', { type: 'conjunction' }).format(imports);
             return [
-                ...(imports.length > 0
-                    ? [{ rule, file, change: `The import rule "${name}" may import ${importList}` }]
-                    : []),
-                ...(added.length > 0
-                    ? [{ rule, file, change: `The import rule "${name}" covers ${added.join(', ')}` }]
-                    : []),
+                ...imports.map((each) => ({
+                    rule,
+                    file,
+                    fingerprint: `${target}->${encodeURIComponent(each)}`,
+                    change: `The import rule "${name}" may import "${each}"`,
+                })),
+                ...added.map((path) => ({
+                    rule,
+                    file,
+                    fingerprint: `${target}:path:${encodeURIComponent(path)}`,
+                    change: `The import rule "${name}" covers ${path}`,
+                })),
             ];
         }),
         ...listScopeTablePairs(base, head).flatMap(({ scopePath, table, counterpart }) => {
             const kept = counterpart?.javascript?.import_boundaries ?? [];
             const removed = (table.javascript?.import_boundaries ?? []).filter((folder) => !kept.includes(folder));
             const place = scopePath === '' ? '' : ` in ${scopePath}`;
-            return removed.length === 0
-                ? []
-                : [{ rule, file, change: `javascript.import_boundaries loses ${removed.join(', ')}${place}` }];
+            return removed.map((folder) => ({
+                rule,
+                file,
+                fingerprint: `${rule}:${encodeURIComponent(scopePath || '.')}:boundary:${encodeURIComponent(folder)}`,
+                change: `javascript.import_boundaries loses ${folder}${place}`,
+            }));
         }),
     ];
 }
@@ -176,19 +194,14 @@ not a table replaces the whole shipped table.
 */
 function listChangedOptionKeys(shippedTable: object, option: unknown): string[] {
     const keys = Object.keys(shippedTable);
-    if (typeof option !== 'object' || option === null || Array.isArray(option) || option instanceof Date) return keys;
+    if (!isTable(option)) return keys;
     return keys.filter((key) => !isDeepStrictEqual(Reflect.get(option, key), Reflect.get(shippedTable, key)));
 }
 
 function listMovedOptionKeys(shipped: unknown, options: readonly unknown[]): string[] {
     const shippedOptions = Array.isArray(shipped) ? shipped.slice(1) : [];
     return shippedOptions.flatMap((shippedOption: unknown, index) =>
-        typeof shippedOption !== 'object' ||
-        shippedOption === null ||
-        Array.isArray(shippedOption) ||
-        shippedOption instanceof Date
-            ? []
-            : listChangedOptionKeys(shippedOption, options[index]),
+        isTable(shippedOption) ? listChangedOptionKeys(shippedOption, options[index]) : [],
     );
 }
 
@@ -218,31 +231,35 @@ function listRuleOptionWeakenings(base: Settings, head: Settings): Weakening[] {
     });
 }
 
-/**
-Read the gspot.toml that the run compares with: the one of its base, or of HEAD when the run has none. With nothing to
-compare, stop with a skip and not a pass. That happens when the revision lacks gspot.toml, or when the run has no base
-and Git holds gspot.toml unchanged at HEAD.
-*/
-async function readBaseSettingsText({ root, cancelSignal, selection }: CheckSession): Promise<string> {
+async function assertSettingsChanged({ root, cancelSignal, selection }: CheckSession, commit: string): Promise<void> {
+    const committed = await listCommittedPaths(root, [SETTINGS_FILE], commit, cancelSignal);
+    if (!committed.has(SETTINGS_FILE)) return;
+    const isLocal = selection === undefined || (selection.content === 'working-tree' && selection.shallow !== true);
+    throw new CheckStop('skipped', isLocal ? WEAKENING_LOCAL_NOTE : WEAKENING_UNCHANGED_NOTE);
+}
+
+// A missing base leaves no pair of files to compare.
+async function readBaseSettingsText(session: CheckSession): Promise<string> {
+    const { root, cancelSignal, selection } = session;
     const base = selection?.base;
     const commit = base ?? (await readHead(root, cancelSignal));
-    if (commit === undefined)
-        throw new CheckStop(
-            'skipped',
-            WEAKENING_ADDED_FILE_NOTE.replace('{revision}', () => base ?? 'HEAD'),
-        );
-    if (base === undefined) {
-        const committed = await listCommittedPaths(root, [SETTINGS_FILE], commit, cancelSignal);
-        if (committed.has(SETTINGS_FILE)) throw new CheckStop('skipped', WEAKENING_UNCHANGED_NOTE);
+    if (commit !== undefined) {
+        if (base === undefined) await assertSettingsChanged(session, commit);
+        const texts = await readCommittedTexts(root, (path) => path === SETTINGS_FILE, commit, cancelSignal);
+        const text = texts.get(SETTINGS_FILE);
+        if (text !== undefined) return text;
     }
-    const texts = await readCommittedTexts(root, (path) => path === SETTINGS_FILE, commit, cancelSignal);
-    const text = texts.get(SETTINGS_FILE);
-    if (text === undefined)
-        throw new CheckStop(
-            'skipped',
-            WEAKENING_ADDED_FILE_NOTE.replace('{revision}', () => base ?? 'HEAD'),
-        );
-    return text;
+    throw new CheckStop(
+        'skipped',
+        WEAKENING_ADDED_FILE_NOTE.replace('{revision}', () => base ?? 'HEAD'),
+    );
+}
+
+function formatWeakeningHelp(rule: string, fingerprint: string | undefined): string {
+    if (fingerprint === undefined && Object.hasOwn(WEAKENING_FIXES, rule))
+        return WEAKENING_FIXES[rule as keyof typeof WEAKENING_FIXES];
+    const command = formatIgnoreCommand('ignore', { check: WEAKENINGS_CHECK, rule: fingerprint ?? rule });
+    return `Undo the change or run \`${command}\`.`;
 }
 
 async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResult> {
@@ -263,18 +280,21 @@ async function checkWeakenings(session: CheckSession): Promise<BuiltInCheckResul
         files: tracked.includes(SETTINGS_FILE) ? [SETTINGS_FILE] : [],
         findings: weakenings
             .filter(({ reason }) => reason === undefined)
-            .map(({ rule, file, change }) => ({
+            .map(({ rule, file, change, fingerprint }) => ({
+                ...(fingerprint !== undefined && { fingerprint }),
                 file,
                 rule,
                 message: `${change}, with no reason.`,
-                help: Object.hasOwn(WEAKENING_FIXES, rule)
-                    ? WEAKENING_FIXES[rule as keyof typeof WEAKENING_FIXES]
-                    : `Undo the change, or run \`${formatIgnoreCommand('ignore', { check: WEAKENINGS_CHECK, rule })}\`.`,
+                help: formatWeakeningHelp(rule, fingerprint),
             })),
         notes: weakenings.flatMap(({ change, reason }) => (reason === undefined ? [] : [`${change}: ${reason}`])),
     };
 }
 
 export const GSPOT_WEAKENINGS_CHECKS: Readonly<Record<string, CheckCode>> = {
-    'gspot/weakenings': { check: checkWeakenings, explanations: WEAKENING_EXPLANATIONS },
+    'gspot/weakenings': {
+        check: checkWeakenings,
+        explanations: WEAKENING_EXPLANATIONS,
+        changeTargets: WEAKENING_TARGETS,
+    },
 };

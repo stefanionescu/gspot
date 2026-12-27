@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
-import { INI_HEADING_CASES, COMMITLINT_KEY_SAMPLE } from '#tests/config/repository/projects.ts';
+import { INI_HEADING_CASES, COMMITLINT_KEY_SAMPLE } from '#tests/config/repository/setup.ts';
 
 test('INI tool headings include their exact sections and subsections', async () => {
     await using sandbox = await testdir({
@@ -93,4 +93,12 @@ test('a replaced package.json that is not UTF-8 gives no conflict, tracked or un
     ];
     expect(listConflictingConfigs(sandbox.path, tracked, [format])).toStrictEqual([]);
     expect(listConflictingConfigs(sandbox.path, [], [format])).toStrictEqual([]);
+});
+
+test('a whole file conflicts even outside the Git inventory and regardless of encoding', async () => {
+    await using sandbox = await testdir();
+    await writeFile(join(sandbox.path, '.sqlfluff'), Buffer.from([255, 254, 0]));
+    const sql = readConfigurations().get('sql')!;
+    const paths = listConflictingConfigs(sandbox.path, [], [sql]).map(({ path }) => path);
+    expect(paths).toContain('.sqlfluff');
 });

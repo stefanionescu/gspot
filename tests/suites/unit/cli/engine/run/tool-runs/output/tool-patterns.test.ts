@@ -4,29 +4,26 @@ import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { TOOL_PATTERN_CASES } from '#tests/config/engine/run.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
 
-test.each(TOOL_PATTERN_CASES)(
-    '$check reports actionable output and ignores summary lines',
-    async ({ check: id, code, output, expected }) => {
-        const located = expected.filter(({ file }) => file !== '');
-        await using sandbox = await testdir(Object.fromEntries(located.map(({ file }) => [file, ''])));
-        const check = getShippedCheck(id);
-        const shippedMessage = check.output.format === 'regex' ? (check.output.message ?? '') : '';
-        expect(
-            parseCommandFindings(
-                { check },
-                { code, stdout: output, stderr: '', end: 'exited', duration: 1 },
-                {
-                    root: sandbox.path,
-                    cwd: sandbox.path,
-                },
-                {},
-            ),
-        ).toStrictEqual({
-            findings: expected.map((finding) => ({
-                message: shippedMessage,
-                ...finding,
-                check: id,
-            })),
-        });
-    },
-);
+test.each(TOOL_PATTERN_CASES)('$name produces the expected findings', async ({ check: id, code, output, expected }) => {
+    const located = expected.filter(({ file }) => file !== '');
+    await using sandbox = await testdir(Object.fromEntries(located.map(({ file }) => [file, ''])));
+    const check = getShippedCheck(id);
+    const shippedMessage = check.output.format === 'regex' ? (check.output.message ?? '') : '';
+    expect(
+        parseCommandFindings(
+            { check },
+            { code, stdout: output, stderr: '', end: 'exited', duration: 1 },
+            {
+                root: sandbox.path,
+                cwd: sandbox.path,
+            },
+            {},
+        ),
+    ).toStrictEqual({
+        findings: expected.map((finding) => ({
+            message: shippedMessage,
+            ...finding,
+            check: id,
+        })),
+    });
+});

@@ -1,9 +1,8 @@
 import { testdir } from 'testdirs';
 import { sep, join } from 'node:path';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import type { RunCache } from '#cli/types/system.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
@@ -17,14 +16,7 @@ test('a tsconfig can extend a dependency installed above the repository', async 
         'app/tsconfig.json': '{"extends":"compiler-settings/tsconfig.json"}',
     });
     const root = join(sandbox.path, 'app');
-    expect(
-        readTsconfig(root, join(root, 'tsconfig.json'), {
-            root: realpathSync(root),
-            sources: new Map(),
-            texts: new WeakMap(),
-            values: new Map(),
-        })?.options.strict,
-    ).toBe(true);
+    expect(readTsconfig(root, join(root, 'tsconfig.json'), openRunCache(root))?.options.strict).toBe(true);
 });
 
 test('a tsconfig may name a target, a module, and a lib that the bundled compiler does not know yet', async () => {
@@ -32,12 +24,7 @@ test('a tsconfig may name a target, a module, and a lib that the bundled compile
         'tsconfig.json':
             '{"compilerOptions":{"strict":true,"target":"ES2099","module":"ES2099","lib":["ES2099.Promise"]}}',
     });
-    const read = readTsconfig(sandbox.path, join(sandbox.path, 'tsconfig.json'), {
-        root: realpathSync(sandbox.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    });
+    const read = readTsconfig(sandbox.path, join(sandbox.path, 'tsconfig.json'), openRunCache(sandbox.path));
     expect(read?.options.strict).toBe(true);
 });
 
@@ -48,12 +35,7 @@ test('a tsconfig keeps dependencies reached through a node_modules symlink reada
     });
     await using sandbox = await testdir({ 'tsconfig.json': '{"extends":"compiler-settings/tsconfig.json"}' });
     await symlink(join(dependencies.path, 'node_modules'), join(sandbox.path, 'node_modules'), 'dir');
-    const cache: RunCache = {
-        root: realpathSync(sandbox.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(sandbox.path);
     expect(readTsconfig(sandbox.path, join(sandbox.path, 'tsconfig.json'), cache)?.options.strict).toBe(true);
 });
 
@@ -90,21 +72,11 @@ test('tsconfig reads share one run cache per run and keep folders apart', async 
         'base.json': '{"compilerOptions":{"strict":true}}',
     });
     await using second = await testdir({ 'tsconfig.json': '{"compilerOptions":{"strict":false}}' });
-    const cache: RunCache = {
-        root: realpathSync(first.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(first.path);
     const path = join(cache.root, 'tsconfig.json');
     const initial = readTsconfig(cache.root, path, cache)!;
     expect(initial.options.strict).toBe(true);
-    const secondReads: RunCache = {
-        root: realpathSync(second.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const secondReads = openRunCache(second.path);
     expect(() => readTsconfig(second.path, path, secondReads)).toThrow(
         matchFields<GspotError>({
             name: 'GspotError',
@@ -114,20 +86,10 @@ test('tsconfig reads share one run cache per run and keep folders apart', async 
     );
     await writeFile(join(first.path, 'base.json'), '{"compilerOptions":{"strict":false}}');
     expect(readTsconfig(cache.root, path, cache)).toStrictEqual(initial);
-    const next: RunCache = {
-        root: realpathSync(first.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const next = openRunCache(first.path);
     expect(readTsconfig(next.root, path, next)?.options.strict).toBe(false);
     await writeFile(join(first.path, 'base.json'), '{');
-    const invalid: RunCache = {
-        root: realpathSync(first.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const invalid = openRunCache(first.path);
     expect(() => readTsconfig(invalid.root, path, invalid)).toThrow(
         matchFields<GspotError>({
             name: 'GspotError',
@@ -139,12 +101,7 @@ test('tsconfig reads share one run cache per run and keep folders apart', async 
 
 test('a tsconfig that extends a missing file names that file', async () => {
     await using sandbox = await testdir({ 'tsconfig.json': '{"extends":"./missing-base.json"}' });
-    const cache: RunCache = {
-        root: realpathSync(sandbox.path),
-        sources: new Map(),
-        texts: new WeakMap(),
-        values: new Map(),
-    };
+    const cache = openRunCache(sandbox.path);
     const nativeMissing = join(sandbox.path, 'missing-base.json');
     const missing = sep === '/' ? nativeMissing : nativeMissing.split(sep).join('/');
     expect(() => readTsconfig(cache.root, join(cache.root, 'tsconfig.json'), cache)).toThrow(

@@ -1,5 +1,17 @@
 export const MARKDOWN_FENCE_CASES = [
     {
+        name: 'an omitted argument list beside a broken call',
+        markdown: `\`\`\`javascript
+send(...);
+\`\`\`
+
+\`\`\`javascript
+send(;
+\`\`\`
+`,
+        lines: [6],
+    },
+    {
         name: 'a YAML fence beside one that parses',
         markdown: `\`\`\`yaml
 value: [

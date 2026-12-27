@@ -1,29 +1,16 @@
 ---
-title: Editors
-description: "Editor extensions read the same generated config files as gspot."
+title: Set up your editor
+description: "Find the config files your editor can load and verify that saved files pass the same checks."
 ---
 
-The ESLint and Prettier extensions run the packages of
-your project, not the copies that gspot installs, so their versions can differ, as the output of each extension shows.
+Point your editor at the tool settings that gspot generates.
 
-## Before you open the editor
-
-Run `gspot install` in each clone first, because the generated config files load their plugins from
-`.gspot/node_modules` and `.gspot/.venv`, which it fills.
-
-If your project does not depend on ESLint itself, add this setting to the VS Code workspace settings, so that the ESLint
-extension uses the ESLint that gspot installs:
-
-```json title=".vscode/settings.json"
-{
-    "eslint.nodePath": ".gspot/node_modules"
-}
-```
+Run `gspot install` in the clone. It installs the plugins that the generated configs load.
+Run `gspot doctor` to check that the tools are ready.
 
 ## How editors find the generated config files
 
-gspot writes the config files of the tools in `.gspot/`. For most tools, it also writes a pointer file: a small config
-file at the path where the tool and its editor extension look, which loads the config file in `.gspot/`.
+Open the project root in your editor. These files load the settings under `.gspot/`.
 
 | Tool         | Pointer file                                 |
 | ------------ | -------------------------------------------- |
@@ -35,14 +22,23 @@ file at the path where the tool and its editor extension look, which loads the c
 | basedpyright | `pyrightconfig.json`                         |
 | SwiftLint    | `.swiftlint.yml`, also in Swift test folders |
 
-gspot also writes the `[format]` settings into `.editorconfig`, so each editor that reads `.editorconfig` uses them.
-[Files and caches](/docs/reference/generated-files/) lists every file that gspot writes.
+Editors that read `.editorconfig` also use the project's indentation and line endings.
+If ESLint or Prettier reports different results in the editor, compare the tool version and config path in the
+extension's output with `gspot check --only javascript/eslint,format/prettier --verbose`.
+
+For a project without its own ESLint dependency, point the [VS Code ESLint extension](https://github.com/microsoft/vscode-eslint)
+at the packages gspot installed.
+
+```json title=".vscode/settings.json"
+{
+    "eslint.nodePath": ".gspot/node_modules"
+}
+```
 
 ## Tools without a pointer file
 
-These tools cannot load a config file from another path, so gspot passes the config file with `--config` when it runs
-them. An editor extension without that path uses the defaults of the tool, and format on save then writes text that the
-check rejects:
+These extensions accept an explicit config path. Choose the ones you use and copy their settings into the
+workspace file.
 
 | Tool                      | VS Code extension                                                               |
 | ------------------------- | ------------------------------------------------------------------------------- |
@@ -51,8 +47,6 @@ check rejects:
 | Vale, which runs at `all` | [Vale VSCode](https://github.com/chrischinchilla/vale-vscode)                   |
 | SQLFluff                  | [vscode-sqlfluff](https://github.com/sqlfluff/vscode-sqlfluff)                  |
 | SwiftFormat               | [vscode-swiftformat](https://github.com/vknabel/vscode-swiftformat)             |
-
-Give each extension that you use the path in `.gspot/configurations/<configuration>/`:
 
 ```json title=".vscode/settings.json"
 {
@@ -64,11 +58,12 @@ Give each extension that you use the path in `.gspot/configurations/<configurati
 }
 ```
 
-Do not add a config file of your own for these tools, such as `.taplo.toml`, because `gspot/conflicting-configs` reports
-it.
+Save a file and run its check. For a TOML file, use `gspot check --only toml/taplo <file>`.
+If formatting differs, check the extension's path against the [generated files](/docs/reference/generated-files/).
+Adding another tool config can trigger `gspot/conflicting-configs`.
 
 ## Validate `gspot.toml`
 
-SchemaStore lists the [JSON Schema of `gspot.toml`](/gspot.schema.json) for the newest gspot version, so an editor that
-reads SchemaStore checks `gspot.toml` as you type. That schema follows the newest gspot release, so it can differ from
-the version that you pin. On every run, gspot checks `gspot.toml` against the version that your repository pins.
+Use the [JSON Schema for `gspot.toml`](/gspot.schema.json) for suggestions in the editor.
+The online schema can differ from the version in your project. Run `gspot list settings` with the installed CLI
+to check which settings it accepts.

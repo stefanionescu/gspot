@@ -73,7 +73,9 @@ const gspotImportBoundariesList = [
     {
         "folders": importBoundaryFolders,
         "aliases": {
+            "@gspothq/cli/reference": "packages/cli/src/reference.ts",
             "#cli/*": "packages/cli/src/*",
+            "#cli-scripts/*": "packages/cli/scripts/*",
             "#tests/*": "tests/*",
             "#cli-package": "packages/cli/package.json",
             "#eslint-plugin/*": "packages/eslint-plugin/src/*",
@@ -730,7 +732,7 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"cli-types\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", and \"main\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"cli-types\" may import its own files and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
@@ -744,17 +746,7 @@ const block2 = setLevelRules({"settings": {
                                 "categories": {
                                     "anyOf": [
                                         "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands",
-                                        "rule \"main"
+                                        "rule \"settings"
                                     ]
                                 }
                             }
@@ -1451,7 +1443,7 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"docs\" may import its own files, \"main\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"docs\" may import its own files, \"main\", \"plugin-config\", \"plugin\", \"docs-config\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
@@ -1467,7 +1459,6 @@ const block2 = setLevelRules({"settings": {
                                         "rule \"docs",
                                         "rule \"main",
                                         "rule \"plugin-config",
-                                        "rule \"plugin-types",
                                         "rule \"plugin",
                                         "rule \"docs-config",
                                         "rule \"docs-types"
@@ -1490,7 +1481,7 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests-config\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", and \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests-config\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
@@ -1513,10 +1504,7 @@ const block2 = setLevelRules({"settings": {
                                         "rule \"engine",
                                         "rule \"configurations",
                                         "rule \"generation",
-                                        "rule \"commands",
-                                        "rule \"main",
-                                        "rule \"cli-types",
-                                        "rule \"tests-setup"
+                                        "rule \"commands"
                                     ]
                                 }
                             }
@@ -1536,7 +1524,7 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests-types\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-types\", \"plugin-types\", and \"tests-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests-types\" may import its own files, \"system\", \"parsers\", \"settings\", and \"engine\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
@@ -1552,18 +1540,8 @@ const block2 = setLevelRules({"settings": {
                                         "rule \"tests-types",
                                         "rule \"system",
                                         "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
                                         "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands",
-                                        "rule \"main",
-                                        "rule \"cli-types",
-                                        "rule \"plugin-types",
-                                        "rule \"tests-config"
+                                        "rule \"engine"
                                     ]
                                 }
                             }
@@ -1949,7 +1927,6 @@ export default setRuleOptions(defineConfig([
         ".stylelintrc.yml",
         "eslint.config.mjs",
         "prettier.config.mjs",
-        "packages/cli/README.md",
         "tests/setup/runner/test-tools.lock",
         "docs/worker-configuration.d.ts",
         "docs/cloudflare-env.d.ts",

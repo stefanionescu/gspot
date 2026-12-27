@@ -1,9 +1,8 @@
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { StartRunner } from '#cli/types/repository.ts';
-import { HOOK_CHECKS } from '#cli/config/tools/installers.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import type { HookName, GeneratedFile } from '#cli/types/tools.ts';
+import { GSPOT_PATHS, HOOK_COMMANDS } from '#cli/config/manifests.ts';
 import { LFS_HOOKS, HOOK_SHEBANG } from '#cli/config/repository/setup.ts';
 
 import {
@@ -20,7 +19,7 @@ function buildInstallGuard(name: Exclude<StartRunner['name'], 'mise'>): string {
     const pnp = name === 'yarn' ? `test -f ${YARN_PNP_FILE} || ` : '';
     const installed = `test -f node_modules/${cliPackage.name}/package.json`;
     const messageText = `gspot is not installed in this worktree. Run ${name} install, then gspot install.`;
-    const message = UNQUOTED_ARGUMENT.test(messageText) ? messageText : `'${messageText.replaceAll("'", "'\"'\"'")}'`;
+    const message = quoteArgument(messageText);
     return String.raw`${pnp}${installed} || { printf '%s\n' ${message} >&2; exit 2; }`;
 }
 
@@ -31,8 +30,8 @@ function buildHookScript(name: HookName, runner: StartRunner, lfsHooks: readonly
     const missing = `${HOOK_PROGRAM_MISSING.replaceAll('<program>', () => program).replace('$PATH', '%s')}\n`;
     const messagePathLines = name === 'commit-msg' ? COMMIT_MESSAGE_PATH_LINES : [];
     const isLfs = lfsHooks.includes(name);
-    const check = `${command} ${HOOK_CHECKS[name].arguments}`;
-    const quotedMissing = UNQUOTED_ARGUMENT.test(missing) ? missing : `'${missing.replaceAll("'", "'\"'\"'")}'`;
+    const check = `${command} ${HOOK_COMMANDS[name].arguments}`;
+    const quotedMissing = quoteArgument(missing);
     const body = [
         ...(isLfs ? [LFS_MISSING_GUARD, PUSH_INPUT_SAVE] : []),
         ...messagePathLines,

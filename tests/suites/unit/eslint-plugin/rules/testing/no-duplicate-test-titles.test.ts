@@ -28,15 +28,25 @@ ruleTester.run('no-duplicate-test-titles', noDuplicateTestTitles, {
     ],
     invalid: [
         ...[
-            'const { it } = require("vitest");\nit("adds", () => {}); it("adds", () => {});',
-            'const it = require("vitest").it;\nit("adds", () => {}); it("adds", () => {});',
-            'const test = require("node:test");\ntest("adds", () => {}); test("adds", () => {});',
-        ].map((code) => ({
-            code,
+            {
+                name: 'destructured Vitest import without a declared require',
+                code: 'const { it } = require("vitest");\nit("adds", () => {}); it("adds", () => {});',
+            },
+            {
+                name: 'Vitest property access without a declared require',
+                code: 'const it = require("vitest").it;\nit("adds", () => {}); it("adds", () => {});',
+            },
+            {
+                name: 'Node test import without a declared require',
+                code: 'const test = require("node:test");\ntest("adds", () => {}); test("adds", () => {});',
+            },
+        ].map((sample) => ({
+            ...sample,
             filename: join(root, 'plain/a.test.ts'),
             errors: [{ messageId: 'duplicate' as const, line: 2 }],
         })),
         {
+            name: 'duplicate Vitest titles with require declared as a global',
             code: 'const { it } = require("vitest");\nit("adds", () => {}); it("adds", () => {});',
             filename: join(root, 'plain/a.test.ts'),
             languageOptions: { globals: { require: 'readonly' } },

@@ -1,7 +1,7 @@
 allowed_words = ["Markdown"]
 
 [configuration]
-description = "Markdown files: the markdownlint rules, and code blocks that parse."
+description = "Check Markdown syntax and the code samples inside fenced blocks."
 title = "Markdown"
 
 [files]

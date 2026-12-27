@@ -66,6 +66,7 @@ export const GSPOT_PATHS = {
     rules: `${GSPOT_FOLDER}/rules`,
     hooks: `${GSPOT_FOLDER}/hooks`,
     gitignore: `${GSPOT_FOLDER}/.gitignore`,
+    outputs: `${GSPOT_FOLDER}/outputs.json`,
     miseProject: `${GSPOT_FOLDER}/${MISE_CONFIG_FILE}`,
     miseLockfile: `${GSPOT_FOLDER}/${MISE_LOCKFILE}`,
     npmProject: `${GSPOT_FOLDER}/${PACKAGE_JSON}`,
@@ -92,6 +93,7 @@ export const SHIPPED_CHECKSUM_PATTERN = /^sha256:[a-f0-9]{64}$/u;
 export const VALID_UNICODE_MESSAGE = 'Use a valid Unicode regular expression.';
 
 // manifest field values
+export const POSTGRES_MIGRATIONS_PATH = '{setting:postgres.migrations_folder}/**/*.sql';
 export const CASE_NAMES = [
     'camel',
     'camel-acronym',
@@ -152,7 +154,6 @@ export const NAMED_CATEGORIES = [
 ] as const;
 export const ROOT_RUNS: ReadonlyArray<(typeof CHECK_RUNS)[number]> = ['once', 'history'];
 export const SETTING_LANGUAGES = ['typescript', 'javascript', 'python', 'bash', 'swift', 'sql', 'css', 'html'] as const;
-export const STAGES = ['commit', 'push', 'manual', 'message'] as const;
 export const TOOL_KINDS = ['program', 'package'] as const;
 
 // manifest files
@@ -162,3 +163,19 @@ export const MANIFEST_FILE = 'manifest.toml';
 export const RULES_FOLDER = 'rules';
 export const SHIPPED_FILES_FOLDER = 'files';
 export const SOURCE_FILE_GROUPS = ['language', 'framework'] as const;
+
+// stages and hooks
+const COMMIT_STAGE = 'commit';
+const MESSAGE_STAGE = 'message';
+const PUSH_STAGE = 'push';
+export const CHECK_STAGES = [COMMIT_STAGE, PUSH_STAGE] as const;
+export const STAGES = [...CHECK_STAGES, 'manual', MESSAGE_STAGE] as const;
+const MESSAGE_HOOK = 'commit-msg';
+const PUSH_HOOK = 'pre-push';
+export const CHECK_INPUT_HOOKS = [PUSH_HOOK, MESSAGE_HOOK] as const;
+export const INSTALLED_HOOKS = ['pre-commit', ...CHECK_INPUT_HOOKS] as const;
+export const HOOK_COMMANDS = {
+    'pre-commit': { arguments: `check --staged --only ${COMMIT_STAGE}`, stage: COMMIT_STAGE },
+    [PUSH_HOOK]: { arguments: `check --hook ${PUSH_HOOK} -- "$@"`, stage: PUSH_STAGE },
+    [MESSAGE_HOOK]: { arguments: `check --hook ${MESSAGE_HOOK} -- "$1"`, stage: MESSAGE_STAGE },
+} as const satisfies Record<(typeof INSTALLED_HOOKS)[number], { arguments: string; stage: (typeof STAGES)[number] }>;

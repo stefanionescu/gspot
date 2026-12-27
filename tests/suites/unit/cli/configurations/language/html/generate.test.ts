@@ -6,6 +6,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SITE_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { BUILT_PAGE_ERRORS } from '#tests/config/configurations/language/html.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 test.each(['html/html-validate', 'site/html-validate'])(
@@ -72,18 +73,18 @@ test('source HTML needs integrity on a script or stylesheet from another origin,
     ).toStrictEqual([]);
 });
 
-test.each([
-    ['a Starlight site', '{"private":true,"dependencies":{"@astrojs/starlight":"0.0.0-test"}}', []],
-    ['another site', '{"private":true}', ['no-implicit-button-type', 'unique-landmark']],
-])('the built pages of %s report the markup that its packages write: %j', async (_name, packageJson, expected) => {
-    const content = await readGeneratedFile(
-        buildSandboxSettings(['html', SITE_CONFIGURATION]),
-        getManifestTarget(SITE_CONFIGURATION, 'html-validate.json'),
-        { 'package.json': packageJson, 'index.html': '<!doctype html><title>Root</title>' },
-    );
-    const page =
-        '<!doctype html><html lang="en"><head><title>Example</title></head><body><nav><a href="/">Home</a></nav><nav><a href="/docs/">Docs</a></nav><button>Copy</button></body></html>';
-    const report = await new HtmlValidate(JSON.parse(content) as ConfigData).validateString(page);
-    const rules = new Set(report.results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId)));
-    expect(['no-implicit-button-type', 'unique-landmark'].filter((rule) => rules.has(rule))).toStrictEqual(expected);
-});
+test.each(['@astrojs/starlight', 'astro-expressive-code', 'expressive-code'])(
+    'installing %s leaves checks for local buttons, lists and navigation on',
+    async (dependency) => {
+        const content = await readGeneratedFile(
+            buildSandboxSettings(['html', SITE_CONFIGURATION]),
+            getManifestTarget(SITE_CONFIGURATION, 'html-validate.json'),
+            { 'package.json': JSON.stringify({ dependencies: { [dependency]: '0.0.0-test' } }) },
+        );
+        const validator = new HtmlValidate(JSON.parse(content) as ConfigData);
+        const report = await validator.validateString(BUILT_PAGE_ERRORS.source);
+        expect(
+            report.results.flatMap(({ messages }) => messages.map(({ ruleId, line }) => [ruleId, line])),
+        ).toStrictEqual(BUILT_PAGE_ERRORS.findings);
+    },
+);

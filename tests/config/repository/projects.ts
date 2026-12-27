@@ -1,15 +1,4 @@
-// config conflicts
-export const COMMITLINT_KEY_SAMPLE = {
-    files: { '.commitlintrc.json': '{}', 'package.json': '{"commitlint":{}}' },
-    conflicts: [
-        { tool: 'commitlint', path: 'package.json', shared: true, key: 'commitlint', pointer: true },
-        { tool: 'commitlint', path: '.commitlintrc.json', shared: false },
-    ],
-} as const;
-export const INI_HEADING_CASES = [
-    ['too long', '[sqlfluffbox]\nvalue = 3\n'],
-    ['incomplete', '[sqlfluff\nvalue = 3\n'],
-] as const;
+import { join } from 'node:path';
 
 // gspot pin
 export const TRACKED_LOCKFILE_PIN = {
@@ -19,49 +8,6 @@ export const TRACKED_LOCKFILE_PIN = {
     },
     install: 'Run pnpm add --save-dev --save-exact @gspothq/cli@0.0.1.',
 } as const;
-
-// lint commands
-export const DEFAULT_TASK_RUNS = {
-    files: {
-        '.mise/tasks/build/_default': '#!/usr/bin/env bash\neslint .\n',
-        '.husky/pre-commit': 'mise run build\n',
-    },
-    rows: [
-        ['.husky/pre-commit', 1, 'hook', 'mise run build', 'eslint'],
-        ['.mise/tasks/build/_default', 2, 'mise-task', 'eslint .', 'eslint'],
-    ],
-};
-export const ESLINT_CONFIG_RUNS = {
-    files: {
-        'lefthook.jsonc': `{
-    // ESLint runs before each commit.
-    "pre-commit": { "commands": { "lint": { "run": "eslint ." } } }
-}
-`,
-        '.config/mise.toml': '[tasks.lint]\nrun = "eslint ."\n',
-    },
-    rows: [
-        ['lefthook.jsonc', 3, 'hook', 'eslint'],
-        ['.config/mise.toml', 2, 'mise-task', 'eslint'],
-    ],
-};
-export const ESLINT_SCRIPT_RUNS = {
-    files: {
-        Jenkinsfile: `node {
-    sh 'npx eslint .'
-    // sh 'npx eslint .'
-}
-`,
-        '.husky/pre-commit': 'npm test # eslint .\n',
-    },
-    rows: [['Jenkinsfile', 2, 'ci', 'eslint']],
-};
-export const JSON_PRE_COMMIT_RUNS = {
-    files: {
-        '.pre-commit-config.yaml': '{"repos": [{"hooks": [{"id": "eslint"}]}]}\n',
-    },
-    rows: [['.pre-commit-config.yaml', 1, 'pre-commit', 'eslint']],
-};
 
 // package managers
 export const IGNORED_LOCKFILE = {
@@ -216,21 +162,6 @@ fastAPI = {version = "*", extras = ["standard"]}
     },
 ] as const;
 
-// repository setup
-export const LINKED_RUFF_SECTION = {
-    tool: 'ruff',
-    path: 'pyproject.toml',
-    shared: true,
-    table: 'tool.ruff',
-} as const;
-export const SIMPLE_GIT_HOOKS_PACKAGES = [
-    {
-        text: '{"simple-git-hooks":{"pre-commit":"echo authored"}}',
-        hooks: [{ kind: 'simple-git-hooks' as const, path: 'package.json', files: [] }],
-    },
-    { text: '{}', hooks: [] },
-];
-
 // start runner
 export const NESTED_LOCKFILE_RUNNER = {
     files: {
@@ -267,6 +198,57 @@ export const OUTSIDE_PATTERNS = [
     '!../outside/**',
     '{src,../outside}/**',
     'src/{..,nested}/*.ts',
+] as const;
+export const OUTSIDE_WORKSPACE_FILES = [
+    {
+        name: 'npm parent glob',
+        path: 'package.json',
+        declaration: '{"workspaces":["../*"]}',
+        message: 'Workspace glob ../* in package.json ',
+        workspaceFolder: '',
+    },
+    {
+        name: 'pnpm parent path',
+        path: 'pnpm-workspace.yaml',
+        declaration: 'packages: ["../outside"]\n',
+        message: 'Workspace glob ../outside in pnpm-workspace.yaml ',
+        workspaceFolder: '',
+    },
+    {
+        name: 'Rush linked folder',
+        path: 'rush.json',
+        declaration: '{"projects":[{"packageName":"outside","projectFolder":"packages/linked"}]}',
+        message: `Workspace package ${join('packages/linked')} in rush.json `,
+        workspaceFolder: '',
+    },
+    {
+        name: 'parent path',
+        path: 'tools/package.json',
+        declaration: '{"workspaces":["../../outside"]}',
+        message: 'Workspace glob ../../outside in tools/package.json ',
+        workspaceFolder: 'tools',
+    },
+    {
+        name: 'absolute path',
+        path: 'tools/package.json',
+        declaration: '{"workspaces":["/etc/*"]}',
+        message: 'Workspace glob /etc/* in tools/package.json ',
+        workspaceFolder: 'tools',
+    },
+    {
+        name: 'negated parent path',
+        path: 'tools/package.json',
+        declaration: '{"workspaces":["packages/*","!../../x"]}',
+        message: 'Workspace glob !../../x in tools/package.json ',
+        workspaceFolder: 'tools',
+    },
+    {
+        name: 'nested Rush linked folder',
+        path: 'tools/rush.json',
+        declaration: '{"projects":[{"packageName":"outside","projectFolder":"../packages/linked"}]}',
+        message: `Workspace package ${join('../packages/linked')} in tools/rush.json `,
+        workspaceFolder: 'tools',
+    },
 ] as const;
 export const WORKSPACE_FILE_CASES = [
     { 'package.json': '{"workspaces":["packages/*"]}' },

@@ -1,4 +1,4 @@
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { EslintBlockBuilder } from '#cli/types/configurations/javascript.ts';
 
 import {
@@ -11,7 +11,7 @@ import {
 export const NESTJS_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = {
     nestjs: (scope) => {
         const { eslintFiles, path: scopePath, dependencies: scopeDependencies } = scope;
-        const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const folder = escapeGlobLiteral(scopePath);
         const scopeTsPattern = scopePath === '' ? TS_PATTERN : `${folder}/${TS_PATTERN}`;
         return [
             {

@@ -264,7 +264,7 @@ its own.
 export async function parseGrammarComments(
     grammar: GrammarName,
     text: string,
-    { source = text, cache }: { source?: string; cache?: ParseCache | undefined } = {},
+    { source = text, cache }: { source?: string; cache: ParseCache | undefined },
 ): Promise<SourceComment[]> {
     using tree = await parseSource(grammar, source, cache);
     const comments = tree.rootNode

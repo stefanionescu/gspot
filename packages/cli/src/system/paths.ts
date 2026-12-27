@@ -11,6 +11,14 @@ import {
 } from '#cli/config/system.ts';
 
 /**
+Compare repository paths. Git uses slashes on every platform. The empty folder is the root.
+*/
+export function isInFolder(path: string, folder: string, excluded?: readonly string[]): boolean {
+    if (folder !== '' && path !== folder && !path.startsWith(`${folder}/`)) return false;
+    return excluded?.some((child) => isInFolder(path, child)) !== true;
+}
+
+/**
 Find the path from a folder to a path, with `/` separators on every platform, or undefined when the path sits outside
 the folder. The folder itself has the empty path. A path on another drive sits outside, because its path from the
 folder is absolute.

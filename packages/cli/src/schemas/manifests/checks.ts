@@ -21,6 +21,7 @@ import {
     DEFAULT_FILE_PATTERN,
     DEFAULT_OUTPUT_FORMAT,
     DEFAULT_GROUPED_PATTERN,
+    POSTGRES_MIGRATIONS_PATH,
 } from '#cli/config/manifests.ts';
 
 const findingExitCodesSchema = z.int().min(1).max(MAX_EXIT_CODE).array();
@@ -158,6 +159,13 @@ const generatorOutputSchema = z.union([
     })),
 ]);
 
+// Expand the shorthand before planning so explain, deleted files and command runs share the same selector.
+const checkFilesSchema = filesSchema
+    .extend({ migrations: z.literal(true).optional() })
+    .transform(({ migrations, ...files }) =>
+        migrations === true ? { ...files, paths: [...files.paths, POSTGRES_MIGRATIONS_PATH] } : files,
+    );
+
 export const checkFieldsSchema = z.strictObject({
     ...commandCheckFields,
     output: outputSchema.optional(),
@@ -198,7 +206,7 @@ export const checkFieldsSchema = z.strictObject({
     needs: z.enum(CHECK_NEEDS).array().min(1).optional(),
     operating_systems: operatingSystemSchema.array().optional(),
     tool: z.union([z.string().min(1), z.string().min(1).array().min(1)]).optional(),
-    files: filesSchema.optional(),
+    files: checkFilesSchema.optional(),
     cwd: z.enum(CHECK_CWD_VALUES).optional(),
     summary: nonemptyStringSchema,
     example: z.string().trim().min(1),

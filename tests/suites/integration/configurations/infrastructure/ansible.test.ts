@@ -1,19 +1,17 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { COMMAND_PLAYBOOK } from '#tests/config/setup/configurations.ts';
+import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config/integration/infrastructure.ts';
 
-const hasAnsibleLintBuild =
-    findMissingBuild(getTool(readConfigurations().values(), 'ansible-lint'), host) === undefined;
+const hasAnsibleLintBuild = findMissingBuild(getTool(readConfigurations().values(), 'ansible-lint')) === undefined;
 
 const ANSIBLE_LINT_CHECK = ['check', '--only', 'ansible/ansible-lint', '--json'] as const;
 
@@ -21,14 +19,17 @@ const SHORT_ACTION_PLAYBOOK = ANSIBLE_PLAYBOOK.replace('ansible.builtin.systemd:
 
 describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
     const installedSandbox = createSharedSandbox(ANSIBLE_SANDBOX);
+    const settings = buildSandboxSettings(['ansible'], {
+        level: 'all',
+        scopes: [{ path: 'app', configurations: ['ansible'] }],
+    });
+
+    const expectedChecks = ['', 'app'].map((scope) => ({ check: 'ansible/ansible-lint', scope }));
 
     test('reports command-instead-of-module in the root and in a scope without ansible.cfg, and passes after the fix', async () => {
         const { root, run } = installedSandbox();
         const sourceFiles = {
-            'gspot.toml': buildSandboxSettings(['ansible'], {
-                level: 'all',
-                scopes: [{ path: 'app', configurations: ['ansible'] }],
-            }),
+            'gspot.toml': settings,
             'requirements.yml': 'collections: []\n',
             'site.yml': COMMAND_PLAYBOOK,
             'app/requirements.yml': 'collections: []\n',
@@ -50,18 +51,14 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         await writeFile(join(root, 'site.yml'), ANSIBLE_PLAYBOOK);
         await writeFile(join(root, 'app/site.yml'), ANSIBLE_PLAYBOOK);
         const correctedOutput = await run(root, ANSIBLE_LINT_CHECK);
-        const corrected = runReportSchema.parse(JSON.parse(correctedOutput.stdout));
-        expect(corrected.exitCode, JSON.stringify(corrected)).toBe(0);
+        expect(parsePassingReport(correctedOutput).checks).toMatchObject(expectedChecks);
     });
 
     test('uses the profile of level all next to the root and scope ansible.cfg files', async () => {
         const { root, run } = installedSandbox();
         await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
             files: {
-                'gspot.toml': buildSandboxSettings(['ansible'], {
-                    level: 'all',
-                    scopes: [{ path: 'app', configurations: ['ansible'] }],
-                }),
+                'gspot.toml': settings,
                 'deploy/ansible.cfg': ANSIBLE_CONFIG,
                 'deploy/site.yml': SHORT_ACTION_PLAYBOOK,
                 'app/deploy/ansible.cfg': ANSIBLE_CONFIG,
@@ -79,7 +76,6 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         await writeFile(join(root, 'deploy/site.yml'), ANSIBLE_PLAYBOOK);
         await writeFile(join(root, 'app/deploy/site.yml'), ANSIBLE_PLAYBOOK);
         const fixedOutput = await run(root, ANSIBLE_LINT_CHECK);
-        const fixed = runReportSchema.parse(JSON.parse(fixedOutput.stdout));
-        expect(fixed.exitCode, JSON.stringify(fixed)).toBe(0);
+        expect(parsePassingReport(fixedOutput).checks).toMatchObject(expectedChecks);
     });
 });

@@ -1,67 +1,53 @@
 ---
-title: Python
-description: "gspot checks Python code with Ruff, which lints and formats it, with basedpyright for types, with pydoclint for docstrings, and with deptry for dependencies."
+title: Python projects
+description: "Resolve missing Python modules and check imports, types, docstrings and unused code."
 configurations: [python]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-<ChecksTable />
+Install the project dependencies before running the type checks.
 
-To limit which module may import which, see [Import rules](/docs/import-rules/#python). For pytest, see
-[Tests](/docs/testing/).
+## Prepare the environment
 
-## Before you start
+If the repository has no `package.json`, follow the mise instructions in the [quickstart](/docs/quickstart/).
+Activate the project's Python environment. Otherwise, basedpyright, deptry and pytest look for `.venv` in the project.
 
-In a repository without a `package.json`, install gspot with mise, as the [Quickstart](/docs/quickstart/) shows.
-basedpyright, deptry, and pytest read the Python environment that your shell activated, such as one from Poetry or
-conda, and otherwise the `.venv` of the project. With uv, run `uv sync` before `gspot init` and again after each new
-clone.
+For a uv project, run `uv sync` in the project folder before `gspot init` and after each fresh clone.
+If you add `uv.lock` later, run `gspot install` so basedpyright finds the environment.
 
-If you add `uv.lock` after `gspot init`, run `gspot install` so that basedpyright finds `.venv`. gspot runs Ruff and its
-other Python tools on its own Python, so they work whatever Python version your project uses.
+## Fix a missing module
 
-## Quotes
+If `import httpx` fails, check what the project declares and what the active environment contains.
 
-Ruff formats Python strings with double quotes. To keep single quotes, run `gspot set format.quotes single`, which applies
-to every language.
+- `python/deptry` compares imports with declared dependencies. If the project uses `httpx` directly,
+  declare it even if another package also installs it.
+- `python/basedpyright` checks types and resolves imports. If `httpx` already appears in the manifest,
+  install the locked dependencies in the environment you use for the check.
 
-## Modules from outside the project
+For local sources outside the usual folders, set `python.import_folders`.
+For a module supplied by the host application, see
+[Modules that the host provides](/docs/import-rules/#modules-that-the-host-provides).
 
-List the modules that a host application provides in `python.externals`, as
-[Modules that the host provides](/docs/import-rules/#modules-that-the-host-provides) shows. List extra source
-folders in `python.import_folders`, and basedpyright and `structure/import-rules` then find the modules in them.
+## Check code and docstrings
 
-When the host application is outside the repository, add a `.pth` file that names the host folder to the `site-packages`
-folder of `.venv`. Python and basedpyright read the folder paths in a `.pth` file, as they do for an editable install:
+Before a commit, Ruff checks code and formatting. To use single quotes, run `gspot set format.quotes single`
+at the repository root. The change applies to every language that reads this setting.
 
-```shell title="example"
-echo "<host-folder>" > .venv/lib/<python-folder>/site-packages/host.pth
-```
-
-`<host-folder>` is the absolute path of the host application, and `<python-folder>` is the Python folder of the
-environment, such as `python3.12`.
-
-## Unused code and long functions
-
-At level `all`, `python/vulture` finds functions, classes, and attributes that no file of the scope uses, and code that
-never runs. It cannot tell the public API of a library from unused code, so level `basic` does not run it. A framework
-can call a definition by its name, which vulture does not see, so ignore the file that holds such a definition, with a
-reason:
-
-```shell
-gspot ignore python/vulture --paths nodes.py --reason "ComfyUI calls the execute method of each node."
-```
-
-At level `all`, `python/function-size` limits the lines of each function to
-[`limits.max_function_lines`](/docs/reference/gspot-toml/#limits.max_function_lines). To change the limit for Python, set
-`limits.python.max_function_lines` with a reason.
-
-## Docstring style
-
-pydoclint takes its docstring style from the first source that sets one, and otherwise uses the NumPy style:
+pydoclint compares docstrings with function parameters, return values, and exceptions.
+It uses the first style it finds in this order. If none applies, it uses NumPy.
 
 1. A `[tool.pydoclint]` style in `pyproject.toml`.
 2. The pydocstyle convention in the Ruff options of the project.
 3. `python.docstring_convention`, when it equals `google` or `numpy`.
 4. Google or NumPy sections that gspot finds in your docstrings.
+
+## Find unused code
+
+At level `all`, `python/vulture` reports unused definitions and unreachable code.
+If a framework loads a function by name, check the call before you remove the function.
+`python/function-size` also checks the [line limit](/docs/reference/gspot-toml/#limits.max_function_lines).
+
+See [Import rules](/docs/import-rules/#python) for module boundaries and [Tests](/docs/testing/) for pytest.
+
+<ChecksTable />

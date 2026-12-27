@@ -153,3 +153,30 @@ test('set identifies a table and names its settings without writing', async () =
     const failure = await assertRefusalWithoutWrites(sandbox.path, ['set', 'hooks', 'false'], 'arguments');
     expect(failure.message).toContain('hooks.enabled');
 });
+
+test('set refuses a scope override of the shared Vale rule without changing settings', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['prose'], { scopes: [{ path: 'app' }] }),
+        'app/example.md': '# Example\n',
+    });
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        ['set', 'prose.max_sentence_words', '40', '--reason', 'Long instructions', '--scope', 'app'],
+        'arguments',
+    );
+    expect(failure.message).toBe('prose.max_sentence_words applies to the whole repository. Leave out --scope.');
+});
+
+test.each([
+    { path: '.editorconfig', key: 'format.print_width', value: '101' },
+    { path: '.github/workflows/gspot.yml', key: 'ci.enabled', value: 'true' },
+])('set plans every destination before it could overwrite $path', async ({ path, key, value }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['sql'], { tables: '[ci]\nenabled = false\n' }),
+        'query.sql': 'SELECT 1;\n',
+        [path]: '# Handwritten file.\n',
+    });
+    const refused = await assertRefusalWithoutWrites(sandbox.path, ['set', key, value], 'writing');
+    expect(refused.message).toContain(path);
+    expect(refused.message).not.toContain('keeps this change');
+});

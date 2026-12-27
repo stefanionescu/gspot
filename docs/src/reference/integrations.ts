@@ -1,7 +1,8 @@
 import type { ListRow } from '#docs/types/mocks.ts';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import type { CliReference } from '#docs/types/reference.ts';
 import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import { excerptMarkdown, formatSettingsFile } from '#docs/mock-text.ts';
-import { CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
 import { INTEGRATION_TIMELINES } from '#docs/config/integration/timelines.ts';
 import { readRuleFile, findRuleConfiguration } from '#docs/reference/rule-files.ts';
 import type { IntegrationPage, IntegrationSlug, IntegrationFacts } from '#docs/types/pages.ts';
@@ -10,7 +11,6 @@ import {
     RULE_EXCERPT,
     FIRST_SENTENCE,
     RULE_FILE_FOLDER,
-    RULE_FILE_SECTION,
     INTEGRATION_SECTIONS,
     integrationPageSchema,
 } from '#docs/config/integrations.ts';
@@ -50,6 +50,15 @@ function assertSettings(page: IntegrationPage): void {
         throw new Error(`The gspot.toml of an integration page sets ${unknown}, which is no setting.`);
 }
 
+function assertSemgrepFinding(finding: IntegrationPage['timeline']['findings'][number], selected: Set<string>): void {
+    const rule = CLI_REFERENCE.configurations
+        .filter((config) => selected.has(config.name))
+        .flatMap((config) => config.semgrepRules)
+        .find((rule) => rule.id === finding.rule);
+    if (rule?.level !== 'basic' || rule.message !== finding.message)
+        throw new Error(`The Semgrep example in ${finding.file} differs from ${finding.rule}.`);
+}
+
 /**
 Read the stage of the timeline: the stage of the checks of its findings, which all stop the same hook. Each finding
 names a check that the page turns on, and a rule that the check explains.
@@ -62,10 +71,13 @@ function readTimelineStage(page: IntegrationPage, selected: Set<string>): Integr
                 throw new Error(
                     `The finding in ${finding.file} names ${finding.check}, which its page does not turn on.`,
                 );
+            if (reference.check.level !== 'basic')
+                throw new Error(`The example in ${finding.file} needs level ${reference.check.level}.`);
             if (reference.explanations !== undefined && !Object.hasOwn(reference.explanations, finding.rule))
                 throw new Error(
                     `The finding in ${finding.file} names the rule ${finding.rule}, which ${finding.check} lacks.`,
                 );
+            if (finding.check === 'security/semgrep') assertSemgrepFinding(finding, selected);
             return reference.check.stage;
         }),
     );
@@ -76,14 +88,13 @@ function readTimelineStage(page: IntegrationPage, selected: Set<string>): Integr
 }
 
 /**
-List what the basic checks of the stack report, from the example of each: the checks that the page lists come first,
-in its order. A manual check runs in no hook, so the list leaves it out.
+Show the checks that the example enables first. Skip checks that no hook runs.
 */
-function listExamples(page: IntegrationPage, stack: ReadonlySet<string>): ListRow[] {
+function listExamples(page: IntegrationPage, featured: ReadonlySet<string>): ListRow[] {
     const order = new Map<string, number>(page.checks.map((id, index) => [id, index]));
     const rows = CLI_REFERENCE.checks.filter(({ check, configuration }) => {
-        const isRuns = check.level === 'basic' && check.stage !== 'manual';
-        return isRuns && stack.has(configuration.name) && check.example !== undefined;
+        const isRunsInHook = check.level === 'basic' && check.stage !== 'manual';
+        return isRunsInHook && featured.has(configuration.name) && check.example !== undefined;
     });
     return rows
         .toSorted((left, right) => (order.get(left.check.id) ?? order.size) - (order.get(right.check.id) ?? order.size))
@@ -91,8 +102,7 @@ function listExamples(page: IntegrationPage, stack: ReadonlySet<string>): ListRo
 }
 
 /**
-List the ESLint plugins of the stack with their pinned versions, the rules of its own that it adds at level basic, and
-the rules that it turns off with their reasons. The featured rules of the page come first.
+Show the pinned ESLint plugins and the rules the project adds or turns off. Put the featured rules first.
 */
 function listLintRules(page: IntegrationPage, configurations: Configuration[]): IntegrationFacts['lint'] {
     const tools = configurations.flatMap(({ installedTools }) => installedTools);
@@ -105,7 +115,7 @@ function listLintRules(page: IntegrationPage, configurations: Configuration[]): 
         eslint.selectors.filter(({ level }) => level === 'basic').map(({ message }) => message),
     );
     const missing = page.featuredRules.find((message) => !messages.includes(message));
-    if (missing !== undefined) throw new Error(`No ESLint rule of the stack reports "${missing}".`);
+    if (missing !== undefined) throw new Error(`No ESLint rule in this example reports "${missing}".`);
     return {
         plugins,
         added: [...new Set([...page.featuredRules, ...messages])].map((text) => ({ text })),
@@ -116,9 +126,9 @@ function listLintRules(page: IntegrationPage, configurations: Configuration[]): 
 }
 
 /**
-Read the rule file that every repository of the stack gets, and the headings of its sections.
+The preview shows the first lines. Its copy button copies the whole file.
 */
-function readStackRuleFile(configurations: Configuration[]): IntegrationFacts['rule'] {
+function readAgentRule(configurations: Configuration[]): IntegrationFacts['rule'] {
     const target = configurations
         .flatMap(({ ruleFiles }) => ruleFiles)
         .find(({ conditions }) => conditions.length === 0)?.path;
@@ -128,18 +138,13 @@ function readStackRuleFile(configurations: Configuration[]): IntegrationFacts['r
         file: target.slice(RULE_FILE_FOLDER.length),
         text,
         excerpt: excerptMarkdown(text, RULE_EXCERPT),
-        headings: text
-            .split('\n')
-            .filter((line) => line.startsWith(RULE_FILE_SECTION))
-            .map((line) => line.slice(RULE_FILE_SECTION.length)),
     };
 }
 
 /**
-List what level all adds to the stack: the number of lint rules that ESLint and Ruff add, each with one of them, then
-its checks of level all with their summaries.
+Show one sample rule for each tool, then the checks that require level `all`.
 */
-function listLevelAll(configurations: Configuration[], stack: ReadonlySet<string>): ListRow[] {
+function listLevelAll(configurations: Configuration[], featured: ReadonlySet<string>): ListRow[] {
     const { rules, tools } = INTEGRATION_SECTIONS.level;
     const eslintRules = configurations.flatMap(({ eslint }) => [...eslint.all_level_rules]);
     const eslintSelectors = configurations.flatMap(({ eslint }) =>
@@ -155,16 +160,13 @@ function listLevelAll(configurations: Configuration[], stack: ReadonlySet<string
             : [{ name, text: rules.replace('{count}', () => String(count)).replace('{rule}', () => rule) }],
     );
     const checks = CLI_REFERENCE.checks
-        .filter(({ check, configuration }) => check.level === 'all' && stack.has(configuration.name))
+        .filter(({ check, configuration }) => check.level === 'all' && featured.has(configuration.name))
         .map(({ check }) => ({ name: check.id, text: check.summary }));
     return [...counts, ...checks];
 }
 
 /**
-Build the facts of an integration page from the CLI reference: the gspot.toml of the stack, the stage and level of each
-check it lists, its timeline, and the lists of the sections after it, which describe the configurations of the stack
-itself: their settings with the first sentence of each description, and their tools other than the ESLint plugins. A
-check, setting, finding, rule, or stack configuration that the gspot.toml does not turn on fails the build.
+Build each example from the CLI reference and fail the build if it cites an unavailable check, setting or rule.
 */
 export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
     const page = integrationPageSchema.parse({ ...INTEGRATION_PAGES[slug], timeline: INTEGRATION_TIMELINES[slug] });
@@ -176,14 +178,14 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
         return { id, stage: reference.check.stage, level: reference.check.level };
     });
     assertSettings(page);
-    const stack = new Set<string>(page.stack);
-    const configurations = page.stack.map((name) => {
+    const featured = new Set<string>(page.featuredConfigurations);
+    const configurations = page.featuredConfigurations.map((name) => {
         const configuration = CLI_REFERENCE.configurations.find((found) => found.name === name);
         if (configuration === undefined || !selected.has(name))
             throw new Error(`The ${slug} page describes ${name}, which its gspot.toml does not turn on.`);
         return configuration;
     });
-    const rule = readStackRuleFile(configurations);
+    const rule = readAgentRule(configurations);
     if (rule !== undefined && !selected.has(findRuleConfiguration(`${RULE_FILE_FOLDER}${rule.file}`).name))
         throw new Error(`The ${slug} page shows ${rule.file}, which none of its configurations ships.`);
     const plugins = new Set(configurations.flatMap(({ eslint }) => eslint.required_tools));
@@ -194,14 +196,14 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
         settingsFile: formatSettingsFile(page.settings),
         checks,
         timeline: readTimelineStage(page, selected),
-        examples: listExamples(page, stack),
+        examples: listExamples(page, featured),
         lint: listLintRules(page, configurations),
         rule,
         settings: new Map(settings.map((setting) => [setting.name, setting]))
             .values()
             .map(({ name, description }) => ({ name, text: FIRST_SENTENCE.exec(description)?.[0] ?? description }))
             .toArray(),
-        level: listLevelAll(configurations, stack),
+        level: listLevelAll(configurations, featured),
         tools: new Map(tools.map((tool) => [tool.name, tool]))
             .values()
             .filter(({ name }) => !plugins.has(name))

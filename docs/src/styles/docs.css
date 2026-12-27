@@ -174,13 +174,8 @@ body {
         mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 40px), transparent);
     }
 
-    .right-sidebar-panel {
+    .contents-column {
         padding: 64px 0 40px;
-    }
-
-    .right-sidebar-panel .sl-container {
-        inline-size: auto;
-        max-inline-size: none;
     }
 }
 
@@ -341,7 +336,22 @@ site-search button[data-close-modal] {
 }
 
 /* On this page */
-starlight-toc h2 {
+gspot-contents {
+    display: block;
+}
+
+gspot-contents ul {
+    padding: 0;
+    list-style: none;
+}
+
+gspot-contents a {
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    outline-offset: var(--sl-outline-offset-inside);
+}
+
+.contents-column h2 {
     margin-block-end: 12px;
     color: var(--color-text);
     font-size: var(--font-size-small);
@@ -350,93 +360,122 @@ starlight-toc h2 {
 }
 
 /* The first link goes back to the title, which the column already shows. */
-starlight-toc li:where(:first-child:has(> a[href='#_top'])) {
+.contents-column a[href='#_top'] {
     display: none;
 }
 
-starlight-toc a {
+.contents-column a {
     display: block;
     padding-block: 5px;
     padding-inline: calc(14px + var(--depth) * 12px) 0;
+    border-radius: 0;
     border-inline-start: 1px solid var(--color-hairline);
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
     line-height: 20px;
-    text-decoration: none;
     transition:
         color var(--duration-hover) ease,
         border-color var(--duration-hover) ease;
 }
 
-starlight-toc a:where(:hover) {
+.contents-column a:where(:hover) {
     color: var(--color-text-secondary);
 }
 
-starlight-toc a:where([aria-current='true']) {
+.contents-column a:where([aria-current='true']) {
     border-inline-start-color: var(--color-text);
     color: var(--color-text);
 }
 
-mobile-starlight-toc nav {
-    border-block-start: 0;
+.contents-menu {
+    position: fixed;
+    z-index: var(--sl-z-index-toc);
+    inset-block-start: var(--sl-nav-height);
+    inset-inline: 0;
     background: var(--color-canvas);
 }
 
-/* Beside the sidebar, the bar and its hairline end where the text of the page ends. */
 @media (width >= 50rem) {
-    mobile-starlight-toc nav {
-        inset-inline-end: var(--docs-inset);
+    .contents-menu {
+        inset-inline: var(--sl-content-inline-start, 0) var(--docs-inset);
     }
 }
 
-mobile-starlight-toc summary {
+.contents-menu summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
     block-size: var(--sl-mobile-toc-height);
     padding: 4px var(--sl-content-pad-x);
     border-block-end: 1px solid var(--color-hairline);
     font-size: var(--font-size-small);
+    cursor: pointer;
+    list-style: none;
+    outline-offset: var(--sl-outline-offset-inside);
 }
 
-/* The label of the toggle lines up with the text of the page. */
-mobile-starlight-toc .toggle {
+.contents-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.contents-label {
+    display: flex;
+    flex: none;
+    gap: 16px;
+    align-items: center;
     min-block-size: var(--target-size);
     margin-inline-start: -12px;
     padding-inline: 12px 8px;
-    border: 0;
     border-radius: var(--radius-control);
-    background: none;
     color: var(--color-text-secondary);
 }
 
-mobile-starlight-toc .toggle:hover {
+.contents-menu :where(summary:hover, details[open]) .contents-label {
     background: var(--color-fill);
     color: var(--color-text);
 }
 
-mobile-starlight-toc details[open] .toggle {
-    background: var(--color-fill);
-    color: var(--color-text);
+.contents-label:where(:dir(rtl)) svg {
+    rotate: 180deg;
 }
 
-mobile-starlight-toc .display-current {
+.contents-menu :where(details[open]) svg {
+    rotate: 90deg;
+}
+
+.contents-current {
+    overflow: hidden;
     color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-mobile-starlight-toc .dropdown {
-    border: 0;
+.contents-dropdown {
+    max-block-size: calc(85vh - var(--sl-nav-height) - var(--sl-mobile-toc-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-block-end: 1px solid var(--color-hairline);
-    background: var(--color-canvas);
-    box-shadow: none;
 }
 
-mobile-starlight-toc :where(.dropdown) a {
+.contents-dropdown a {
     display: flex;
     align-items: center;
     min-block-size: var(--target-size);
-    padding-inline: var(--sl-content-pad-x);
-    border: 0;
+    padding-block: 8px;
+    padding-inline: calc(var(--sl-content-pad-x) + var(--depth) * 12px) var(--sl-content-pad-x);
     color: var(--color-text-secondary);
     font-size: var(--font-size-small);
-    text-decoration: none;
+    line-height: 1.25;
+}
+
+.contents-dropdown a[aria-current='true'] {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.contents-dropdown a[aria-current='true']::after {
+    margin-inline-start: auto;
+    content: '✓';
 }
 
 /* Content */
@@ -446,7 +485,7 @@ mobile-starlight-toc :where(.dropdown) a {
     line-height: var(--line-height-body);
 }
 
-.sl-markdown-content :is(p, ul, ol, .table-scroll) {
+.sl-markdown-content :is(p, ul, ol, .table-scroll, .field-table) {
     margin-block: 16px;
 }
 
@@ -640,7 +679,7 @@ holds more of the table. */
     border-collapse: collapse;
 }
 
-.sl-markdown-content .table-scroll > table {
+.sl-markdown-content :is(.table-scroll, .field-table) > table {
     display: table;
     inline-size: 100%;
     margin: 0;
@@ -675,12 +714,18 @@ holds more of the table. */
 }
 
 /* The tables of a reference page share their column widths, so each column starts at the same place down the page. */
-.sl-markdown-content :is(.checks-table, .field-table) table {
+.sl-markdown-content :is(.checks-table, .field-table) table,
+.sl-markdown-content table.field-table {
     table-layout: fixed;
 }
 
 .sl-markdown-content :is(.checks-table, .field-table) :is(th, td) {
     min-inline-size: 0;
+}
+
+.field-table :is(th, td, code, .code-segment) {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .field-table th:first-child {
@@ -749,6 +794,22 @@ starlight-tabs .expressive-code .copy {
 
 .expressive-code .has-title .copy {
     inset-block-start: 6px;
+}
+
+/* The build changes the copy button's background element to a span so the button holds phrasing content. */
+.expressive-code .copy button > span {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    transition: inherit;
+}
+
+.copy button:is(:hover, :focus-visible) > span {
+    background: var(--color-fill);
+}
+
+.copy button:active > span {
+    background: var(--color-fill-strong);
 }
 
 /* The copy button shows at rest, as in the windows of the site pages. Expressive Code hides it until a pointer is over

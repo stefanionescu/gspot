@@ -1,12 +1,12 @@
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { RECORD_FIELDS } from '#cli/settings/lookup.ts';
+import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
-import { isWeakening } from '#cli/settings/validation/reasons.ts';
 import { listConfigurationsOffering } from '#cli/settings/available.ts';
-import { findSetting, findSettingDefault } from '#cli/settings/values/inherit.ts';
 import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { UNDER_TABLE, AT_TOP_LEVEL, TABLE_KEY_SEGMENTS } from '#cli/config/settings/validation.ts';
 import { listWrittenKeys, findWrittenSetting, listApplicableTables } from '#cli/settings/values/written.ts';
+import { isWeakening, findSetting, getSettingFolder, findSettingDefault } from '#cli/settings/values/inherit.ts';
 
 import type {
     Setting,
@@ -16,7 +16,6 @@ import type {
     WrittenSetting,
     WrittenKeyLookup,
     AvailableSettings,
-    WrittenScopeTable,
 } from '#cli/types/settings.ts';
 
 function formatWeakeningError(
@@ -33,10 +32,10 @@ function formatWeakeningError(
 function validateWrittenReason(
     key: string,
     written: WrittenSetting,
-    weakening: { setting: Setting; scopePath: string; shipped: unknown },
+    weakening: { setting: Setting; folder: string; shipped: unknown },
 ): SettingsError[] {
-    const { setting, scopePath, shipped } = weakening;
-    const joined = joinSettingPaths(key, written.value, scopePath);
+    const { setting, folder, shipped } = weakening;
+    const joined = joinSettingPaths(key, written.value, folder);
     if (written.reason !== undefined || !isWeakening(setting, joined, shipped)) return [];
     if (setting.type === 'list' && !Array.isArray(written.value)) return [];
     const path = setting.type === 'list' ? [...key.split('.'), 'reason'] : key.split('.');
@@ -59,7 +58,24 @@ function validateWrittenKey(
     const written = findWrittenSetting(table, key);
     if (!written) return [];
     const shipped = findSettingDefault(availableSettings, settings, match, scopePath)?.value;
-    return validateWrittenReason(key, written, { setting: match.setting, scopePath, shipped });
+    const folder = getSettingFolder(availableSettings, settings, match.setting, scopePath);
+    if (match.setting.path_role === 'build' && Array.isArray(written.value)) {
+        const local = scopePath === '' ? folder : folder.slice(scopePath.length + 1);
+        const errors = written.value.flatMap((page: unknown, index: number) => {
+            if (typeof page !== 'string') return [];
+            const prefix = [folder, local].find((path) => page.startsWith(`${path}/`));
+            if (prefix === undefined) return [];
+            const relative = page.slice(prefix.length + 1);
+            return [
+                {
+                    path: [...key.split('.'), ...(written.reason === undefined ? [] : ['value']), index],
+                    message: `Write ${relative} relative to ${folder} instead of ${page}. If the page is under a second ${prefix} folder, write ./${page}.`,
+                },
+            ];
+        });
+        if (errors.length > 0) return errors;
+    }
+    return validateWrittenReason(key, written, { setting: match.setting, folder, shipped });
 }
 
 function listUnsettledConflicts(
@@ -127,7 +143,7 @@ function formatUnknownField(key: string, availableKeys: string[]): string {
     const keys =
         prefix === ''
             ? [...new Set(availableKeys.map((name) => name.split('.', 1)[0] as string))].filter(
-                  (name) => !Object.hasOwn(RECORD_FIELDS, name),
+                  (name) => !RECORD_FIELDS.has(name),
               )
             : availableKeys
                   .filter((name) => name.startsWith(`${prefix}.`))
@@ -174,12 +190,7 @@ export function validateKeys(
         errors: availableSettings.errors,
     };
     const offered = new Set(everywhere.settings.keys());
-    for (const { table, scopePath, path } of [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ]) {
+    for (const { table, scopePath, path } of listWrittenScopes(settings)) {
         const active = scopePath === '' ? everywhere : getRequired(scopeAvailable, scopePath, 'scope settings');
         const selectedAvailable: AvailableSettings = {
             settings: new Map([...alwaysAccepted.settings, ...active.settings]),

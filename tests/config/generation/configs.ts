@@ -2,6 +2,16 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GITHUB_WORKFLOW } from '#cli/config/generation/builders.ts';
 import { NPM_CHECK_IGNORES } from '#tests/config/setup/configurations.ts';
 
+// config parsers
+export const CONFIG_FORMATS = [
+    { paths: ['coveragerc', 'sample.cfg', 'sample.ini'], valid: '[project]\na=1', broken: '[project' },
+    { paths: ['sample.json', 'site.webmanifest'], valid: '{"key":0}', broken: '{"key":0,}' },
+    { paths: ['sample.jsonc', 'pyrightconfig.json'], valid: '{"key":0,}', broken: '{"key":}' },
+    { paths: ['sample.toml'], valid: 'a=1', broken: 'a=' },
+    { paths: ['sample.yml', 'sample.yaml'], valid: 'a: 1', broken: 'a: [1' },
+    { paths: ['sample.cjs', 'sample.js', 'sample.mjs', 'sample.ts'], valid: 'const a = 1;', broken: 'const a = ;' },
+] as const;
+
 // generated configs
 export const PROJECT_FILES = {
     'package.json': '{"private":true,"type":"module","dependencies":{"next":"1.0.0","react":"1.0.0","zod":"1.0.0"}}',

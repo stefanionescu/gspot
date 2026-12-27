@@ -1,5 +1,5 @@
 [configuration]
-description = "Django views: Semgrep rules for request data in redirects, file paths, outbound requests, and HTML responses, CSRF exemptions, and insecure cookie settings."
+description = "Find Django views that pass request data to code that expects trusted input."
 requires = ["python"]
 title = "Django"
 

@@ -89,6 +89,7 @@ const html = '<style>.unused { color: red; }</style>';
 ] as const;
 
 // sitemap
+export const ALLOWED_LINKS = ['/manual$', '/support$'];
 export const INVALID_SITEMAP_URLS = ['/', 'https://example.test/%E0%A4/'];
 
 // unused assets

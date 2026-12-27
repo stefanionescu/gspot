@@ -1,21 +1,15 @@
-import { getRequired } from '#cli/system/maps.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import type { Check } from '#cli/types/manifests.ts';
+import { CHECK_STAGES } from '#cli/config/manifests.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { formatExplainCommand } from '#cli/engine/rules.ts';
 import { buildCheckState } from '#cli/engine/plan/checks.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { countCheckedFiles } from '#cli/engine/plan/files.ts';
 import { EXIT_ERROR, EXIT_FINDINGS } from '#cli/config/system.ts';
 import { listUnparsedDependencyFiles } from '#cli/repository/projects/dependencies.ts';
+import { PASSED_RESULT, FAILED_STATUSES, NO_FILES_MESSAGE, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 import type { CheckCode, FixReport, RunReport, CheckResult, FinishedRun, StageFilter } from '#cli/types/engine.ts';
-
-import {
-    REPORT_STAGES,
-    PASSED_RESULT,
-    FAILED_STATUSES,
-    NO_FILES_MESSAGE,
-    INCOMPLETE_STATUSES,
-} from '#cli/config/engine.ts';
 
 function listFailedChecks(results: CheckResult[], fixes: FixReport | undefined): string[] {
     const checks = results.filter((result) => FAILED_STATUSES.has(result.status)).map((result) => result.check);
@@ -46,7 +40,7 @@ function addFindingExplanations(
 }
 
 export function buildEmptyRunReport(stage: StageFilter, started: Date, notes: string[]): RunReport {
-    const stages = REPORT_STAGES[stage];
+    const stages = stage === 'all' ? CHECK_STAGES : [stage];
     const duration = Date.now() - started.getTime();
     return {
         version: cliPackage.version,
@@ -78,7 +72,7 @@ export function buildRunReport(run: FinishedRun): RunReport {
                 check: check.check.id,
                 scope: check.scope.path,
                 ...PASSED_RESULT,
-                fileCount: listCheckedFiles(check).length,
+                fileCount: countCheckedFiles(check),
             };
             result = { ...base, ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
         }

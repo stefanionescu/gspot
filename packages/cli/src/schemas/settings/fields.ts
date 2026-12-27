@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { CASE_NAMES } from '#cli/config/manifests.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
@@ -21,7 +21,6 @@ import {
     FORMAT_INDENT_STYLES,
     SETTING_ORIGIN_KINDS,
     RELATIVE_PATH_PATTERN,
-    BOUND_REASON_DESCRIPTION,
     FORMAT_OVERRIDE_MIN_FIELDS,
     REMOVAL_REASON_DESCRIPTION,
 } from '#cli/config/settings/fields.ts';
@@ -142,13 +141,7 @@ export function buildReasonedFields<Schemas extends Record<string, z.ZodType>>(
     const definitionsByName = new Map(Object.entries<ReasonedFieldDefinition>(definitions));
     const fields = Object.entries(schemas).map(([name, schema]) => {
         const definition = getRequired(definitionsByName, name, 'field definition');
-        const reasonSchema = z
-            .string()
-            .describe(
-                definition.reason_for === undefined
-                    ? BOUND_REASON_DESCRIPTION
-                    : REASON_DESCRIPTIONS[definition.reason_for],
-            );
+        const reasonSchema = z.string().describe(REASON_DESCRIPTIONS[definition.reason_for]);
         const reasonedSchema = z
             .strictObject({ value: schema.describe(definition.description), reason: reasonSchema })
             .transform((reasoned) => reasoned.value);

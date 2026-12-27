@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -45,7 +46,7 @@ function selectBaseFile(path: string, messageFiles: MessageFiles): string {
     const nested = posix.join(folder, base, ...rest);
     const hasBaseFolder = [...paths].some((each) => {
         const baseFolder = posix.join(folder, base);
-        return baseFolder === '' || each === baseFolder || each.startsWith(`${baseFolder}/`);
+        return isInFolder(each, baseFolder);
     });
     return hasBaseFolder || paths.has(nested) ? nested : sibling;
 }
@@ -202,11 +203,7 @@ function checkMessages(session: Session, planned: PlannedCheck): CheckFinding[] 
         paths: new Set(
             session.repository.files
                 .map((file) => file.path)
-                .filter(
-                    (path) =>
-                        (folder === '' || path === folder || path.startsWith(`${folder}/`)) &&
-                        path.endsWith(MESSAGE_FILE_SUFFIX),
-                ),
+                .filter((path) => isInFolder(path, folder) && path.endsWith(MESSAGE_FILE_SUFFIX)),
         ),
     };
     const files = planned.files.map(({ path }) => path).filter((path) => messageFiles.paths.has(path));

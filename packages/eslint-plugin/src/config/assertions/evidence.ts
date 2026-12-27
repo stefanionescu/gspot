@@ -105,7 +105,22 @@ export const STATEMENT_LINKS = new Set<string>([
 ]);
 
 // require-test-assertions rule
-export const ASSERTION_TEXT = /\b(?:expect|assert|should)\b/u;
+export const ASSERTION_CALLBACKS: ReadonlySet<string | null> = new Set([
+    'catch',
+    'every',
+    'filter',
+    'finally',
+    'find',
+    'forEach',
+    'map',
+    'reduce',
+    'some',
+    'step',
+    'subscribe',
+    'then',
+    'waitFor',
+]);
+export const ASSERTION_CALLEE = /^(?:(?:chai\.)?(?:expect|assert|should)(?:\.\w+)*|\w+\.should(?:\.\w+)*)$/u;
 export const CHAI_TERMINALS: ReadonlySet<string | null> = new Set([
     'Arguments',
     'NaN',

@@ -3,12 +3,35 @@ import { TABLE_CALL } from '../../config/testing.ts';
 import type { TableCall } from '../../types/testing.ts';
 import { readTestTable } from '../../libraries/testing.ts';
 import { unwrapExpression } from '../../language/syntax.ts';
+import { isMemberWrite } from '../../language/variables.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function isEmptyArray(node: TSESTree.Node | null | undefined): boolean {
     if (node === null || node === undefined) return false;
     const value = unwrapExpression(node);
     return value.type === AST_NODE_TYPES.ArrayExpression && value.elements.length === 0;
+}
+
+function readsLength(node: TSESTree.Node): boolean {
+    const access = node.parent;
+    if (
+        access?.type !== AST_NODE_TYPES.MemberExpression ||
+        access.object !== node ||
+        ASTUtils.getPropertyName(access) !== 'length'
+    )
+        return false;
+    if (isMemberWrite(access)) return false;
+    switch (access.parent.type) {
+        case AST_NODE_TYPES.ArrayPattern:
+        case AST_NODE_TYPES.Property:
+        case AST_NODE_TYPES.ForInStatement:
+        case AST_NODE_TYPES.ForOfStatement: {
+            return false;
+        }
+        default: {
+            return true;
+        }
+    }
 }
 
 function isEmptyVariable(table: TSESTree.Node, source: TSESLint.SourceCode): boolean {
@@ -18,7 +41,10 @@ function isEmptyVariable(table: TSESTree.Node, source: TSESLint.SourceCode): boo
     const [write] = writes;
     const isChanged = references.some(
         ({ identifier }) =>
-            identifier !== write?.identifier && identifier !== table && identifier.range[0] < table.range[0],
+            identifier !== write?.identifier &&
+            identifier !== table &&
+            identifier.range[0] < table.range[0] &&
+            !readsLength(identifier),
     );
     return writes.length === 1 && isEmptyArray(write?.writeExpr) && !isChanged;
 }

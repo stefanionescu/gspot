@@ -1,6 +1,5 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { LFS_ATTRIBUTES } from '#tests/config/setup/sandboxes.ts';
-import { BASE_INSTALLED_FILES } from '#tests/config/integration/general.ts';
 
 // bash
 export const DIALECT_SOURCES = {
@@ -200,7 +199,7 @@ export const CONTROLLED_PLAYBACK_PAGE = `<!doctype html>
 export const HTML_SANDBOX = {
     configurations: ['html'],
     level: 'all',
-    files: BASE_INSTALLED_FILES,
+    files: {},
 } as const;
 
 // json

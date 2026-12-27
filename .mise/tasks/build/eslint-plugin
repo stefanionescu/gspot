@@ -3,6 +3,10 @@
 #MISE dir="{{config_root}}/packages/eslint-plugin"
 set -euo pipefail
 
+if [[ -L dist || ! -f package.json ]]; then
+    printf 'Build needs the package folder and a local dist folder.\n' >&2
+    exit 1
+fi
 mkdir -p dist
-rm -f -- dist/*
+find dist -mindepth 1 -delete
 bun build src/plugin.ts --outdir dist --target node --format esm --packages external

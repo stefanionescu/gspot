@@ -1,7 +1,6 @@
 import { join, resolve } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { statSync, readFileSync } from 'node:fs';
-import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -13,12 +12,11 @@ import { LINE_BREAK, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { TRAILING_PERIOD } from '#cli/config/settings/validation.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import type { Repository, RepositorySetup } from '#cli/types/repository.ts';
+import { GSPOT_PATHS, HOOK_COMMANDS, INSTALLED_HOOKS } from '#cli/config/manifests.ts';
 import { GSPOT_PROGRAM, PACKAGE_MANAGER_RUNNERS } from '#cli/config/repository/projects.ts';
 import type { Session, HookName, HookPlan, HookStatus, ScopeCheck } from '#cli/types/tools.ts';
 
 import {
-    CHECK_HOOKS,
-    HOOK_CHECKS,
     HOOK_PROGRAM,
     UNSET_HOOKS_NOTE,
     HASH_COMMENT_LINE,
@@ -176,5 +174,5 @@ export async function readHookRunnerStatus(session: Session): Promise<HookStatus
 
 export function listHookNames(checks: ScopeCheck[]): HookName[] {
     const stages = new Set<string>(checks.map((planned) => planned.check.stage));
-    return CHECK_HOOKS.filter((name) => HOOK_CHECKS[name].stages.some((stage) => stages.has(stage)));
+    return INSTALLED_HOOKS.filter((name) => stages.has(HOOK_COMMANDS[name].stage));
 }

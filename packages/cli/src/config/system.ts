@@ -1,3 +1,19 @@
+// command errors
+export const ERROR_CODES = [
+    'arguments',
+    'canceled',
+    'configuration',
+    'filesystem',
+    'git',
+    'install',
+    'parse',
+    'runtime',
+    'settings',
+    'tool',
+    'unexpected',
+    'writing',
+] as const;
+
 // file modes
 export const EXECUTABLE_BITS = 0o111;
 export const EXECUTABLE_FILE = 0o755;
@@ -71,7 +87,8 @@ export const GLOB_EXCLUDE = '!';
 // A leading ! marks a pattern that leaves out the paths it matches, except where it opens an extglob such as
 // !(generated)/**, which selects every path outside that folder.
 export const GLOB_EXCLUSION = /^!(?!\()/u;
-export const GLOB_SPECIAL_CHARACTERS = /[\\*?{}[\]()!+@,]/gu;
+export const GLOB_SPECIAL_CHARACTERS = /["*?{}[\]()!+@,|]/gu;
+export const LOCAL_PATH_PREFIX = './';
 export const PARENT_SEGMENT = /(?:^|[/{,])\.\.(?=[/},]|$)/u;
 export const REGEXP_SYNTAX_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu;
 

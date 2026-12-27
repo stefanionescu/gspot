@@ -108,7 +108,7 @@ BEGIN
 END $$;
 `;
 export const CLAMP_FINDING_MESSAGE =
-    'app.clamp(int4) has 3 statements. Functions with 3 or fewer statements are reported. Inline it into its callers and delete it.';
+    'app.clamp(int4) has 3 statements. Functions with 3 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.';
 export const CLAMP_FUNCTION_SQL = `CREATE FUNCTION app.clamp(p int) RETURNS int LANGUAGE plpgsql AS $$
 BEGIN
     p := greatest(p, 0);
@@ -117,8 +117,8 @@ BEGIN
 END $$;
 `;
 export const COUNTED_FUNCTION_MESSAGES = [
-    'app.bump(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
-    'app.pair() has 2 statements. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+    'app.bump(int4) has 1 statement. Functions with 2 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.',
+    'app.pair() has 2 statements. Functions with 2 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.',
 ] as const;
 export const DOUBLE_FUNCTION_SQL =
     'CREATE FUNCTION app.double(p int) RETURNS int LANGUAGE sql AS $$ SELECT p * 2 $$;\n';
@@ -127,25 +127,31 @@ export const SHORT_FUNCTION_FINDINGS = [
         line: 1,
         fingerprint: 'app.double(int4)',
         message:
-            'app.double(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.double(int4) has 1 statement. Functions with 2 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.',
     },
     {
         line: 2,
         fingerprint: 'app.total(int4)',
         message:
-            'app.total(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.total(int4) has 1 statement. Functions with 2 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.',
     },
     {
         line: 1,
         fingerprint: 'app.twice(int4)',
         message:
-            'app.twice(int4) has 1 statement. Functions with 2 or fewer statements are reported. Inline it into its callers and delete it.',
+            'app.twice(int4) has 1 statement. Functions with 2 or fewer statements are reported. Check callers, grants, and external uses before deciding whether to inline it.',
     },
 ] as const;
 export const TOTAL_FUNCTION_SQL =
     'CREATE FUNCTION app.total(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) + 1 $$;\nGRANT EXECUTE ON FUNCTION app.total(int) TO reader;\n';
-export const TRIGGER_FUNCTION_SQL =
-    'CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;\n';
+export const TRIGGER_FUNCTION_SQL = `CREATE TABLE app.items (id int);
+CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+CREATE TRIGGER touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();
+CREATE FUNCTION app.record() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RETURN; END $$;
+CREATE EVENT TRIGGER record_ddl ON ddl_command_end EXECUTE FUNCTION app.record();
+CREATE FUNCTION app.value() RETURNS INT LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$;
+CREATE FUNCTION app.other() RETURNS app.trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
+`;
 export const TWICE_FUNCTION_SQL =
     'CREATE FUNCTION app.twice(p int) RETURNS int LANGUAGE sql AS $$ SELECT app.double(p) * 2 $$;\nGRANT EXECUTE ON FUNCTION app.twice(int) TO reader;\n';
 export const UNCOUNTED_FUNCTIONS_SQL = `CREATE FUNCTION app.add(a int, b int) RETURNS int LANGUAGE plv8 AS $$ return a + b; $$;

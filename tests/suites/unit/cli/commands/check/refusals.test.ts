@@ -5,15 +5,15 @@ import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { readdir, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import type { CommandFailureJson } from '#cli/types/system.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { PUSH_STDIN_MESSAGE } from '#cli/config/commands/check.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { PUSH_INPUT_REFUSALS } from '#tests/config/commands/check.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
@@ -21,16 +21,10 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 
 async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir>>> {
-    const fix = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-        '--text',
-        'fixed\n',
-        'source.txt',
-    ];
+    const fix = [...FAKE_TOOL, '--text', 'fixed\n', 'source.txt'];
     const check = {
         id: 'sandbox/fixable',
-        command: [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
+        command: FAKE_TOOL,
         fix,
         paths: ['source.txt'],
         stage: 'commit',
@@ -43,6 +37,22 @@ async function createFixableSandbox(): Promise<Awaited<ReturnType<typeof testdir
     commitAll(sandbox.path);
     return sandbox;
 }
+
+test.each(['commit-msg', 'pre-push'])(
+    'the %s hook refuses a commit check before reading the hook input',
+    async (hook) => {
+        await using sandbox = await createFixableSandbox();
+        const args = ['check', '--only', 'sandbox/fixable', '--hook', hook, '--json'];
+        if (hook === 'commit-msg') args.push('--', 'unread-message');
+        const result = await runGspot(sandbox.path, args);
+        expect(result.code, result.stdout + result.stderr).toBe(2);
+        const failure = JSON.parse(result.stdout) as CommandFailureJson;
+        expect(failure).toMatchObject({ error: 'arguments' });
+        expect(failure.message).toContain('sandbox/fixable');
+        expect(failure.message).toContain(hook);
+        expect(failure.message).toContain('commit');
+    },
+);
 
 test('check refuses the commitlint check outside the commit-msg hook and names the hook command', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['commits']) }, { commit: true });
@@ -175,4 +185,28 @@ test.each([
         error: 'arguments',
         message: expect.stringContaining(refusedArgument) as string,
     });
+});
+
+test('--only names the missing scope and runs after that folder is restored', async () => {
+    const scopes = [{ path: 'db', configurations: ['sql'] }];
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { scopes, level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
+    });
+    const command = ['check', '--only', 'sql/keywords', '--json'];
+    const missing = await runGspot(sandbox.path, command);
+    expect(missing.code).toBe(2);
+    expect(JSON.parse(missing.stdout)).toMatchObject({
+        error: 'arguments',
+        message: 'db selects sql for sql/keywords. Restore the missing folder db or change its scope in gspot.toml.',
+    });
+    const help = await runGspot(sandbox.path, ['explain', 'sql/keywords']);
+    expect(help.code, help.stdout + help.stderr).toBe(0);
+    expect(help.stdout).toContain('sql/keywords');
+    await mkdir(join(sandbox.path, 'db'));
+    await writeFile(join(sandbox.path, 'db/example.sql'), 'SELECT 1;\n');
+    const restored = await runGspot(sandbox.path, command);
+    expect(restored.code, restored.stdout + restored.stderr).toBe(0);
+    expect(runReportSchema.parse(JSON.parse(restored.stdout)).checks).toMatchObject([
+        { check: 'sql/keywords', scope: 'db', status: 'passed' },
+    ]);
 });

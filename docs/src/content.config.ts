@@ -1,12 +1,12 @@
 import { z } from 'astro/zod';
 import { defineCollection } from 'astro:content';
 import { changelogLoader } from '#docs/changelog.ts';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { buildCommandPage } from '#docs/reference/commands.ts';
 import { buildSettingsPage } from '#docs/reference/settings.ts';
 import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
 import { docsLoader, i18nLoader } from '@astrojs/starlight/loaders';
-import { DOCS_ROUTES, CLI_REFERENCE } from '@gspothq/cli/reference';
 import { buildPluginPages } from '#docs/reference/eslint-plugin.ts';
 import { buildConfigurationPages } from '#docs/reference/configurations.ts';
 import { buildCheckIndex, formatCheckTable } from '#docs/reference/checks.ts';
@@ -52,7 +52,7 @@ function buildDocsSource(): Loader {
                 [`${REFERENCE_FOLDERS.checks}/index`, buildCheckIndex()],
             ]);
             for (const [path, page] of pages) {
-                const id = `${DOCS_ROUTES.reference.slice(1)}${path}`;
+                const id = `${CLI_REFERENCE.routes.reference.slice(1)}${path}`;
                 const { body } = page;
                 const metadata = await context.parseData({
                     id,

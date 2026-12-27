@@ -2,7 +2,7 @@ allowed_words = ["gspot"]
 
 [configuration]
 always_selected = true
-description = "Path patterns in gspot.toml that match files, ignores of selected checks, import rules that own files, current generated files, no config files that conflict with the generated ones, a reason on each suppression, and a reason for each setting made weaker."
+description = "Check for conflicting settings, changes to generated files and patterns that match nothing."
 title = "gspot"
 
 [[tool]]

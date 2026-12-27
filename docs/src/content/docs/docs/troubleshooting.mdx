@@ -1,80 +1,83 @@
 ---
 title: Troubleshooting
-description: "What to do when a command fails, a check reports `missing`, or a hook cannot find a tool."
+description: "Find the cause of a failed install, missing tool, blocked hook or stale generated file."
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import cliPackage from '#cli-package';
 
-Start with `gspot doctor`, which lists missing tools, problems with the Git hooks, and a gspot version other than the
-one that your repository pins. `gspot check --only gspot/generated-files --verbose` lists each generated file that does
-not match `gspot.toml`, with its diff. When you <a href={cliPackage.bugs.url}>report a problem</a>, include the
-output, the check ID, and a command that shows the problem, and leave out credentials.
+Start with the first failed check or command in the report.
 
-## A command reports an error in `gspot.toml`
+Run `gspot doctor` to check the tools, hooks, and project setup.
+If you <a href={cliPackage.bugs.url}>report a problem</a>, include the command, check ID, and error.
+Remove credentials from the output.
 
-A key that gspot cannot read stops every command that reads the file, `gspot explain` and `gspot list settings` too. The
-message names the key and what it accepts, so fix the line by hand.
+## Invalid `gspot.toml`
 
-## A commit or push fails on findings from before gspot
+A key or value the CLI cannot read blocks commands that load settings.
+Correct the line named in the error, then run `gspot list settings`. If you upgraded, check the
+[release notes](/changelog/) for renamed keys.
 
-A commit checks the files that you stage, so it also reports the old findings of each file that it touches. The first
-push runs the checks that read the whole project, such as `typescript/tsc`, which report every old finding. Fix or
-ignore each finding, as [Clean up the first findings](/docs/quickstart/#clean-up-the-first-findings) shows.
+## `failed`
 
-## A check reports `missing`
+Read the first finding. A staged file can still contain old errors, and a push check can read the whole project.
+Fix the named problem and repeat the `rerun:` command. [Clean up the first findings](/docs/quickstart/#clean-up-the-first-findings)
+covers existing projects.
 
-The note of the row names what the check needs. For a missing tool, run `gspot install`. Without mise, install the tools
-that `gspot doctor` lists yourself, as [What you need](/docs/install/#what-you-need) describes. For a stopped service,
-such as the local Supabase database, start it as the note says. While a check reports `missing`, the run exits with
-code 2, and in a Git hook, that also stops the commit.
+## `missing`
+
+The check names the tool, environment, or service it needs. Run `gspot install` for missing tools.
+For a stopped service, start it using the instructions in the report. Run `gspot doctor`, then repeat the failed check.
+
+## `error`
+
+Run `gspot check --only <check> --verbose` to see the command and its output. Fix the first error the tool prints,
+then run the same check again. An error gives exit code 2 even if the tool also reported findings.
 
 ## A lockfile in `.gspot/` has a merge conflict
 
-Delete the lockfiles in `.gspot/`, run `gspot install`, and commit the new lockfiles.
+Resolve the project manifest and `gspot.toml` first. Delete only the conflicting generated lockfile.
+Run `gspot install`, review the replacement, and stage it. Run `gspot check --only gspot/generated-files`.
 
-## `gspot install` or `gspot scan` hits the GitHub rate limit
+## GitHub rate limit
 
-mise looks up each pinned tool on GitHub. Without a token, GitHub allows 60 lookups an hour, and gspot prints:
+mise looks up pinned releases on GitHub. If the requests reach the limit, gspot prints this message.
 
 <Code code={CLI_REFERENCE.githubTokenMessage} lang="text" />
 
-A token that can read public releases is enough. `gspot scan` stops with exit code 2 at the same limit: set the token,
-then run `gspot scan` again.
-[mise: If something does not work](https://mise.jdx.dev/getting-started.html#if-something-doesn-t-work) has more help.
+Set `GITHUB_TOKEN` in your environment with access to public releases, then retry the scan or install.
 
-## `gspot install` or `gspot scan` fails with a checksum mismatch
+## Checksum mismatch
 
-mise checks each download against the checksum in `.gspot/mise.lock`. When they differ, gspot ends its output with:
+A download differs from the checksum in `.gspot/mise.lock`.
 
 <Code code={CLI_REFERENCE.checksumMismatchMessage} lang="text" />
 
-{`mise before ${CLI_REFERENCE.installerMinimums.mise}`} can save an error page of the GitHub release server as the
-download, as [jdx/mise#16284](https://github.com/jdx/mise/issues/16284) describes, so upgrade mise first.
+Check `mise --version`. Use {`mise ${CLI_REFERENCE.recommendedMiseVersion} or later`} and retry the command.
+Keep the pinned checksum. Report the tool and version if the error repeats.
 
-## A generated file has local edits
+## `gspot/generated-files`
 
-`gspot install` and `gspot check --fix` overwrite the local edits in a generated file, so move each change into
-`gspot.toml` first, as [Do not edit generated files](/docs/reference/generated-files/#do-not-edit-generated-files) describes.
+Run `gspot check --only gspot/generated-files --verbose` to see the differences.
+Move settings you need into `gspot.toml`. Save any changes to a file that gspot plans to remove.
+Run `gspot install`, review the diff, and repeat the check.
 
 ## A check runs slowly
 
-Run `gspot check --verbose`, and each passed check shows its number of files, its time, and the command that it ran. To
-time one check alone, run `gspot check --only <check>`. A tool command that runs longer than
-[`tool_timeout_seconds`](/docs/reference/gspot-toml/#tool_timeout_seconds) stops with an error.
+Run `gspot check --verbose` for the timings and commands. Run `gspot check --only <check> --verbose`
+to measure the check alone. Compare the slow command with the same command in your terminal.
 
 ## Your package manager cannot find gspot
 
-Each new clone or Git worktree needs its own install, because it cannot use the packages of another worktree. Run the
-install command of your package manager, then `gspot install`. With mise, run `mise install`, then `gspot install`.
+A new clone or worktree needs its own installation. Install the project dependencies or run `mise install`,
+then run `gspot install`. Verify the package with `gspot --version`.
 
 ## A hook cannot find Node.js, Yarn, or mise
 
-Hooks in npm, pnpm, and Bun repositories need `node`, and those in Yarn and mise repositories need `yarn` or `mise`. The
-message names the program and the `PATH` that the Git client gave the hook:
+The Git client can start a hook with a different `PATH` from your terminal.
 
 <Code code={CLI_REFERENCE.hookProgramMissing.replaceAll('<program>', 'node').replace('$PATH', '/usr/bin:/bin')} lang="text" />
 
-A Git client in an editor can get a different `PATH` from your terminal. Start the client from a terminal, or add the
-folder of the program to the `PATH` of the client, then restart the client.
+Put the folder that contains the missing program on the Git client's `PATH`, then restart the client.
+Run `gspot doctor` and retry the operation in that client.

@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 import plugin from '#eslint-plugin/plugin.ts';
 import * as parser from '@typescript-eslint/parser';
-import { TOPICS } from '#eslint-plugin/registry/topics.ts';
+import { TOPICS, indexRules } from '#eslint-plugin/registry/topics.ts';
 
 test('each rule file of a topic folder is registered under that topic and takes the name of its rule', () => {
     const registered = Object.entries(TOPICS).flatMap(([topic, rules]) =>
@@ -15,9 +15,22 @@ test('each rule file of a topic folder is registered under that topic and takes 
     const files = [...new Glob('*/*.ts').scanSync(folder)].map((path) =>
         sep === '/' ? path : path.split(sep).join('/'),
     );
+    expect(files.length).toBeGreaterThan(0);
     expect(registered.toSorted()).toStrictEqual(files.toSorted());
     const names = files.map((path) => path.slice(path.indexOf('/') + 1, -'.ts'.length));
     expect(Object.keys(plugin.rules).toSorted()).toStrictEqual(names.toSorted());
+});
+
+test('the plugin lists the rules of each topic in name order for the reference pages', () => {
+    for (const [topic, rules] of Object.entries(TOPICS)) {
+        const names = rules.map(({ name }) => name);
+        expect(names, topic).toStrictEqual(names.toSorted());
+    }
+});
+
+test('two plugin topics cannot register the same rule name', () => {
+    const rule = { name: 'duplicate' };
+    expect(() => indexRules([rule, { ...rule }])).toThrow('Duplicate ESLint rule: duplicate.');
 });
 
 test('the recommended preset reports the rules of its level, and the all preset adds the others', () => {

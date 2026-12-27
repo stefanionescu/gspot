@@ -1,23 +1,23 @@
 import semver from 'semver';
 import { posix } from 'node:path';
-import { realpathSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { findValueAt } from '#cli/system/tables.ts';
+import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readGitPaths } from '#cli/repository/git/run.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
+import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import { NODE_PROGRAM, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { readRootLockedVersion } from '#cli/parsers/projects/lockfiles.ts';
+import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { MisePin, MiseFile, ManagedKeys } from '#cli/types/repository.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { GIT_COMMITTED_PATHS_ARGUMENTS } from '#cli/config/repository/revisions.ts';
-import { PACKAGE_JSON, JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
 import { selectStartRunner, buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import { readLockedVersions, findNearestLockfile } from '#cli/parsers/projects/lockfiles.ts';
 import { MISE_FILES, MISE_CONFIG_GLOB, MISE_SHARED_FILES } from '#cli/config/repository/files.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
 import { GSPOT_MISE_TOOL, GSPOT_MISE_OPTIONS, SETUP_NODE_VERSION } from '#cli/config/repository/projects.ts';
@@ -32,6 +32,22 @@ function getMiseToolVersion(entry: unknown): string | undefined {
     return typeof version === 'string' ? version : undefined;
 }
 
+function compareGspotPins(root: string, paths: string[], installed: string | null, misePin: MisePin | undefined) {
+    const version = installed ?? misePin?.version;
+    if (version === undefined) return { version };
+    if (misePin?.version !== undefined && version !== misePin.version)
+        return {
+            version,
+            mismatch: `${PACKAGE_JSON} pins gspot ${version} and ${misePin.path} pins gspot ${misePin.version}. Keep one pin, set it to ${cliPackage.version}, then run gspot install.`,
+        };
+    if (version === cliPackage.version) return { version };
+    const install = buildInstallCommand(selectStartRunner(root, paths).installCommand, cliPackage.name, version);
+    return {
+        version,
+        mismatch: `This repository pins gspot ${version}. This is gspot ${cliPackage.version}. Run ${install}.`,
+    };
+}
+
 /**
 List the mise files of a folder in the order that mise reads them: the names in their precedence order, then the conf.d
 files among the paths, sorted. A conf.d file has no fixed name, so the caller passes the paths that hold it.
@@ -41,7 +57,7 @@ export function listMiseFiles(
     paths: Iterable<string>,
     names: readonly string[] = MISE_FILES,
 ): string[] {
-    const escaped = folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const escaped = escapeGlobLiteral(folder);
     const isConfigFile = buildPathMatcher([posix.join(escaped, MISE_CONFIG_GLOB)]);
     return [
         ...names.map((name) => posix.join(folder, name)),
@@ -94,41 +110,26 @@ export function buildPinKeys(root: string, pinPath: string | undefined): Managed
     ];
 }
 
-export function readGspotPin(root: string): string | undefined {
-    const manifest = readPackageJson(root, PACKAGE_JSON);
-    const specifier = manifest === undefined ? undefined : listInstalledDependencies(manifest)[cliPackage.name];
-    if (specifier === undefined)
-        return findMiseFilePin(readRootMiseFiles(root, MISE_FILES), [GSPOT_MISE_TOOL])?.version;
-    const cache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const found = findNearestLockfile(cache, '', JAVASCRIPT_LOCKFILES);
-    const locked = found === undefined ? undefined : readLockedVersions(cache, '', found).get(cliPackage.name);
-    return locked ?? semver.valid(specifier) ?? undefined;
-}
-
 /**
-Find what makes the pin of the repository differ from this gspot. Two pins that differ come first, because the
-install command of one pin leaves the other pin on its version. Only a pin that differs from this gspot reads the
-tracked paths, because its install command names the package manager of a tracked lockfile.
+Use the same Git inventory for the locked version and the command that repairs a mismatch.
 */
-export async function findGspotPinMismatch(
+export async function readGspotPin(
     root: string,
-    readTrackedPaths: () => string[] | Promise<string[]>,
-): Promise<string | undefined> {
-    const pin = readGspotPin(root);
+    tracked?: string[],
+): Promise<{ version: string | undefined; mismatch?: string }> {
+    const cache = openRunCache(root);
+    const manifest = readPackageJson(cache, PACKAGE_JSON);
+    const specifier = manifest === undefined ? undefined : listInstalledDependencies(manifest)[cliPackage.name];
     const misePin = findMiseFilePin(readRootMiseFiles(root, MISE_FILES), [GSPOT_MISE_TOOL]);
-    if (pin !== undefined && misePin?.version !== undefined && pin !== misePin.version)
-        return `${PACKAGE_JSON} pins gspot ${pin} and ${misePin.path} pins gspot ${misePin.version}. Keep one pin, set it to ${cliPackage.version}, then run gspot install.`;
-    if (pin === undefined || pin === cliPackage.version) return undefined;
-    const trackedPaths = await readTrackedPaths();
-    const install = buildInstallCommand(selectStartRunner(root, trackedPaths).installCommand, cliPackage.name, pin);
-    return `This repository pins gspot ${pin}; this is gspot ${cliPackage.version}. Run ${install}.`;
+    if (specifier === undefined && misePin?.version === undefined) return { version: undefined };
+    const paths = tracked ?? (await readGitPaths(root, GIT_COMMITTED_PATHS_ARGUMENTS, {}));
+    const locked = specifier === undefined ? undefined : readRootLockedVersion(cache, paths, cliPackage.name);
+    const installed = locked ?? semver.valid(specifier);
+    return compareGspotPins(root, paths, installed, misePin);
 }
 
-/**
-Refuse a command of a repository whose pin differs from this gspot. This runs before the command reads the index, so it
-reads the index itself.
-*/
-export async function assertGspotPin(root: string): Promise<void> {
-    const mismatch = await findGspotPinMismatch(root, () => readGitPaths(root, GIT_COMMITTED_PATHS_ARGUMENTS, {}));
+export async function assertGspotPin(root: string, tracked?: string[]): Promise<string | undefined> {
+    const { version, mismatch } = await readGspotPin(root, tracked);
     if (mismatch !== undefined) throw new GspotError('arguments', mismatch);
+    return version;
 }

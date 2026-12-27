@@ -1,47 +1,37 @@
 ---
-title: Next.js
-description: "The `nextjs` configuration type-checks the app after Next.js writes its route types, and adds the Next.js lint rules, a rule for server modules, and two rules for `next.config`."
+title: Check Next.js apps
+description: "Run Next.js type generation, keep build errors visible and check server imports."
 configurations: [nextjs]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-`nextjs` needs `typescript`, `react`, and `react-dom`, so the
-[React](/docs/react/) rules also run.
+Generate route types before checking the app with TypeScript.
+
+## Check a fresh clone
+
+Install the app's dependencies first. From the repository root, run the same type check that runs before a push.
+
+```shell
+gspot check --only nextjs/tsc
+```
+
+`nextjs/tsc` runs `next typegen` with the project's copy of Next.js, then runs the TypeScript compiler.
+This gives the compiler the route types and `next-env.d.ts` that a fresh clone lacks.
+If type generation fails, fix the error it prints before running the command again.
+
+The check replaces `typescript/tsc` in a Next.js project. The generated workflow also runs `next typegen` after
+[it installs the dependencies](/docs/ci/#install-your-dependencies).
 
 <ChecksTable />
 
-## Type check
+## Keep build errors visible
 
-A new clone has no `next-env.d.ts` and no route types, so `tsc` alone fails on the imports that Next.js resolves. Before
-each push, `nextjs/tsc` runs `next typegen`, then type-checks the app, and it does not change your files. `typescript/tsc`
-does not run in a Next.js scope.
+`javascript/eslint` flags `ignoreBuildErrors: true` and `ignoreDuringBuilds: true` in `next.config.*`.
+Remove the option so the build reports errors. Fix the first error before working through the rest.
 
-The check runs the `next` package of your project, which must be version 15.5.0 or later. When `next typegen` fails, the
-check stops and prints the cause. The gspot workflow runs `next typegen` too, after
-[it installs the dependencies of the app](/docs/ci/#install-your-dependencies).
+## Keep server code on the server
 
-## ESLint rules
-
-`javascript/eslint` adds the `core-web-vitals` preset of `@next/eslint-plugin-next`, the `next` preset of
-eslint-plugin-react-refresh, and `@next/next/no-async-client-component`. `@next/next/no-html-link-for-pages` runs only
-when the project has a `pages` or `src/pages` folder. Level `all` adds rules for Google Analytics scripts, `<img>`
-elements, and custom fonts in a single page.
-
-`gspot/require-server-only` makes a file under a `server` folder, or named `*.server.*`, import `server-only` or declare
-`"use server"`, so that a client bundle never includes it.
-
-In `next.config.*` files, the `gspot/restricted-syntax` rule reports two patterns at both levels:
-
-| Pattern                                                                                       | Message                                                                            |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `ignoreBuildErrors: true` or `ignoreDuringBuilds: true`                                       | This option lets next build pass with errors. Remove it.                           |
-| A key under `env` whose name holds `SECRET`, `TOKEN`, `PASSWORD`, `PRIVATE_KEY`, or `API_KEY` | A key under env is written into the client bundle. Read this secret on the server. |
-
-gspot accepts the file names, folder layouts, default exports, and export names of the Next.js route, metadata,
-middleware, and proxy files, such as `page.tsx`, `not-found.tsx`, and `generateMetadata`. It treats `next-env.d.ts` as
-a generated file, and most checks skip it.
-
-At level `all`, three shapes of a Next.js app still get a finding. `export const dynamicParams` reports
-`unicorn/consistent-boolean-name`, and the default export of a Cloudflare Worker entry, or of the module that
-`images.loaderFile` names, reports `import-x/no-default-export`. Ignore the rule for that file with a reason.
+The `env` field in `next.config.*` puts values in the client bundle. Read secrets on the server.
+In a `server/` folder or a `*.server.*` file, import `server-only` or declare `"use server"`.
+See the [Next.js rules](/docs/reference/configurations/nextjs/) and [React checks](/docs/react/).

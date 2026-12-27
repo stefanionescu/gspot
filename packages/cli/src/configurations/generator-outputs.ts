@@ -2,16 +2,16 @@ import { existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
 import { fillSettingGlobs } from '#cli/repository/files/selection.ts';
 import { buildCommandSetup } from '#cli/engine/run/tool-runs/launch.ts';
-import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import type { GeneratorRun, GeneratorOutput } from '#cli/types/configurations/shared.ts';
 import { GENERATOR_OUTPUT_RULES, GENERATOR_IGNORED_FOLDERS } from '#cli/config/configurations/shared.ts';
@@ -125,12 +125,7 @@ export function listGeneratorOutputs(
         }
         const isNamed = pattern.matchAll(SETTING_PLACEHOLDER).toArray().length > 0;
         const paths = fillSettingGlobs(pattern, scope.settings.valuesByKey).map((glob) =>
-            isNamed
-                ? stripScopePrefix(
-                      glob,
-                      scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`),
-                  )
-                : glob,
+            isNamed ? stripScopePrefix(glob, escapeGlobLiteral(scope.path)) : glob,
         );
         if (isNamed) named.push(...paths);
         return paths.map((path) => ({ kind, path }));

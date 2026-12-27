@@ -1,3 +1,4 @@
+import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_REMOVE } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
@@ -8,8 +9,13 @@ import { listDetectedAdditions } from '#cli/repository/detection/proposals.ts';
 import { REMOVED_ACTION, UNSELECTED_STATE } from '#cli/config/commands/edits.ts';
 import { removeFromList, removeUnreadSettings } from '#cli/settings/toml/edit.ts';
 import type { ScopeFlags, RemoveOptions, CommandDefinition } from '#cli/types/commands.ts';
-import { SCOPE_OPTION, REASON_OPTION, CONFIGURATIONS_ARGUMENT } from '#cli/config/commands/help.ts';
 
+import {
+    SCOPE_OPTION,
+    REASON_OPTION,
+    REMOVED_SETTINGS_NOTE,
+    CONFIGURATIONS_ARGUMENT,
+} from '#cli/config/commands/help.ts';
 import {
     writeSettingsEdit,
     buildUnchangedResult,
@@ -32,6 +38,7 @@ function assertRemovable(names: string[], kept: string[]): void {
 
 async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> {
     const context = await readConfigurationEditContext(options);
+    using _session = context.session;
     const { file, scopePath, scopeTable, selected: selectedNames } = context;
     const detected = listDetectedAdditions(context.session)
         .filter((addition) => addition.scopePath === scopePath)
@@ -49,15 +56,16 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
     const removed = options.configurations.filter((name) => selected.includes(name));
     removeFromList(scopeTable, 'configurations', removed);
     scopeTable[REMOVED_CONFIGURATIONS] = {
-        ...(typeof previous === 'object' &&
-            previous !== null &&
-            !Array.isArray(previous) &&
-            !(previous instanceof Date) &&
-            previous),
+        ...(isTable(previous) && previous),
         ...Object.fromEntries(removed.map((name) => [name, options.reason])),
     };
     const where = scopePath === '' ? '' : ` from scope ${scopePath}`;
     const unchanged = options.configurations.filter((name) => !selected.includes(name));
+    const discarded = removeUnreadSettings(
+        file.table,
+        scopePath,
+        new Set(context.session.scopes.map(({ path }) => path)),
+    );
     const summary =
         formatConfigurationChange({
             action: REMOVED_ACTION,
@@ -65,8 +73,11 @@ async function runRemoveCommand(options: RemoveOptions): Promise<CommandResult> 
             where,
             unchanged,
             state: UNSELECTED_STATE,
-        }) + removeUnreadSettings(file.table, scopePath, new Set(context.session.scopes.map(({ path }) => path)));
-    return writeSettingsEdit(context, { summary });
+        }) + discarded.summary;
+    return await writeSettingsEdit(context, {
+        summary,
+        notes: discarded.removedSettings ? [REMOVED_SETTINGS_NOTE] : [],
+    });
 }
 
 export const REMOVE_COMMAND: CommandDefinition<

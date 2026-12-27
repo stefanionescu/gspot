@@ -72,17 +72,26 @@ export function buildMiseTrust(root: string, project: string, rerun: string): Mi
 export async function readMiseBinPaths(
     root: string,
     toolNames: string[],
-    options: { timeoutSeconds: number; project: string; rerun: string },
+    options: {
+        timeoutSeconds: number;
+        project: string;
+        rerun: string;
+        cancelSignal?: AbortSignal | undefined;
+        steps?: Array<readonly string[]>;
+    },
 ): Promise<MiseBinPaths> {
     if (toolNames.length === 0) return { paths: [] };
     const trust = buildMiseTrust(root, options.project, options.rerun);
     if ('refusal' in trust) return { paths: [], failure: trust.refusal };
     const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
+    options.steps?.push(command);
     const result = await runTool(command, {
         cwd: join(root, GSPOT_FOLDER),
         timeoutSeconds: options.timeoutSeconds,
         env: trust.variables,
+        cancelSignal: options.cancelSignal,
     });
+    options.cancelSignal?.throwIfAborted();
     return result.code === 0
         ? { paths: result.stdout.trim().split(LINE_BREAK).filter(Boolean) }
         : { paths: [], failure: formatMiseFailure(MISE_BIN_PATHS_ARGUMENTS[1], result) };
@@ -120,6 +129,7 @@ export function readToolBinPaths(session: ToolLookupSession): Promise<MiseBinPat
         const pins = listMisePins(session.toolConfigurations);
         return readMiseBinPaths(session.workTree, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,
+            cancelSignal: session.cancelSignal,
             project: buildMiseProject(session.toolConfigurations).content,
             // A lookup reports its failure only where gspot.toml exists, so gspot install repeats it.
             rerun: GSPOT_INSTALL,

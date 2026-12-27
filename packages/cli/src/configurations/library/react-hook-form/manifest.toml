@@ -1,7 +1,7 @@
 allowed_words = ["React Hook Form"]
 
 [configuration]
-description = "Each form validates through a resolver, and no registered field also acts as a controlled one."
+description = "Check that a form uses a resolver to validate its inputs."
 requires = ["javascript"]
 title = "React Hook Form"
 

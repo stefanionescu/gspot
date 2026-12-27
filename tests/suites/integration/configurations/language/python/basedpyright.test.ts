@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 import { RUFF_SANDBOX, UNUSED_IMPORT_SOURCE, EXCLUSION_IGNORE_SAMPLE } from '#tests/config/integration/python.ts';
 
 const installedSandbox = createSharedSandbox(RUFF_SANDBOX);
@@ -18,7 +18,6 @@ test('Ruff alone reports an unused import, and basedpyright still reports the ty
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
 
     const command = ['check', '--only', 'python/ruff,python/basedpyright', '--json'];
@@ -42,7 +41,10 @@ TOTAL: int = 1
 `,
     );
     const corrected = await run(root, command);
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([
+        { check: 'python/basedpyright', scope: '' },
+        { check: 'python/ruff', scope: '' },
+    ]);
 });
 
 test('Ruff and basedpyright read the file that the ! path of an ignore puts back, and gspot drops the findings of its other files', async () => {
@@ -54,7 +56,6 @@ test('Ruff and basedpyright read the file that the ! path of an ignore puts back
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const excluded = await run(root, ['check', '--only', 'python/ruff,python/basedpyright', '--json']);
     expect(excluded.code, excluded.stdout + excluded.stderr).toBe(1);

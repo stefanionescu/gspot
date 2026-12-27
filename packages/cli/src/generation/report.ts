@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readHooks } from '#cli/repository/setup/read.ts';
@@ -21,7 +22,7 @@ export function listGeneratedChangeLines(report: GeneratedFilesReport): string[]
         ['updated', report.updated],
         ['removed', report.deleted],
     ] as const) {
-        const gspotCount = paths.filter((path) => path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)).length;
+        const gspotCount = paths.filter((path) => isInFolder(path, GSPOT_FOLDER)).length;
         const label = action.padEnd(CHANGE_LABEL_WIDTH);
         if (gspotCount > 0) {
             const generatedFiles = `${String(gspotCount)} ${GENERATED_FILE_NOUN}${gspotCount === 1 ? '' : 's'}`;

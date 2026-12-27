@@ -124,17 +124,18 @@ const SELECTOR_FINDING = {
 } as const;
 export const OUTPUT_CASES = [
     {
-        name: 'links',
+        name: 'broken link beside two allowed links',
         check: 'site/lychee',
         level: 'all',
-        tables: '',
+        tables: '[docs]\nallowed_urls = {value = ["/manual$", "/support$"], reason = "The help pages are deployed independently."}\n',
         files: {
             'pages/index.html':
-                '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Example</title></head><body><a href="/missing.html">Missing</a></body></html>',
+                '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Example</title></head><body><a href="/manual">Manual</a><a href="/support">Help</a><a href="/missing.html">Missing</a></body></html>',
         },
         findings: [INDEX_LINK_FINDING],
         corrected: {
-            'pages/index.html': CORRECTED_INDEX_PAGE,
+            'pages/index.html':
+                '<!DOCTYPE html><html lang="en"><head><title>Help</title></head><body><a href="/manual">Manual</a><a href="/support">Help</a></body></html>',
         },
     },
     {
@@ -238,4 +239,12 @@ site.build_folder = "dist"
 path = "other"
 configurations = ["site"]
 site.build_folder = "dist"
+`;
+
+export const SITE_TRIGGER_BUILD = `import { existsSync,readFileSync,mkdirSync } from 'node:fs';
+const page = 'src/index.html';
+if (!existsSync(page)) throw new Error('Page deleted');
+const text = readFileSync(page,'utf8');
+if (text.includes('marked')) throw new Error(text);
+mkdirSync('dist',{recursive:true});
 `;

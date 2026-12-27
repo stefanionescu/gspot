@@ -1,7 +1,8 @@
 import { compareText } from '#cli/system/text/order.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { EVERY_FILE_GLOBS } from '#cli/config/repository/setup.ts';
-import { GLOB_EXCLUSION, FOLDER_CONTENTS, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { GLOB_EXCLUSION, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
 const scopeFolderSets = new WeakMap<ReadonlyArray<{ path: string }>, ReadonlySet<string>>();
 
@@ -23,10 +24,7 @@ export function isScopeCovered(paths: string[], scopePath: string): boolean {
     if (scopePath === '') return false;
     const segments = scopePath.split('/');
     return segments.some((_, index) => {
-        const literal = segments
-            .slice(0, index + 1)
-            .join('/')
-            .replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const literal = escapeGlobLiteral(segments.slice(0, index + 1).join('/'));
         return paths.includes(literal) || paths.includes(`${literal}${FOLDER_CONTENTS}`);
     });
 }

@@ -3,11 +3,11 @@ import { isUtf8 } from 'node:buffer';
 import type { RunCache } from '#cli/types/system.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
+import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER, INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import { parseRequirements, DEPENDENCY_FILE_PARSERS } from '#cli/parsers/projects/dependencies.ts';
 import { HOOK_PACKAGES, GSPOT_PACKAGES, REQUIREMENTS_FILE } from '#cli/config/repository/projects.ts';
@@ -39,8 +39,7 @@ export async function readDependencyFiles(cache: RunCache, files: TrackedFile[])
     for (const file of files) {
         if (
             file.kind !== 'source' ||
-            file.path === GSPOT_FOLDER ||
-            file.path.startsWith(`${GSPOT_FOLDER}/`) ||
+            isInFolder(file.path, GSPOT_FOLDER) ||
             file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
         )
             continue;
@@ -56,7 +55,7 @@ export function listUnparsedDependencyFiles(files: TrackedFile[], dependencyFile
         .filter(
             (file) =>
                 file.kind === 'source' &&
-                !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
+                !isInFolder(file.path, GSPOT_FOLDER) &&
                 !file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)) &&
                 DEPENDENCY_FILE_PARSERS.has(posix.basename(file.path)) &&
                 !parsed.has(file.path),

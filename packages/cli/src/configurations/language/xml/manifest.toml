@@ -2,7 +2,7 @@ allowed_words = ["XML"]
 
 [configuration]
 always_selected = true
-description = "XML files, storyboards, and XIB files: each file parses."
+description = "Check XML syntax with xmllint."
 title = "XML"
 
 [files]

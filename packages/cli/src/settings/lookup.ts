@@ -9,7 +9,7 @@ import { configurationTableSchemas } from '#cli/schemas/settings/configurations.
 import { CATEGORY_PARENTS, NAMING_KEY_LENGTH } from '#cli/config/settings/values.ts';
 import { scopeSchema, ignoreSchema, settingsSchema, commandCheckSchema } from '#cli/schemas/settings/file.ts';
 
-export const RECORD_FIELDS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+export const RECORD_FIELDS: ReadonlyMap<string, readonly string[]> = new Map(
     Object.entries({
         scope: scopeSchema.pick({
             path: true,
@@ -77,10 +77,16 @@ export function unwrapSchemaPipes(schema: z.ZodType): z.ZodType {
     return inner;
 }
 
-export function findSchemaAt(segments: KeyPath, root: z.ZodType = settingsSchema): z.ZodType | undefined {
+export function findSchemaAt(keys: KeyPath, root: z.ZodType = settingsSchema): z.ZodType | undefined {
     let schema: z.ZodType | undefined = root;
-    for (const segment of segments) schema = findChildSchema(schema, segment);
+    for (const segment of keys) schema = findChildSchema(schema, segment);
     return schema;
+}
+
+export function isRootOnlySetting(name: string): boolean {
+    const keys = name.split('.');
+    if (findSchemaAt(keys) === undefined) return false;
+    return findSchemaAt(keys, scopeSchema) === undefined;
 }
 
 export function findNamingParent(key: string): string | undefined {

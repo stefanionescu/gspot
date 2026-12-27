@@ -1,5 +1,6 @@
-import { realpathSync } from 'node:fs';
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { sep, join, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
@@ -58,9 +59,7 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
             .filter(
                 (file) =>
                     file.tags.includes(TYPESCRIPT_TAG) &&
-                    planned.children.every(
-                        (child) => !(child === '' || file.path === child || file.path.startsWith(`${child}/`)),
-                    ),
+                    planned.children.every((child) => !isInFolder(file.path, child)),
             )
             .map((file) => file.path),
         session.cache,
@@ -90,7 +89,7 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
         scratchSession = {
             ...session,
             root: scratch.path,
-            cache: { root: realpathSync(scratch.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
+            cache: openRunCache(scratch.path),
         };
         scopeProject = { ...references, path: join(scratch.path, relative(session.root, references.path)) };
     }

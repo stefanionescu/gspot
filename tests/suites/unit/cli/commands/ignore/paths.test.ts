@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { readFile } from 'node:fs/promises';
+import { unlink, readFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -106,4 +106,61 @@ test.each([
         'arguments',
     );
     expect(failure.message).toBe(message);
+});
+
+test.each([
+    { folder: '{a,b}', sibling: 'b', selector: String.raw`\{a\,b\}` },
+    { folder: '[ab]', sibling: 'b', selector: String.raw`\[ab\]` },
+    { folder: 'a|b', sibling: 'b', selector: String.raw`a\|b` },
+    { folder: '@(a|b)', sibling: 'b', selector: String.raw`\@\(a\|b\)` },
+])(
+    'ignore keeps only the sibling finding next to $folder and unignore works after deletion',
+    async ({ folder, sibling, selector }) => {
+        const target = `${folder}/example.sql`;
+        const other = `app/${sibling}/example.sql`;
+        const text = 'SELECT 1 = ANY($2);\n';
+        const reason = 'Deliberate syntax error';
+        const check = 'sql/keywords';
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "postgres"\n' }),
+            [`app/${target}`]: text,
+            [other]: text,
+        });
+        const cwd = join(sandbox.path, 'app');
+        const result = await runGspot(cwd, ['ignore', check, '--paths', target, '--reason', reason]);
+        expect(result.code, result.stdout + result.stderr).toBe(0);
+        const file = join(sandbox.path, 'gspot.toml');
+        expect(parse(await readFile(file, 'utf8'))).toMatchObject({
+            ignore: [{ check, reason, paths: [`app/${selector}/example.sql`] }],
+        });
+        const visible = await runGspot(cwd, ['check', '--only', check, '--json']);
+        expect(visible.code, visible.stdout + visible.stderr).toBe(1);
+        expect(JSON.parse(visible.stdout)).toMatchObject({
+            checks: [{ check, status: 'failed', findings: [{ file: other, rule: 'keyword-bracket', line: 1 }] }],
+        });
+        await unlink(join(cwd, target));
+        const removed = await runGspot(cwd, ['unignore', check, '--paths', target]);
+        expect(removed.code, removed.stdout + removed.stderr).toBe(0);
+        expect(parse(await readFile(file, 'utf8'))).not.toHaveProperty('ignore');
+    },
+);
+
+test.each(['*', '?'])('a literal %s and a matching sibling require an explicit selector', async (token) => {
+    const name = `a${token}b.txt`;
+    const literal = `a\\${token}b.txt`;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([]),
+        [name]: 'One.\n',
+        'acb.txt': 'Two.\n',
+    });
+    const command = ['ignore', 'structure/lone-files', '--reason', 'Test data', '--paths'];
+    const failure = await assertRefusalWithoutWrites(sandbox.path, [...command, name], 'arguments');
+    expect(failure.message).toContain(literal);
+    expect(failure.message).toContain('acb.txt');
+    const explicit = await runGspot(sandbox.path, [...command, literal]);
+    expect(explicit.code, explicit.stdout + explicit.stderr).toBe(0);
+    const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+    expect(parse(written)).toMatchObject({
+        ignore: [{ paths: [literal] }],
+    });
 });

@@ -1,20 +1,15 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { SITE_BUILD } from '#tests/setup/system/programs.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('html-validate that fails without a finding stops with an error', async () => {
-    const buildCommand = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'index.html=dist/index.html',
-    ];
+    const buildCommand = [...SITE_BUILD, '--copy', 'index.html=dist/index.html'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',

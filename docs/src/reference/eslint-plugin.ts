@@ -1,24 +1,23 @@
-import { readFileSync } from 'node:fs';
 import plugin from '#eslint-plugin/plugin.ts';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { ReferencePage } from '#docs/types/pages.ts';
 import { TOPICS } from '#eslint-plugin/registry/topics.ts';
 import { PLUGIN_PREFIX } from '#eslint-plugin/config/plugin.ts';
-import { DOCS_ROUTES, compareText } from '@gspothq/cli/reference';
 import pluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { noMagicNumbers } from '#eslint-plugin/rules/variables/no-magic-numbers.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
 import {
+    RULE_TOPICS,
     HELP_HEADING,
     SENTENCE_END,
-    TOPIC_LABELS,
+    PLUGIN_USAGE,
     PURPOSE_HEADING,
     NO_CONFIG_MESSAGE,
     REFERENCE_FOLDERS,
     ESLINT_FIX_MESSAGE,
     SCHEMA_TYPE_LABELS,
     TABLE_HEADING_LEVEL,
-    TOPIC_DESCRIPTION_END,
     SUBSECTION_HEADING_LEVEL,
     TYPE_INFORMATION_MESSAGE,
     DEFAULT_OPTION_DESCRIPTION,
@@ -83,7 +82,7 @@ function formatRuleConfigs(name: string): string {
         .map(([config]) => config);
     if (configs.length === 0) return NO_CONFIG_MESSAGE;
     const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(configs.map((config) => `\`${config}\``));
-    return configs.length === 1 ? `On in the ${names} config.` : `On in the ${names} configs.`;
+    return configs.length === 1 ? `Enabled only in ${names}.` : `Enabled in ${names}.`;
 }
 
 function formatRuleSection(rule: (typeof plugin.rules)[keyof typeof plugin.rules]): string {
@@ -98,8 +97,8 @@ function formatRuleSection(rule: (typeof plugin.rules)[keyof typeof plugin.rules
     const sections = (
         [
             ['Why', formatText(docs.why)],
-            [HELP_HEADING, formatText(docs.fix)],
             ['Example', formatText(docs.example)],
+            [HELP_HEADING, formatText(docs.fix)],
             ['Options', formatRuleOptions(rule.meta)],
         ] as const
     ).map(([title, body]) =>
@@ -113,7 +112,7 @@ function formatRuleSection(rule: (typeof plugin.rules)[keyof typeof plugin.rules
 }
 
 function formatTopicIndex(topic: string, label: string, rules: ReadonlyArray<{ name: string }>): string {
-    const path = `${DOCS_ROUTES.eslintPlugin}${topic}/`;
+    const path = `${CLI_REFERENCE.routes.eslintPlugin}${topic}/`;
     const links = rules.map(({ name }) => `<li id="${name}"><a href="${path}#${name}"><code>${name}</code></a></li>`);
     return formatSection(
         `[${label}](${path})`,
@@ -123,43 +122,35 @@ function formatTopicIndex(topic: string, label: string, rules: ReadonlyArray<{ n
 }
 
 function buildTopicPage(
-    label: string,
+    topic: keyof typeof RULE_TOPICS,
     rules: ReadonlyArray<(typeof plugin.rules)[keyof typeof plugin.rules]>,
 ): ReferencePage {
-    const page = buildReferencePage(
-        `${label} rules`,
-        `${String(rules.length)} rules of \`${pluginPackage.name}\`${TOPIC_DESCRIPTION_END}`,
-        rules.map((rule) => formatRuleSection(rule)).join(''),
-    );
+    const { label, description } = RULE_TOPICS[topic];
+    const page = buildReferencePage(label, description, rules.map((rule) => formatRuleSection(rule)).join(''));
+    page.data.head = [{ tag: 'title', content: `${label} · ESLint rules` }];
     page.data.tableOfContents = { maxHeadingLevel: TABLE_HEADING_LEVEL };
     return page;
 }
 
 export function buildPluginPages(): Map<string, ReferencePage> {
-    const topics = (Object.keys(TOPICS) as Array<keyof typeof TOPICS>).toSorted(compareText).map((topic) => ({
+    const topics = (Object.keys(TOPICS) as Array<keyof typeof TOPICS>).toSorted().map((topic) => ({
         topic,
-        label: TOPIC_LABELS[topic],
-        rules: TOPICS[topic].toSorted((left, right) => compareText(left.name, right.name)),
+        label: RULE_TOPICS[topic].label,
+        rules: TOPICS[topic],
     }));
-    const readme = readFileSync(new URL('../../../packages/eslint-plugin/README.md', import.meta.url), 'utf8');
     const magicNumbers = topics.find(({ rules }) => rules.some(({ name }) => name === noMagicNumbers.name));
     if (magicNumbers === undefined) throw new Error(`No topic holds the plugin rule ${noMagicNumbers.name}.`);
-    const magicNumbersLink = `[\`${PLUGIN_PREFIX}/${noMagicNumbers.name}\`](${DOCS_ROUTES.eslintPlugin}${magicNumbers.topic}/#${noMagicNumbers.name})`;
+    const magicNumbersLink = `[\`${PLUGIN_PREFIX}/${noMagicNumbers.name}\`](${CLI_REFERENCE.routes.eslintPlugin}${magicNumbers.topic}/#${noMagicNumbers.name})`;
     const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
-    for (const heading of ['## Install\n', '## Use\n', '## Rule reference'])
-        if (!readme.includes(heading)) throw new Error(`The plugin README lost its heading ${heading.trim()}.`);
-    // The first paragraph of the README leads the page, and the rest of it opens the body.
-    const [lead = '', ...paragraphs] = readme
-        .slice(readme.indexOf('\n'), readme.indexOf('## Rule reference'))
-        .trim()
-        .split('\n\n');
-    const introduction = paragraphs
-        .join('\n\n')
-        .replace('## Install\n', () => `## Install\n\n${requirements}\n`)
-        .replace('## Use\n', () => `## Use\n\n${formatPluginPresets()}\n`);
+    const introduction = [
+        PLUGIN_USAGE.overview,
+        formatSection('Install', `${requirements}\n\n${PLUGIN_USAGE.install}`),
+        formatSection('Use', `${formatPluginPresets()}\n\n${PLUGIN_USAGE.javascript}`),
+        formatSection('TypeScript', PLUGIN_USAGE.typescript),
+    ].join('\n');
     const index = buildReferencePage(
         pluginPackage.name,
-        lead,
+        PLUGIN_USAGE.description,
         introduction +
             formatSection(
                 'Rules',
@@ -169,8 +160,7 @@ export function buildPluginPages(): Map<string, ReferencePage> {
     return new Map([
         [`${REFERENCE_FOLDERS.eslintPlugin}/index`, index],
         ...topics.map(
-            ({ topic, label, rules }) =>
-                [`${REFERENCE_FOLDERS.eslintPlugin}/${topic}`, buildTopicPage(label, rules)] as const,
+            ({ topic, rules }) => [`${REFERENCE_FOLDERS.eslintPlugin}/${topic}`, buildTopicPage(topic, rules)] as const,
         ),
     ]);
 }

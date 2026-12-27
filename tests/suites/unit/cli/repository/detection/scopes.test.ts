@@ -1,7 +1,6 @@
 import { join } from 'node:path';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
@@ -12,9 +11,9 @@ import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { findProjectFolder, detectScopeFolders } from '#cli/repository/detection/scopes.ts';
 
 async function detectSandboxScopes(root: string): Promise<ScopeFolder[]> {
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const listing = await listRepositoryFiles(cache);
-    const { files, dependencyFiles } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const { files, dependencyFiles } = await readRepository(cache, listing);
     return detectScopeFolders(files, dependencyFiles);
 }
 

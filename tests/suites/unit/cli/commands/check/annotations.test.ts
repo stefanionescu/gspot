@@ -1,13 +1,13 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
+import { formatAnnotations } from '#cli/commands/check/annotations.ts';
+import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('GitHub Actions fences untrusted report text with a unique token and leaves JSON intact', async () => {
     const tables = stringify({
@@ -76,4 +76,24 @@ test('GitHub Actions gets an escaped error annotation for each finding, up to te
     const annotations = result.stdout.split('\n').filter((line) => line.startsWith('::error '));
     expect(annotations).toHaveLength(10);
     expect(annotations[0]).toBe('::error file=a%2Cb.txt,line=1,col=2,title=project/located R1::Use 100%25 of it.');
+});
+
+test('GitHub annotations list and escape findings from both pushed revisions in push order', () => {
+    using actions = overrideEnvironment({ GITHUB_ACTIONS: 'true' });
+    const [shellcheck] = FAILED_CHECK_REPORT.checks;
+    const [source] = shellcheck.findings;
+    const revisions = ['first', 'second'].map((hash) => {
+        const finding = { ...source, file: `${hash}:a,b.sh`, message: `${hash} 5%\r\n::warning::text` };
+        return {
+            hash,
+            refs: [`refs/heads/${hash}`],
+            commits: [hash],
+            shallow: false,
+            report: { ...FAILED_CHECK_REPORT, checks: [{ ...shellcheck, findings: [finding] }] },
+        };
+    });
+    expect(formatAnnotations({ canceled: null, revisions, skipped: [], exitCode: 1 })).toStrictEqual([
+        '::error file=first%3Aa%2Cb.sh,line=4,col=3,title=bash/shellcheck SC2086::first 5%25%0D%0A::warning::text',
+        '::error file=second%3Aa%2Cb.sh,line=4,col=3,title=bash/shellcheck SC2086::second 5%25%0D%0A::warning::text',
+    ]);
 });

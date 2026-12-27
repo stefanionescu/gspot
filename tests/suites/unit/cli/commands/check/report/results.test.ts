@@ -7,12 +7,12 @@ import { stripVTControlCharacters } from 'node:util';
 import type { RunReport } from '#cli/types/engine.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { FINDINGS_SHOWN } from '#cli/config/commands/check.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -27,7 +27,10 @@ const FINDINGS_TOOL_ARGUMENTS = [
     '1',
 ];
 
-async function createVerbositySandbox(findingsCommand: string[], passingCommand: string[]): Promise<TestdirResult> {
+async function createVerbositySandbox(
+    findingsCommand: readonly string[],
+    passingCommand: readonly string[],
+): Promise<TestdirResult> {
     const sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             rules: true,
@@ -68,10 +71,7 @@ async function assertJsonFindings(root: string, commandArguments: readonly strin
 }
 
 test('check prints the first findings and the count of the rest, and --json keeps every finding', async () => {
-    await using sandbox = await createVerbositySandbox(
-        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'), ...FINDINGS_TOOL_ARGUMENTS],
-        [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
-    );
+    await using sandbox = await createVerbositySandbox([...FAKE_TOOL, ...FINDINGS_TOOL_ARGUMENTS], FAKE_TOOL);
     const result = await runGspot(sandbox.path, [...VERBOSITY_ARGUMENTS]);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(result.stdout.match(/^ {2}finding \d+\.$/gmu)).toHaveLength(FINDINGS_SHOWN);
@@ -80,12 +80,8 @@ test('check prints the first findings and the count of the rest, and --json keep
 });
 
 test('check --verbose prints every finding and the command', async () => {
-    const findingsCommand = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-        ...FINDINGS_TOOL_ARGUMENTS,
-    ];
-    const passingCommand = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+    const findingsCommand = [...FAKE_TOOL, ...FINDINGS_TOOL_ARGUMENTS];
+    const passingCommand = FAKE_TOOL;
     await using sandbox = await createVerbositySandbox(findingsCommand, passingCommand);
     const result = await runGspot(sandbox.path, [...VERBOSITY_ARGUMENTS, '--verbose']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
@@ -205,4 +201,24 @@ test('a finding message occupies one report line', () => {
     };
     const text = formatRunReport(report, { verbose: false });
     expect(text).toContain('First line. Second line. Third line.');
+});
+
+test('only a verbose report prints the stack and each ignore with its paths and reason', () => {
+    const [shellcheck] = FAILED_CHECK_REPORT.checks;
+    const report: RunReport = {
+        ...FAILED_CHECK_REPORT,
+        checks: [{ ...shellcheck, status: 'error', stack: 'Error in loader\nat load()' }],
+        ignores: [
+            ...FAILED_CHECK_REPORT.ignores,
+            { check: 'format/prettier', paths: ['demo', 'src'], reason: 'Generated examples.' },
+        ],
+    };
+    const concise = stripVTControlCharacters(formatRunReport(report, { verbose: false }));
+    expect(concise).toContain('ignores    2 (printed with --verbose)');
+    expect(concise).not.toMatch(/loader|load\(\)|SC2312|Generated examples/u);
+    const verbose = stripVTControlCharacters(formatRunReport(report, { verbose: true }));
+    expect(verbose).toContain('  Error in loader\n  at load()');
+    expect(verbose).toContain(
+        'ignore     bash/shellcheck SC2312  why\nignore     format/prettier demo src  Generated examples.',
+    );
 });

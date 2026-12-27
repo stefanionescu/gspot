@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
@@ -11,7 +10,7 @@ import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
@@ -29,7 +28,7 @@ import {
     SPACED_COMMENT_FINDINGS,
 } from '#tests/config/integration/swift.ts';
 
-const hasSwiftformatBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftformat'), host) === undefined;
+const hasSwiftformatBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftformat')) === undefined;
 
 const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 

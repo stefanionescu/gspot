@@ -1,5 +1,6 @@
 import { isUtf8 } from 'node:buffer';
 import { remember } from '#cli/system/cache.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import type { Check } from '#cli/types/manifests.ts';
@@ -12,8 +13,8 @@ import { readBytes, UTF8_FILES } from '#cli/system/files/reads.ts';
 import type { ScopeCheck, SessionBase } from '#cli/types/tools.ts';
 import { getTable, buildPathIgnores } from '#cli/settings/tables.ts';
 import { GSPOT_FOLDER, BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
+import { buildSelectedFileMatcher } from '#cli/repository/files/selection.ts';
 import { FILES_PLACEHOLDER, IGNORED_PATHS_MESSAGE } from '#cli/config/engine.ts';
-import { listSelectedFiles, buildSelectedFileMatcher } from '#cli/repository/files/selection.ts';
 import { TEXT_TAG, SYMLINK_TAG, SYMLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { PlannedCheck, RunSelection, PlanInventory, ScopePlanContext } from '#cli/types/engine.ts';
 
@@ -21,107 +22,69 @@ function listScopeFiles(context: ScopePlanContext, scopePath: string, runs: Chec
     const { inventory, session, children } = context;
     let files = inventory.scopeFiles.get(scopePath);
     if (files === undefined) {
-        files = session.repository.files.filter(
-            (file) => scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`),
-        );
+        files = session.repository.files.filter(({ path }) => isInFolder(path, scopePath));
         inventory.scopeFiles.set(scopePath, files);
     }
     if (runs !== 'scope') return files;
     const key = JSON.stringify([scopePath, children]);
     let own = inventory.ownFiles.get(key);
     if (own === undefined) {
-        own = files.filter((file) =>
-            children.every((child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`)),
-        );
+        own = files.filter(({ path }) => isInFolder(path, '', children));
         inventory.ownFiles.set(key, own);
     }
     return own;
 }
 
-function listTestedFiles(context: ScopePlanContext, scopePath: string, runs: Check['runs']): TrackedFile[] {
-    const { narrowedFiles } = context.inventory;
-    if (narrowedFiles === undefined) return listScopeFiles(context, scopePath, runs);
-    return narrowedFiles.filter(
-        (file) =>
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
-            (runs !== 'scope' ||
-                context.children.every(
-                    (child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`),
-                )),
-    );
+function listExcludedFolders({
+    check,
+    configuration,
+    children,
+}: Pick<PlannedCheck, 'check' | 'configuration' | 'children'>): string[] {
+    const excluded = check.runs === 'scope' ? children : [];
+    if (check.runs === 'files' || configuration === undefined) return excluded;
+    if (ROOT_RUNS.includes(check.runs) && check.files === undefined) return excluded;
+    return [...excluded, GSPOT_FOLDER];
 }
 
-function listProjectMatches(
-    scope: Scope,
-    { check, configuration }: Pick<ScopeCheck, 'check' | 'configuration'>,
-    { scopeFiles, scopePath }: { scopeFiles: TrackedFile[]; scopePath: string },
-): TrackedFile[] {
-    const owners = check.files ?? (configuration?.group === 'language' ? configuration.files : undefined);
-    const isEveryFileRead = ROOT_RUNS.includes(check.runs) && check.files === undefined;
-    const projectFiles =
-        configuration === undefined || isEveryFileRead
-            ? scopeFiles
-            : scopeFiles.filter((file) => file.path !== GSPOT_FOLDER && !file.path.startsWith(`${GSPOT_FOLDER}/`));
-    return owners === undefined ? projectFiles : listSelectedFiles(owners, projectFiles, { ...scope, path: scopePath });
-}
-
-function listProjectCheckFiles(context: ScopePlanContext, scopeCheck: ScopeCheck, scopePath: string): TrackedFile[] {
-    const { check } = scopeCheck;
-    const testedFiles = listTestedFiles(context, scopePath, check.runs);
-    const matches = listProjectMatches(context.scope, scopeCheck, { scopeFiles: testedFiles, scopePath });
-    const { files } = stripIgnoredFiles(matches, check, context.scope);
-    if (listNarrowedFiles(context, scopeCheck, files).length === 0) return [];
-    const scopeFiles = listScopeFiles(context, scopePath, check.runs);
-    return check.runs === 'scope' || check.binary_files === true
-        ? scopeFiles
-        : scopeFiles.filter((file) => file.kind !== 'binary');
+function getInputPatterns({ check, configuration }: ScopeCheck, options?: { deleted: boolean }): Check['files'] {
+    if (options?.deleted === true && check.reads_deleted_paths === true) return undefined;
+    if (configuration === undefined || check.files !== undefined) return check.files;
+    return check.runs === 'files' || configuration.group === 'language' ? configuration.files : undefined;
 }
 
 function listRunFiles(context: ScopePlanContext, scopeCheck: ScopeCheck, scopePath: string): TrackedFile[] {
-    const { scope } = context;
-    const { check, configuration } = scopeCheck;
-    if (check.runs !== 'files') return listProjectCheckFiles(context, scopeCheck, scopePath);
-    const testedFiles = listTestedFiles(context, scopePath, check.runs);
-    if (configuration !== undefined) return listCheckFiles({ scope, files: testedFiles }, check.id);
-    const isMatch = buildPathMatcher(check.files?.paths ?? []);
-    return testedFiles.filter((file) => isMatch(file.path));
-}
-
-function listNarrowedFiles(context: ScopePlanContext, scopeCheck: ScopeCheck, files: TrackedFile[]): TrackedFile[] {
-    const { narrowedPaths, inventory } = context;
-    if (narrowedPaths === undefined || inventory.narrowedFiles === undefined) return files;
-    const inNarrowed = files.filter((file) => narrowedPaths.has(file.path));
-    if (inNarrowed.length === 0) return [];
-    return scopeCheck.check.runs === 'files' ? inNarrowed : files;
+    const { scope, children, inventory } = context;
+    const { check } = scopeCheck;
+    const filesToCheck = inventory.narrowedFiles ?? listScopeFiles(context, scopePath, check.runs);
+    const matches = listCheckedFiles({
+        ...scopeCheck,
+        scope: { ...scope, path: scopePath },
+        children,
+        files: filesToCheck,
+    });
+    if (check.runs === 'files') return matches;
+    if (stripIgnoredFiles(matches, check, scope).files.length === 0) return [];
+    const files = listScopeFiles(context, scopePath, check.runs);
+    return check.runs === 'scope' || check.binary_files === true
+        ? files
+        : files.filter((file) => file.kind !== 'binary');
 }
 
 function listDeletedTriggers(context: ScopePlanContext, scopeCheck: ScopeCheck, scopePath: string): string[] {
-    const { check, configuration } = scopeCheck;
+    const { check } = scopeCheck;
     if (check.runs === 'files' || context.narrowedPaths === undefined) return [];
     const { session, children, scope } = context;
-    const paths = [...context.narrowedPaths]
+    const isChecked = buildCheckedFileMatcher(
+        { ...scopeCheck, scope: { ...scope, path: scopePath }, children },
+        { deleted: true },
+    );
+    const deleted = [...context.narrowedPaths]
         .filter(
             (path) =>
-                !session.repository.paths.has(path) &&
-                (configuration === undefined || (path !== GSPOT_FOLDER && !path.startsWith(`${GSPOT_FOLDER}/`))),
+                !session.repository.paths.has(path) && isChecked({ path, tags: listPathTags(path), kind: 'source' }),
         )
-        .filter(
-            (path) =>
-                (scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`)) &&
-                (check.runs !== 'scope' ||
-                    children.every((child) => child !== '' && path !== child && !path.startsWith(`${child}/`))),
-        );
-    if (check.reads_deleted_paths === true) return paths;
-    const owners = check.files ?? (configuration?.group === 'language' ? configuration.files : undefined);
-    if (owners === undefined) return paths;
-    const isSelected = buildSelectedFileMatcher(owners, { ...scope, path: scopePath });
-    return stripIgnoredFiles(
-        paths
-            .filter((path) => isSelected({ path, tags: listPathTags(path), kind: 'source' }))
-            .map((path) => ({ path })),
-        check,
-        scope,
-    ).files.map((file) => file.path);
+        .map((path) => ({ path }));
+    return stripIgnoredFiles(deleted, check, scope).files.map((file) => file.path);
 }
 
 function listToolFiles(
@@ -132,8 +95,16 @@ function listToolFiles(
     const { check } = scopeCheck;
     const hasFileList = check.command?.some((argument) => FILES_PLACEHOLDER.test(argument)) === true;
     let selected = files;
-    if (check.runs === 'files') selected = listNarrowedFiles(context, scopeCheck, files);
-    else if (hasFileList) selected = listProjectMatches(context.scope, scopeCheck, { scopeFiles: files, scopePath });
+    const { narrowedPaths } = context;
+    if (check.secret_scan === true && check.runs === 'once' && narrowedPaths !== undefined)
+        selected = files.filter(({ path }) => narrowedPaths.has(path));
+    else if (hasFileList && check.runs !== 'files')
+        selected = listCheckedFiles({
+            ...scopeCheck,
+            scope: { ...context.scope, path: scopePath },
+            files,
+            children: context.children,
+        });
     const readable = selected.filter((file) => isReadableFile(context.session, check, file));
     return check.command === undefined ? readable : readable.filter((file) => !file.tags.includes(SYMLINK_TAG));
 }
@@ -201,7 +172,7 @@ export function buildPlanInventory(
         narrowedPaths !== undefined &&
         (selection?.content === 'index' ||
             (!narrowedPaths.has(SETTINGS_FILE) &&
-                narrowedPaths.values().every((path) => path !== GSPOT_FOLDER && !path.startsWith(`${GSPOT_FOLDER}/`))));
+                !narrowedPaths.values().some((path) => isInFolder(path, GSPOT_FOLDER))));
     return {
         narrowedFiles: isNarrowed ? files.filter((file) => narrowedPaths.has(file.path)) : undefined,
         scopeFiles: new Map(),
@@ -209,28 +180,37 @@ export function buildPlanInventory(
     };
 }
 
+export function getCheckInput(check: Check): 'paths' | 'message' | 'history' {
+    if (check.stage === 'message') return 'message';
+    return check.runs === 'history' ? 'history' : 'paths';
+}
+
 /**
-Build the test of whether a planned check reads a file. A check reads only the files inside its scope folder. A check
-that runs per scope leaves out the files of the child scopes that its plan leaves out, and the files table of the check,
-or else of its configuration, selects among the rest. A check with no files table, or with an empty one, reads every
-file of its scope.
+A language supplies default file patterns to its project checks. Other configurations use their patterns to detect
+projects. Their project checks run for any input unless the manifest names narrower paths.
 */
 export function buildCheckedFileMatcher(
     planned: Pick<PlannedCheck, 'check' | 'configuration' | 'scope' | 'children'>,
+    options?: { deleted: boolean },
 ): (file: Pick<TrackedFile, 'path' | 'tags' | 'kind'>) => boolean {
-    const table = planned.check.files ?? planned.configuration?.files;
-    const folder = planned.scope.path;
-    const children = planned.check.runs === 'scope' ? planned.children : [];
-    const isEveryFile =
-        table === undefined ||
-        [table.extensions, table.filenames, table.paths, table.tags, table.languages].every((values) =>
-            Array.isArray(values) ? values.length === 0 : !values,
-        );
-    const isSelected = isEveryFile ? undefined : buildSelectedFileMatcher(table, planned.scope);
-    return (file) =>
-        (folder === '' || file.path === folder || file.path.startsWith(`${folder}/`)) &&
-        children.every((child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`)) &&
-        (isSelected === undefined || isSelected(file));
+    const { check, configuration, scope } = planned;
+    const excluded = listExcludedFolders(planned);
+    if (configuration === undefined && check.runs === 'files') {
+        const isMatch = buildPathMatcher(check.files?.paths ?? []);
+        return (file) => isInFolder(file.path, scope.path, excluded) && isMatch(file.path);
+    }
+    const table = getInputPatterns(planned, options);
+    if (table === undefined) return (file) => isInFolder(file.path, scope.path, excluded);
+    return buildSelectedFileMatcher(table, scope, excluded);
+}
+
+export function countCheckedFiles(planned: PlannedCheck): number {
+    if (getCheckInput(planned.check) !== 'paths') return 0;
+    const files = listCheckedFiles(planned);
+    const { narrowedPaths } = planned;
+    if (narrowedPaths === undefined || planned.check.runs === 'files') return files.length;
+    const selected = files.filter(({ path }) => narrowedPaths.has(path));
+    return selected.length + planned.triggerPaths.filter((path) => narrowedPaths.has(path)).length;
 }
 
 export function listCheckedFiles(
@@ -254,10 +234,7 @@ export function listUnreadFiles(
     const scopePath = ROOT_RUNS.includes(check.runs) ? '' : scope.path;
     const children = check.runs === 'scope' ? planned.children : [];
     return session.repository.files.filter(
-        (file) =>
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)) &&
-            children.every((child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`)) &&
-            !isReadableFile(session, check, file),
+        (file) => isInFolder(file.path, scopePath, children) && !isReadableFile(session, check, file),
     );
 }
 
@@ -268,7 +245,7 @@ its scope, apart from a check whose command takes `{files}`: that tool reads onl
 export function selectCheckFiles(
     context: ScopePlanContext,
     scopeCheck: ScopeCheck,
-): Pick<PlannedCheck, 'files' | 'triggerPaths' | 'skip' | 'narrowedLinks'> {
+): Pick<PlannedCheck, 'files' | 'triggerPaths' | 'skip' | 'narrowedLinks' | 'narrowedPaths'> {
     const { scope, children } = context;
     const { check, configuration } = scopeCheck;
     const scopePath = ROOT_RUNS.includes(check.runs) ? '' : scope.path;
@@ -279,23 +256,17 @@ export function selectCheckFiles(
             ? listRunFiles(context, scopeCheck, scopePath)
             : listScopeFiles(context, scopePath, check.runs);
     files = listToolFiles(context, scopeCheck, { files, scopePath });
-    if (!isKeepingChildScopes)
-        files = files.filter((file) =>
-            children.every((child) => child !== '' && file.path !== child && !file.path.startsWith(`${child}/`)),
-        );
+    if (!isKeepingChildScopes) files = files.filter(({ path }) => isInFolder(path, '', children));
     const unreadablePaths = check.binary_files === true ? context.session.repository.unreadablePaths : [];
-    return addNarrowedLinks(context, check, {
-        ...stripIgnoredFiles(files, check, scope),
+    const selected = stripIgnoredFiles(files, check, scope);
+    const selection = addNarrowedLinks(context, check, {
+        ...selected,
         triggerPaths: [...triggerPaths, ...unreadablePaths],
     });
-}
-
-export function listCheckFiles(planned: Pick<PlannedCheck, 'scope' | 'files'>, checkId: string): TrackedFile[] {
-    return planned.scope.configurations.flatMap((configuration) =>
-        configuration.checks
-            .filter((check) => check.id === checkId)
-            .flatMap((check) => listSelectedFiles(check.files ?? configuration.files, planned.files, planned.scope)),
-    );
+    const { narrowedPaths, inventory } = context;
+    return inventory.narrowedFiles === undefined || narrowedPaths === undefined
+        ? selection
+        : { ...selection, narrowedPaths };
 }
 
 /**
@@ -304,14 +275,7 @@ commit messages or of pushed history reads commits, and a command check from gsp
 these always count.
 */
 export function hasFilesToCheck(files: TrackedFile[], { scope, check, configuration }: ScopeCheck): boolean {
-    if (configuration === undefined || check.stage === 'message' || check.runs === 'history') return true;
-    const scopePath = ROOT_RUNS.includes(check.runs) ? '' : scope.path;
-    const scopeFiles = files.filter(
-        (file) => scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`),
-    );
-    const matches =
-        check.runs === 'files'
-            ? listCheckFiles({ scope, files: scopeFiles }, check.id)
-            : listProjectMatches(scope, { check, configuration }, { scopeFiles, scopePath });
-    return matches.length > 0;
+    if (configuration === undefined || getCheckInput(check) !== 'paths') return true;
+    const checkScope = ROOT_RUNS.includes(check.runs) ? { ...scope, path: '' } : scope;
+    return files.some(buildCheckedFileMatcher({ scope: checkScope, check, configuration, children: [] }));
 }

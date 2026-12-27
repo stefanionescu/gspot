@@ -5,6 +5,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { runGitStep } from '#tests/setup/system/git.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
@@ -19,7 +20,6 @@ import {
     assertGspotPin,
     findMiseFilePin,
     readRootMiseFiles,
-    findGspotPinMismatch,
 } from '#cli/repository/projects/pin.ts';
 
 async function writePin(root: string, pinPath: string): Promise<string> {
@@ -31,18 +31,20 @@ async function writePin(root: string, pinPath: string): Promise<string> {
     return readFile(join(root, pinPath), 'utf8');
 }
 
-test('the pin keeps the indentation of package.json', async () => {
-    await using sandbox = await createGitSandbox({ 'package.json': '{\n    "name": "example"\n}\n' });
-    expect(await writePin(sandbox.path, 'package.json')).toBe(
-        `{\n    "name": "example",\n    "devDependencies": {\n        "${cliPackage.name}": "${cliPackage.version}"\n    }\n}\n`,
-    );
-});
-
-test('the pin keeps the tab indentation of package.json', async () => {
-    await using sandbox = await createGitSandbox({ 'package.json': '{\n\t"name": "example"\n}\n' });
-    expect(await writePin(sandbox.path, 'package.json')).toBe(
-        `{\n\t"name": "example",\n\t"devDependencies": {\n\t\t"${cliPackage.name}": "${cliPackage.version}"\n\t}\n}\n`,
-    );
+test.each([
+    {
+        name: 'four spaces',
+        input: '{\n    "name": "example"\n}\n',
+        expected: `{\n    "name": "example",\n    "devDependencies": {\n        "${cliPackage.name}": "${cliPackage.version}"\n    }\n}\n`,
+    },
+    {
+        name: 'tabs',
+        input: '{\n\t"name": "example"\n}\n',
+        expected: `{\n\t"name": "example",\n\t"devDependencies": {\n\t\t"${cliPackage.name}": "${cliPackage.version}"\n\t}\n}\n`,
+    },
+])('the package.json pin keeps $name', async ({ input, expected }) => {
+    await using sandbox = await createGitSandbox({ 'package.json': input });
+    expect(await writePin(sandbox.path, 'package.json')).toBe(expected);
 });
 
 test('a mise.toml whose tools field is not a table refuses the pin and its comparison, and names the file', async () => {
@@ -51,7 +53,7 @@ test('a mise.toml whose tools field is not a table refuses the pin and its compa
     expect(error).toBeInstanceOf(GspotError);
     expect(error.message).toContain('mise.toml');
     expect(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')).toBe('tools = "node"\n');
-    const mismatchError = await captureRejection(findGspotPinMismatch(sandbox.path, () => []));
+    const mismatchError = await captureRejection(readGspotPin(sandbox.path, []));
     expect(mismatchError).toBeInstanceOf(GspotError);
     expect(mismatchError.message).toContain('mise.toml');
 });
@@ -61,7 +63,8 @@ test('a mise pin written as a version list is its first version, the one that mi
         'mise.toml': '[tools]\nnode = ["22", "20"]\n"npm:@gspothq/cli" = ["0.0.1", "0.0.2"]\n',
     });
     expect(findMiseFilePin(readRootMiseFiles(sandbox.path, MISE_FILES), [NODE_PROGRAM])?.version).toBe('22');
-    expect(readGspotPin(sandbox.path)).toBe('0.0.1');
+    const pin = await readGspotPin(sandbox.path);
+    expect(pin.version).toBe('0.0.1');
 });
 
 test('the mise pin is a tool beside the others and keeps their Node.js pin', async () => {
@@ -69,7 +72,8 @@ test('the mise pin is a tool beside the others and keeps their Node.js pin', asy
     const text = await writePin(sandbox.path, 'mise.toml');
     expect(text.match(/^node = /gmu)).toStrictEqual(['node = ']);
     expect(text).toContain('node = "24.0.0"');
-    expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
+    const pin = await readGspotPin(sandbox.path);
+    expect(pin.version).toBe(cliPackage.version);
 });
 
 test('the mise pin adds Node.js when mise.toml has none', async () => {
@@ -78,7 +82,8 @@ test('the mise pin adds Node.js when mise.toml has none', async () => {
         tools: Record<string, unknown>;
     };
     expect(Object.keys(tools)).toStrictEqual([NODE_PROGRAM, GSPOT_MISE_TOOL]);
-    expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
+    const pin = await readGspotPin(sandbox.path);
+    expect(pin.version).toBe(cliPackage.version);
 });
 
 test('the mise pin leaves Node.js to the .mise.toml that pins it, and is read back from mise.toml', async () => {
@@ -87,14 +92,16 @@ test('the mise pin leaves Node.js to the .mise.toml that pins it, and is read ba
         tools: Record<string, unknown>;
     };
     expect(Object.keys(tools)).toStrictEqual([GSPOT_MISE_TOOL]);
-    expect(readGspotPin(sandbox.path)).toBe(cliPackage.version);
+    const pin = await readGspotPin(sandbox.path);
+    expect(pin.version).toBe(cliPackage.version);
 });
 
 test('the gspot pin is the locked version of a range, and a range without a lockfile is no pin', async () => {
     await using sandbox = await createGitSandbox({
         'package.json': `{"devDependencies": {"${cliPackage.name}": "^0.0.1"}}\n`,
     });
-    expect(readGspotPin(sandbox.path)).toBeUndefined();
+    const unlocked = await readGspotPin(sandbox.path);
+    expect(unlocked.version).toBeUndefined();
     await writeFile(
         join(sandbox.path, 'package-lock.json'),
         JSON.stringify({
@@ -104,7 +111,11 @@ test('the gspot pin is the locked version of a range, and a range without a lock
             },
         }),
     );
-    expect(readGspotPin(sandbox.path)).toBe('0.0.2');
+    const untracked = await readGspotPin(sandbox.path);
+    expect(untracked.version).toBeUndefined();
+    runGitStep(sandbox.path, ['add', 'package-lock.json']);
+    const tracked = await readGspotPin(sandbox.path);
+    expect(tracked.version).toBe('0.0.2');
 });
 
 test('the pin keeps a sorted devDependencies block sorted, and goes last in an unsorted one', async () => {
@@ -129,7 +140,7 @@ test('a package.json pin and a mise.toml pin that differ are both named, with th
         'package.json': `{"devDependencies": {"${cliPackage.name}": "0.0.1"}}\n`,
         'mise.toml': '[tools]\n"npm:@gspothq/cli" = "0.0.2"\n',
     });
-    const mismatch = await findGspotPinMismatch(sandbox.path, () => []);
+    const { mismatch } = await readGspotPin(sandbox.path, []);
     expect(mismatch).toContain('package.json pins gspot 0.0.1 and mise.toml pins gspot 0.0.2');
     expect(mismatch).toContain(`set it to ${cliPackage.version}`);
 });

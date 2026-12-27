@@ -103,7 +103,10 @@ CREATE POLICY read_all ON plans USING (true);
 `,
             'migrations/2_change.sql': 'ALTER POLICY own ON plans WITH CHECK (true);\n',
         },
-        findings: [{ file: 'migrations/1_change.sql', line: 3, rule: 'per-row-identity-call' }],
+        findings: [
+            { file: 'migrations/1_change.sql', line: 3, rule: 'per-row-identity-call' },
+            { file: 'migrations/2_change.sql', line: 1, rule: 'open-policy' },
+        ],
     },
     {
         name: 'an identity call in a later WITH CHECK',
@@ -202,3 +205,51 @@ CREATE POLICY own ON legacy.plans TO authenticated USING (id = auth.uid());
         findings: [],
     },
 ] as const;
+
+// policy clauses
+export const OPEN_CLAUSE_CASES = [
+    { clause: 'FOR SELECT TO reader USING (true)', positions: [[1, 43]] },
+    { clause: 'FOR INSERT TO writer WITH CHECK (true)', positions: [[1, 43]] },
+    { clause: 'FOR UPDATE TO writer USING (false)\n    WITH CHECK (true)', positions: [[2, 5]] },
+    {
+        clause: 'FOR UPDATE TO writer USING (true)\n    WITH CHECK (true)',
+        positions: [
+            [1, 43],
+            [2, 5],
+        ],
+    },
+    {
+        clause: 'FOR UPDATE TO writer USING (true) -- Readers can see every row.\n    WITH CHECK (true)',
+        positions: [[2, 5]],
+    },
+    {
+        clause: 'FOR UPDATE TO writer USING (true)\n    -- Staff can edit every row.\n    WITH CHECK (true)',
+        positions: [[1, 43]],
+    },
+    { clause: 'FOR ALL TO writer USING (true)', positions: [[1, 40]] },
+    { clause: 'FOR ALL TO reader USING (true) WITH CHECK (false)', positions: [[1, 40]] },
+] as const;
+export const POLICY_SCOPES = `CREATE TABLE public.plans(id INT);
+CREATE TABLE private.plans(id INT);
+CREATE POLICY read ON public.plans USING (true);
+CREATE POLICY read ON private.plans USING (true);
+`;
+export const POLICY_EDIT = `CREATE POLICY edits ON plans FOR UPDATE TO writer
+    USING (true)
+    WITH CHECK (false);
+ALTER POLICY edits ON plans
+    WITH CHECK (true);
+`;
+
+// renames
+export const POLICY_RENAMES = {
+    files: {
+        'migrations/1_create.sql': `CREATE POLICY shopper_can_read_orders ON app.orders FOR SELECT TO shopper USING (true);
+`,
+        'migrations/2_rename.sql': `ALTER POLICY shopper_can_read_orders ON app.orders TO staff;
+ALTER POLICY shopper_can_read_orders ON app.orders RENAME TO shopper_can_read_all;
+ALTER POLICY shopper_can_read_all ON app.orders RENAME TO staff_can_read_orders;
+`,
+    },
+    findings: [{ line: 2, rule: 'policy-name' }],
+} as const;

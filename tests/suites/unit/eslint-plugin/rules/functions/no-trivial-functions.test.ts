@@ -3,6 +3,13 @@ import { noTrivialFunctions } from '#eslint-plugin/rules/functions/no-trivial-fu
 
 ruleTester.run('no-trivial-functions', noTrivialFunctions, {
     valid: [
+        'class A { constructor(public value: number) {} }',
+        'function parse(value: string): number;\nfunction parse(value: number): number;\nfunction parse(value: unknown) { return Number(value); }',
+        'class Parser { parse(value: string): number;\nparse(value: unknown) { return Number(value); } }',
+        'class Reader implements Source { read() { return fetchData(); } } interface Source { read(): string; }',
+        'class Child extends Parent { override initialize() { super.initialize(); } }',
+        'function eligible(n) { return n > 0 && n < 10; } check(eligible(1)); check(eligible(5));',
+        { filename: '/project/src/pages/status.ts', code: 'export const GET = () => new Response("OK");' },
         'items.map((item) => item.value);',
         'items.map(((item) => item.value) as (item: Item) => unknown);',
         'handlers.onValue = (value) => write(value);',
@@ -12,13 +19,13 @@ ruleTester.run('no-trivial-functions', noTrivialFunctions, {
     ],
     invalid: [
         ...[
+            'class Reader implements Source { private forward() { return work(); } }',
+            'function eligible(n) { return n > 0 && n < 10; } check(eligible(1));',
+            'export function GET() { return new Response("OK"); }',
             'export function local() { return 1; }',
             'function format(count) { return String(count); } write(format(1)); write(format(2));',
             'class A { @decorate method() { return 1; } }',
-            'class A { constructor(public value: number) {} }',
             'class Panel { onClick = () => this.open(); }',
-            'function parse(value: string): number;\nfunction parse(value: number): number;\nfunction parse(value: unknown) { return Number(value); }',
-            'class Parser { parse(value: string): number;\nparse(value: unknown) { return Number(value); } }',
             'const make = () => () => release();',
             'let format;\nformat = (count) => String(count);',
             'export default () => 1;',

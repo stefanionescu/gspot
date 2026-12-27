@@ -86,7 +86,9 @@ export const changelogLoader: Loader = {
                     id: version,
                     data,
                     body: notes,
-                    rendered: await context.renderMarkdown(notes),
+                    rendered: await context.renderMarkdown(notes, {
+                        fileURL: new URL(`changelog/${version}.md`, context.config.root),
+                    }),
                     digest: context.generateDigest({ data, notes }),
                 });
             }),

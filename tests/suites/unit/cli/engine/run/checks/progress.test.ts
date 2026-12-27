@@ -3,13 +3,11 @@ import { writeFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import type { CheckProgress } from '#cli/types/engine.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { waitForFile } from '#tests/setup/system/processes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
 
 test('progress is reported as soon as each check ends, with ignores applied to the final results', async () => {
     const tables = stringify({

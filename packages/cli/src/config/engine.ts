@@ -113,13 +113,6 @@ export const WORKING_TREE = 'the working tree';
 
 // run report
 export const NO_FILES_MESSAGE = 'No matching files.';
-export const REPORT_STAGES = {
-    commit: ['commit'],
-    push: ['push'],
-    message: ['message'],
-    manual: ['manual'],
-    all: ['commit', 'push'],
-} as const;
 
 // stale ignores
 export const STALE_IGNORE_EXPLANATION = {

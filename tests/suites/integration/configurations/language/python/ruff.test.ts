@@ -12,10 +12,9 @@ import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-import { CLI_BIN, listFindingRows, readSuppressionResults } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport, readSuppressionResults } from '#tests/setup/cli/commands.ts';
 
 import {
     RUFF_SANDBOX,
@@ -47,10 +46,15 @@ test.each(['basic', 'all'] as const)('Ruff reports a hardcoded secret only at le
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const checked = await run(root, ['check', 'settings.py', '--only', 'python/ruff', '--json']);
-    const rules = listFindingRows(runReportSchema.parse(JSON.parse(checked.stdout))).map(({ rule }) => rule);
+    const report = runReportSchema.parse(JSON.parse(checked.stdout));
+    const code = level === 'all' ? 1 : 0;
+    expect([checked.code, report.exitCode]).toStrictEqual([code, code]);
+    expect(report.checks).toMatchObject([
+        { check: 'python/ruff', scope: '', status: code === 0 ? 'passed' : 'failed' },
+    ]);
+    const rules = listFindingRows(report).map(({ rule }) => rule);
     expect(rules.includes('S105'), checked.stdout).toBe(level === 'all');
 });
 
@@ -69,7 +73,6 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
 
     const command = ['--only', 'python/ruff', '--json'];
@@ -82,7 +85,7 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
         PYTEST_SAMPLE.replace('@pytest.fixture()', '@pytest.fixture'),
     );
     const corrected = await run(root, ['check', 'app/tests/test_example.py', ...command]);
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'python/ruff', scope: 'app' }]);
     for (const path of ['app/__init__.py', 'app/tests/test_example.py'])
         await writeFile(join(root, path), '"""An assertion example."""\n\nassert True\n');
     const rootAssertion = await run(root, ['check', 'app/__init__.py', ...command]);
@@ -108,7 +111,6 @@ quotes = "double"
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
 
     const unformatted = await run(root, ['check', 'sample.py', '--only', 'python/ruff-format', '--json']);
@@ -156,7 +158,6 @@ requires-python = "${requires}"
     const sourceFiles = { 'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables }), ...files };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
 
     const command = ['check', '--only', 'python/ruff', '--json'];
@@ -219,7 +220,6 @@ test('Ruff reports a function past the default parameter limit', async () => {
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const result = await run(root, ['check', file, '--only', 'python/ruff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
@@ -237,7 +237,6 @@ test('suppression detection agrees with Ruff on every noqa comment form and plac
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const ruff = join(
         root,
@@ -271,10 +270,36 @@ test('--fix keeps a side-effect import, and a suppression at level basic', async
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
-        removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
     });
     const fixed = await run(root, ['check', 'sample.py', '--only', 'python/ruff', '--fix', '--json']);
     expect(await readFile(join(root, 'sample.py'), 'utf8')).toBe(source);
     const fixedChecks = runReportSchema.parse(JSON.parse(fixed.stdout)).checks;
     expect(fixedChecks.flatMap(({ findings }) => findings.map(({ rule }) => rule))).toStrictEqual(['F401']);
+});
+
+test('Ruff accepts assert in custom test files and reports it on paths that test_files drops', async () => {
+    const { root, run } = installedSandbox();
+    const text = '"""Check a value."""\n\nassert 1 + 1 == 2\n';
+    const sourceFiles = {
+        'gspot.toml': buildSandboxSettings(['python'], {
+            level: 'all',
+            tables: 'test_files = ["spec/**", "!spec/app/**"]\n',
+        }),
+        'spec/check.py': text,
+        'spec/app/check.py': text,
+        'tests/test_default.py': text,
+    };
+    await using changes = await writeSandboxChanges(installedSandbox(), { files: sourceFiles });
+    const check = 'python/ruff';
+    const result = await run(root, ['check', '--only', check, '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const { checks } = runReportSchema.parse(JSON.parse(result.stdout));
+    expect(checks).toMatchObject([{ check, scope: '', status: 'failed', fileCount: 3 }]);
+    expect(
+        checks
+            .flatMap((row) => row.findings)
+            .filter(({ rule }) => rule === 'S101')
+            .map(({ file }) => file)
+            .toSorted(),
+    ).toStrictEqual(['spec/app/check.py', 'tests/test_default.py']);
 });

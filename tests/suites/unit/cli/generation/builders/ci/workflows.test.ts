@@ -4,7 +4,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import type { Pipeline } from '#cli/types/generation.ts';
-import { CI_NODE } from '#cli/config/tools/installers.ts';
+import { TOOL_NODE } from '#cli/config/tools/installers.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -137,7 +137,7 @@ test('a repository without a Node.js pin in mise.toml runs the CI checks under m
             ({ path }) => path === '.github/workflows/gspot.yml',
         )!.content,
     ) as GithubWorkflow;
-    expect(jobs['lint']?.steps.at(-1)?.run).toStartWith(`mise exec ${CI_NODE} `);
+    expect(jobs['lint']?.steps.at(-1)?.run).toStartWith(`mise exec ${TOOL_NODE} `);
 });
 
 test('CI runs the checks with the Node.js that .config/mise.toml pins, and leaves out the pin of mise.local.toml', async () => {
@@ -152,4 +152,49 @@ test('CI runs the checks with the Node.js that .config/mise.toml pins, and leave
         )!.content,
     ) as GithubWorkflow;
     expect(jobs['lint']?.steps.at(-1)?.run).toStartWith('mise exec node@22 ');
+});
+
+test('GitLab keys the mise cache on the tool project and effective runtime pins while GitHub uses a fresh runner', () => {
+    const key = (node: string, version: string) => {
+        const job = parse(buildGitlabWorkflow({ ...LINUX_PIPELINE, node, version }).content) as {
+            gspot: { cache: { key: { files: string[]; prefix: string }; paths: string[] } };
+        };
+        expect(job.gspot.cache.paths).toStrictEqual(['.cache/mise/']);
+        expect(job.gspot.cache.key.files).toStrictEqual(['.gspot/mise.toml', '.gspot/mise.lock']);
+        return job.gspot.cache.key.prefix;
+    };
+    const first = key('node@22', '0.4.9');
+    expect(first).toBeTruthy();
+    expect(first).toBe(key('node@22', '0.4.9'));
+    expect(first).not.toBe(key('node@24', '0.4.9'));
+    expect(first).not.toBe(key('node@22', '0.5.0'));
+    for (const node of ['node@22', 'node@24']) {
+        const workflow = buildGithubWorkflow({ ...LINUX_PIPELINE, node, version: '0.5.0' }).content;
+        expect(workflow).toContain('cache: false');
+        expect(workflow).toContain(node);
+    }
+});
+
+test('GitHub and GitLab preserve spaces, single quotes and empty setup arguments', () => {
+    const pipeline = { ...LINUX_PIPELINE, setupCommand: ['scripts/setup', 'two words', "Ada's", ''] };
+    const expected = `scripts/setup 'two words' 'Ada'"'"'s' ''`;
+    const github = parse(buildGithubWorkflow(pipeline).content) as GithubWorkflow;
+    const gitlab = parse(buildGitlabWorkflow(pipeline).content) as GitlabPipeline;
+    const steps = github.jobs['lint']!.steps.filter((step) => step.name === CI_STEP_NAMES.setup);
+    expect(steps.map((step) => step.run?.trimEnd())).toStrictEqual([expected]);
+    expect(gitlab.gspot.script.filter((command) => command.startsWith('scripts/setup'))).toStrictEqual([expected]);
+});
+
+test('both CI providers install each project once before installing gspot', () => {
+    const projectInstall = ['npm ci', '(cd web && pnpm install --frozen-lockfile)'];
+    const pipeline = { ...LINUX_PIPELINE, projectInstall };
+    const github = parse(buildGithubWorkflow(pipeline).content) as GithubWorkflow;
+    const gitlab = parse(buildGitlabWorkflow(pipeline).content) as GitlabPipeline;
+    const githubLines = github.jobs['lint']!.steps.flatMap((step) => step.run?.split('\n') ?? []);
+    for (const lines of [githubLines, gitlab.gspot.script]) {
+        const index = lines.indexOf('gspot install');
+        expect(index).toBeGreaterThanOrEqual(projectInstall.length);
+        expect(lines.filter((line) => projectInstall.includes(line))).toStrictEqual(projectInstall);
+        expect(lines.slice(0, index)).toContain(projectInstall[1]!);
+    }
 });

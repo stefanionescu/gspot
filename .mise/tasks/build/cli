@@ -4,8 +4,12 @@
 set -euo pipefail
 
 main() {
+    if [[ -L dist || ! -f package.json ]]; then
+        printf 'Build needs the package folder and a local dist folder.\n' >&2
+        exit 1
+    fi
     mkdir -p dist
-    rm -f -- dist/*
+    find dist -mindepth 1 -delete
     {
         printf '%s\n' '#!/usr/bin/env node'
         NODE_ENV=production bun build src/bin.ts --target node --format esm --external typescript --external web-tree-sitter \

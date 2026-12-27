@@ -6,9 +6,9 @@ import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     DRIZZLE_META_FILES,
@@ -31,7 +31,7 @@ test('drizzle/stale-migrations passes on the migrations that drizzle-kit generat
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'drizzle/stale-migrations', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const fresh = await spawnCommand(command, options);
-    expect(fresh.code, fresh.stdout + fresh.stderr).toBe(0);
+    expect(parsePassingReport(fresh).checks).toMatchObject([{ check: 'drizzle/stale-migrations', scope: '' }]);
     await createFileTree(sandbox.path, DRIZZLE_COLUMN_FILES);
     const stale = await spawnCommand(command, options);
     expect(stale.code, stale.stdout + stale.stderr).toBe(1);

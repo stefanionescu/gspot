@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { TRACKED_SOURCE } from '#tests/config/repository/files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -50,9 +50,9 @@ test('a tracked lockfile beside a nested package selects its manager when the ro
 test('a tracked lockfile selects its manager, and an ignored lockfile beside it does not', async () => {
     await using sandbox = await createGitSandbox(IGNORED_LOCKFILE.files, { commit: true });
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     const listing = await listRepositoryFiles(cache);
-    const { index, files } = await readRepository(cache, listing, { generatedPaths: [], scopes: [] });
+    const { index, files } = await readRepository(cache, listing);
     const trackedPaths = (index.length === 0 ? files : index).map(({ path }) => path);
     expect(detectPackageManager(sandbox.path, trackedPaths, files)).toStrictEqual(IGNORED_LOCKFILE.packageManager);
 });

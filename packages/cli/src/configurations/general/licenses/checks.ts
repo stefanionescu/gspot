@@ -2,7 +2,6 @@ import semver from 'semver';
 import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
@@ -13,8 +12,8 @@ import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
+import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { buildPathMatcher, buildIgnoreMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
-import type { CheckCode, PlannedCheck, CheckFinding, CheckSession, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
 import {
     ANY_VERSION,
@@ -30,9 +29,7 @@ import {
 
 async function readLockedPackages(session: CheckSession, planned: PlannedCheck): Promise<LockedPackage[]> {
     const { allowed } = getTable(planned.scope.settings, 'licenses');
-    const lockfiles = listCheckedFiles(planned).filter(
-        ({ path }) => !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)),
-    );
+    const lockfiles = listCheckedFiles(planned);
     const cwd = join(session.root, planned.scope.path);
     const result = await runCheckTool(
         session,
@@ -65,16 +62,17 @@ at no other file, so such an ignore hides nothing.
 */
 function listUnmatchedIgnoreFindings(
     session: CheckSession,
-    planned: Pick<ShippedPlannedCheck, 'check' | 'configuration'>,
+    { check }: PlannedCheck,
     syntax: TomlSyntax,
 ): CheckFinding[] {
-    const isLockfile = buildFilenameMatcher(planned.configuration.files.filenames);
+    if (check.files === undefined) throw new Error(`${check.id} does not list lockfiles.`);
+    const isLockfile = buildFilenameMatcher(check.files.filenames);
     const reported = [
         SETTINGS_FILE,
         ...session.repository.files.map(({ path }) => path).filter((path) => isLockfile(path)),
     ];
     return session.settings.ignore.flatMap((ignore, index) => {
-        if (ignore.check !== planned.check.id || ignore.paths === undefined) return [];
+        if (ignore.check !== check.id || ignore.paths === undefined) return [];
         const isIgnored = buildIgnoreMatcher(ignore.paths);
         if (reported.some((path) => isIgnored(path))) return [];
         return [
@@ -82,7 +80,7 @@ function listUnmatchedIgnoreFindings(
                 file: SETTINGS_FILE,
                 line: findSettingLine(syntax, ['ignore', index]),
                 rule: LICENSE_RULES.unmatchedIgnore,
-                message: `The ignore for ${planned.check.id} with paths ${ignore.paths.join(', ')} covers no lockfile, so it ignores nothing. The check reports each package in its lockfile. Name the lockfile in paths, or remove the record.`,
+                message: `The ignore for ${check.id} with paths ${ignore.paths.join(', ')} covers no lockfile, so it ignores nothing. The check reports each package in its lockfile. Name the lockfile in paths, or remove the record.`,
             },
         ];
     });
@@ -100,8 +98,6 @@ function isPackageAllowed(record: AllowedPackage, { name, version, isPython }: L
 }
 
 async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    if (planned.configuration === undefined)
-        throw new Error(`${planned.check.id} has check code but no configuration.`);
     const packages = await readLockedPackages(session, planned);
     if (packages.length === 0) throw new CheckStop('missing', EMPTY_SCAN_MESSAGE, { missing: 'environment' });
     const { allowed_package: records } = getTable(planned.scope.settings, 'licenses');
@@ -127,8 +123,7 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
                   },
               ],
     );
-    const shipped = { check: planned.check, configuration: planned.configuration };
-    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, shipped, syntax)];
+    return [...disallowed, ...unused, ...listUnmatchedIgnoreFindings(session, planned, syntax)];
 }
 
 export const LICENSES_CHECKS: Readonly<Record<string, CheckCode>> = {

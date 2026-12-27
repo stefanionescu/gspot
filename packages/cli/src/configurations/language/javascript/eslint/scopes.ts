@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Scope } from '#cli/types/settings.ts';
 import { findParentScope } from '#cli/settings/scopes.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { ScopeOverride } from '#cli/types/configurations/javascript.ts';
 import { compareScopeDepth, listNestedScopePaths } from '#cli/repository/scopes.ts';
 
@@ -10,7 +10,7 @@ List a glob for each scope nested in the scope at `scopePath`, so that a block o
 */
 export function listNestedScopeGlobs(scopes: ReadonlyArray<{ path: string }>, scopePath: string): string[] {
     return listNestedScopePaths(scopes, scopePath).map((path) => {
-        const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const folder = escapeGlobLiteral(path);
         return `${folder}/**`;
     });
 }

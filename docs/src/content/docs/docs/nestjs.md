@@ -1,31 +1,35 @@
 ---
-title: NestJS
-description: "The `nestjs` configuration adds the rules of eslint-plugin-nestjs-typed, two patterns for the response object and module cycles, and the compiler options that decorators need."
+title: Check NestJS services
+description: "Set the NestJS compiler options and register a service in its module."
 configurations: [nestjs]
 ---
 
-The rules run in `javascript/eslint` and
-`typescript/tsconfig`.
+Enable `experimentalDecorators` and `emitDecoratorMetadata` in your tsconfig.
 
-## Compiler options
+## Check the compiler options
 
-When a scope uses `nestjs`, `typescript/tsconfig` requires `experimentalDecorators` and `emitDecoratorMetadata` in each
-tsconfig that you write. For a scope without a tsconfig, gspot writes one that turns both on.
+If the project has a tsconfig, `typescript/tsconfig` checks both options in each file.
+If the project has none, gspot writes a tsconfig for the scope with both options on.
 
-## ESLint rules
+## Register a provider
 
-`javascript/eslint` runs the `flatRecommended` preset of eslint-plugin-nestjs-typed on the TypeScript files of the scope,
-without the Swagger rules when the scope does not depend on `@nestjs/swagger`. It also reports an `@Injectable()` class
-that no module lists in its providers, and lets a class with a decorator have no members. Level `all` adds
-`@darraghor/nestjs-typed/api-operation-summary-description-capitalized`.
+When an `@Injectable()` service appears in no module's `providers`, `javascript/eslint` reports
+`@darraghor/nestjs-typed/injectable-should-be-provided`. Add it to the module that owns the service.
 
-The `gspot/restricted-syntax` rule reports two patterns:
+```ts title="src/orders/orders.module.ts"
+import { Module } from '@nestjs/common';
+import { OrdersService } from './orders.service.js';
 
-| Pattern                                         | Level | Message                                                                                                                    |
-| ----------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------- |
-| `@Res()` or `@Response()` without `passthrough` | Both  | Taking the response object turns off interceptors and the return value. Return the value, or pass `{ passthrough: true }`. |
-| A `forwardRef()` call                           | `all` | `forwardRef` hides a cycle between two modules that import each other. Move what both need into a third module.            |
+@Module({ providers: [OrdersService] })
+export class OrdersModule {}
+```
 
-At level `all`, gspot reports files that do almost nothing, and `*.module.ts` files do not count, because a Nest module
-is an empty decorated class. Level `all` also reports sibling files that share a name prefix, and Nest files such as
-`users.controller.ts` and `users.service.ts` do not count.
+This example uses [JavaScript import extensions](/docs/javascript-typescript/#import-extensions).
+A Nest module can have an empty class body. The decorator registers its providers.
+
+## Check controllers
+
+To let interceptors handle a response, return the value from the controller method.
+If the method also needs the response object, pass `{ passthrough: true }` to `@Res`.
+See the [NestJS checks](/docs/reference/configurations/nestjs/#eslint-syntax-checks).
+Swagger rules run when the project depends on `@nestjs/swagger`.

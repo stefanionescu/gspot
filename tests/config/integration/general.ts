@@ -148,31 +148,6 @@ reason = "The copies stay as their upstream wrote them."
 export const DRAFT_NOTES = 'draft\n';
 export const UNSTAGED_PLANS = 'unstaged\n';
 
-// installed files
-export const BASE_INSTALLED_FILES = {
-    '.gitignore': 'node_modules/\n',
-    'package.json': '{"name":"example","private":true,"type":"module"}',
-    'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
-    'source.ts': 'export const VALUE = 1;\n',
-    'source.js': 'export const VALUE = 1;\n',
-    'source.py': '"""Example module."""\nVALUE = 1\n',
-    'source.sh': String.raw`#!/usr/bin/env bash
-set -euo pipefail
-printf "%s\n" ready
-`,
-    'Source.swift': 'let value = 1\n',
-    'index.html':
-        '<!doctype html><html lang="en"><head><title>Example</title></head><body><p>Example.</p></body></html>',
-    'style.css': 'body { color: black; }\n',
-    'pyproject.toml': `[project]
-name = "example"
-version = "1.0.0"
-dependencies = []
-`,
-} as const;
-// A test that swaps these files keeps .gitignore, which keeps the installed node_modules folder out of Git.
-export const BASE_INSTALLED_PATHS = Object.keys(BASE_INSTALLED_FILES).filter((path) => path !== '.gitignore');
-
 // npm installer
 export const NPM_PROJECT_FILES = {
     'other/package.json': '{"private":true,"packageManager":"npm@99.0.0"}',
@@ -214,6 +189,22 @@ export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const
 export const NOTES_FINDINGS = [{ file: 'NOTES.md', rule: 'generic-api-key' }] as const;
 export const HIDDEN_NOTES_FINDINGS = [...NOTES_FINDINGS, IGNORE_FILE_FINDING] as const;
 export const NOTES_IGNORE = { paths: ['NOTES.md'], reason: 'The notes quote the findings of an audit.' } as const;
+export const SECRET_FINDINGS = [
+    {
+        file: 'credential,é.py',
+        rule: 'generic-api-key',
+        fingerprint: 'credential,é.py:generic-api-key:1',
+        line: 1,
+        column: 1,
+    },
+    {
+        file: 'identity.py',
+        rule: 'aws-access-token',
+        fingerprint: 'identity.py:aws-access-token:1',
+        line: 1,
+        column: 22,
+    },
+] as const;
 export const SECRET_FILES = {
     'credential,é.py': `api_key = "${API_TOKEN}"\n`,
     'identity.py': `aws_access_key_id = "${AWS_KEY_ID}"\n`,
@@ -223,7 +214,7 @@ export const SECRET_FILES = {
 export const SEMGREP_SANDBOX = {
     configurations: ['python', 'security', 'fastapi'],
     level: 'all',
-    files: BASE_INSTALLED_FILES,
+    files: {},
 } as const;
 
 // spelling
@@ -250,5 +241,5 @@ export const SPELLING_SANDBOX = {
     install: false,
     configurations: ['spelling'],
     level: 'all',
-    files: BASE_INSTALLED_FILES,
+    files: {},
 } as const;

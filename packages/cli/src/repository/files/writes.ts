@@ -1,8 +1,11 @@
+import { hash } from 'node:crypto';
 import { GspotError } from '#cli/system/errors.ts';
+import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { EditableFile } from '#cli/types/parsers.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { openJsonFile } from '#cli/parsers/formats/json.ts';
 import { decodeUtf8File } from '#cli/system/files/reads.ts';
+import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
 import { deleteEmptyFolders } from '#cli/system/files/open.ts';
 import type { Files, FileContents } from '#cli/types/system.ts';
@@ -35,22 +38,39 @@ function openManagedKeysFile(path: string, onDisk: FileContents | undefined, key
     return openJsonFile(path, text ?? EMPTY_JSON_TEXT);
 }
 
-function removeBlock(path: string, onDisk: FileContents): FileContents | undefined {
+function planBlockRemoval(path: string, onDisk: FileContents): WritePlan {
     const text = decodeUtf8File(path, onDisk.bytes);
     const span = findBlockSpan(path, text);
-    if (span === undefined) return onDisk;
+    if (span === undefined) return { path, after: onDisk, status: 'unchanged' };
     const before = text.slice(0, span.start).replace(TRAILING_BLANK_LINE, '$1');
     const after = text.slice(span.end);
     const next = before === '' ? after.replace(LEADING_NEWLINE, '') : before + after;
-    return next === '' ? undefined : { bytes: Buffer.from(next), mode: onDisk.mode };
+    if (next === '') return { path, status: 'changed' };
+    return { path, after: { bytes: Buffer.from(next), mode: onDisk.mode }, status: 'changed' };
 }
 
-function writeBatch(writer: Files, plans: WritePlan[]): void {
-    for (const { path, after } of plans) {
-        if (after === undefined) {
-            writer.deleteFile(path);
-            deleteEmptyFolders(writer, path);
-        } else writer.write(path, after);
+function assertWritablePlans(plans: WritePlan[]): void {
+    const conflicts = plans.filter((plan) => plan.status === 'refused').map((plan) => plan.path);
+    if (conflicts.length > 0)
+        throw new GspotError(
+            'writing',
+            `gspot did not overwrite these files: ${conflicts.join(', ')}. Move them aside, then run the command again.`,
+        );
+    const destinations = new Set<string>();
+    for (const { path } of plans) {
+        if (destinations.has(path))
+            throw new GspotError('writing', `Multiple writes target ${path}. Choose a different destination.`);
+        destinations.add(path);
+    }
+    for (const path of destinations) {
+        const conflict = listEnclosingFolders(path)
+            .slice(1)
+            .find((parent) => destinations.has(parent));
+        if (conflict !== undefined)
+            throw new GspotError(
+                'writing',
+                `${conflict} cannot hold both a file and ${path}. Choose a different destination.`,
+            );
     }
 }
 
@@ -95,30 +115,44 @@ export function planBlock(writer: Files, path: string, body: string): WritePlan 
     return { path, after: next, status: isSameContents(onDisk, next) ? 'unchanged' : 'changed' };
 }
 
-export function planRemovals(writer: Files, paths: string[]): WritePlan[] {
+export function planRemovals(writer: Files, paths: string[], previous?: ReadonlyMap<string, unknown>): WritePlan[] {
     const generatedPatterns = readGspotGeneratedPatterns(writer);
     return paths.map((path): WritePlan => {
         const onDisk = writer.readKeepingLinks(path);
         if (onDisk === undefined) return { path, status: 'unchanged' };
-        if (isGspotOwned(path, writer, generatedPatterns)) return { path, status: 'changed' };
-        const next = removeBlock(path, onDisk);
-        return {
-            path,
-            ...(next !== undefined && { after: next }),
-            status: isSameContents(onDisk, next) ? 'unchanged' : 'changed',
-        };
+        const isOwned = isGspotOwned(path, writer, generatedPatterns);
+        if (
+            previous?.has(path) === true &&
+            (!isOwned || onDisk.isSymlink === true || `sha256:${hash('sha256', onDisk.bytes)}` !== previous.get(path))
+        )
+            return { path, status: 'refused' };
+        if (isOwned) return { path, status: 'changed' };
+        return planBlockRemoval(path, onDisk);
     });
 }
 
 export function writePlans(writer: Files, plans: WritePlan[]): void {
-    const conflicts = plans.filter((plan) => plan.status === 'refused').map((plan) => plan.path);
-    if (conflicts.length > 0)
-        throw new GspotError(
-            'writing',
-            `gspot did not overwrite these files: ${conflicts.join(', ')}. Move them aside, then run the command again.`,
-        );
-    writeBatch(
-        writer,
-        plans.filter((plan) => plan.status === 'changed'),
-    );
+    assertWritablePlans(plans);
+    const written: string[] = [];
+    for (const { path, after, status } of plans) {
+        if (status !== 'changed') continue;
+        try {
+            if (after === undefined) {
+                writer.deleteFile(path);
+                written.push(path);
+                deleteEmptyFolders(writer, path);
+            } else {
+                writer.write(path, after);
+                written.push(path);
+            }
+        } catch (error) {
+            if (!(error instanceof Error)) throw error;
+            const saved = written.length === 0 ? 'No files were written.' : `Already changed ${written.join(', ')}.`;
+            throw new GspotError(
+                'writing',
+                `${saved} Could not finish ${path}. ${error.message} Fix the problem and run ${GSPOT_INSTALL}.`,
+                { cause: error },
+            );
+        }
+    }
 }

@@ -7,22 +7,21 @@ import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { readGspotPin } from '#cli/repository/projects/pin.ts';
 import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
 import { readToolInspection } from '#cli/tools/programs/inspect.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
-import { findMissingEnvironment } from '#cli/engine/run/prerequisites.ts';
 import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
-import { findTool, listToolNames, listDistinctTools } from '#cli/manifests/tools.ts';
-import { readGspotPin, findGspotPinMismatch } from '#cli/repository/projects/pin.ts';
 import { MISE_PROGRAM, EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
+import { findTool, listToolNames, findMissingBuild, listDistinctTools } from '#cli/manifests/tools.ts';
 import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
 import { MISE_INSTALL_URL, AVAILABLE_TOOL_STATES, PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
 
@@ -89,14 +88,13 @@ async function readCommandTools(session: Session): Promise<Array<[string, Doctor
 
 /**
 Read the state of the tools that gspot install installs here: every npm and PyPI tool, and each mise tool whose checks
-have a file to read, as listHostCheckTools selects them.
+have a file to read, as install selects them.
 */
 async function readScopeTools(session: Session): Promise<DoctorTool[]> {
-    const checkTools = listHostCheckTools(session);
+    const checkTools = session.listHostTools();
     const pins = listDistinctTools(session.toolConfigurations).filter(
         (tool) =>
-            findMissingBuild(tool, host) === undefined &&
-            (findMisePin(tool) === undefined || checkTools.has(tool.name)),
+            findMissingBuild(tool) === undefined && (findMisePin(tool) === undefined || checkTools.has(tool.name)),
     );
     const lookups = session.scopes.flatMap(({ path: scopePath, configurations }) => {
         const toolNames = listToolNames(configurations);
@@ -186,15 +184,33 @@ function formatDoctorReport(report: DoctorReport, states: DoctorStates): string 
         `ci: ${states.ci}`,
         `rule files: ${String(report.ruleFileCount)}`,
         `gspot      ${cliPackage.version}`,
-        ...states.pinNotes,
+        ...states.notes,
     ];
     return `${lines.join('\n')}\n`;
 }
 
+function listDoctorNotes(session: Session, mismatch: string | undefined): string[] {
+    const notes = mismatch === undefined ? [] : [mismatch];
+    const missingDependencies = new Set(
+        session.configuredChecks.map((planned) => findMissingDependencies(session, planned)?.note),
+    );
+    for (const note of missingDependencies) if (note !== undefined) notes.push(note);
+    const stale = CHECK_GENERATION.listStaleFiles(session, {});
+    if (stale.length > 0) {
+        const paths = stale.map(({ path }) => path);
+        notes.push(`Run gspot install to update the generated files (${String(paths.length)}). ${paths.join(', ')}`);
+    }
+    return notes;
+}
+
 async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
-    const session = await openSession(root);
+    using session = await openSession(root, { offline: true });
     const { text: hooksText, ...hooks } = await readHookRunnerStatus(session);
     const { text: ciText, ...ci } = await readCiState(session);
+    const { version, mismatch } = await readGspotPin(
+        root,
+        session.repository.index.map(({ path }) => path),
+    );
     const report: DoctorReport = {
         submodules: listSubmodulePaths(session.repository.index),
         tools: await readScopeTools(session),
@@ -202,17 +218,11 @@ async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
         hooks: { ready: hooks.ready, tool: hooks.tool ?? null, lines: hooks.lines ?? [] },
         ci,
         ruleFileCount: readRuleFiles(session).length,
-        pin: readGspotPin(root) ?? null,
+        pin: version ?? null,
     };
-    const notes = [
-        await findGspotPinMismatch(root, () =>
-            (session.repository.index.length === 0 ? session.repository.files : session.repository.index).map(
-                ({ path }) => path,
-            ),
-        ),
-    ].filter((note) => note !== undefined);
+    const notes = listDoctorNotes(session, mismatch);
     const broken = report.tools.filter((tool) => !AVAILABLE_TOOL_STATES.has(tool.state) || tool.path === undefined);
-    const hasFindings = !hooks.ready || report.environments.length > 0 || broken.length > 0 || notes.length > 0;
+    const isReady = hooks.ready && report.environments.length === 0 && broken.length === 0 && notes.length === 0;
     return {
         text: formatDoctorReport(report, {
             hooks: hooksText,
@@ -225,10 +235,10 @@ async function runDoctorCommand({ root }: ToolFolders): Promise<CommandResult> {
                 ),
             ),
             toolsWithoutMise: listToolsWithoutMise(session),
-            pinNotes: notes,
+            notes,
         }),
         json: { ...report, notes },
-        exitCode: hasFindings ? EXIT_FINDINGS : 0,
+        exitCode: isReady ? 0 : EXIT_FINDINGS,
     };
 }
 

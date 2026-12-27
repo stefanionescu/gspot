@@ -1,16 +1,15 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-
-const FAKE_TOOL = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')];
+import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {
     await using sandbox = await createGitSandbox({
@@ -26,14 +25,19 @@ test('ignore of an unknown check exits 2, names the close check, and leaves gspo
 });
 
 test.each([
-    { selection: 'no scope selects', settings: {} },
+    {
+        selection: 'no scope selects',
+        settings: {},
+        message: 'sql/sqlfluff belongs to sql, which no scope selects. Run gspot add sql.',
+    },
     {
         selection: 'only a [[scope]] with no folder selects',
+        message: 'db selects sql for sql/sqlfluff. Restore the missing folder db or change its scope in gspot.toml.',
         settings: { scopes: [{ path: 'db', configurations: ['sql'] }] },
     },
 ])(
     'ignore of a check that $selection exits 2, names its configuration, and leaves gspot.toml byte for byte',
-    async ({ settings }) => {
+    async ({ settings, message }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['bash'], settings),
             'entry.sh': 'echo example\n',
@@ -43,7 +47,7 @@ test.each([
             ['ignore', 'sql/sqlfluff', '--reason', 'The dumps keep their spacing.'],
             'arguments',
         );
-        expect(failure.message).toBe('sql/sqlfluff belongs to sql, which no scope selects. Run gspot add sql.');
+        expect(failure.message).toBe(message);
     },
 );
 
@@ -168,4 +172,28 @@ test('ignore accepts a rule of a plugin that exports only an import entry', asyn
 test('ignore refuses a one-letter reason without writing', async () => {
     await using sandbox = await createGitSandbox(REFUSAL_FILES);
     await assertRefusalWithoutWrites(sandbox.path, ['ignore', '--paths', 'vendor/**', '--reason', 'x'], 'arguments');
+});
+
+test('accepting the printed import ID leaves the second permission visible', async () => {
+    const check = 'gspot/weakenings';
+    const settings = buildSandboxSettings([], { tables: IMPORT_RULE_TABLE });
+    await using sandbox = await createGitSandbox({ ...APP_RULE_FILES, 'gspot.toml': settings }, { commit: true });
+    const changed = settings.replace('name = "core"', 'name = "core"\ncan_import = ["store", "app"]');
+    await writeFile(join(sandbox.path, 'gspot.toml'), changed);
+    const command = ['check', '--only', check, '--json'];
+    const first = await runGspot(sandbox.path, command);
+    expect(first.code, first.stdout + first.stderr).toBe(1);
+    const report = runReportSchema.parse(JSON.parse(first.stdout));
+    const id = report.checks[0]?.findings[0]?.fingerprint;
+    expect(id).toBe('import-rule:core->store');
+    const ignore = ['ignore', check, '--reason', 'Store calls only', '--rule'];
+    const refusal = await assertRefusalWithoutWrites(sandbox.path, [...ignore, 'import-rule'], 'arguments');
+    expect(refusal.message).toContain('change ID');
+    const accepted = await runGspot(sandbox.path, [...ignore, id!]);
+    expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
+    const again = await runGspot(sandbox.path, command);
+    expect(again.code, again.stdout + again.stderr).toBe(1);
+    expect(runReportSchema.parse(JSON.parse(again.stdout)).checks).toMatchObject([
+        { check, status: 'failed', findings: [{ fingerprint: 'import-rule:core->app' }] },
+    ]);
 });

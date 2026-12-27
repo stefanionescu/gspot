@@ -1,10 +1,10 @@
 import { statSync } from 'node:fs';
+import type { Tool } from '#cli/types/manifests.ts';
 import { measureSpan } from '#cli/engine/results.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
-import type { Tool, Check } from '#cli/types/manifests.ts';
 import { sep, join, relative, isAbsolute } from 'node:path';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
@@ -37,14 +37,42 @@ function isOnDisk(file: string, roots: string[]): boolean {
     );
 }
 
-function isSilentCrash(check: Check, result: SpawnResult, parsed: Finding[], paths: ToolFolders): boolean {
-    if (check.runs === 'history' || result.code === 0 || (check.command?.includes(FILE_PLACEHOLDER) ?? false))
+function isFindingExit(planned: OutputCheck, result: SpawnResult): boolean {
+    if (result.end !== 'exited' || planned.configuration !== undefined) return false;
+    return planned.check.exit_codes?.includes(result.code) === true;
+}
+
+function isSilentCrash(planned: OutputCheck, result: SpawnResult, parsed: Finding[], paths: ToolFolders): boolean {
+    const { check } = planned;
+    if (
+        result.code === 0 ||
+        check.runs === 'history' ||
+        isFindingExit(planned, result) ||
+        check.command?.includes(FILE_PLACEHOLDER) === true
+    )
         return false;
     const output = check.output;
     return (
         OUTPUT_FORMATS[output.format].canNameFiles(output) &&
         parsed.every((finding) => finding.file !== '' && !isOnDisk(finding.file, [paths.cwd, paths.root]))
     );
+}
+
+function buildExitFinding(
+    planned: OutputCheck,
+    tool: Tool,
+    { result, commandLine }: CommandLineOutput,
+    file: string | undefined,
+): Finding {
+    const { check } = planned;
+    if (!isFindingExit(planned, result)) return buildUnexplainedFailure(check, tool, result, file);
+    const { batch = [] } = commandLine;
+    const [first] = batch;
+    let subject = '';
+    if (first !== undefined)
+        subject = batch.length === 1 ? ` for ${first}` : ` for ${String(batch.length)} files starting with ${first}`;
+    const message = `${check.id} reported a problem${subject} (exit ${String(result.code)}) without details.`;
+    return { check: check.id, file: file ?? '', message, fixable: false };
 }
 
 function formatReportRefusal(
@@ -104,7 +132,7 @@ export function parseCommandFindings(
             const output = buildToolOutput(check, result.stdout, result.stderr, paths);
             parsed = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), paths);
         }
-        return isSilentCrash(check, result, parsed, paths)
+        return isSilentCrash(planned, result, parsed, paths)
             ? { note: formatCrash(planned, result, options) }
             : { findings: parsed };
     } catch (error) {
@@ -121,7 +149,6 @@ export function addCommandLine(
     commandRun: CommandRun,
 ): void {
     const { commandLine, result, findings } = output;
-    const { check } = planned;
     let file: string | undefined;
     if (commandLine.file !== undefined) {
         const relativePath = relative(commandRun.root, join(commandRun.cwd, commandLine.file));
@@ -130,7 +157,7 @@ export function addCommandLine(
     setFindingFiles(findings, file);
     if (result.code !== 0) {
         commandRun.failed = true;
-        if (findings.length === 0) findings.push(buildUnexplainedFailure(check, tool, result, file));
+        if (findings.length === 0) findings.push(buildExitFinding(planned, tool, output, file));
     }
     commandRun.findings.push(...findings);
 }

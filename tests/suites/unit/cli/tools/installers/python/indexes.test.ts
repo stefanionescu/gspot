@@ -7,7 +7,6 @@ import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -33,7 +32,7 @@ async function readInstalledSettings(root: string, releaseAgeDays: number): Prom
         return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
     const session = await openSession(root);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await installPythonTools({ ...install, releaseAgeDays }, 'settings-uv');
     expect(settings).toHaveLength(1);
     return settings[0];

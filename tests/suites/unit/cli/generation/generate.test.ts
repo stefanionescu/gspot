@@ -23,8 +23,8 @@ import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { PROJECT_FILES, UNPARSED_CONFIGS } from '#tests/config/generation/configs.ts';
 import { getRuleFilePath, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { PROJECT_FILES, CONFIG_FORMATS, UNPARSED_CONFIGS } from '#tests/config/generation/configs.ts';
 
 function parseJson(text: string, path: string): void {
     const errors: ParseError[] = [];
@@ -40,33 +40,31 @@ function parseModule(text: string, path: string): void {
     if (errors.length > 0) throw new Error(`${path}: ${errors.join('; ')}`);
 }
 
+function parseSectionFile(text: string, path: string): void {
+    // ini accepts an unfinished section as a boolean key.
+    if (text.split(/\r?\n/u).some((line) => line.trimStart().startsWith('[') && !line.includes(']')))
+        throw new Error(`${path}: incomplete INI section.`);
+    parseIni(text);
+}
+
 function parseConfig(text: string, path: string): void {
+    const extension = extname(path);
+    if ((extension === '.json' && basename(path) !== 'pyrightconfig.json') || extension === '.webmanifest') {
+        JSON.parse(text);
+        return;
+    }
+    if (extension === '.yml' || extension === '.yaml') {
+        parseYaml(text);
+        return;
+    }
     const parsers: Record<string, (text: string, path: string) => void> = {
-        coveragerc: (text) => {
-            parseIni(text);
-        },
-        '.cfg': (text) => {
-            parseIni(text);
-        },
-        '.ini': (text) => {
-            parseIni(text);
-        },
-        '.json': (text) => {
-            JSON.parse(text);
-        },
+        coveragerc: parseSectionFile,
+        '.cfg': parseSectionFile,
+        '.ini': parseSectionFile,
         '.jsonc': parseJson,
         'pyrightconfig.json': parseJson,
-        '.webmanifest': (text) => {
-            JSON.parse(text);
-        },
-        '.toml': (text) => {
-            parseToml(text);
-        },
-        '.yml': (text) => {
-            parseYaml(text);
-        },
-        '.yaml': (text) => {
-            parseYaml(text);
+        '.toml': (source) => {
+            parseToml(source);
         },
         '.mjs': (text, path) => {
             const result = spawnBlockingCommand(['node', '--input-type=module', '--check'], {
@@ -80,10 +78,22 @@ function parseConfig(text: string, path: string): void {
         '.ts': parseModule,
     };
 
-    const parser = parsers[basename(path)] ?? parsers[extname(path)];
+    const parser = parsers[basename(path)] ?? parsers[extension];
     if (parser === undefined) throw new Error(`${path}: no generated-file parser is declared.`);
     parser(text, path);
 }
+
+test.each(CONFIG_FORMATS.flatMap(({ paths, valid, broken }) => paths.map((path) => ({ path, valid, broken }))))(
+    'the parser for $path accepts valid syntax and rejects malformed input',
+    ({ path, valid, broken }) => {
+        expect(() => {
+            parseConfig(valid, path);
+        }).not.toThrow();
+        expect(() => {
+            parseConfig(broken, path);
+        }).toThrow();
+    },
+);
 
 test.each(['ios app', 'web [old]'])(
     'generated attributes mark the generated files of the scope folder %p',
@@ -149,6 +159,8 @@ test.each([...LEVELS])(
         const sourced = configurations.flatMap(({ configs }) =>
             configs.filter(({ source }) => source !== undefined).map(({ path }) => path.normalize('NFC').toLowerCase()),
         );
+        expect(sourced.length).toBeGreaterThan(0);
+        expect(paths.length).toBeGreaterThan(0);
         // Below level all, the config of a check that is off is not written.
         expect(level === 'all' ? sourced.filter((target) => !paths.includes(target)) : []).toStrictEqual([]);
         expect(paths.filter((path, index) => paths.indexOf(path) !== index)).toStrictEqual([]);
@@ -157,6 +169,7 @@ test.each([...LEVELS])(
         const configs = generated.files.filter(
             ({ path }) => !path.startsWith(`${GSPOT_FOLDER}/`) || path.startsWith(`${GSPOT_PATHS.configurations}/`),
         );
+        expect(configs.length).toBeGreaterThan(0);
         const failures: Array<{ path: string; error: string }> = [];
         for (const file of configs) {
             if (new Set<string>(UNPARSED_CONFIGS).has(basename(file.path))) continue;

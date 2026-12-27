@@ -105,6 +105,7 @@ const NAME_ONLY_FLAG = '--name-only';
 export const GIT_CHANGED_PATHS_ARGUMENTS = ['diff', NAME_ONLY_FLAG, '-z'] as const;
 export const GIT_COMMITTED_PATHS_ARGUMENTS = ['ls-files', '-z', '--'] as const;
 export const GIT_EMPTY_TREE_ARGUMENTS = ['hash-object', '-t', 'tree', '/dev/null'] as const;
+export const GIT_HEAD_SETTINGS_ARGUMENTS = ['show', `HEAD:${SETTINGS_FILE}`] as const;
 export const GIT_HEAD_ARGUMENTS = ['rev-parse', '--verify', '--quiet', 'HEAD'] as const;
 export const GIT_LINE_ENDINGS_ARGUMENTS = ['ls-files', '--eol', '-z'] as const;
 export const GIT_LS_TREE_ARGUMENTS = ['ls-tree', '-r', '-z'] as const;

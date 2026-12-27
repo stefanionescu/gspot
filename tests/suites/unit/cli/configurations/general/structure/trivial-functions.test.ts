@@ -9,13 +9,16 @@ import {
     BASH_MAIN_CASES,
     ACCESSOR_FINDINGS,
     PYTHON_INTERFACES,
+    PYTHON_ENTRY_POINTS,
+    SAME_NAME_FORWARDER,
     ACCESSOR_DECLARATIONS,
     STATEMENT_COUNT_CASES,
+    SHARED_PYTHON_DECISION,
     TRIVIAL_FUNCTION_CASES,
     NESTED_PYTHON_FUNCTIONS,
-} from '#tests/config/configurations/general/structure/code.ts';
+} from '#tests/config/configurations/general/structure/trivial-functions.ts';
 
-test('Swift reports constructors, accessors, decorated methods, and nested functions, and counts the statements of closures toward their function', async () => {
+test('Swift keeps initializers, reports accessors, decorated methods, and nested functions, and counts the statements of closures toward their function', async () => {
     await using initialSandbox = await createGitSandbox({
         ['example.swift']: ACCESSOR_DECLARATIONS,
         'gspot.toml': buildSandboxSettings(['swift'], {
@@ -36,7 +39,7 @@ test('Swift reports constructors, accessors, decorated methods, and nested funct
     });
     const increased = await runSandboxCheck(increasedSandbox.path, 'structure/trivial-functions');
     expect(increased.map(({ rule, line }) => ({ rule, line }))).toStrictEqual(
-        [2, 4, 5, 7, 9].map((line) => ({ rule: 'trivial-function', line })),
+        [4, 5, 7, 9].map((line) => ({ rule: 'trivial-function', line })),
     );
 });
 
@@ -80,7 +83,7 @@ test('Python counts the statements of nested functions, lambdas, and control flo
     );
 });
 
-test('Python reports protocol methods, stubs, and decorated functions', async () => {
+test('Python keeps protocol, overload, abstract and property declarations but checks ordinary methods', async () => {
     await using sandbox = await createGitSandbox({
         ['interfaces.py']: PYTHON_INTERFACES,
         'gspot.toml': buildSandboxSettings(['python'], {
@@ -90,11 +93,11 @@ test('Python reports protocol methods, stubs, and decorated functions', async ()
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
     expect(findings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual(
-        [5, 9, 14, 17, 19, 22, 24, 25].map((line) => ({ rule: 'trivial-function', line })),
+        [19].map((line) => ({ rule: 'trivial-function', line })),
     );
 });
 
-test('a Python test function is reported, and a re-export __init__.py reports only without index-only', async () => {
+test('a Python test stays and a re-export __init__.py reports only without index-only', async () => {
     const settings = buildSandboxSettings(['python'], { level: 'all' });
     const files = {
         'tests/test_cart.py': 'def test_total():\n    assert total() == 1\n',
@@ -103,7 +106,6 @@ test('a Python test function is reported, and a re-export __init__.py reports on
     await using reported = await createGitSandbox({ ...files, 'gspot.toml': settings });
     const findings = await runSandboxCheck(reported.path, 'structure/trivial-functions');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
-        { file: 'tests/test_cart.py', rule: 'trivial-function' },
         { file: 'shop/__init__.py', rule: 'trivial-file' },
     ]);
     await using kept = await createGitSandbox({
@@ -111,7 +113,7 @@ test('a Python test function is reported, and a re-export __init__.py reports on
         'gspot.toml': `${settings}[structure]\nreexports = { value = "index-only", reason = "The library publishes its API here." }\n`,
     });
     const keptFindings = await runSandboxCheck(kept.path, 'structure/trivial-functions');
-    expect(keptFindings.map(({ file }) => file)).toStrictEqual(['tests/test_cart.py']);
+    expect(keptFindings).toStrictEqual([]);
 });
 
 test.each([...STATEMENT_COUNT_CASES])(
@@ -172,4 +174,36 @@ test.each([...TRIVIAL_FILES])('$name gets the findings $expected', async ({ lang
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
     expect(findings.map(({ rule }) => rule)).toStrictEqual([...expected]);
+});
+
+test.each([
+    { file: 'tests/test_store.py', lines: [8, 14] },
+    { file: 'src/store.py', lines: [8, 11, 13, 14] },
+])('Python keeps only the test and class entry points in $file', async ({ file, lines }) => {
+    await using sandbox = await createGitSandbox({
+        [file]: PYTHON_ENTRY_POINTS,
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
+    expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual(
+        lines.map((line) => ({ line, rule: 'trivial-function' })),
+    );
+});
+
+test('a shared Python decision stays while a single-use forwarder reports', async () => {
+    await using sandbox = await createGitSandbox({
+        'policy.py': SHARED_PYTHON_DECISION,
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
+    expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([{ line: 4, rule: 'trivial-function' }]);
+});
+
+test('calls to a shared decision do not excuse a same-name forwarding method', async () => {
+    await using sandbox = await createGitSandbox({
+        'policy.py': SAME_NAME_FORWARDER,
+        'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
+    });
+    const findings = await runSandboxCheck(sandbox.path, 'structure/trivial-functions');
+    expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([{ line: 5, rule: 'trivial-function' }]);
 });

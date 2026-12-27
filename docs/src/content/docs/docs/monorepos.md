@@ -1,83 +1,81 @@
 ---
-title: Monorepos
-description: "A scope gives one folder of a monorepo its own configurations and settings."
+title: Configure a monorepo
+description: "Set shared defaults at the root, override them in one package and check which scope owns a file."
 ---
 
-`gspot init` plans a [scope](/docs/concepts/#scopes) for each folder with a tracked project file, such as `package.json`,
-`pyproject.toml`, or `Package.swift`. Before you run init, read the path and the configurations of each scope in the plan
-that `gspot scan` prints.
+Give a folder its own tools or settings with a scope.
+
+`gspot scan` lists folders with tracked project files such as `package.json`, `pyproject.toml` or `Package.swift`.
+Review the proposed scopes before setup.
 
 ## Declare scopes
 
-This `gspot.toml` has two scopes, each with settings that apply only to its folder, and no configurations in the root
-folder:
+Suppose `api/` serves orders and `worker/` runs background jobs. Both use Python. The root sets a file length limit.
+The API uses a shorter limit.
 
-```toml
+```toml title="gspot.toml"
+level = "all"
+configurations = ["python"]
+
+[limits]
+max_file_lines = 250
+
 [[scope]]
 path = "api"
-configurations = ["typescript", "express", "vitest"]
-limits.max_function_lines = { value = 80, reason = "The API parser is one state machine." }
+configurations = ["python"]
+limits.max_file_lines = 200
 
 [[scope]]
-path = "ios"
-configurations = ["swift", "xcode"]
+path = "worker"
+configurations = ["python"]
 ```
 
-After you change the scopes, write the generated files, install the tools, and check one scope:
-
-```shell
-gspot install
-gspot check api
-```
-
-To add a configuration that init did not find, run `gspot add zod --scope api`.
-
-From any folder, `--scope` takes the path of the scope from the root folder of the repository. At the root, `--scope .`
-names the root, and from a subfolder, gspot refuses a value that starts with `.`. `gspot check` and `--paths` read each
-path from your current folder, and `gspot check` with no path checks the whole repository, from any folder.
+After editing the scopes, run `gspot install`. Use `gspot check api` to check the service.
 
 ## Which scope a file belongs to
 
-A file belongs to the deepest scope that contains it, and a file outside every scope belongs to the root. Each scope runs
-its own copy of a whole-project check, such as a type check, which reads its whole project even when you name one file.
-When the tsconfig of a parent folder covers a scope, that scope skips its type check, and the parent scope checks it.
+The deepest matching scope owns a file. Files outside the scopes belong to the root.
 
-To see the scope and the checks of a file, run `gspot explain` with its path. When the path is also the name of a
-configuration or a check, start it with `./`, because `gspot explain bash` describes the configuration.
+| File                   | Scope    | File length limit |
+| ---------------------- | -------- | ----------------- |
+| `data.py` in `scripts` | Root     | 250 lines         |
+| `orders.py`            | `api`    | 200 lines         |
+| `jobs.py`              | `worker` | 250 lines         |
+
+To see which scope and checks apply to a file, use `gspot explain`. Prefix the path with `./` when its name
+also identifies a configuration or check.
+
+```shell title="Check the scope of orders.py"
+gspot explain ./api/orders.py
+```
+
+With 211 lines of code in each file, `gspot check --only structure/long-files` reports only `orders.py`.
 
 ## Settings in a scope
 
-Add `--scope <path>` to `gspot set`, `unset`, `add`, or `remove`:
+Use a path from the Git root for `--scope`. Paths passed to `gspot check` and `--paths` start in the current folder.
+With no paths, `gspot check` checks the entire project even from a subfolder.
+
+To change the API limit, then restore the inherited limit, run these commands.
 
 ```shell
-gspot set test_files "e2e/**" --scope web
+gspot set limits.max_file_lines 180 --scope api
+gspot unset limits.max_file_lines --scope api
 ```
 
-For a folder that holds a project file and has no `[[scope]]` yet, the command also adds the record. Settings at the
-root apply to every scope. Paths in a root setting start at the root folder, and paths in a `[[scope]]` table start at
-the folder of that scope. The default paths of a configuration start at the folder of the scope that uses it.
+The first explicit value replaces the shipped default. Child scopes inherit settings from the root and enclosing scopes.
 
-A scope takes the settings of the root and of the scopes that contain it. The first value that you write, in the root or
-in a scope, replaces the default that gspot ships:
+- A single value, command or list of records replaces the parent value.
+- Ordinary lists such as `test_files` add entries without duplicates.
+- Tables such as `spelling.allowed_words` merge keys.
+- A setting that disables a check with an empty list can clear an inherited list.
 
-| Kind of setting                                                         | In a scope                                                    |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------- |
-| A list of values, such as `test_files`                                  | Adds its values to the lists of the parents, without repeats. |
-| A table, such as `spelling.allowed_words`                               | Adds its keys.                                                |
-| A single value, a command such as `site.build_command`, or record lists | Replaces the value of the parent.                             |
-
-When several configurations give defaults for one list, gspot joins the lists.
-[Scope settings](/docs/reference/gspot-toml/#scope) lists every setting.
+Use `gspot list settings --json` to review the values by scope.
+[Scope settings](/docs/reference/gspot-toml/#scope) lists the keys you can change.
 
 ## Monorepo task runners
 
-gspot covers the packages of a workspace through scopes, so run `gspot check` once in the root folder, and not in the
-`lint` script of each package. A run in each package repeats the work and skips the checks of the root. The task runner
-also keeps a cached pass for a package after `gspot.toml` changes, because the files of a package do not include
-`gspot.toml` or `.gspot/`.
-
-To run gspot as a Turborepo task, make it a
-[root task](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks), such as `//#lint`, and set
-`"cache": false` on it, or add `gspot.toml` and `.gspot/**` to `globalDependencies`, as the
-[Turborepo configuration](https://turborepo.dev/docs/reference/configuration) shows. In Nx, add them to the
-[`sharedGlobals` named input](https://nx.dev/docs/reference/inputs).
+Run `gspot check` once at the root. A command in every workspace repeats the checks.
+If a task runner caches the result, include `gspot.toml` and `.gspot/**` in its inputs so a rule change invalidates the cache.
+For a root lint task, see the [Turborepo task configuration](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks)
+or [Nx inputs](https://nx.dev/docs/reference/inputs).

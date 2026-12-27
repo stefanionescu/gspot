@@ -1,10 +1,12 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { BASE_CHECK } from '#tests/config/engine/run.ts';
 import { BROKEN_TOOL_ADVICE } from '#cli/config/engine.ts';
+import { readConfigurations } from '#cli/manifests/read.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { BASE_CHECK, ASTRO_CHECK_OUTPUT, TYPE_ERROR_MESSAGE, ASTRO_CHECK_SUMMARY } from '#tests/config/engine/run.ts';
+import { ASTRO_CHECK_OUTPUT, TYPE_ERROR_MESSAGE, ASTRO_CHECK_SUMMARY } from '#tests/config/engine/outputs.ts';
 
 test('a crash note leads with the error output of the tool, and only --verbose adds its report', async () => {
     await using sandbox = await testdir();
@@ -38,9 +40,10 @@ test('a crash note leads with the error output of the tool, and only --verbose a
 test('astro check reads a TypeScript diagnostic from colored output, and its crash note holds no color codes', async () => {
     await using sandbox = await testdir({ 'src/env.ts': "export const count: number = 'three';\n" });
     const check = getShippedCheck('astro/astro-check');
+    const planned = { check, configuration: readConfigurations().get('astro')! };
     const paths = { cwd: sandbox.path, root: sandbox.path };
     const reported = parseCommandFindings(
-        { check },
+        planned,
         { code: 1, stdout: ASTRO_CHECK_OUTPUT, stderr: '', end: 'exited', duration: 1 },
         paths,
         {},
@@ -55,7 +58,7 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
         },
     ]);
     const crashed = parseCommandFindings(
-        { check },
+        planned,
         { code: 1, stdout: ASTRO_CHECK_SUMMARY, stderr: '', end: 'exited', duration: 1 },
         paths,
         {},

@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { findValueAt } from '#cli/system/tables.ts';
+import { isDeepStrictEqual } from 'node:util';
 import { compareText } from '#cli/system/text/order.ts';
+import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commandSchema } from '#cli/schemas/manifests/checks.ts';
 import { joinSettingPaths } from '#cli/settings/values/paths.ts';
@@ -23,6 +25,7 @@ import type {
     InheritedValue,
     SettingDefault,
     InheritedSetting,
+    ReasonRequirement,
     AvailableSettings,
     WrittenScopeTable,
 } from '#cli/types/settings.ts';
@@ -68,10 +71,33 @@ function findCategorySetting(
     return isCovered ? { setting: base, language, category } : undefined;
 }
 
+function isLimitWeakening(direction: ReasonRequirement | undefined, value: unknown, shipped: unknown): boolean {
+    if (typeof value !== 'number' || typeof shipped !== 'number') return false;
+    if (direction === 'raising') return value > shipped;
+    return direction === 'lowering' && value < shipped;
+}
+
+function isAddingWeakening(value: unknown, shipped: unknown): boolean {
+    if (Array.isArray(value))
+        return value.some(
+            (element) =>
+                !Array.isArray(shipped) ||
+                shipped.every((shippedElement) => !isDeepStrictEqual(element, shippedElement)),
+        );
+    if (!isTable(value)) return !isDeepStrictEqual(value, shipped);
+    const entries: Array<[string, unknown]> = Object.entries(value);
+    return entries.some(([key, child]) => !isTable(shipped) || !isDeepStrictEqual(child, Reflect.get(shipped, key)));
+}
+
 function mergeTable(
     inherited: InheritedValue,
     table: WrittenScopeTable,
-    { setting, key, possibleKeys }: { setting: Setting; key: string; possibleKeys: string[] },
+    {
+        setting,
+        key,
+        possibleKeys,
+        folder,
+    }: { setting: Setting; key: string; possibleKeys: string[]; folder: string | undefined },
 ): InheritedValue {
     let result = inherited;
     const written = possibleKeys
@@ -84,8 +110,11 @@ function mergeTable(
         result = {
             value: mergeValue(
                 setting,
-                ['default', 'configuration'].includes(result.origin.kind) ? undefined : result.value,
-                joinSettingPaths(writtenKey, value, table.scopePath),
+                ['default', 'configuration'].includes(result.origin.kind) &&
+                    (setting.name !== 'test_files' || table.scopePath === '')
+                    ? undefined
+                    : result.value,
+                joinSettingPaths(writtenKey, value, folder ?? table.scopePath),
             ),
             origin,
             reason: found.reason,
@@ -96,22 +125,46 @@ function mergeTable(
 }
 
 /**
-List the written keys that set a value, from the most general to the key itself. A shipped default of the language
-outranks the general key that a user writes, so a stricter general value never loosens a stricter language default.
+List the written keys from the general setting to the most specific variant.
 */
-function listPossibleKeys(availableSettings: AvailableSettings, match: SettingMatch, key: string): string[] {
+function getSettingKeys(availableSettings: AvailableSettings, match: SettingMatch, key: string) {
     const { language, category } = match;
-    if (language === undefined) return [key];
+    if (language === undefined) return { keys: [key], hasLanguageLimit: false };
     const field = key.slice(key.lastIndexOf('.') + 1);
     const table = match.setting.name.slice(0, match.setting.name.indexOf('.'));
     const hasLanguageDefault = availableSettings.defaults.has(`${table}.${language}.${field}`);
-    const keys = hasLanguageDefault ? [] : [match.setting.name];
+    const keys = hasLanguageDefault && table !== 'limits' ? [] : [match.setting.name];
     if (category !== undefined) {
         const parent = CATEGORY_PARENTS[category] ?? category;
         keys.push(`naming.${language}.${field}`, `naming.${language}.${parent}.${field}`);
     }
     keys.push(key);
-    return keys;
+    return { keys, hasLanguageLimit: table === 'limits' && hasLanguageDefault };
+}
+
+function isAppendableList(setting: Setting): boolean {
+    const schema = findSchemaAt(setting.name.split('.'));
+    if (schema === undefined) return false;
+    const inner = unwrapSetting(schema);
+    return inner !== commandSchema && inner instanceof z.ZodArray && !(inner.element instanceof z.ZodObject);
+}
+
+function getBaseline(shipped: SettingDefault | undefined): InheritedValue {
+    if (shipped === undefined) return { value: undefined, origin: { kind: 'unset', name: '' }, reason: undefined };
+    const origin: SettingOrigin =
+        shipped.configuration === SHIPPED_DEFAULT_ORIGIN
+            ? { kind: 'default', name: SHIPPED_DEFAULT_OWNER }
+            : { kind: 'configuration', name: shipped.configuration };
+    return { value: shipped.value, origin, reason: undefined };
+}
+
+export function isWeakening(setting: Setting, value: unknown, shipped: unknown): boolean {
+    if (setting.reason_for === 'disabling' && Array.isArray(value)) {
+        if (value.length === 0) return true;
+        return Array.isArray(shipped) && shipped.length > 0 && isAddingWeakening(value, shipped);
+    }
+    if (setting.reason_for === 'adding') return isAddingWeakening(value, shipped);
+    return isLimitWeakening(setting.reason_for, value, shipped);
 }
 
 /**
@@ -119,25 +172,13 @@ Merge two values: lists of plain values append without repeats, tables merge the
 of tables, and single values replace.
 */
 export function mergeValue(setting: Setting, inherited: unknown, found: unknown): unknown {
-    let schema = findSchemaAt(setting.name.split('.'));
-    if (schema !== undefined) schema = unwrapSetting(schema);
-    if (
-        schema !== commandSchema &&
-        schema instanceof z.ZodArray &&
-        !(schema.element instanceof z.ZodObject) &&
-        [inherited, found].every((value) => Array.isArray(value))
-    )
+    if (setting.reason_for === 'disabling' && Array.isArray(found) && found.length === 0) return found;
+    if (Array.isArray(inherited) && Array.isArray(found) && isAppendableList(setting))
         return [...new Set([inherited, found].flat())];
     return setting.type === 'table'
         ? Object.fromEntries(
               [inherited, found]
-                  .filter(
-                      (value): value is Record<string, unknown> =>
-                          typeof value === 'object' &&
-                          value !== null &&
-                          !Array.isArray(value) &&
-                          !(value instanceof Date),
-                  )
+                  .filter((value): value is Record<string, unknown> => isTable(value))
                   .flatMap((table) => Object.entries(table)),
           )
         : found;
@@ -150,6 +191,18 @@ export function findSetting(availableSettings: AvailableSettings, key: string): 
     return table === undefined || language === undefined || !LANGUAGE_GROUP_TABLES.has(table)
         ? undefined
         : findVariantSetting(availableSettings, table, language, rest);
+}
+
+export function getSettingFolder(
+    availableSettings: AvailableSettings,
+    settings: Settings,
+    setting: Setting,
+    scopePath: string,
+): string {
+    if (setting.path_role !== 'build') return scopePath;
+    const folder = getSettingValue(availableSettings, settings, 'site.build_folder', scopePath)?.value;
+    if (typeof folder !== 'string') throw new TypeError('A build path needs site.build_folder.');
+    return stripTrailingSlashes(folder);
 }
 
 export function findSettingDefault(
@@ -168,11 +221,9 @@ export function findSettingDefault(
     }
     const shipped = keys.map((key) => availableSettings.defaults.get(key)).find((value) => value !== undefined);
     if (shipped === undefined) return undefined;
-    const buildFolder =
-        setting.path_role === 'build'
-            ? (getSettingValue(availableSettings, settings, 'site.build_folder', scopePath)?.value as string)
-            : '';
-    return { ...shipped, value: joinSettingPaths(setting.name, shipped.value, scopePath, buildFolder) };
+    const folder =
+        setting.name === 'test_files' ? '' : getSettingFolder(availableSettings, settings, setting, scopePath);
+    return { ...shipped, value: joinSettingPaths(setting.name, shipped.value, folder) };
 }
 
 export function getSettingValue(
@@ -186,22 +237,29 @@ export function getSettingValue(
     const { setting } = match;
     const shipped = findSettingDefault(availableSettings, settings, match, scopePath);
     const tables = listApplicableTables(settings, scopePath);
-    const keys = listPossibleKeys(availableSettings, match, key);
-    let inherited: InheritedValue = {
-        value: undefined,
-        origin: { kind: 'unset', name: '' },
-        reason: undefined,
-    };
-    if (shipped !== undefined)
-        inherited = {
-            value: shipped.value,
-            origin:
-                shipped.configuration === SHIPPED_DEFAULT_ORIGIN
-                    ? { kind: 'default', name: SHIPPED_DEFAULT_OWNER }
-                    : { kind: 'configuration', name: shipped.configuration },
-            reason: undefined,
-        };
-    for (const table of tables) inherited = mergeTable(inherited, table, { setting, key, possibleKeys: keys });
+    const { keys, hasLanguageLimit } = getSettingKeys(availableSettings, match, key);
+    const baseline = getBaseline(shipped);
+    // Resolve build paths against each site's own folder, even when it inherits the command.
+    const folder =
+        setting.path_role === 'build' || setting.name === 'site.build_folder'
+            ? getSettingFolder(availableSettings, settings, setting, scopePath)
+            : undefined;
+    let inherited = baseline;
+    for (const table of tables) {
+        inherited = mergeTable(inherited, table, {
+            setting,
+            key,
+            possibleKeys: keys,
+            folder,
+        });
+    }
+    // A broad limit may tighten a shipped language limit. Loosening it takes an explicit language setting.
+    if (
+        inherited.writtenAs === setting.name &&
+        hasLanguageLimit &&
+        isWeakening(setting, inherited.value, baseline.value)
+    )
+        return { key, setting, ...baseline };
     return { key, setting, ...inherited };
 }
 

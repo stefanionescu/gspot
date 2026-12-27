@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { ReferencePage } from '#docs/types/pages.ts';
-import type { Suppression } from '#docs/types/reference.ts';
-import { DOCS_ROUTES, CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
+import type { Suppression, CliReference } from '#docs/types/reference.ts';
 
 import {
     formatText,
@@ -45,8 +45,8 @@ function formatCheckRun(reference: CliReference['checks'][number]): string {
     const run = [
         check.stage === 'manual'
             ? `Runs only when \`gspot check --only ${check.id}\` names it`
-            : `Runs at the \`${check.stage}\` [stage](${DOCS_ROUTES.stage})`,
-        check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${DOCS_ROUTES.levels})`,
+            : `Runs at the \`${check.stage}\` [stage](${CLI_REFERENCE.routes.stage})`,
+        check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${CLI_REFERENCE.routes.levels})`,
         CHECK_RUN_LABELS[check.runs],
         program === undefined || check.id.includes(program) ? '' : `with ${program}`,
         systems === undefined ? '' : `on ${new Intl.ListFormat('en', { type: 'conjunction' }).format(systems)}`,
@@ -129,7 +129,7 @@ export function formatCheckSection(reference: CliReference['checks'][number]): s
 export function buildCheckIndex(): ReferencePage {
     const { checks } = CLI_REFERENCE;
     return buildReferencePage(
-        'Checks',
+        'Checks reference',
         CHECKS_DESCRIPTION,
         CHECKS_OPENING +
             Object.entries(CLI_REFERENCE.groups)

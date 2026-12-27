@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { SETUP_INPUT } from '#cli/commands/edits.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
@@ -9,21 +10,19 @@ import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import type { CommandResult } from '#cli/types/system.ts';
 import { printProgress } from '#cli/engine/run/progress.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
+import type { InitOptions } from '#cli/types/generation.ts';
 import { measureFolder } from '#cli/system/files/folders.ts';
 import { copyRevision } from '#cli/engine/copies/revision.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { prepareScanCopy } from '#cli/repository/revisions/copy.ts';
 import { linkEnvironments } from '#cli/engine/copies/dependencies.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
 import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
-import type { ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import type { InitFlags, ScanReport, CommandDefinition } from '#cli/types/commands.ts';
 import { readUserRules, compareInstalledRules } from '#cli/generation/setup/carryover/installed-rules.ts';
 
 import {
@@ -39,13 +38,18 @@ function listCodeRunners(session: Session): string[] {
     return [...new Set(running.map(({ id }) => id))].toSorted(compareText);
 }
 
-async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<ScanReport>> {
+async function runScanCommand(
+    root: string,
+    options: InitOptions,
+    cancelSignal: AbortSignal,
+): Promise<CommandResult<ScanReport>> {
     const bytes = readOptionalBytes(root, SETTINGS_FILE, SETTINGS_FILE);
     if ((bytes === undefined ? undefined : decodeCachedText(root, bytes, SETTINGS_FILE)) !== undefined)
         throw new GspotError('arguments', SCAN_SETTINGS_MESSAGE);
     using copy = await copyRevision(root, { kind: 'index' }, cancelSignal);
     await prepareScanCopy(root, copy.path, cancelSignal);
-    const planned = await planInit(copy.path, {}, GSPOT_SCAN);
+    const planned = await planInit(copy.path, options, GSPOT_SCAN, cancelSignal);
+    using _session = planned.session;
     if (planned.detection.files.length === 0) throw new GspotError('arguments', SCAN_NO_FILES_MESSAGE);
     const userRules = await readUserRules(planned);
     await writeInitFiles(copy.path, { ...planned, pinPath: undefined });
@@ -56,29 +60,28 @@ async function runScanCommand(root: string, cancelSignal: AbortSignal): Promise<
         session.scopes.map(({ path }) => path),
     );
     await installTools(session, {
-        checkTools: listHostCheckTools(session),
         runsProjectInstall: false,
         rerun: GSPOT_SCAN,
     });
     const leftOut = listCodeRunners(session);
     const { report } = await runCheckPlan(session, {
-        selectCheckCode: (check) =>
-            CHECK_CODE[check.id] ??
-            (check.generator_outputs === undefined
-                ? undefined
-                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS }),
+        selectCheckCode,
         generation: CHECK_GENERATION,
         skip: leftOut,
         onProgress: printProgress,
     });
     const toolBytes = measureFolder(join(copy.path, GSPOT_FOLDER));
     const ruleRows = await compareInstalledRules(copy.path, userRules);
-    const scan = buildScanReport({ planned, session, report, toolBytes, ruleRows, leftOut });
+    const scan = buildScanReport({ planned, options, session, report, toolBytes, ruleRows, leftOut });
     return { text: formatScanText(scan), json: scan, exitCode: 0 };
 }
 
-export const SCAN_COMMAND: CommandDefinition<[]> = {
+export const SCAN_COMMAND: CommandDefinition<[], InitFlags, InitOptions> = {
     name: 'scan',
-    run: async ({ root }) =>
-        await runCancelableCommand((cancelSignal) => runScanCommand(root, cancelSignal), SCAN_STOPPED_MESSAGE),
+    ...SETUP_INPUT,
+    run: async ({ root, template, level, configurations }) =>
+        await runCancelableCommand(
+            (cancelSignal) => runScanCommand(root, { template, level, configurations }, cancelSignal),
+            SCAN_STOPPED_MESSAGE,
+        ),
 };

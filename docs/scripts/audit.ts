@@ -4,10 +4,15 @@ import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
+import { checkExamples } from './examples.ts';
+import { buildPageScript } from './page-checks.ts';
+import { checkInteractions } from './interactions.ts';
+import type { PageFailure } from '#docs/types/pages.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, type Page, type Browser } from 'playwright';
-import { buildPageScript, type PageFailure } from './page-checks.ts';
-import { rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { checkLinks, checkContent, type PageIndex } from './content.ts';
+import { rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const DOCS_FOLDER = new URL('../', import.meta.url);
 const AUDIT_FOLDER = new URL('.audit/', DOCS_FOLDER);
@@ -101,7 +106,7 @@ function listEventFailures({ statuses, messages }: PageEvents, pageUrl: string |
     ];
 }
 
-async function auditPage(job: Job, browser: Browser, origin: string): Promise<Failure[]> {
+async function auditPage(job: Job, browser: Browser, origin: string, index: PageIndex | undefined): Promise<Failure[]> {
     const { height, isTouch, target } = VIEWPORTS[job.width];
     // Chrome fails to capture a full page that shares its window with other pages, and each context opens a window.
     const context = await browser.newContext({
@@ -124,6 +129,8 @@ async function auditPage(job: Job, browser: Browser, origin: string): Promise<Fa
         const failures: PageFailure[] = [
             ...(status === job.status ? [] : [{ rule: 'bad-status' as const, selector: '', text: url, measure }]),
             ...found,
+            ...(index === undefined ? [] : await checkContent(page, job.route, index)),
+            ...(await checkInteractions(page, job.route)),
             ...listEventFailures(events, response?.url()),
         ];
         return failures.map((failure) => ({ ...failure, route: job.route, width: job.width }));
@@ -134,18 +141,31 @@ async function auditPage(job: Job, browser: Browser, origin: string): Promise<Fa
 
 async function auditJobs(jobs: Job[], browser: Browser, origin: string): Promise<Failure[]> {
     const results: Failure[][] = [];
+    const pages: PageIndex = new Map();
+    const width = jobs[0]?.width;
+    if (width === undefined) throw new Error('Select a page and a width to audit.');
     const queue = jobs.entries().toArray();
     const auditNext = async (): Promise<void> => {
         const entry = queue.shift();
         if (entry === undefined) return;
         const [index, job] = entry;
-        results[index] = await auditPage(job, browser, origin).catch((error: unknown) => {
+        const content = job.width === width && job.status === OK_STATUS ? pages : undefined;
+        results[index] = await auditPage(job, browser, origin, content).catch((error: unknown) => {
             throw new Error(`The audit of ${job.route} at ${String(job.width)} px failed.`, { cause: error });
         });
         await auditNext();
     };
     await Promise.all(Array.from({ length: POOL_SIZE }, async () => auditNext()));
-    return results.flat();
+    const files = readdirSync(BUILD_FOLDER, { recursive: true, encoding: 'utf8', withFileTypes: true });
+    const targets = new Set(readRoutes(undefined));
+    targets.delete(MISSING_ROUTE);
+    for (const file of files)
+        if (file.isFile())
+            targets.add(
+                `/${relative(fileURLToPath(BUILD_FOLDER), join(file.parentPath, file.name)).replaceAll('\\', '/')}`,
+            );
+    const links = checkLinks(pages, targets);
+    return [...results.flat(), ...links.map((failure) => ({ ...failure, width }))];
 }
 
 async function auditSite(origin: string, routes: string[], widths: Width[]): Promise<Failure[]> {
@@ -272,6 +292,7 @@ function printSummary(failures: Failure[], routes: string[], widths: Width[]): v
 const { values } = parseArgs({
     options: { base: { type: 'string' }, pages: { type: 'string' }, widths: { type: 'string' } },
 });
+await checkExamples();
 const routes = readRoutes(values.pages);
 const widths = selectWidths(values.widths);
 rmSync(AUDIT_FOLDER, { recursive: true, force: true });

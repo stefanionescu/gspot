@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
-import { findValueAt } from '#cli/system/tables.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
 import type { UvLockfile, Dependencies, LockedTarball } from '#cli/types/parsers.ts';
@@ -29,13 +29,7 @@ function readSpecifiers(
     packageManager: keyof typeof LOCKFILE_WORKSPACE_KEYS,
     dependencies: unknown,
 ): Dependencies | undefined {
-    if (
-        typeof dependencies !== 'object' ||
-        dependencies === null ||
-        Array.isArray(dependencies) ||
-        dependencies instanceof Date
-    )
-        return undefined;
+    if (!isTable(dependencies)) return undefined;
     const pins: Dependencies = {};
     const entries: Array<[string, unknown]> = Object.entries(dependencies);
     for (const [dependency, value] of entries) {
@@ -50,8 +44,7 @@ function parseDevelopmentDependencies(
     packageManager: keyof typeof LOCKFILE_WORKSPACE_KEYS,
     workspace: unknown,
 ): Dependencies | undefined {
-    if (typeof workspace !== 'object' || workspace === null || Array.isArray(workspace) || workspace instanceof Date)
-        return undefined;
+    if (!isTable(workspace)) return undefined;
     const dependencies = findValueAt(workspace, ['devDependencies']);
     return dependencies === undefined ? {} : readSpecifiers(packageManager, dependencies);
 }
@@ -138,13 +131,7 @@ export function parseRootDependencies(
     document: Record<string, unknown>,
 ): Dependencies | undefined {
     const workspaces = document[LOCKFILE_WORKSPACE_KEYS[packageManager]];
-    if (
-        typeof workspaces !== 'object' ||
-        workspaces === null ||
-        Array.isArray(workspaces) ||
-        workspaces instanceof Date
-    )
-        return undefined;
+    if (!isTable(workspaces)) return undefined;
     let root: Dependencies = {};
     const entries: Array<[string, unknown]> = Object.entries(workspaces);
     for (const [key, workspace] of entries) {

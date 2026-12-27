@@ -82,6 +82,8 @@ test('pytest gets its folder as a relative test path only in a folder whose name
 test.each(COVERAGE_OMISSION_CASES)('the pytest coverage file $name', async ({ tables, scopePath, omitted }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['pytest', 'python'], { level: 'all', tables }),
+        [posix.join(scopePath, 'tests/test_case.py')]: 'def test_case():\n    assert True\n',
+        [posix.join(scopePath, 'tests/helpers.py')]: 'value = 2\n',
         [posix.join(scopePath, 'test_example.py')]: 'def test_example():\n    assert True\n',
         '.venv/.keep': '',
     });

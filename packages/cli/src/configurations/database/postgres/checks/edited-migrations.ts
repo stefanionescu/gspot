@@ -1,7 +1,8 @@
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
 import {
@@ -35,7 +36,7 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
     // Two migrations with the same text share their parsed statements, so the key of a replacement holds its migration
     // path.
     const replacements = new Set(
-        buildDatabaseSchema(migrations).newReplacements.map(
+        buildDatabaseSchema(migrations, session.cache).newReplacements.map(
             ({ migration, statement }) => `${migration.path}:${statement.start}`,
         ),
     );
@@ -85,6 +86,6 @@ async function checkEditedMigrations(session: CheckSession, planned: PlannedChec
     return [...edited, ...deleted, ...guards];
 }
 
-export const POSTGRES_EDITED_MIGRATIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_EDITED_MIGRATIONS_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/edited-migrations': { check: checkEditedMigrations, explanations: EDITED_MIGRATION_EXPLANATIONS },
 };

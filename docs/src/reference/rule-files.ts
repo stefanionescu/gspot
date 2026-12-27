@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { RULE_OPENING } from '#docs/config/frame.ts';
-import { compareText, CLI_REFERENCE, type CliReference } from '@gspothq/cli/reference';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import type { CliReference } from '#docs/types/reference.ts';
 
 /**
 Find the configuration that ships the rule file that gspot writes at `target`, such as `.gspot/rules/SQL.md`.
@@ -38,5 +39,5 @@ export function buildRuleIndex(targets: readonly string[]): string[] {
             if (opening === undefined) throw new Error(`The rule file ${target} has no opening paragraph.`);
             return `- \`${target}\`: ${opening.replaceAll('\n', ' ').replace(RULE_OPENING, '')}`;
         })
-        .toSorted(compareText);
+        .toSorted();
 }

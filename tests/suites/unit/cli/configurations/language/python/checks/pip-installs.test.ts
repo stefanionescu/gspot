@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -24,8 +26,10 @@ test('a requirements file is reported only in a scope with a lockfile', async ()
     });
 
     const { report } = await runSandboxChecks(sandbox.path, { only: ['python/pip-installs'] });
-    expect(report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
+    expect(report.checks).toMatchObject([
+        { scope: '', status: 'skipped', cause: 'condition', findings: [] },
         { scope: 'locked', status: 'failed' },
+        { scope: 'other', status: 'skipped', cause: 'condition', findings: [] },
     ]);
     expect(listFindingRows(report)).toStrictEqual([...REQUIREMENTS_FILE_FINDINGS]);
 });
@@ -50,4 +54,28 @@ test('an unmanaged pip install in a shell script or Dockerfile.prod reports its 
             rule: 'pip-install',
         },
     ]);
+    await writeFile(join(sandbox.path, 'install.sh'), 'uv sync\n');
+    await writeFile(join(sandbox.path, 'Dockerfile.prod'), 'FROM python:3.13\nRUN uv sync\n');
+    expect(await runSandboxCheck(sandbox.path, 'python/pip-installs')).toStrictEqual([]);
 });
+
+test.each(['uv.lock', 'poetry.lock', 'pdm.lock'])(
+    'a change to %s uses the same scope and leaves exported requirements alone',
+    async (lockfile) => {
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['python'], {
+                level: 'all',
+                scopes: [{ path: 'sibling', configurations: ['python'] }],
+            }),
+            '.gitattributes': 'requirements.txt linguist-generated\n',
+            [lockfile]: 'version = 1\n',
+            'requirements.txt': 'requests\n',
+            'other.toml': '# pip install requests\n',
+            'sibling/install.sh': 'pip install requests\n',
+            'sibling/requirements.txt': 'other\n',
+        });
+        const check = 'python/pip-installs';
+        const { report } = await runSandboxChecks(sandbox.path, { only: [check], paths: [lockfile] });
+        expect(report.checks).toMatchObject([{ check, status: 'passed', scope: '', fileCount: 1, findings: [] }]);
+    },
+);

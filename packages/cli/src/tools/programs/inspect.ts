@@ -8,6 +8,7 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
+import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
 import { MISE_PRESENCE, readToolBinPaths } from '#cli/tools/programs/mise.ts';
@@ -64,11 +65,7 @@ function buildProjectInstallHelp(folders: ToolFolders & Pick<ToolSearch, 'reposi
             scopePath === '' ? ROOT_FOLDER_NAME : scopePath,
         );
     }
-    const packageManager = detectPackageManager(
-        root,
-        (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
-        repository.files,
-    );
+    const packageManager = detectPackageManager(root, listProjectPaths(repository), repository.files);
     // pnpm refuses a plain add in the folder that holds its workspace file.
     const installCommand =
         packageManager.name === 'pnpm' && existsSync(join(cwd, PNPM_WORKSPACE_FILE))
@@ -132,7 +129,12 @@ async function readPackageCommandInspection(inspected: InspectedTool, command: s
     const { root, cwd, tool, timeoutSeconds, toolCache } = inspected;
     const program = command[0] as string;
     const commandArguments = command.slice(1);
-    const { paths } = await listExecutablePaths(root, program, { timeoutSeconds, toolCache, folders: [cwd, root] });
+    const { paths } = await listExecutablePaths(root, program, {
+        timeoutSeconds,
+        toolCache,
+        cancelSignal: inspected.cancelSignal,
+        folders: [cwd, root],
+    });
     const [path] = paths;
     return path === undefined
         ? inspected.missing
@@ -186,6 +188,7 @@ async function readProjectExecutableInspection(inspected: InspectedTool): Promis
         toolCache,
         folders: [cwd, root],
         toolFolderKind: toolProjectPackage.kind,
+        cancelSignal: inspected.cancelSignal,
     });
     const [toolProjectPath] = paths;
     if (toolProjectPath !== undefined)
@@ -222,7 +225,12 @@ async function readExecutableInspection(inspected: InspectedTool): Promise<ToolI
               miseBinPaths,
               toolFolderKind: findPackagePin(tool)?.kind,
           };
-    const { paths, failure } = await listExecutablePaths(root, tool.name, { timeoutSeconds, toolCache, ...search });
+    const { paths, failure } = await listExecutablePaths(root, tool.name, {
+        timeoutSeconds,
+        toolCache,
+        cancelSignal: inspected.cancelSignal,
+        ...search,
+    });
     const [path] = paths;
     const found = path === undefined ? undefined : await readExecutablePathInspection(inspected, path);
     return selectSearchInspection(inspected, found, failure);
@@ -262,6 +270,7 @@ function buildInspectedTool(search: ToolSearch, tool: Tool): InspectedTool {
                 ? missing
                 : { ...missing, note: search.miseFailure },
         timeoutSeconds: search.settings.tool_timeout_seconds,
+        cancelSignal: search.cancelSignal,
         toolCache: search.toolCache,
         want,
         miseBinPaths: search.miseBinPaths,
@@ -279,10 +288,12 @@ export function formatUnavailableNote(tool: Tool, inspection: ToolInspection, to
 }
 
 export async function readUncachedToolInspection(search: ToolSearch, tool: Tool): Promise<ToolInspection> {
+    search.cancelSignal?.throwIfAborted();
     const inspected = buildInspectedTool(search, tool);
     const inspection = await (tool.kind === 'package'
         ? readPackageInspection(inspected)
         : readExecutableInspection(inspected));
+    search.cancelSignal?.throwIfAborted();
     if (inspection.state === 'ok') return inspection;
     const folders = { root: search.root, cwd: search.cwd ?? search.root, repository: search.repository };
     return { ...inspection, help: buildInstallHelp(tool, inspection, search.toolCache, folders) };
@@ -297,6 +308,7 @@ export function readToolInspection(session: ToolLookupSession, tool: Tool, cwd: 
     const isMiseTool = findMisePin(tool) !== undefined;
     return remember(session.toolCache, TOOL_LOOKUPS, JSON.stringify([folder, tool]), async () => {
         const { paths, failure } = isMiseTool ? await readToolBinPaths(session) : { paths: [], failure: undefined };
+        session.cancelSignal?.throwIfAborted();
         return readUncachedToolInspection({ ...session, cwd, miseBinPaths: paths, miseFailure: failure }, tool);
     });
 }

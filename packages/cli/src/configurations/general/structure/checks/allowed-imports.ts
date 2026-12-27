@@ -6,16 +6,23 @@ export function listAllowedImportRules(rules: ImportRule[], index: number): stri
     return [rule.name, ...(rule.can_import ?? rules.slice(0, index).map(({ name }) => name))];
 }
 
+/**
+The plugin inserts categories verbatim. In a message template, the caller has already escaped
+double braces for ESLint. Preserve that escape when quoting the name.
+*/
+export function formatImportRuleName(name: string, use: 'category' | 'message' = 'category'): string {
+    if (use === 'category') return `rule ${JSON.stringify(name)}`;
+    const label = name.replaceAll('"', String.raw`\"`);
+    return `"${label}"`;
+}
+
 export function formatRefusedImport(allowed: string[], imported: string, owner: string): string {
-    const [name, ...others] = allowed;
+    const [name = '', ...others] = allowed;
+    const names = others.map((rule) => formatImportRuleName(rule, 'message'));
     const reach =
-        others.length === 0
+        names.length === 0
             ? OWN_FILES_ONLY
-            : new Intl.ListFormat('en', { type: 'conjunction' }).format([
-                  'its own files',
-                  // A rule name prints as the user wrote it. ESLint reads a refusal as a template, and an escape added
-                  // here breaks the one that keeps a brace of the name out of that template.
-                  ...others.map((name) => `"${name}"`),
-              ]);
-    return `Import rule "${String(name)}" may import ${reach}, not ${imported} from ${owner}". Move the code, move that rule above this one, or list the rules it may import in can_import.`;
+            : new Intl.ListFormat('en', { type: 'conjunction' }).format(['its own files', ...names]);
+    const label = formatImportRuleName(name, 'message');
+    return `Import rule ${label} may import ${reach}, not ${imported} from ${owner}. Move the code, move that rule above this one, or list the rules it may import in can_import.`;
 }

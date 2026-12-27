@@ -210,7 +210,7 @@ export const EXPRESSION_SELECT = 'SELECT ';
 export const LIST_COMMA = /^\s*,\s*$/u;
 export const NOT_WHITE_SPACE = /\S/u;
 // How the PL/pgSQL parser reads the text of an expression.
-export const PARSE_MODES = { query: 0, expression: 2, assignment: 3 } as const;
+export const PARSE_MODES = { query: 0, expression: 2 } as const;
 export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     dynexecute: 'query',
     dynfors: 'query',
@@ -239,4 +239,7 @@ export const ATOMIC_FRAME = /(?<![\w$])(?:BEGIN\s+ATOMIC|END)(?![\w$])/giu;
 export const BODY_RETURN = /(?<![\w$])RETURN(?![\w$])/giu;
 export const DOLLAR_TAG_BLOCKER = /[\p{L}\p{N}_$]/u;
 export const IDENTIFIER_START = /[A-Za-z_]/u;
+// Outside strings and comments, a Postgres operator is a run of operator characters.
+export const POSTGRES_WORD =
+    /[A-Za-z_\u{80}-\u{10FFFF}][\w$\u{80}-\u{10FFFF}]*|\$\d+|\d[\d_]*|[+*/<>=~!@#%^&|\u{60}?-]+|\S/gu;
 export const WORD_CHARACTER = /\w/u;

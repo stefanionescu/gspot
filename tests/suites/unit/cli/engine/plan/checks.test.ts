@@ -183,19 +183,27 @@ test('a replacer with no matching files leaves the original check active', async
     ]);
 });
 
-test('a skipped check leaves the plan, and the check it replaces stays off', async () => {
+test.each([
+    ['vue', 'vue/vue-tsc', 'App.vue'],
+    ['svelte', 'svelte/svelte-check', 'App.svelte'],
+    ['nextjs', 'nextjs/tsc', 'app/page.tsx'],
+] as const)('excluding the %s compiler restores typescript/tsc in that scope', async (configuration, id, file) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['typescript', 'vue']),
+        'gspot.toml': buildSandboxSettings(['typescript', configuration]),
         'source.ts': 'export const value = 1;\n',
-        'App.vue': '<template><p>Hello</p></template>\n',
+        [file]: '<p>Hello</p>\n',
     });
-    const session = await openSession(sandbox.path);
-    const plannedChecks = planChecks(session, { stage: 'push', skip: ['vue/vue-tsc'] });
-    expect(plannedChecks.map(({ check }) => check.id)).not.toContain('vue/vue-tsc');
-    expect(plannedChecks.find(({ check }) => check.id === 'typescript/tsc')?.skip).toStrictEqual({
+    using session = await openSession(sandbox.path);
+    const options = { stage: 'push' as const, only: ['typescript/tsc', id] };
+    const before = planChecks(session, options);
+    expect(before.find(({ check }) => check.id === 'typescript/tsc')?.skip).toMatchObject({
         cause: 'replaced',
-        note: expect.stringContaining('vue/vue-tsc') as string,
+        note: expect.stringContaining(id) as string,
     });
+    const planned = planChecks(session, { ...options, skip: [id] });
+    expect(planned.map(({ check }) => check.id)).toStrictEqual(['typescript/tsc']);
+    expect(planned[0]?.skip).toBeUndefined();
+    expect(isActive(planned[0]!)).toBe(true);
 });
 
 test('explicit paths intersect the staged set', async () => {

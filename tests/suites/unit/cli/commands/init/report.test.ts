@@ -18,8 +18,8 @@ test.each([...HOOKS_PATH_CASES])(
         });
 
         if (hooksPath !== '') runGitStep(sandbox.path, ['config', 'core.hooksPath', hooksPath]);
-        const result = await runGspot(sandbox.path, ['init', '--configurations', 'bash,javascript,spelling,markdown']);
-        expect(result.code).toBe(0);
+        const result = await runGspot(sandbox.path, ['init', '--configurations', 'bash,typescript,spelling,markdown']);
+        expect(result.code, result.stdout + result.stderr).toBe(0);
         const lines = result.stdout.split('\n').filter((printed) => printed.startsWith('existing hooks '));
         expect(lines).toHaveLength(1);
         for (const text of named) expect(lines[0]).toContain(text);
@@ -54,4 +54,17 @@ test('init lists at most five unchecked paths of an unsupported extension', asyn
     for (const [index, row] of rows.entries())
         expect(row).toContain(`infra/plan-${String(index)}.tf (no configuration reads .tf files)`);
     expect(result.stdout).not.toContain('not checked          README.md');
+});
+
+test('init distinguishes existing agent files from rules and lint folders', async () => {
+    using installation = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using sandbox = await createGitSandbox({
+        'AGENTS.md': 'Follow the project rules.\n',
+        '.cursor/rules/editor.md': 'Use spaces.\n',
+        'quality/check.sh': 'echo checking\n',
+    });
+    const result = await runGspot(sandbox.path, ['init']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/^agent files +AGENTS\.md +\.cursor\/rules\/$/mu);
+    expect(result.stdout).toMatch(/^lint folders +quality\/ +/mu);
 });

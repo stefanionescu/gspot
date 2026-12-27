@@ -3,19 +3,17 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, parse } from 'node:path';
 import { createFileTree } from 'testdirs';
-import type { Session } from '#cli/types/tools.ts';
+import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
+import { runGitStep } from '#tests/setup/system/git.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { fakeNpmTool, buildToolLockfiles, fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { fakeNpmTool, buildToolLockfiles, fakeToolExecutables, prepareLockedSandbox } from '#tests/setup/cli/tools.ts';
 
 async function runBunInstall(root: string, installPackages: () => Promise<void>, damagedTool?: string) {
     const session = await openSession(root);
@@ -30,19 +28,8 @@ async function runBunInstall(root: string, installPackages: () => Promise<void>,
         if (installs > 1) await installPackages();
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
-    const result = await installTools(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const result = await installTools(session, { rerun: GSPOT_INSTALL });
     return { result, installs };
-}
-
-/**
-Write the generated files and the current tool lockfiles into a sandbox, and open a session that reads them.
-*/
-async function prepareLockedSandbox(root: string): Promise<Session> {
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
-    const session = await openSession(root);
-    await createFileTree(root, buildToolLockfiles(session.toolConfigurations));
-    return session;
 }
 
 const BUN_SANDBOX = {
@@ -84,7 +71,7 @@ test('a tool that cannot start fails its inspection, though its package names th
 
 test('a failed mise install stops the install after the npm tool project, which installs beside it', async () => {
     await using sandbox = await createGitSandbox(BUN_SANDBOX);
-    const session = await prepareLockedSandbox(sandbox.path);
+    using session = await prepareLockedSandbox(sandbox.path);
     const programs = new Map([['mise', join(tmpdir(), 'test-tools', 'mise')]]);
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : (programs.get(name) ?? null)));
     const installs: string[][] = [];
@@ -94,7 +81,7 @@ test('a failed mise install stops the install after the npm tool project, which 
         if (command.includes('install')) installs.push([...command]);
         return Promise.resolve({ code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 });
     });
-    const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
+    const input = { rerun: GSPOT_INSTALL };
     const error = await captureRejection(installTools(session, input));
     expect(error.message).toContain('mise failed');
     expect(
@@ -102,9 +89,21 @@ test('a failed mise install stops the install after the npm tool project, which 
     ).toStrictEqual([['bun', 'install']]);
 });
 
-test('a second install with every tool in place runs no package manager', async () => {
-    await using sandbox = await createGitSandbox(BUN_SANDBOX);
-    const session = await prepareLockedSandbox(sandbox.path);
+test.each([
+    { foreign: true, case: 'and the project owns its hooks' },
+    { foreign: false, case: 'and the project has no hooks' },
+])('a second install runs no package manager when tools are ready $case', async ({ foreign }) => {
+    const hook = '.husky/pre-commit';
+    const script = 'echo custom\n';
+    await using sandbox = await createGitSandbox({
+        ...BUN_SANDBOX,
+        ...(foreign && {
+            'gspot.toml': buildSandboxSettings(['bash'], { tables: '[hooks]\nenabled = true\n' }),
+            [hook]: script,
+        }),
+    });
+    if (foreign) runGitStep(sandbox.path, ['config', 'core.hooksPath', '.husky']);
+    using session = await prepareLockedSandbox(sandbox.path);
     const tools = listDistinctTools(session.toolConfigurations);
     const installs: string[][] = [];
     using _commands = fakeCommands('mise', async (command) => {
@@ -118,10 +117,18 @@ test('a second install with every tool in place runs no package manager', async 
     using _executables = fakeToolExecutables(
         tools.filter((tool) => tool.installers.mise !== undefined).map(({ name }) => name),
     );
-    const input = { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL };
+    const input = { rerun: GSPOT_INSTALL };
     await installTools(session, input);
     expect(installs).toHaveLength(1);
-    const second = await installTools(await openSession(sandbox.path), input);
+    using fresh = await openSession(sandbox.path);
+    const second = await installTools(fresh, input);
+    expect(second.installed).toStrictEqual([]);
+    expect(second.steps.some((command) => command.includes('install'))).toBe(false);
+    if (foreign) {
+        expect(second.notes.join(' ')).toContain('.husky');
+        expect(runGitStep(sandbox.path, ['config', 'core.hooksPath']).trim()).toBe('.husky');
+        expect(await readFile(join(sandbox.path, hook), 'utf8')).toBe(script);
+    }
     expect(installs).toHaveLength(1);
     expect(second.missing).toStrictEqual([]);
 });

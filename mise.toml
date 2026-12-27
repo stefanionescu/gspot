@@ -6,3 +6,37 @@ node = "24.20.0"
 
 [settings.task]
 run_auto_install = false
+
+[tasks.build]
+description = "Build the CLI and ESLint plugin."
+depends = ["build:cli", "build:eslint-plugin"]
+
+[tasks."docs:build"]
+description = "Build the docs site in docs/dist."
+dir = "docs"
+run = "bun --bun astro build"
+
+[tasks."docs:serve"]
+description = "Preview the docs site and rebuild pages on save."
+dir = "docs"
+run = "bun --bun astro dev"
+
+[tasks.release]
+description = "Check main, tag the packages and create the GitHub release."
+run = "bun packages/cli/scripts/release.ts create"
+
+[tasks."release:changelog"]
+description = "List the commits to review for a CLI version."
+usage = 'arg "<version>" help="The CLI version, such as 0.4.0"'
+run = 'bun packages/cli/scripts/release.ts changelog "$usage_version"'
+
+[tasks."release:check-ci"]
+description = "Check the manual test matrix and Gspot results for a commit."
+hide = true
+usage = 'arg "<commit>" help="The full Git commit hash"'
+run = 'bun packages/cli/scripts/release.ts check-ci "$usage_commit"'
+
+[tasks."release:publish"]
+description = "Publish the npm packages for a tested CLI tag. Set NPM_CONFIG_OTP first."
+usage = 'arg "<tag>" help="The pushed CLI tag, such as v0.4.0"'
+run = 'bun packages/cli/scripts/release.ts publish "$usage_tag"'

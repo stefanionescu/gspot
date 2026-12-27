@@ -35,51 +35,6 @@ export const PYVENV_HOME = 'home = /usr/bin\n';
 export const BUILT_MODULE = 'export const built = 1;\n';
 export const VALUE_ONE_LINE = 'export const value = 1;';
 
-// crash output
-export const ASTRO_CHECK_SUMMARY = [
-    '\u{1B}[1mResult (1 file): \u{1B}[22m',
-    '- \u{1B}[1m\u{1B}[31m1 error\u{1B}[39m\u{1B}[22m',
-].join('\n');
-export const TYPE_ERROR_MESSAGE = "Type 'string' is not assignable to type 'number'.";
-export const ASTRO_CHECK_OUTPUT = [
-    `\u{1B}[96msrc/env.ts\u{1B}[0m:\u{1B}[93m1\u{1B}[0m:\u{1B}[93m14\u{1B}[0m - \u{1B}[91merror\u{1B}[0m\u{1B}[90m ts(2322): \u{1B}[0m${TYPE_ERROR_MESSAGE}`,
-    '',
-    "\u{1B}[7m1\u{1B}[0m export const count: number = 'three';",
-    '\u{1B}[7m \u{1B}[0m \u{1B}[91m             ~~~~~\u{1B}[0m',
-    '',
-    ASTRO_CHECK_SUMMARY,
-].join('\n');
-export const CRASH_TAIL_CASES = [
-    {
-        name: 'frames after the cause',
-        stdout: '',
-        stderr: `Error: Cannot find package example
-    at load (loader.js:1:2)
-    at start (main.js:2:3)`,
-        expected: 'Error: Cannot find package example',
-        verbose: `Error: Cannot find package example
-    at load (loader.js:1:2)
-    at start (main.js:2:3)`,
-    },
-    {
-        name: 'frames at the start of both streams',
-        stdout: '    at output (stdout.js:1:2)\nError: stdout cause',
-        stderr: '    at error (stderr.js:2:3)\nError: stderr cause',
-        expected: 'Error: stderr cause\nError: stdout cause',
-        verbose: `at error (stderr.js:2:3)
-Error: stderr cause
-at output (stdout.js:1:2)
-Error: stdout cause`,
-    },
-] as const;
-export const ESLINT_CRASH = { code: 1, stderr: 'Oops! Something went wrong\n' } as const;
-export const ESLINT_TOOL = {
-    name: 'eslint',
-    installers: {},
-    kind: 'program' as const,
-    crash_pattern: '^Oops! Something went wrong',
-} as const;
-
 // fixer check
 export const FIXER_CHECK = { id: 'sandbox/fixer', paths: ['source.txt'], stage: 'commit' };
 
@@ -106,7 +61,7 @@ export const FIXER_RESULTS = [
         toolArguments: ['--write', 'source.txt=partial', '--exit', '4'],
         exit_codes: [3],
         status: 'failed',
-        after: 'partial',
+        after: 'original',
         note: 'failed (exit 4)',
     },
     {
@@ -247,6 +202,7 @@ export const LOCATED_FINDING = { ...BANNER_FINDING, file: 'source.ts', message: 
 // tool patterns
 export const TOOL_PATTERN_CASES = [
     {
+        name: 'Syncpack version mismatch',
         check: 'dependencies/syncpack',
         code: 1,
         output: `Versions differ
@@ -262,6 +218,7 @@ export const TOOL_PATTERN_CASES = [
         ],
     },
     {
+        name: 'Prettier warnings and errors',
         check: 'format/prettier',
         code: 2,
         output: `[warn] source.ts
@@ -273,6 +230,7 @@ export const TOOL_PATTERN_CASES = [
         ],
     },
     {
+        name: 'Deptry dependencies',
         check: 'python/deptry',
         code: 1,
         output: "pyproject.toml: DEP002 'unused' defined as a dependency but not used in the codebase\nsource.py:3:1: DEP001 'missing' imported but missing from the dependency definitions",
@@ -294,6 +252,7 @@ export const TOOL_PATTERN_CASES = [
         ],
     },
     {
+        name: 'pytest coverage below the limit',
         check: 'pytest/tests',
         code: 1,
         output: 'FAIL Required test coverage of 80% not reached. Total coverage: 50%',
@@ -306,12 +265,14 @@ export const TOOL_PATTERN_CASES = [
         ],
     },
     {
+        name: 'pytest collected no tests',
         check: 'pytest/tests',
         code: 5,
         output: 'no tests ran in 0.01s',
         expected: [{ file: '', message: 'no tests ran in 0.01s', fixable: false }],
     },
     {
+        name: 'Jest console output',
         check: 'jest/tests',
         code: 0,
         output: `  ● Console

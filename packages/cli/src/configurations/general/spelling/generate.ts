@@ -1,7 +1,7 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { convertIgnoreSections, listCheckIgnoreSections } from '#cli/configurations/ignores.ts';
 import { MESSAGE_FILE_SUFFIX, TRANSLATIONS_CONFIGURATION } from '#cli/config/settings/detected.ts';
@@ -23,7 +23,7 @@ import {
 function listMessageSections({ scope }: PlannedConfig): IgnoreSection[] {
     const folder = scope.settings.tables.translations?.messages_folder;
     if (folder === undefined || !scope.settings.configurations.includes(TRANSLATIONS_CONFIGURATION)) return [];
-    const path = folder.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const path = escapeGlobLiteral(folder);
     const english = ENGLISH_LOCALE_GLOBS.flatMap((locale) => [
         `!${path}/${locale}${MESSAGE_FILE_SUFFIX}`,
         `!${path}/${locale}/**`,

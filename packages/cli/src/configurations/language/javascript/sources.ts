@@ -1,7 +1,7 @@
 import { getExtension } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { EXTENSION_PATTERN } from '#cli/config/manifests.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { ASTRO_TAG } from '#cli/config/configurations/shared.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 
@@ -12,11 +12,10 @@ import {
 } from '#cli/config/configurations/javascript/projects.ts';
 
 export function listScriptPatterns(scope: Pick<Scope, 'path' | 'settings'>): string[] {
-    const folder = scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
-    return [
-        ...(scope.settings.tables.javascript?.script_files ?? []),
-        scope.path === '' ? MISE_TASKS_GLOB : `${folder}/${MISE_TASKS_GLOB}`,
-    ];
+    const patterns = scope.settings.tables.javascript?.script_files ?? [];
+    const folder = escapeGlobLiteral(scope.path);
+    const tasks = folder === '' ? MISE_TASKS_GLOB : `${folder}/${MISE_TASKS_GLOB}`;
+    return [...patterns, tasks];
 }
 
 export function listCodePatterns(patterns: string[]): string[] {

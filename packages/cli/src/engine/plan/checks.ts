@@ -12,8 +12,8 @@ import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { findFirstSkip, findSettingsSkip } from '#cli/engine/plan/skips.ts';
-import { selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
 import { isRunElsewhere, isChildLeftOut } from '#cli/engine/plan/test-scopes.ts';
+import { getCheckInput, selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
 import type { CheckState, PlanOptions, PlannedCheck, RunSelection, ScopePlanContext } from '#cli/types/engine.ts';
 
 function listScopeChecks(settings: Settings, scope: Scope, root: Scope): ScopeCheck[] {
@@ -30,15 +30,6 @@ function listScopeChecks(settings: Settings, scope: Scope, root: Scope): ScopeCh
     if (!isRoot) return configuredChecks;
     const own = Object.values(settings.commandChecks).map((commandCheck) => ({ scope, check: commandCheck }));
     return [...configuredChecks, ...own];
-}
-
-function isWanted(check: Check, options: PlanOptions): boolean {
-    if (options.only !== undefined && !options.only.includes(check.id)) return false;
-    if (options.stage === 'any') return true;
-    if (check.stage === 'message') return options.stage === 'message';
-    return options.stage === 'all'
-        ? options.only !== undefined || check.stage === 'commit' || check.stage === 'push'
-        : options.stage === check.stage;
 }
 
 function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCheck {
@@ -71,17 +62,17 @@ function buildNarrowedPaths(options: PlanOptions): Set<string> | undefined {
 
 function skipReplacedChecks(plannedChecks: PlannedCheck[], selection: RunSelection | undefined): PlannedCheck[] {
     const replacers = new Map(
-        plannedChecks.flatMap((check): Array<[string, string]> =>
-            check.check.instead_of === undefined || check.skip !== undefined || !isActive(check, selection)
+        plannedChecks.flatMap((planned): Array<[string, string]> =>
+            planned.check.instead_of === undefined || planned.skip !== undefined || !isActive(planned, selection)
                 ? []
-                : [[check.check.instead_of, check.check.id]],
+                : [[planned.check.instead_of, planned.check.id]],
         ),
     );
-    return plannedChecks.map((check) => {
-        const replacer = replacers.get(check.check.id);
-        return replacer === undefined || check.skip !== undefined
-            ? check
-            : { ...check, skip: { cause: 'replaced', note: `The check ${replacer} runs in its place.` } };
+    return plannedChecks.map((planned) => {
+        const replacer = replacers.get(planned.check.id);
+        return replacer === undefined || planned.skip !== undefined
+            ? planned
+            : { ...planned, skip: { cause: 'replaced', note: `The check ${replacer} runs in its place.` } };
     });
 }
 
@@ -106,10 +97,14 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
     const { settings, scopes } = session;
     const narrowedPaths = buildNarrowedPaths(options);
     const inventory = buildPlanInventory(session.repository.files, narrowedPaths, options.selection);
+    const { only, skip = [], stage } = options;
     const enumerated = Map.groupBy(
-        listKeptScopeChecks(settings, scopes, (_scope, check) => isWanted(check, options)).filter(
-            ({ scope, configuration }) => !isRunElsewhere(session, scope.path, configuration),
-        ),
+        listKeptScopeChecks(settings, scopes, (_scope, check) => {
+            if (skip.includes(check.id) || only?.includes(check.id) === false) return false;
+            if (stage === 'any') return true;
+            if (check.stage === 'message') return stage === 'message';
+            return stage === 'all' ? only !== undefined || check.stage !== 'manual' : stage === check.stage;
+        }).filter(({ scope, configuration }) => !isRunElsewhere(session, scope.path, configuration)),
         ({ scope }) => scope.path,
     );
     return scopes.map((scope) => {
@@ -141,8 +136,9 @@ Tell whether a planned check has something to read in a run: the commit message,
 paths that its plan selects.
 */
 export function isActive(planned: PlannedCheck, selection?: RunSelection): boolean {
-    if (planned.check.stage === 'message') return true;
-    if (planned.check.runs === 'history' && (selection?.commits?.length ?? 0) > 0) return true;
+    const input = getCheckInput(planned.check);
+    if (input === 'message') return true;
+    if (input === 'history' && (selection?.commits?.length ?? 0) > 0) return true;
     return planned.files.length > 0 || planned.triggerPaths.length > 0;
 }
 
@@ -156,10 +152,10 @@ export function buildCheckState(planned: PlannedCheck | undefined, selection?: R
 }
 
 export function planChecks(session: Session, options: PlanOptions): PlannedCheck[] {
-    const checks = planScopes(session, options)
-        .flatMap((plannedChecks) => skipReplacedChecks(plannedChecks, options.selection))
-        .filter(({ check }) => options.skip?.includes(check.id) !== true);
-    if (options.selection?.shallow === true) {
+    const checks = planScopes(session, options).flatMap((plannedChecks) =>
+        skipReplacedChecks(plannedChecks, options.selection),
+    );
+    if (options.selection?.content === 'commit' && options.selection.shallow === true) {
         const historyChecks = checks.filter((check) => check.skip === undefined && check.check.runs === 'history');
         if (historyChecks.length > 0)
             throw new GspotError(
@@ -176,7 +172,7 @@ export function listEnabledChecks(scopes: Scope[], settings: Settings): ScopeChe
     return listKeptScopeChecks(
         settings,
         scopes,
-        (scope, check) => findSettingsSkip(settings, scope, check) === undefined,
+        (scope, check) => findSettingsSkip(settings, scope, check, scopes) === undefined,
     ).map(({ scope, check, configuration }) => ({
         scope: ROOT_RUNS.includes(check.runs) ? root : scope,
         check,

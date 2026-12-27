@@ -15,7 +15,6 @@
     ],
     "extends": "../../../../../../packages/cli/tsconfig.json",
     "exclude": [
-        "../../../../../../packages/cli/README.md",
         "../../../../../../packages/cli/**/node_modules/**",
         "../../../../../../packages/cli/**/bower_components/**",
         "../../../../../../packages/cli/**/coverage/**",

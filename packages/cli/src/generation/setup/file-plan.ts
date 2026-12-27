@@ -1,4 +1,4 @@
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { Generation } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';

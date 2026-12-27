@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_ADD } from '#cli/config/manifests.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { checkStageSchema } from '#cli/schemas/manifests/checks.ts';
 import { listRemovedConfigurations } from '#cli/settings/scopes.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
@@ -31,13 +31,7 @@ function listConfigurationRemovals(session: Session | undefined, name: string): 
         .map(({ scope, reason }) => ({
             scope,
             reason,
-            command: [
-                GSPOT_ADD,
-                name,
-                ...(scope === ''
-                    ? []
-                    : ['--scope', UNQUOTED_ARGUMENT.test(scope) ? scope : `'${scope.replaceAll("'", "'\"'\"'")}'`]),
-            ].join(' '),
+            command: [GSPOT_ADD, name, ...(scope === '' ? [] : ['--scope', quoteArgument(scope)])].join(' '),
         }));
 }
 

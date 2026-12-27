@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import picomatch from 'picomatch';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
-import { GLOB_EXCLUSION, TRAILING_SLASH, FOLDER_CONTENTS } from '#cli/config/system.ts';
+import { GLOB_EXCLUSION, TRAILING_SLASH, FOLDER_CONTENTS, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 
 const matcherCache = new Map<string, (path: string) => boolean>();
 
@@ -58,4 +58,14 @@ export function buildFilenameMatcher(names: string[]): (path: string) => boolean
         const base = posix.basename(path);
         return literals.has(base) || literals.has(path) || isGlobMatch(base) || isGlobMatch(path);
     };
+}
+
+/**
+Escape a literal path or part of a pattern. The caller adds its own glob syntax.
+*/
+export function escapeGlobLiteral(text: string): string {
+    // Picomatch folds a run of backslashes. Character classes keep each one literal.
+    const segments = text.split('\\');
+    const escaped = segments.map((segment) => segment.replaceAll(GLOB_SPECIAL_CHARACTERS, String.raw`\$&`));
+    return escaped.join(String.raw`[\\]`);
 }

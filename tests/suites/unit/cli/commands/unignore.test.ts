@@ -149,3 +149,26 @@ test('unignore deletes an ignore of a check that no scope selects', async () => 
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
     expect(parse(written)).not.toHaveProperty('ignore');
 });
+
+test('unignore refuses two spellings then removes just the explicit literal from a subfolder', async () => {
+    const wildcard = 'a?b.txt';
+    const literal = String.raw`a\?b.txt`;
+    const check = 'structure/lone-files';
+    const paths = [wildcard, literal].map((name) => `app/${name}`);
+    const tables = stringify({ ignore: [{ check, paths, reason: 'Example fixtures' }] });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables }),
+        'app/other.txt': 'Other',
+    });
+    const command = ['unignore', check, '--paths'];
+    const failure = await assertRefusalWithoutWrites(sandbox.path, [...command, `app/${wildcard}`], 'arguments');
+    for (const path of paths) expect(failure.message).toContain(path);
+    const cwd = join(sandbox.path, 'app');
+    const result = await runGspot(cwd, [...command, literal]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const file = join(sandbox.path, 'gspot.toml');
+    expect(parse(await readFile(file, 'utf8'))).toMatchObject({ ignore: [{ paths: [paths[0]] }] });
+    const last = await runGspot(cwd, [...command, wildcard]);
+    expect(last.code, last.stdout + last.stderr).toBe(0);
+    expect(parse(await readFile(file, 'utf8'))).not.toHaveProperty('ignore');
+});

@@ -1,5 +1,5 @@
 [configuration]
-description = "OpenAPI documents: the committed document passes its lint rules and matches what its generator writes."
+description = "Validate the OpenAPI document and check whether the generated version is current."
 title = "OpenAPI"
 
 [detect]

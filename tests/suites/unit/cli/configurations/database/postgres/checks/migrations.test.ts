@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -55,6 +56,28 @@ test('postgres/migration-order reports a migration that does not parse at its li
                 findings: [],
                 note: expect.stringContaining('postgres/migration-order') as string,
             })),
+    );
+});
+
+test.each([
+    { only: ['postgres/grants'] },
+    { only: ['postgres/definer-search-path'] },
+    { only: ['postgres/grants', 'postgres/definer-search-path'] },
+])('the first selected migration check reports a syntax error with $only', async ({ only }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres']),
+        'migrations/1_run.sql': 'CREATE FUNCTION public.invalid( RETURN BAD;\n',
+    });
+    const { report } = await runSandboxChecks(sandbox.path, { only: [...only] });
+    const rows = report.checks;
+    expect(rows.map(({ check }) => check).toSorted()).toStrictEqual(only.toSorted());
+    expect(rows[0]).toMatchObject({
+        scope: '',
+        status: 'failed',
+        findings: [{ file: 'migrations/1_run.sql', line: 1, column: 43, rule: 'syntax' }],
+    });
+    expect(rows.slice(1).map(({ status, findings }) => ({ status, findings }))).toStrictEqual(
+        only.slice(1).map(() => ({ status: 'skipped', findings: [] })),
     );
 });
 
@@ -157,5 +180,105 @@ test.each([...FROZEN_MIGRATION_CASES])(
     'freeze version $through selects the frozen migrations',
     ({ through, frozen }) => {
         expect([...selectFrozenMigrations([...FROZEN_MIGRATION_PATHS], through)]).toStrictEqual([...frozen]);
+    },
+);
+
+test.each(['V1.2', 'V1_2'])('the cutoff %s and migration names use the same numeric ordering', async (through) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: `[postgres]\nfrozen_through = "${through}"\n` }),
+        'migrations/V01.02__first.sql': 'SELECT 1;',
+        'migrations/1_9items.sql': 'SELECT 2;',
+        'migrations/V1_2__second.sql': 'SELECT 3;',
+        'migrations/V1_9__third.sql': 'SELECT 4;',
+        'migrations/9007199254740993_one.sql': 'SELECT 5;',
+        'migrations/9007199254740992_two.sql': 'SELECT 6;',
+    });
+    using session = await openSession(sandbox.path);
+    const { migrations, findings } = await readMigrations(
+        session,
+        planSandboxCheck(session, 'postgres/migration-order'),
+    );
+    expect(findings).toStrictEqual([]);
+    expect(migrations.map(({ version }) => version)).toStrictEqual([
+        '1',
+        '01.02',
+        '1.2',
+        '1.9',
+        '9007199254740992',
+        '9007199254740993',
+    ]);
+    const names = migrations.map(({ path }) => path);
+    expect([...selectFrozenMigrations(names, through)]).toStrictEqual(names.slice(0, 3));
+    expect([...selectFrozenMigrations(names, '1')]).toStrictEqual(['migrations/1_9items.sql']);
+    expect([...selectFrozenMigrations(names, '9007199254740992')]).toStrictEqual(names.slice(0, 5));
+    const result = await runSandboxChecks(session, { only: ['postgres/migration-order'] });
+    expect(result.report.checks).toMatchObject([
+        { status: 'failed', findings: [{ file: 'migrations/V1_2__second.sql', rule: 'duplicate-version' }] },
+    ]);
+});
+
+test('an existing numeric description that changes the ordering must be reviewed before replay', async () => {
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['postgres']),
+            'migrations/1_9items.sql': 'SELECT 1;',
+        },
+        { commit: true },
+    );
+    const result = await runSandboxChecks(sandbox.path, { only: ['postgres/migration-order'] });
+    expect(result.report.checks).toMatchObject([
+        {
+            status: 'failed',
+            findings: [
+                {
+                    file: 'migrations/1_9items.sql',
+                    rule: 'version',
+                    message: expect.stringContaining('1.9. It now reads as 1.') as string,
+                },
+            ],
+        },
+    ]);
+});
+
+test.each(['app/[ui]/1_current.sql', 'app/[ui]/2_deleted.sql'])(
+    'all migration checks select %s in its own scope',
+    async (path) => {
+        const configurations = ['postgres', 'supabase'];
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(configurations, {
+                level: 'all',
+                scopes: [
+                    { path: 'other', configurations },
+                    { path: 'app', configurations },
+                ],
+                tables: '[scope.postgres]\nmigrations_folder = "[ui]"\n',
+            }),
+            'app/[ui]/1_current.sql': 'SELECT 1;',
+            'app/u/1_neighbor.sql': 'SELECT 2;',
+            'app/supabase/config.toml': 'project_id = "demo"\n',
+            'other/migrations/1_sibling.sql': 'SELECT 3;',
+        });
+        using session = await openSession(sandbox.path);
+        const checks = readConfigurations()
+            .get('postgres')!
+            .checks.map(({ id }) => id);
+        const storage = 'supabase/storage-policies';
+        const only = [...checks, storage];
+        const active = planChecks(session, { stage: 'any', only, paths: [path] }).filter((plan) => isActive(plan));
+        // A deletion triggers schema replay but leaves Squawk no changed file to read.
+        const expected = path.endsWith('deleted.sql') ? only.filter((check) => check !== 'postgres/squawk') : only;
+        expect(active.map(({ check }) => check.id).toSorted()).toStrictEqual(expected.toSorted());
+        for (const plan of active) {
+            expect(plan.scope.path).toBe('app');
+            expect(
+                listCheckedFiles(plan)
+                    .map((file) => file.path)
+                    .toSorted(),
+            ).toStrictEqual(
+                plan.check.id === storage
+                    ? ['app/[ui]/1_current.sql', 'app/supabase/config.toml']
+                    : ['app/[ui]/1_current.sql'],
+            );
+        }
     },
 );

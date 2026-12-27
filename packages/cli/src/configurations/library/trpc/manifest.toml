@@ -1,7 +1,7 @@
 allowed_words = ["tRPC"]
 
 [configuration]
-description = "tRPC routers: every procedure validates its input, and client code imports the server files of trpc.server_files as types only."
+description = "Check that tRPC procedures validate the data they receive."
 requires = ["javascript"]
 title = "tRPC"
 

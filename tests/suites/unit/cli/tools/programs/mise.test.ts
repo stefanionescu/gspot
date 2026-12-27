@@ -6,6 +6,8 @@ import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { readMiseBinPaths } from '#cli/tools/programs/mise.ts';
+import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { interruptCommand } from '#tests/setup/system/processes.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { MISE_PROJECT_MESSAGE, MISE_STALE_PROJECT_MESSAGE } from '#cli/config/tools/mise.ts';
 
@@ -51,4 +53,23 @@ test('a failed mise call gives its exit code and its error', async () => {
         failure: expect.stringContaining('mise ERROR the disk is full') as string,
     });
     expect(paths.failure).toMatch(/\b3\b/u);
+});
+
+test('canceling the mise probe stops its child before discovery finishes', async () => {
+    const controller = new AbortController();
+    const project = '[tools]\nshfmt = "3.12.0"\n';
+    await using sandbox = await testdir({ '.gspot/mise.toml': project });
+    using lookup = fakeExecutableLookup((name) => (name === 'mise' ? join(sandbox.path, 'bin/mise') : null));
+    using spawn = fakeCommands('mise', (_command, options) => interruptCommand(controller, options));
+    const error = await captureRejection(
+        readMiseBinPaths(sandbox.path, ['shfmt'], {
+            timeoutSeconds: 20,
+            project,
+            rerun: GSPOT_INSTALL,
+            cancelSignal: controller.signal,
+        }),
+    );
+    expect(error.message).toBe('Interrupted probe');
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(await spawn.mock.results[0]?.value).toMatchObject({ end: 'canceled' });
 });

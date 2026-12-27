@@ -1,25 +1,35 @@
 ---
-title: Licenses
-description: "`gspot add licenses` adds a check that runs before each push and reads the lockfiles of each scope."
+title: Check package licenses
+description: "Select allowed licenses, check the lockfile and document a package exception."
 configurations: [licenses]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-<ChecksTable />
+The license check sends package names and versions from your lockfile to deps.dev.
 
-The check sends the names and versions of your locked packages to the deps.dev service, so it needs network access and a
-lockfile. It skips until you list the licenses that your project accepts:
+## Choose the licenses
+
+Only enable this check if the project can share those details. It needs network access.
+Without an allowed list or a matching lockfile, the check skips the scope.
+
+From the repository root, add the configuration and list the licenses the project accepts.
+Replace the identifiers in this example with your own list.
 
 ```shell
+gspot add licenses
 gspot set licenses.allowed MIT Apache-2.0 BSD-3-Clause
+gspot install
 gspot check --only licenses/allowed
 ```
 
+A finding points to the package in its lockfile. Replace the dependency or review its license
+before you make an exception.
+
 ## Allow one package
 
-To allow one package version whose license you reviewed, add a `[[licenses.allowed_package]]` record, and name the license
-in the reason:
+After review, add a `[[licenses.allowed_package]]` record to `gspot.toml`.
+Name the license in the reason and limit the exception to the version you reviewed.
 
 ```toml
 [[licenses.allowed_package]]
@@ -28,18 +38,7 @@ version = "0.4.6"
 reason = "BSD. Installed metadata reports the reviewed BSD license in its short form."
 ```
 
-`version` takes an exact version, a version range such as `^1.2.0`, or `*` for any version. For a package with one build
-for each platform, `name` takes a glob pattern:
+Run `gspot install` and repeat the check. gspot reports any record that matches no package in the lockfile.
+See the [license settings](/docs/reference/gspot-toml/#licenses) for package patterns and version ranges.
 
-```toml
-[[licenses.allowed_package]]
-name = "@img/sharp-libvips-*"
-version = "*"
-reason = "LGPL-3.0-or-later. sharp loads the library as a separate file."
-```
-
-Python package names match the way pip matches them: letter case and runs of `.`, `_`, and `-` do not matter.
-
-gspot reports a record that matches no package in the lockfile. A finding points at the line of its package in the
-lockfile, so an `[[ignore]]` for this check names the lockfile in its `paths`. An ignore whose `paths` name another file,
-such as `pyproject.toml`, covers nothing, and the check reports it as `unmatched-ignore`.
+<ChecksTable />

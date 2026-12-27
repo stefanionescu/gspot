@@ -1,9 +1,9 @@
+import { GLOB_EXCLUDE, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
-import { buildPathMatcher, includeFolderContents } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { listCodePatterns } from '#cli/configurations/language/javascript/sources.ts';
 import { NEGATED_EXTGLOB_SEGMENT } from '#cli/config/configurations/javascript/eslint.ts';
-import { GLOB_EXCLUDE, GLOB_EXCLUSION, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { buildPathMatcher, escapeGlobLiteral, includeFolderContents } from '#cli/system/patterns.ts';
 import { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';
 
 import type {
@@ -35,14 +35,10 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
     );
     const components = selected.map(({ pattern }) => pattern);
     const isCovered = buildPathMatcher([source, ...components]);
-    const node = nodeFiles
-        .filter((path) => !isCovered(path))
-        .map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
+    const node = nodeFiles.filter((path) => !isCovered(path)).map((path) => escapeGlobLiteral(path));
     // A Node script that reads as TypeScript takes the parser of typescript-eslint, but stays out of the typed blocks,
     // because tsc refuses a file without an extension.
-    const typescriptNode = new Set(
-        typescriptNodeFiles.map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`)),
-    );
+    const typescriptNode = new Set(typescriptNodeFiles.map((path) => escapeGlobLiteral(path)));
     const code = [source, ...components, ...node];
     const typescript = buildExtensionGlob(TYPESCRIPT_TAG);
     const javascript = buildExtensionGlob(JAVASCRIPT_TAG);
@@ -59,12 +55,12 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
         ],
         javascript: [javascript, ...node.filter((pattern) => !typescriptNode.has(pattern))],
         tests: scopes.flatMap(({ scopePath, tests }) => {
-            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const folder = escapeGlobLiteral(scopePath);
             const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
             return buildTestFiles(listCodePatterns(tests), code).map(([test, pattern]) => [test, scopeFiles, pattern]);
         }),
         scripts: scopes.flatMap(({ scopePath, scripts }) => {
-            const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const folder = escapeGlobLiteral(scopePath);
             const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
             return scripts.flatMap((script) => code.map((pattern) => [script, scopeFiles, pattern]));
         }),
@@ -72,9 +68,9 @@ export function buildFilePatterns(groups: EslintFileGroups): EslintFiles {
 }
 
 export function buildNodePatterns(paths: string[], scopePath: string): string[] {
-    return paths
-        .filter((path) => scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`))
-        .map((path) => path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`));
+    const prefix = `${scopePath}/`;
+    const files = paths.filter((path) => scopePath === '' || path === scopePath || path.startsWith(prefix));
+    return files.map((path) => escapeGlobLiteral(path));
 }
 
 export function splitGlobs(patterns: string[]): PathExpressions {
@@ -92,7 +88,7 @@ export function buildScopeFiles(
     scopePath: string,
     paths: Array<string | string[]>,
 ): NonNullable<EslintBlockFields['files']> {
-    const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+    const folder = escapeGlobLiteral(scopePath);
     const scopeFiles = scopePath === '' ? '**/*' : `${folder}/**/*`;
     return files.flatMap((file) =>
         paths.map((path) => [

@@ -1,50 +1,44 @@
+import type { PageLimits, PageFailure } from '#docs/types/pages.ts';
+
 // The layout checks of the site audit. Playwright sends them to each page as source text, so a function here reads
 // only the other functions and the constants that buildPageScript writes beside them.
 
-export type Rule =
-    | 'bad-status'
-    | 'broken-image'
-    | 'clipped-text'
-    | 'console-error'
-    | 'overlap'
-    | 'page-overflow'
-    | 'small-target'
-    | 'small-text'
-    | 'truncated-text';
-export type PageFailure = { rule: Rule; selector: string; text: string; measure: string };
-export type PageLimits = { target: number; text: number };
 type ClipAxes = { x: boolean; y: boolean };
 
-// Astro adds a hashed class to each element of a component with scoped styles, which names nothing a reader knows.
-const ASTRO_CLASS = 'astro-';
-const CLASS_LIMIT = 2;
-const CLIPPING = ['hidden', 'clip'];
-// A box of this size or less that clips its content holds text for screen readers only.
-const HIDDEN_SIZE = 1;
-const HIDDEN_CLIPS = ['rect(0px, 0px, 0px, 0px)', 'inset(50%)'];
-const INLINE_PARENTS = ['p', 'li', 'td', 'dd'];
-const INTERACTIVE = 'a[href], button, input, select, summary, [role="tab"]';
-const OVERLAP_TOLERANCE = 2;
-const SCROLL_REGION = '[data-scroll]';
-const SELECTOR_DEPTH = 4;
-const TEXT_LIMIT = 200;
-// Subpixel layout leaves a rounding error under one pixel.
-const TOLERANCE = 1;
+const PAGE_CONSTANTS = {
+    // Astro adds a hashed class to each element of a component with scoped styles, which names nothing a reader knows.
+    astroClass: 'astro-',
+    classLimit: 2,
+    clipping: ['hidden', 'clip'],
+    // A box of this size or less that clips its content holds text for screen readers only.
+    hiddenSize: 1,
+    hiddenClips: ['rect(0px, 0px, 0px, 0px)', 'inset(50%)'],
+    inlineParents: ['p', 'li', 'td', 'dd'],
+    interactive: 'a[href], button, input, select, summary, [role="tab"]',
+    overlapTolerance: 2,
+    scrollRegion: '[data-scroll]',
+    selectorDepth: 4,
+    textLimit: 200,
+    // Subpixel layout leaves a rounding error under one pixel.
+    tolerance: 1,
+};
 
 function describeElement(element: Element): Pick<PageFailure, 'selector' | 'text'> {
     const names: string[] = [];
     for (
         let node: Element | null = element;
-        node !== null && names.length < SELECTOR_DEPTH;
+        node !== null && names.length < PAGE_CONSTANTS.selectorDepth;
         node = node.parentElement
     ) {
-        const classes = [...node.classList].filter((name) => !name.startsWith(ASTRO_CLASS)).slice(0, CLASS_LIMIT);
+        const classes = [...node.classList]
+            .filter((name) => !name.startsWith(PAGE_CONSTANTS.astroClass))
+            .slice(0, PAGE_CONSTANTS.classLimit);
         names.unshift(node.id === '' ? [node.localName, ...classes].join('.') : `${node.localName}#${node.id}`);
         if (node.id !== '') break;
     }
     const content = element.textContent;
     const text = content.trim() === '' ? (element.getAttribute('aria-label') ?? '') : content;
-    return { selector: names.join(' > '), text: text.slice(0, TEXT_LIMIT) };
+    return { selector: names.join(' > '), text: text.slice(0, PAGE_CONSTANTS.textLimit) };
 }
 
 /**
@@ -54,14 +48,20 @@ Screen reader text hides itself this way.
 function isClippedAway(element: Element): boolean {
     const style = getComputedStyle(element);
     const box = element.getBoundingClientRect();
-    const isTiny = (box.width <= HIDDEN_SIZE || box.height <= HIDDEN_SIZE) && style.overflowX !== 'visible';
-    return isTiny || HIDDEN_CLIPS.includes(style.getPropertyValue('clip')) || HIDDEN_CLIPS.includes(style.clipPath);
+    const isTiny =
+        (box.width <= PAGE_CONSTANTS.hiddenSize || box.height <= PAGE_CONSTANTS.hiddenSize) &&
+        style.overflowX !== 'visible';
+    return (
+        isTiny ||
+        PAGE_CONSTANTS.hiddenClips.includes(style.getPropertyValue('clip')) ||
+        PAGE_CONSTANTS.hiddenClips.includes(style.clipPath)
+    );
 }
 
 function isShown(element: Element): boolean {
     const box = element.getBoundingClientRect();
     const isVisible = element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    if (!isVisible || box.width <= HIDDEN_SIZE || box.height <= HIDDEN_SIZE) return false;
+    if (!isVisible || box.width <= PAGE_CONSTANTS.hiddenSize || box.height <= PAGE_CONSTANTS.hiddenSize) return false;
     for (let node: Element | null = element; node !== null; node = node.parentElement)
         if (isClippedAway(node)) return false;
     return true;
@@ -74,7 +74,8 @@ element then decides what of the content shows, not `container`.
 function isInsideClip(element: Element, container: Element): boolean {
     for (let node: Element | null = element; node !== null && node !== container; node = node.parentElement) {
         const style = getComputedStyle(node);
-        if (style.overflowX !== 'visible' || style.overflowY !== 'visible' || node.matches(SCROLL_REGION)) return true;
+        if (style.overflowX !== 'visible' || style.overflowY !== 'visible' || node.matches(PAGE_CONSTANTS.scrollRegion))
+            return true;
     }
     return false;
 }
@@ -95,7 +96,7 @@ async function listBrokenImages(): Promise<PageFailure[]> {
 
 function listPageOverflow(): PageFailure[] {
     const { clientWidth, scrollWidth } = document.documentElement;
-    if (scrollWidth <= clientWidth + TOLERANCE) return [];
+    if (scrollWidth <= clientWidth + PAGE_CONSTANTS.tolerance) return [];
     const edges = [...document.body.querySelectorAll('*')].map((element) => ({
         element,
         right: element.getBoundingClientRect().right,
@@ -103,7 +104,7 @@ function listPageOverflow(): PageFailure[] {
     const [widest = { element: document.body, right: 0 }] = edges
         .filter(
             ({ element, right }) =>
-                right > clientWidth + TOLERANCE &&
+                right > clientWidth + PAGE_CONSTANTS.tolerance &&
                 (element.parentElement === null || !isInsideClip(element.parentElement, document.body)),
         )
         .toSorted((first, second) => second.right - first.right);
@@ -117,8 +118,12 @@ function listPageOverflow(): PageFailure[] {
 }
 
 function detectClipAxes(element: Element, style: CSSStyleDeclaration): ClipAxes {
-    const isX = CLIPPING.includes(style.overflowX) && element.scrollWidth > element.clientWidth + TOLERANCE;
-    const isY = CLIPPING.includes(style.overflowY) && element.scrollHeight > element.clientHeight + TOLERANCE;
+    const isX =
+        PAGE_CONSTANTS.clipping.includes(style.overflowX) &&
+        element.scrollWidth > element.clientWidth + PAGE_CONSTANTS.tolerance;
+    const isY =
+        PAGE_CONSTANTS.clipping.includes(style.overflowY) &&
+        element.scrollHeight > element.clientHeight + PAGE_CONSTANTS.tolerance;
     return { x: isX, y: isY };
 }
 
@@ -137,7 +142,7 @@ function isVisibleText(node: Node, container: Element): boolean {
 Find text that `element` cuts off on an axis that it clips. A scroll region clips nothing, because people scroll it.
 */
 function findCutText(element: Element, axes: ClipAxes): string {
-    if ((!axes.x && !axes.y) || element.closest(SCROLL_REGION) !== null) return '';
+    if ((!axes.x && !axes.y) || element.closest(PAGE_CONSTANTS.scrollRegion) !== null) return '';
     const outer = element.getBoundingClientRect();
     const box = new DOMRect(
         outer.left + element.clientLeft,
@@ -151,8 +156,12 @@ function findCutText(element: Element, axes: ClipAxes): string {
         range.selectNodeContents(node);
         const isCut = [...range.getClientRects()].some(
             (rect) =>
-                (axes.x && (rect.left < box.left - TOLERANCE || rect.right > box.right + TOLERANCE)) ||
-                (axes.y && (rect.top < box.top - TOLERANCE || rect.bottom > box.bottom + TOLERANCE)),
+                (axes.x &&
+                    (rect.left < box.left - PAGE_CONSTANTS.tolerance ||
+                        rect.right > box.right + PAGE_CONSTANTS.tolerance)) ||
+                (axes.y &&
+                    (rect.top < box.top - PAGE_CONSTANTS.tolerance ||
+                        rect.bottom > box.bottom + PAGE_CONSTANTS.tolerance)),
         );
         if (isCut && isVisibleText(node, element)) return node.textContent ?? '';
     }
@@ -169,7 +178,7 @@ function checkClipping(element: Element): PageFailure[] {
         {
             rule: isTruncated ? 'truncated-text' : 'clipped-text',
             selector: describeElement(element).selector,
-            text: text.slice(0, TEXT_LIMIT),
+            text: text.slice(0, PAGE_CONSTANTS.textLimit),
             measure: `content ${String(element.scrollWidth)} x ${String(element.scrollHeight)} px in a ${String(element.clientWidth)} x ${String(element.clientHeight)} px box`,
         },
     ];
@@ -209,7 +218,8 @@ function measureOverlap(first: DOMRect[], second: DOMRect[]): DOMRect | undefine
         for (const other of second) {
             const [left, top] = [Math.max(one.left, other.left), Math.max(one.top, other.top)];
             const [width, height] = [Math.min(one.right, other.right) - left, Math.min(one.bottom, other.bottom) - top];
-            if (width > OVERLAP_TOLERANCE && height > OVERLAP_TOLERANCE) return new DOMRect(left, top, width, height);
+            if (width > PAGE_CONSTANTS.overlapTolerance && height > PAGE_CONSTANTS.overlapTolerance)
+                return new DOMRect(left, top, width, height);
         }
     return undefined;
 }
@@ -233,7 +243,10 @@ function isLinkInText(element: Element): boolean {
     const parent = element.parentElement;
     const otherText = (parent?.textContent ?? '').replace(element.textContent, '').trim();
     return (
-        element.localName === 'a' && parent !== null && INLINE_PARENTS.includes(parent.localName) && otherText !== ''
+        element.localName === 'a' &&
+        parent !== null &&
+        PAGE_CONSTANTS.inlineParents.includes(parent.localName) &&
+        otherText !== ''
     );
 }
 
@@ -297,7 +310,7 @@ function listSmallText(minimum: number): PageFailure[] {
 async function checkPage(limits: PageLimits): Promise<PageFailure[]> {
     const images = await listBrokenImages();
     await document.fonts.ready;
-    const targets = [...document.querySelectorAll(INTERACTIVE)].filter((element) => isShown(element));
+    const targets = [...document.querySelectorAll(PAGE_CONSTANTS.interactive)].filter((element) => isShown(element));
     return [
         ...images,
         ...listPageOverflow(),
@@ -308,20 +321,6 @@ async function checkPage(limits: PageLimits): Promise<PageFailure[]> {
     ];
 }
 
-const PAGE_CONSTANTS = {
-    ASTRO_CLASS,
-    CLASS_LIMIT,
-    CLIPPING,
-    HIDDEN_CLIPS,
-    HIDDEN_SIZE,
-    INLINE_PARENTS,
-    INTERACTIVE,
-    OVERLAP_TOLERANCE,
-    SCROLL_REGION,
-    SELECTOR_DEPTH,
-    TEXT_LIMIT,
-    TOLERANCE,
-};
 const PAGE_FUNCTIONS = [
     describeElement,
     isClippedAway,
@@ -350,9 +349,7 @@ Build the expression that runs every layout check in a page and evaluates to its
 image load, so that a broken image shows and the screenshot holds every image.
 */
 export function buildPageScript(limits: PageLimits): string {
-    const constants = Object.entries(PAGE_CONSTANTS).map(
-        ([name, value]) => `const ${name} = ${JSON.stringify(value)};`,
-    );
+    const constants = `const PAGE_CONSTANTS = ${JSON.stringify(PAGE_CONSTANTS)};`;
     const functions = PAGE_FUNCTIONS.map(String);
-    return `(() => {\n${[...constants, ...functions].join('\n')}\nreturn checkPage(${JSON.stringify(limits)});\n})()`;
+    return `(() => {\n${[constants, ...functions].join('\n')}\nreturn checkPage(${JSON.stringify(limits)});\n})()`;
 }

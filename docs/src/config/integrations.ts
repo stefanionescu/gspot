@@ -12,10 +12,11 @@ const settingValueSchema = z.union([z.string(), z.number(), z.boolean(), z.array
 const settingsTableSchema = z.record(z.string(), settingValueSchema);
 const settingsTablesSchema = z.record(z.string(), settingsTableSchema);
 export const integrationPageSchema = z.object({
-    runs: z.string(),
-    reads: z.string(),
-    // The configurations that the stack itself brings, which the sections after the gspot.toml describe.
-    stack: z.array(configurationNameSchema).nonempty(),
+    title: z.string(),
+    lead: z.string(),
+    detects: z.string(),
+    // The page explains the settings and tools from these configurations.
+    featuredConfigurations: z.array(configurationNameSchema).nonempty(),
     // The install pills show this package manager first. A project without a package.json adds gspot through mise.
     packageManager: z.enum(CLI_REFERENCE.setup.map(({ name }) => name)).optional(),
     settings: z.object({
@@ -23,22 +24,24 @@ export const integrationPageSchema = z.object({
         tables: settingsTablesSchema.default({}),
     }),
     checks: z.array(checkIdSchema).nonempty(),
-    // A stack without a guide of its own links its configuration reference page.
+    // Pages without a guide link to the configuration reference.
     docs: z.enum(['guide', 'reference']).default('guide'),
-    timeline: z.object({ message: z.string(), findings: z.array(findingSchema).nonempty() }),
-    // The messages of the ESLint rules of the stack that the page lists first.
+    timeline: z.object({ message: z.string(), fix: z.string(), findings: z.array(findingSchema).nonempty() }),
     featuredRules: z.array(z.string()).default([]),
 });
 
 // integration sections
 // A setting shows the first sentence of its description.
 export const FIRST_SENTENCE = /^.*?\.(?=\s|$)/u;
-// `{name}` stands for the name of the stack, and the other placeholders for a value of its page.
 export const INTEGRATION_SECTIONS = {
-    hero: { title: ['Lint {name}', 'with gspot'], docs: '{name} docs', installMenu: 'hero-install-menu' },
-    runs: {
-        title: ['What gspot runs', 'for {name}'],
-        text: '`gspot init` reads {reads}, writes this gspot.toml, and turns on these checks.',
+    hero: {
+        guide: '{name} setup guide',
+        reference: '{name} configuration reference',
+        installMenu: 'hero-install-menu',
+    },
+    setup: {
+        title: 'Setup and checks',
+        text: 'gspot looks for {detects}. This example shows the settings and checks for one project.',
         file: 'gspot.toml',
         fileLabel: 'gspot.toml for {name}',
         copyLabel: 'Copy gspot.toml',
@@ -46,8 +49,8 @@ export const INTEGRATION_SECTIONS = {
         levelLabel: 'all',
     },
     timeline: {
-        text: 'The {hook} hook stops the {stage} until each finding is fixed or ignored with a reason.',
-        label: 'A {stage} that the {hook} hook stopped, then let through',
+        text: 'In this example, the `{hook}` hook stops the {stage}. {fix} Then retry the {stage}.',
+        label: 'Example of a failed {stage} and a successful retry',
         blockedTime: '09:14:02',
         passedTime: '09:21:37',
         commit: 'c41d2a7',
@@ -55,75 +58,69 @@ export const INTEGRATION_SECTIONS = {
         ruleLabel: 'rule',
         commitLabel: 'commit',
         stages: {
-            commit: { title: ['Stopped at', 'the commit'], hook: 'pre-commit' },
-            push: { title: ['Stopped at', 'the push'], hook: 'pre-push' },
+            commit: { title: 'A failed commit', hook: 'pre-commit' },
+            push: { title: 'A failed push', hook: 'pre-push' },
         },
     },
     examples: {
-        title: ['What the', 'checks catch'],
-        text: 'Each example comes from `gspot explain <check>`.',
+        title: 'Example findings',
+        text: 'Run `gspot explain <check>` to see why a check failed and how to fix it.',
         command: 'gspot explain',
-        label: 'What the checks of {name} report',
-        more: '{count} more checks',
+        label: 'Examples of findings for {name}',
+        more: 'See all {name} checks',
     },
     lint: {
-        title: ['Lint rules', 'for {name}'],
-        // The sentence names the parts that the window shows.
-        text: {
-            pluginsAndRules:
-                'gspot turns on these ESLint plugins at the versions it pins, and adds or turns off the rules below.',
-            plugins: 'gspot turns on these ESLint plugins at the versions it pins.',
-            rules: 'gspot adds or turns off these ESLint rules for {name}.',
-        },
+        title: 'ESLint rules',
+        text: 'Set options for individual rules in `tools.eslint.rules` in `gspot.toml`.',
         app: 'ESLint',
-        label: 'The ESLint plugins and rules of {name}',
+        label: 'ESLint plugins and rules for {name}',
         groups: { plugins: 'Plugins', added: 'Rules that gspot adds', off: 'Rules turned off' },
-        more: { plugins: '{count} more plugins', added: '{count} more rules' },
+        more: {
+            plugins: 'See all {name} plugins',
+            added: 'See all added {name} rules',
+            off: 'See all disabled {name} rules',
+        },
     },
     rules: {
-        title: ['Rules for', 'your agent'],
-        text: 'gspot writes `{file}` to `.gspot/rules/` and lists it in AGENTS.md. Its sections: {headings}.',
+        title: 'Agent instructions',
+        text: 'Open `.gspot/rules/{file}` to read the instructions for your agent. `AGENTS.md` tells the agent when to use them.',
         copyLabel: 'Copy {file}',
         fileLabel: 'The first lines of {file}',
     },
     settings: {
-        title: 'Settings for {name}',
-        text: '`gspot set <setting> <value>` changes one. A weaker value needs `--reason`.',
-        more: '{count} more settings',
+        title: 'Settings',
+        text: 'Run `gspot set <setting> <value>` to change a setting. Explain a weaker value with `--reason`.',
+        more: 'See all {name} settings',
     },
     level: {
-        title: 'What level all adds',
-        text: '`gspot set level all` turns these on.',
+        title: 'Stricter checks',
+        text: 'Run `gspot set level all` to enable these checks.',
         rules: '{count}\u{A0}rules, such as `{rule}`.',
         tools: { eslint: 'ESLint', ruff: 'Ruff' },
-        more: '{count} more checks',
+        more: 'See all strict {name} checks',
     },
     tools: {
         title: 'Tools and versions',
         text: '`gspot install` installs each tool at the version shown. Unpinned tools come from your project or your machine.',
         unpinned: 'not pinned',
-        more: '{count} more tools',
+        more: 'See all {name} tools',
     },
     columns: {
-        title: 'In the docs',
+        title: 'Next steps',
         quickstart: {
             title: 'Quickstart',
             text: 'Add gspot, run `gspot init`, and commit the setup.',
-            link: 'Read the quickstart',
+            link: 'Quickstart',
         },
         docs: {
-            title: '{name} in the docs',
-            text: 'What each {name} check reads, and the settings that change it.',
-            link: '{name} docs',
+            text: 'Learn which project files gspot reads and how to change the settings.',
         },
         checks: {
             title: 'Checks reference',
-            text: 'Every check, the stage it runs at, and its level.',
-            link: 'Read the checks reference',
+            text: 'Find when each check runs and what it reports.',
+            link: 'Checks reference',
         },
     },
-    pageTitle: '{name} · gspot',
-    description: 'Lint {name} with gspot. {runs}',
 } as const;
 // A list of the page shows at most this many rows, then counts the rest.
 export const LIST_ROWS = 6;
@@ -131,7 +128,7 @@ export const LIST_ROWS = 6;
 export const SPLIT_SIDES = 2;
 
 // integrations
-// The Integrations panel lists the stacks in this order, three to a row.
+// The Integrations menu groups the links in rows of three.
 export const INTEGRATIONS = [
     { slug: 'typescript', name: 'TypeScript', logo: 'typescript' },
     { slug: 'javascript', name: 'JavaScript', logo: 'javascript' },
@@ -157,5 +154,3 @@ export const INTEGRATIONS_INDEX = { label: 'All integrations', href: '/docs/#int
 // each line whole.
 export const RULE_EXCERPT = { lines: 18, width: 56 } as const;
 export const RULE_FILE_FOLDER = '.gspot/rules/';
-// The page names the sections of a rule file from the headings that start with this marker.
-export const RULE_FILE_SECTION = '## ';

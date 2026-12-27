@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
+import { parse } from '@decimalturn/toml-patch';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { MISE_PROGRAM } from '#cli/config/system.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
@@ -12,6 +13,7 @@ import cliPackage from '#cli-package' with { type: 'json' };
 import { readConfigurations } from '#cli/manifests/read.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
+import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { SCAN_SETTINGS_MESSAGE } from '#cli/config/commands/setup.ts';
 import { CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
@@ -64,7 +66,7 @@ test('after a checksum mismatch, scan advises gspot scan, because gspot install 
 });
 
 test('after the Swift grammar fails verification, scan advises gspot scan, because gspot install fails without a gspot.toml', async () => {
-    await using sandbox = await createGitSandbox({ 'App.swift': 'import Foo\n' }, { commit: true });
+    await using sandbox = await createGitSandbox(SWIFT_UI_FILES, { commit: true });
     await using cache = await testdir();
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
@@ -171,4 +173,51 @@ test('scan reads the staged files, so a file that Git does not track stays out o
     await writeFile(join(sandbox.path, 'NOTES.md'), '# Notes\n');
     const { totals } = await runScan(sandbox.path);
     expect(totals.files).toBe(1);
+});
+
+test.each(['init', 'scan'])('%s explains an omitted Python detection before installing anything', async (command) => {
+    using install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using sandbox = await createGitSandbox(
+        { 'worker.py': 'answer = 1\n', 'one.sql': 'SELECT 1;\n' },
+        { commit: true },
+    );
+    const before = await readTree(sandbox.path);
+    const result = await runGspot(sandbox.path, [command, '--configurations', 'sql', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(2);
+    expect(JSON.parse(result.stdout)).toMatchObject({ error: 'arguments' });
+    expect(result.stdout).toContain('python');
+    expect(result.stdout).toContain('.py');
+    expect(result.stdout).toContain('--from');
+    expect(install).not.toHaveBeenCalled();
+    expect(await readTree(sandbox.path)).toStrictEqual(before);
+});
+
+test.each([
+    { flags: ['--configurations', 'sql', '--level', 'all'], level: 'all', maximum: undefined },
+    { flags: ['--from', 'team.toml', '--level', 'all'], level: 'all', maximum: 90 },
+])('scan and init resolve the same flags $flags', async ({ flags, level, maximum }) => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using sandbox = await createGitSandbox({ 'one.sql': 'SELECT 1;\n' }, { commit: true });
+    await writeFile(
+        join(sandbox.path, 'team.toml'),
+        'configurations = ["sql"]\n[sql]\ndialect = "postgres"\n[limits]\nmax_file_lines = 90\n',
+    );
+    const before = await readTree(sandbox.path);
+    const result = await runGspot(sandbox.path, ['scan', ...flags, '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const scan = scanOutputSchema.parse(JSON.parse(result.stdout));
+    expect(scan.plan.level).toBe(level);
+    expect(scan.plan.configurations.map((row) => row.configuration)).toContain('sql');
+    expect(scan.nextSteps.some((step) => step.includes('init') && step.includes('--level all'))).toBe(true);
+    expect(await readTree(sandbox.path)).toStrictEqual(before);
+    const initialized = await runGspot(sandbox.path, ['init', ...flags, '--json']);
+    expect(initialized.code, initialized.stdout + initialized.stderr).toBe(0);
+    expect(JSON.parse(initialized.stdout)).toMatchObject({ plan: { level, configurations: scan.plan.configurations } });
+    const preview: unknown = parse(scan.settingsText);
+    expect(preview).not.toHaveProperty('sql.dialect');
+    if (maximum === undefined) {
+        expect(preview).not.toHaveProperty('limits.max_file_lines');
+    } else {
+        expect(preview).toHaveProperty('limits.max_file_lines', maximum);
+    }
 });

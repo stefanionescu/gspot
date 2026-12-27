@@ -3,6 +3,12 @@ import type { CallRecord, ProgramName } from '#tests/types/setup.ts';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { EXECUTABLE_FILE, UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 
+const programs = join(import.meta.dir, '..', 'programs');
+export const FAKE_TOOL = [process.execPath, join(programs, 'fakes/tool.ts')] as const;
+export const REPLACE_COMMAND = [process.execPath, join(programs, 'checks/replacement.ts')] as const;
+export const SEARCH_COMMAND = [process.execPath, join(programs, 'checks/search.ts')] as const;
+export const SITE_BUILD = [process.execPath, join(programs, 'fakes/site-build.ts')] as const;
+
 export async function readCallRecords(log: string): Promise<CallRecord[]> {
     const text = await readFile(log, 'utf8');
     return text
@@ -35,10 +41,6 @@ export async function writeProgramCommand(
     ...programArguments: string[]
 ): Promise<string> {
     const target = join(folder, path);
-    await writeLauncher(target, [
-        process.execPath,
-        join(import.meta.dir, '..', 'programs', `${program}.ts`),
-        ...programArguments,
-    ]);
+    await writeLauncher(target, [process.execPath, join(programs, `${program}.ts`), ...programArguments]);
     return dirname(target);
 }

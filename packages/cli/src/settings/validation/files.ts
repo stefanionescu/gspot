@@ -3,8 +3,9 @@ import { LINK_REFUSAL } from '#cli/config/system.ts';
 import type { KeyPath } from '#cli/types/parsers.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { stripTrailingSlashes } from '#cli/system/paths.ts';
+import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
+import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
@@ -28,11 +29,11 @@ function readPathStats(files: Files, path: string): ReturnType<Files['readStats'
     }
 }
 
-function listPluginRecords(table: SettingsTable, path: KeyPath) {
+function listPluginRecords(table: SettingsTable, keys: KeyPath) {
     return (['eslint', 'stylelint'] as const).flatMap((tool) =>
         (table.tools?.[tool]?.plugins ?? []).map((plugin, index) => ({
             plugin,
-            location: [...path, 'tools', tool, 'plugins', index],
+            location: [...keys, 'tools', tool, 'plugins', index],
         })),
     );
 }
@@ -69,12 +70,7 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
 
 export function validateRuleFilePaths(root: string, settings: Settings): SettingsError[] {
     const files = openFiles(root);
-    return [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].flatMap((settingsTable) =>
+    return listWrittenScopes(settings).flatMap((settingsTable) =>
         listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
             const path = [...settingsTable.path, ...keys];
             const key = String(names.at(-1));
@@ -102,12 +98,7 @@ Return an error for each plugin record that names a package at another version t
 The tool project installs one version of each package.
 */
 export function validatePluginVersions(settings: Settings): SettingsError[] {
-    const records = [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ].flatMap(({ table, path }) =>
+    const records = listWrittenScopes(settings).flatMap(({ table, path }) =>
         listPluginRecords(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
             name === undefined ? [] : [{ name, version, path: [...location, 'version'] }],
         ),
@@ -132,7 +123,7 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         const hasFirstRead = FIRST_READ.some((file) => {
             const rulePath = `${GSPOT_PATHS.rules}/${file}`;
             const folder = stripTrailingSlashes(excluded);
-            return folder === '' || rulePath === folder || rulePath.startsWith(`${folder}/`);
+            return isInFolder(rulePath, folder);
         });
         if (hasFirstRead)
             return [
@@ -144,7 +135,7 @@ export function validateRuleExcludes(exclude: string[]): SettingsError[] {
         const isRuleMatch = paths.some((path) => {
             const rulePath = `${GSPOT_PATHS.rules}/${path}`;
             const folder = stripTrailingSlashes(excluded);
-            return folder === '' || rulePath === folder || rulePath.startsWith(`${folder}/`);
+            return isInFolder(rulePath, folder);
         });
         if (isRuleMatch) return [];
         const near = selectSimilarNames(

@@ -260,7 +260,7 @@ configurations = ["sql"]
             {
                 rule: 'unselected-check',
                 message:
-                    'sql/sqlfluff under [[ignore]] belongs to sql, which no scope selects. Run gspot unignore sql/sqlfluff, or gspot add sql.',
+                    'db selects sql for sql/sqlfluff. Restore the missing folder db or change its scope in gspot.toml.',
             },
         ],
     },

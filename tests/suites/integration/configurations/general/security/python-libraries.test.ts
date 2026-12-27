@@ -1,9 +1,8 @@
-import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
@@ -12,7 +11,7 @@ import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { PYTHON_LIBRARY_CASES } from '#tests/config/integration/security.ts';
 
-const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep'), host) === undefined;
+const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep')) === undefined;
 
 describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
     const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
@@ -27,9 +26,6 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
             };
             await using _change = await writeSandboxChanges(sandbox, {
                 files: sourceFiles,
-                removed: Object.keys(SEMGREP_SANDBOX.files).filter(
-                    (path) => path !== '.gitignore' && !Object.hasOwn(sourceFiles, path),
-                ),
             });
             const checkedOutput = await spawnCommand(
                 [process.execPath, CLI_BIN, 'check', '--only', 'security/semgrep', '--json'],

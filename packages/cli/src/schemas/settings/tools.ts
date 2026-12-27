@@ -16,6 +16,7 @@ import {
     TRIVY_SEVERITIES,
     KNIP_PACKAGE_NAME,
     SQLFLUFF_DIALECTS,
+    DOCKER_DEFINITIONS,
     MARKDOWNLINT_RULE_ID,
     JAVASCRIPT_DEFINITIONS,
     IMPORT_EXTENSION_STYLES,
@@ -140,14 +141,7 @@ const validationTargetSchema = z.strictObject({
 export const toolConfigurationSchemas = {
     docker: z
         .strictObject({
-            allowed_registries: z
-                .string()
-                .array()
-                .default([])
-                .meta({
-                    configurations: ['docker'],
-                    description: 'The registries a base image may come from; empty allows any.',
-                }),
+            ...buildReasonedFields({ allowed_registries: nonemptyStringSchema.array() }, DOCKER_DEFINITIONS),
             severity: z
                 .enum(TRIVY_SEVERITIES)
                 .array()

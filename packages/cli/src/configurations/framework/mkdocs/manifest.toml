@@ -1,7 +1,7 @@
 allowed_words = ["MkDocs"]
 
 [configuration]
-description = "MkDocs sites: turns off the Markdown rules that break on indented admonitions, details blocks, and content tabs."
+description = "Use Markdown rules that allow the syntax MkDocs needs."
 requires = ["markdown"]
 title = "MkDocs"
 

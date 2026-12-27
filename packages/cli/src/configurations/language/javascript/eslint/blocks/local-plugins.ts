@@ -3,7 +3,7 @@ import { sep, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import type { EslintPlugins, EslintBlockFields } from '#cli/types/configurations/javascript.ts';
@@ -62,7 +62,7 @@ export function listLocalPlugins(
 
 export function buildLocalPluginBlocks(scopes: Scope[], codeFiles: string[]): EslintBlockFields[] {
     return listPluginRecords(scopes).map(({ name, rules, scopePath }) => {
-        const folder = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const folder = escapeGlobLiteral(scopePath);
         return {
             files: scopePath === '' ? codeFiles : codeFiles.map((pattern) => [pattern, `${folder}/**/*`]),
             rules: Object.fromEntries(

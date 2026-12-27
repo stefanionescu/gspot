@@ -1,23 +1,22 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sep, posix, relative } from 'node:path';
-import { getRequired } from '#cli/system/maps.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { listCheckTools } from '#cli/engine/plan/tools.ts';
-import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import type { ManagedKeys } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import type { Config, ConfigTargets } from '#cli/types/manifests.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
+import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPointerPath, getConfigTarget } from '#cli/manifests/configs.ts';
+import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
 import { selectScopePath, listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
@@ -117,9 +116,7 @@ export function listPointerPaths(owner: ConfigOwner, config: Config): string[] {
                 (enclosing) => enclosing !== '' && isMatch(enclosing),
             );
             if (folder === undefined) return [];
-            return [
-                scopePath === '' || folder === scopePath || folder.startsWith(`${scopePath}/`) ? folder : scopePath,
-            ];
+            return [isInFolder(folder, scopePath) ? folder : scopePath];
         }),
     );
     return [...folders].map((folder) => `${folder}/${pointer.path}`);
@@ -169,8 +166,7 @@ export function buildPointerFieldEdits(
             .filter(
                 (row) =>
                     Object.hasOwn(document, row.key) &&
-                    (row.scopePath === '' || path === row.scopePath || path.startsWith(`${row.scopePath}/`)) &&
-                    row.children.every((child) => child !== '' && path !== child && !path.startsWith(`${child}/`)) &&
+                    isInFolder(path, row.scopePath, row.children) &&
                     (paths.has(row.target) || isDeepStrictEqual(document[row.key], { extends: row.extends })),
             )
             .map((row) => ({
@@ -207,7 +203,7 @@ export function buildPointerFiles(
                                 sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
                             const moduleSpecifier = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
                             if (scopePath === '') return { files: ['**'], extends: moduleSpecifier };
-                            const escapedScope = scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, String.raw`\$&`);
+                            const escapedScope = escapeGlobLiteral(scopePath);
                             return { files: [`${escapedScope}/**`], extends: moduleSpecifier };
                         }),
                 ),

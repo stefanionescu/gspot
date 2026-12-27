@@ -1,6 +1,5 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
@@ -9,6 +8,7 @@ import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { changeSandbox, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
 import {
@@ -23,9 +23,6 @@ async function runTyposCheck(files: Record<string, string>) {
     const sandbox = installedSandbox();
     await using _sourceChange = await writeSandboxChanges(sandbox, {
         files,
-        removed: Object.keys(SPELLING_SANDBOX.files).filter(
-            (path) => path !== '.gitignore' && !Object.hasOwn(files, path),
-        ),
     });
     const checkedOutput = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--only', 'spelling/typos', '--json'],
@@ -57,7 +54,11 @@ test('typos uses the spelling locale of each scope at level all', async () => {
         'british/sample.txt': 'colour the\n',
         'british/child/sample.txt': 'colour the\n',
     });
-    expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
+    expect(parsePassingReport(fixed).checks).toMatchObject([
+        { check: 'spelling/typos', scope: '' },
+        { check: 'spelling/typos', scope: 'british' },
+        { check: 'spelling/typos', scope: 'british/child' },
+    ]);
 });
 
 test.each([...SPELLING_IGNORE_CASES])(
@@ -115,7 +116,7 @@ test('typos reports Unicode columns in files whose names hold a space, a typo, o
         'gspot.toml': sourceFiles['gspot.toml'],
         ...Object.fromEntries(paths.map((path) => [`nested/${path.replace(TYPO.the, 'the')}`, 'café the\n'])),
     });
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'spelling/typos', scope: '' }]);
 });
 
 test('typos skips the message files of other languages, and checks the English ones and files outside the folder', async () => {

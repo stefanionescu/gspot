@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { test, expect, describe } from 'bun:test';
-import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
@@ -10,6 +9,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runGspot, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { XCODE_TOOL_PROJECT, SWIFT_PACKAGE_CASES, SWIFT_PACKAGE_SANDBOX } from '#tests/config/integration/swift.ts';
 
@@ -22,13 +22,13 @@ test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports
     await using _cache = await redirectCacheFolder();
     const command = ['check', '--only', 'swift/build', '--json'];
     const first = await runGspot(sandbox.path, command);
-    expect(first.code, first.stdout + first.stderr).toBe(0);
+    expect(parsePassingReport(first).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
     const files = await Array.fromAsync(new Bun.Glob('**/Value.swift.o').scan({ cwd: readCacheFolder() }));
     expect(files).toHaveLength(1);
     const compiledFile = join(readCacheFolder(), files[0]!);
     const { mtimeMs: modified } = await stat(compiledFile);
     const again = await runGspot(sandbox.path, command);
-    expect(again.code, again.stdout + again.stderr).toBe(0);
+    expect(parsePassingReport(again).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
     expect(await stat(compiledFile)).toMatchObject({ mtimeMs: modified });
     await writeFile(join(sandbox.path, 'Sources/Example/Value.swift'), 'public let value: Int = "wrong"\n');
     const failedBuildOutput = await runGspot(sandbox.path, command);
@@ -39,12 +39,7 @@ test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports
     ]);
     await writeFile(join(sandbox.path, 'Sources/Example/Value.swift'), 'public let value: Int = 2\n');
     const repairedBuildOutput = await runGspot(sandbox.path, command);
-    const repairedBuild = {
-        ...repairedBuildOutput,
-        report: runReportSchema.parse(JSON.parse(repairedBuildOutput.stdout)),
-    };
-    expect(repairedBuild.code, repairedBuild.stdout + repairedBuild.stderr).toBe(0);
-    expect(repairedBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+    expect(parsePassingReport(repairedBuildOutput).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
 });
 
 test.skipIf(!isMacos)(
@@ -67,14 +62,9 @@ xcode_destination = "platform=macOS"
         await using _cache = await redirectCacheFolder();
         const command = ['check', '--only', 'swift/build', '--json'];
         const first = await runGspot(sandbox.path, command);
-        expect(first.code, first.stdout + first.stderr).toBe(0);
+        expect(parsePassingReport(first).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
         const unchangedBuildOutput = await runGspot(sandbox.path, command);
-        const unchangedBuild = {
-            ...unchangedBuildOutput,
-            report: runReportSchema.parse(JSON.parse(unchangedBuildOutput.stdout)),
-        };
-        expect(unchangedBuild.code, unchangedBuild.stdout + unchangedBuild.stderr).toBe(0);
-        expect(unchangedBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+        expect(parsePassingReport(unchangedBuildOutput).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
         expect(await readFile(join(sandbox.path, 'Example.xcodeproj/project.pbxproj'), 'utf8')).toBe(
             XCODE_TOOL_PROJECT,
         );
@@ -90,12 +80,7 @@ xcode_destination = "platform=macOS"
         ]);
         await writeFile(join(sandbox.path, 'main.swift'), source);
         const restoredBuildOutput = await runGspot(sandbox.path, command);
-        const restoredBuild = {
-            ...restoredBuildOutput,
-            report: runReportSchema.parse(JSON.parse(restoredBuildOutput.stdout)),
-        };
-        expect(restoredBuild.code, restoredBuild.stdout + restoredBuild.stderr).toBe(0);
-        expect(restoredBuild.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([]);
+        expect(parsePassingReport(restoredBuildOutput).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
     },
 );
 

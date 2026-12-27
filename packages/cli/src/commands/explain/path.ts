@@ -10,7 +10,7 @@ import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import type { Explanation, PathExplanation } from '#cli/types/commands.ts';
-import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
+import { getCheckInput, listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 
 import {
     CHECKS_HEADING,
@@ -58,7 +58,9 @@ function formatRemedy(session: Session, file: TrackedFile, levelOnChecks: Planne
 function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathExplanation {
     const { path } = file;
     const scope = selectScope(path, session.scopes);
-    const plannedChecks = planChecks(session, { stage: 'any', keepLevelOff: true });
+    const plannedChecks = planChecks(session, { stage: 'any', keepLevelOff: true }).filter(
+        ({ check }) => getCheckInput(check) === 'paths',
+    );
     const levelOnChecks = plannedChecks.filter(({ skip }) => skip?.cause !== 'level');
     const checks = plannedChecks.filter((check) =>
         listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
@@ -76,6 +78,7 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         checks: checks.map((check) => ({
             check: check.check.id,
             stage: check.check.stage,
+            runs: check.check.runs,
             ...buildCheckState(check),
             ...(check.configuration !== undefined && { configuration: check.configuration.name }),
         })),
@@ -100,7 +103,10 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
 function formatPathExplanation(explanation: PathExplanation): string {
     const checks = explanation.checks.map((check) => {
         const status = 'cause' in check ? `${check.status} (${check.cause})` : check.status;
-        return `  ${check.check}  ${check.stage}  ${status}`;
+        let scope = '';
+        if (check.runs === 'scope') scope = '  starts a check of the whole scope';
+        else if (check.runs === 'once') scope = '  starts a repository check';
+        return `  ${check.check}  ${check.stage}  ${status}${scope}`;
     });
     const ignores = explanation.ignores.map((ignore) => {
         const rule = ignore.rule === undefined ? '' : ` ${ignore.rule}`;

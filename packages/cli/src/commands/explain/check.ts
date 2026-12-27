@@ -1,8 +1,7 @@
 import { findCheck } from '#cli/manifests/checks.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import type { Session, ScopeCheck } from '#cli/types/tools.ts';
 import { buildCheckDescription } from '#cli/engine/reference.ts';
@@ -10,8 +9,7 @@ import { isConfigurationSelected } from '#cli/settings/scopes.ts';
 import type { Check, Configuration } from '#cli/types/manifests.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import type { CheckIgnore, Explanation, CheckExplanation } from '#cli/types/commands.ts';
 
 import {
@@ -46,11 +44,7 @@ function formatCheckIgnore(ignore: CheckIgnore): string {
 function formatRepositoryUse(facts: CheckExplanation): string[] {
     const lines: string[] = [];
     if (facts.command !== null) {
-        const quotedCommand = facts.command
-            .map((argument) =>
-                UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`,
-            )
-            .join(' ');
+        const quotedCommand = facts.command.map((argument) => quoteArgument(argument)).join(' ');
         lines.push(`Command: ${quotedCommand}`, `Paths: ${(facts.paths ?? []).join(', ')}`);
     }
     if (facts.selected !== null)
@@ -125,12 +119,7 @@ function buildCheckFacts(
     const { toolName, crashPattern, minVersions, turnOff } = buildCheckDescription(
         check,
         readConfigurations().values().toArray(),
-        (
-            CHECK_CODE[check.id] ??
-            (check.generator_outputs === undefined
-                ? undefined
-                : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS })
-        )?.explanations,
+        selectCheckCode(check)?.explanations,
     );
     const { selected, ...origin } = buildCheckOrigin(found, session);
     return {

@@ -12,13 +12,14 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { mkdir, symlink, readFile, writeFile } from 'node:fs/promises';
 import { GSPOT_FOLDER, UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { FAKE_TOOL, SITE_BUILD } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 import { runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 const TOOL_BUILD_SETTINGS = buildSandboxSettings(['site'], {
     level: 'all',
-    tables: `[site]\nbuild_command = ${JSON.stringify([process.execPath, join(import.meta.dir, '../../../../../../../setup/programs/fakes/tool.ts')])}\n`,
+    tables: `[site]\nbuild_command = ${JSON.stringify(FAKE_TOOL)}\n`,
 });
 
 async function readBuiltFiles(root: string, links: Record<string, string>): Promise<string[]> {
@@ -37,12 +38,7 @@ async function readBuiltFiles(root: string, links: Record<string, string>): Prom
 }
 
 test('build: a scope build reads the tracked files at the repository root in its copy', async () => {
-    const command = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        '../README.md=dist/index.html',
-    ];
+    const command = [...SITE_BUILD, '--copy', '../README.md=dist/index.html'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             level: 'all',
@@ -61,12 +57,7 @@ test('build: a scope build reads the tracked files at the repository root in its
 });
 
 test('build: a build that reads an untracked file fails until the file is in the paths', async () => {
-    const command = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'local-input.txt=dist/index.html',
-    ];
+    const command = [...SITE_BUILD, '--copy', 'local-input.txt=dist/index.html'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',
@@ -140,14 +131,7 @@ test('build: a dist link that leaves the build folder is refused', async () => {
 });
 
 test('build: a failed site build skips every check that reads the build', async () => {
-    const failing = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/tool.ts'),
-        '--stderr',
-        'Test build failure\n',
-        '--exit',
-        '1',
-    ];
+    const failing = [...FAKE_TOOL, '--stderr', 'Test build failure\n', '--exit', '1'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',

@@ -4,20 +4,22 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { RAN_STATUSES } from '#cli/config/engine.ts';
+import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { createCopy } from '#cli/engine/copies/files.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
-import { keepListedFindings } from '#cli/engine/results.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { EnvironmentReference } from '#cli/types/parsers.ts';
-import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
+import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { GIT_EMPTY_TREE_ARGUMENTS } from '#cli/config/repository/revisions.ts';
+import { mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
 
@@ -33,6 +35,7 @@ import type {
 import {
     ENV_KEY_LINE,
     SECRET_KEY_NAME,
+    GITLEAKS_CONFIG,
     MISSING_KEY_RULE,
     ROOT_PLACEHOLDER,
     GITLEAKS_GIT_MODE,
@@ -143,8 +146,40 @@ async function runGitleaksGitScan(
 }
 
 /**
-Scans the staged change with Gitleaks. A full check, with no staged change, path, or pushed range to narrow it, scans
-every file that Git does not ignore, so a secret that an earlier commit added still reports.
+The directory scanner walks everything under its working directory. Only the selected files belong there.
+The config stays in the original tree so that the scanner does not also read it as input.
+*/
+async function scanWorkingFiles(
+    session: CheckSession,
+    planned: PlannedCheck,
+    options: CheckRunOptions,
+): Promise<CheckResult> {
+    const [unreadable] = session.repository.unreadablePaths;
+    if (unreadable !== undefined)
+        throw new CheckStop('error', `Gitleaks cannot scan ${unreadable}. Rename the file with a UTF-8 name.`);
+    if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const files = openFiles(session.root);
+    const paths = planned.files.map(({ path }) => {
+        if (files.readStats(path)?.isFile() !== true)
+            throw new CheckStop('error', `Cannot scan ${path}. Expected a regular file.`);
+        return path;
+    });
+    const config = join(session.root, getConfigPath(session, planned, 'gitleaks'));
+    const command = planned.command
+        .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
+        .map((argument) => {
+            if (argument === GITLEAKS_GIT_MODE) return GITLEAKS_FILES_MODE;
+            if (argument === GITLEAKS_CONFIG) return config;
+            return argument === ROOT_PLACEHOLDER ? '.' : argument;
+        });
+    using copy = await createCopy(session, paths);
+    const result = await runCommandCheck(session, planned, { verbose: options.verbose, command, root: copy.path });
+    return keepListedFindings(session, result);
+}
+
+/**
+The index and the working tree can each hold an edit that the other one lacks. A comparison with a
+base includes both. The staged hook reads the index alone.
 */
 async function checkGitleaksStaged(
     session: CheckSession,
@@ -152,19 +187,21 @@ async function checkGitleaksStaged(
     options: CheckRunOptions,
 ): Promise<CheckResult> {
     const { selection } = session;
-    const isRepositoryWide =
-        selection === undefined ||
-        (selection.content === 'working-tree' && selection.paths === undefined && selection.reference === undefined);
-    if (!isRepositoryWide)
+    if (selection !== undefined && selection.content !== 'working-tree')
         return addGitleaksIgnoreFinding(session, await runGitleaksGitScan(session, planned, options));
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
-    const command = planned.check.command
-        .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
-        .map((argument) => {
-            if (argument === GITLEAKS_GIT_MODE) return GITLEAKS_FILES_MODE;
-            return argument === ROOT_PLACEHOLDER ? '.' : argument;
-        });
-    const result = keepListedFindings(session, await runCommandCheck(session, planned, { ...options, command }));
+    const files = await scanWorkingFiles(session, planned, options);
+    if (selection?.reference === undefined || !RAN_STATUSES.has(files.status))
+        return addGitleaksIgnoreFinding(session, files);
+    const staged = await runGitleaksGitScan(session, planned, options);
+    const result = mergeCheckResults(files, staged);
+    const seen = new Set<string>();
+    result.findings = result.findings.filter(({ check, file, rule, line, column, fingerprint, message }) => {
+        const key = JSON.stringify([check, file, rule, line, column, fingerprint, message]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+    if (RAN_STATUSES.has(result.status)) result.note = 'Scanned the working tree and the Git index.';
     return addGitleaksIgnoreFinding(session, result);
 }
 
@@ -173,13 +210,7 @@ Scans each pushed commit with Gitleaks, so a secret removed before the last comm
 */
 async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const commits = await readSelectedCommits(session.workTree, session.selection?.commits, session.cancelSignal);
-    if (commits.length === 0)
-        return {
-            check: planned.check.id,
-            scope: planned.scope.path,
-            ...PASSED_RESULT,
-            fileCount: listCheckedFiles(planned).length,
-        };
+    if (commits.length === 0) throw new CheckStop('skipped', 'No commits to scan.');
     const range = session.selection?.range ?? (await readPushedRange(session.workTree, session.cancelSignal));
     if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
     const result = await runGitleaksGitScan(session, planned, {

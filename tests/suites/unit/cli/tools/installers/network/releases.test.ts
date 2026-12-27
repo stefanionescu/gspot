@@ -2,14 +2,13 @@ import http from 'node:http';
 import { test, spyOn, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { HOLD_ADVICE, ESLINT_RELEASE } from '#tests/config/tools/installers.ts';
+import { listPythonReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 
 test.each([
     { name: 'a release inside the hold', status: 200, published: { '99.0.0': new Date() }, expected: HOLD_ADVICE },
@@ -30,7 +29,7 @@ test.each([
 ])('$name gives its explanation', async ({ status, published, expected }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(Response.json({ time: published }, { status })), {
             preconnect: fetch.preconnect,
@@ -47,7 +46,7 @@ test.each([
 ])('$name adds no explanation', async ({ failure }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(failure), { preconnect: fetch.preconnect }),
     );
@@ -62,7 +61,7 @@ test.each([
 ])('a release lookup that gets $name adds no explanation', async ({ respond }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(respond()), { preconnect: fetch.preconnect }),
     );
@@ -73,7 +72,7 @@ test.each([
 test('the release lookup turns on the proxy that the environment names', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _environment = overrideEnvironment({ HTTPS_PROXY: 'https://proxy.example.com:8080' });
     // The real call sets a proxy for every test that shares this process.
     using setProxy = spyOn(http, 'setGlobalProxyFromEnv').mockReturnValue(() => {});
@@ -88,7 +87,7 @@ test('the release lookup turns on the proxy that the environment names', async (
 test('a release age of zero makes no registry lookup', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Unexpected lookup.')), { preconnect: fetch.preconnect }),
     );
@@ -101,7 +100,7 @@ test('a canceled install ends a release lookup that waits for the registry', asy
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const controller = new AbortController();
     const session = await openSession(sandbox.path, { cancelSignal: controller.signal });
-    const install = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const cancel = new Error('The install was canceled.');
     const cancelWhileWaiting = (_request: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
         const answer = Promise.withResolvers<Response>();
@@ -116,4 +115,23 @@ test('a canceled install ends a release lookup that waits for the registry', asy
     );
     const output = 'npm error notarget No matching version found for eslint@99.0.0.';
     expect(await captureRejection(readReleaseAgeHold(install, output, [ESLINT_RELEASE]))).toBe(cancel);
+});
+
+test('a recent PyPI release is held while a binary outside the registry makes no age request', async () => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+    using session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
+    using request = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(
+            () => Promise.resolve(Response.json({ urls: [{ upload_time_iso_8601: new Date().toISOString() }] })),
+            { preconnect: fetch.preconnect },
+        ),
+    );
+    const releases = listPythonReleases(['ruff==99.0.0']);
+    expect(await readReleaseAgeHold(install, 'mise: shellcheck 0.11.0', releases)).toBe('');
+    expect(request).not.toHaveBeenCalled();
+    expect(await readReleaseAgeHold(install, 'No release matches ruff==99.0.0', releases)).toContain(
+        'ruff==99.0.0 came out less than',
+    );
+    expect(request).toHaveBeenCalledTimes(1);
 });

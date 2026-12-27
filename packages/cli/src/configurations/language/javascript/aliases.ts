@@ -1,9 +1,10 @@
 import type { RunCache } from '#cli/types/system.ts';
 import { sep, join, resolve, relative } from 'node:path';
+import { LOCAL_PATH_PREFIX } from '#cli/config/system.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
+import { IMPORT_CONDITIONS } from '#cli/config/configurations/javascript/projects.ts';
 import { getPathsBase, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { IMPORT_CONDITIONS, LOCAL_PATH_PREFIX } from '#cli/config/configurations/javascript/projects.ts';
 
 function findImportTarget(target: unknown): string | undefined {
     if (typeof target === 'string') return target;

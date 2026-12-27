@@ -132,6 +132,13 @@ actual: 1
         [],
     ],
     [
+        'HTM attribute',
+        'source.htm',
+        '<div title="<!-- marker: Quoted. -->"></div>\r\n<!-- marker: Visible. -->\r\n',
+        2,
+        [],
+    ],
+    [
         'HTML script content',
         'source.html',
         `<script>
@@ -284,24 +291,4 @@ export const DOCSTRING_CASES = [
     ['r', 'todo'],
     ['f', undefined],
     ['rb', undefined],
-] as const;
-
-// sql comments
-export const NESTED_COMMENT_SQL = [
-    '-- 前言',
-    '/* outer',
-    ' /* nested */',
-    '*/',
-    'DROP TABLE app.users;',
-    '-- Between statements.',
-    '/* next */',
-    ' SELECT 1;',
-].join('\n');
-export const QUOTED_PSQL_SOURCES = [
-    String.raw`SELECT ':value', E'\\:value', $$:value$$, $body$
-\set literal
-$body$;`,
-    '/* :value /* :nested */ :value */',
-    '-- :value',
-    'SELECT 1::int;',
 ] as const;

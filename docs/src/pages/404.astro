@@ -2,11 +2,10 @@
 import Tile from '#docs/components/Tile.astro';
 import Button from '#docs/components/Button.astro';
 import Layout from '#docs/components/frame/Layout.astro';
-import cliPackage from '#cli-package' with { type: 'json' };
 import { NOT_FOUND, DOCS_HOME_URL } from '#docs/config/frame.ts';
 ---
 
-<Layout title={NOT_FOUND.pageTitle} description={cliPackage.description}>
+<Layout title={NOT_FOUND.pageTitle} description={NOT_FOUND.lead}>
     <section class="not-found" aria-labelledby="not-found-title">
         <Tile art="mark-tile.png" size={120} loading="eager" />
         <h1 class="not-found-title" id="not-found-title">{NOT_FOUND.title}</h1>

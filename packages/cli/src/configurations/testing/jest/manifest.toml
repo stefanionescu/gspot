@@ -1,5 +1,5 @@
 [configuration]
-description = "Jest suites: test lint rules, and passing tests before every push. Level all adds a coverage minimum."
+description = "Run Jest tests and check the coverage required by your project."
 requires = ["javascript"]
 title = "Jest"
 

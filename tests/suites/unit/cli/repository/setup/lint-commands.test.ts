@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
-import type { RunCache } from '#cli/types/system.ts';
+import { openRunCache } from '#cli/system/cache.ts';
 import type { LintCommand } from '#cli/types/repository.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
@@ -11,11 +11,11 @@ import {
     ESLINT_CONFIG_RUNS,
     ESLINT_SCRIPT_RUNS,
     JSON_PRE_COMMIT_RUNS,
-} from '#tests/config/repository/projects.ts';
+} from '#tests/config/repository/setup.ts';
 
 async function listRows(root: string): Promise<LintCommand[]> {
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const cache = openRunCache(root);
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache));
     const tools = new Set(['eslint', 'prettier', 'ruff', 'basedpyright']);
     return listLintCommands({ root, files, tools, pins: { eslint: '99.0.0' } });
 }
@@ -162,8 +162,8 @@ test('lint commands: the settings of a tool count only while gspot runs the tool
         ['mypy.ini', 1, 'mypy.ini', 'mypy'],
     ]);
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const cache = openRunCache(root);
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache));
     const withoutOwner = listLintCommands({ root, files, tools: new Set(['ruff']), pins: {} });
     expect(withoutOwner.map(({ tool }) => tool)).toStrictEqual(['black', 'flake8', 'isort']);
 });
@@ -274,8 +274,8 @@ test('lint commands: a format script that runs a mise task of a known tool is no
         'package.json': JSON.stringify({ scripts: { format: 'mise run format', 'format:all': 'mise run tidy' } }),
     });
     const root = realpathSync(sandbox.path);
-    const cache: RunCache = { root, sources: new Map(), texts: new WeakMap(), values: new Map() };
-    const { files } = await readRepository(cache, await listRepositoryFiles(cache), { generatedPaths: [], scopes: [] });
+    const cache = openRunCache(root);
+    const { files } = await readRepository(cache, await listRepositoryFiles(cache));
     const rows = listOtherFormatScripts({ root, files, tools: new Set(['prettier']) });
     expect(rows.map(({ tool }) => tool)).toStrictEqual(['format:all']);
 });

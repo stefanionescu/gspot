@@ -23,7 +23,29 @@ WHERE deleted_at IS NULL;
 - Write `ANY (`, `ALL (`, `SOME (`, `EXISTS (`, `NOT (`, and `DISTINCT (` with one space before the bracket, and
   `ARRAY(` with none.
 - Write `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, and the `TG_` names in uppercase or in lowercase, not in a mix.
-- Write a function body between `$$` quotes.
+- For a function body written as a string, use `$$` quotes. A PostgreSQL `LANGUAGE SQL` body can also return an
+  expression or group statements in an atomic block. Write these bodies without quotes.
+
+```sql
+CREATE FUNCTION app.double_count(p_count INTEGER)
+RETURNS INTEGER
+LANGUAGE SQL
+IMMUTABLE
+SECURITY INVOKER
+RETURN p_count * 2;
+```
+
+```sql
+CREATE FUNCTION app.record_visit(p_page_id INTEGER)
+RETURNS VOID
+LANGUAGE SQL
+VOLATILE
+SECURITY INVOKER
+BEGIN ATOMIC
+    INSERT INTO app.visits (page_id) VALUES (p_page_id);
+    UPDATE app.pages SET last_visit = CURRENT_TIMESTAMP WHERE id = p_page_id;
+END;
+```
 
 ## Naming
 

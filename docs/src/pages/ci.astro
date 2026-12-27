@@ -1,26 +1,26 @@
 ---
 import { excerptFile } from '#docs/mock-text.ts';
+import { SITE_TITLE } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import Split from '#docs/components/sections/Split.astro';
 import CheckRun from '#docs/components/mocks/CheckRun.astro';
 import FileView from '#docs/components/mocks/FileView.astro';
-import Closing from '#docs/components/sections/Closing.astro';
 import Columns from '#docs/components/sections/Columns.astro';
 import PageHero from '#docs/components/sections/PageHero.astro';
 import Annotation from '#docs/components/mocks/Annotation.astro';
 import { GUIDES_TITLE, FEATURE_PAGES } from '#docs/config/features/pages.ts';
 import { DIFF_RUN, ANNOTATION, WORKFLOW_FILE } from '#docs/config/features/mocks.ts';
 
-const { title, art, heading, lead, docs, sections, columns } = FEATURE_PAGES.ci;
+const { art, heading, lead, docs, sections, columns } = FEATURE_PAGES.ci;
 const [workflow, changes, annotations] = sections;
 // The first pipeline is the one of the first package manager, Bun, which the install pill also shows first.
 const [pipeline] = CLI_REFERENCE.ci.pipelines;
 if (pipeline === undefined) throw new Error('The CLI reference holds no CI pipeline.');
 ---
 
-<Layout title={title} description={lead}>
+<Layout title={`${heading} · ${SITE_TITLE}`} description={lead}>
     <div class="feature">
         <PageHero art={art} title={heading} lead={lead} action={docs} />
         <Split {...workflow}>
@@ -35,7 +35,6 @@ if (pipeline === undefined) throw new Error('The CLI reference holds no CI pipel
             <Annotation {...ANNOTATION} />
         </Split>
         <Columns title={GUIDES_TITLE} columns={columns} />
-        <Closing />
     </div>
 </Layout>
 

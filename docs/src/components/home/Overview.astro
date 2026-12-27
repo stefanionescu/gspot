@@ -1,0 +1,125 @@
+---
+import Icon from '#docs/components/Icon.astro';
+import Intro from '#docs/components/home/Intro.astro';
+import { OVERVIEW } from '#docs/config/home/sections.ts';
+import Section from '#docs/components/home/Section.astro';
+import InlineText from '#docs/components/InlineText.astro';
+---
+
+<Section labelledby="overview-title">
+    <Intro id="overview-title" title={OVERVIEW.title} align="center" />
+    <ul class="overview-grid">
+        {
+            OVERVIEW.cells.map(({ icon, title, text, href }) => (
+                <li class="overview-cell">
+                    <Icon name={icon} size={20} class="overview-icon" />
+                    <h3 class="overview-title"><a href={href}>{title}</a></h3>
+                    <p class="overview-text">
+                        <InlineText text={text} />
+                    </p>
+                </li>
+            ))
+        }
+    </ul>
+</Section>
+
+<style>
+    .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-block-start: 72px;
+    }
+
+    .overview-cell {
+        padding: 40px 44px 44px;
+    }
+
+    .overview-cell :global(.overview-icon) {
+        color: var(--color-text-secondary);
+    }
+
+    .overview-title {
+        margin-block-start: 20px;
+        color: var(--color-text);
+        font-size: var(--font-size-h3);
+        font-weight: 500;
+        line-height: var(--line-height-h3);
+        letter-spacing: var(--tracking-h3);
+        text-wrap: balance;
+    }
+
+    .overview-title a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--target-size);
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .overview-title a:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .overview-text {
+        margin-block-start: 8px;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+    }
+
+    .overview-text :global(code) {
+        color: var(--color-text);
+        font-size: inherit;
+    }
+
+    /* Hairlines run between the cells of the 3 x 3 grid, and no box surrounds a cell. */
+    @media (width >= 40rem) {
+        .overview-cell:not(:nth-child(3n + 1)) {
+            border-inline-start: 1px solid var(--color-hairline);
+        }
+
+        .overview-cell:nth-child(n + 4) {
+            border-block-start: 1px solid var(--color-hairline);
+        }
+    }
+
+    @media (40rem <= width < 64rem) {
+        .overview-grid {
+            margin-block-start: 48px;
+        }
+
+        .overview-cell {
+            padding: 32px 24px;
+        }
+    }
+
+    /* On a phone the grid becomes a list: the icon sits beside the title, and the sentence below it. */
+    @media (width < 40rem) {
+        .overview-grid {
+            grid-template-columns: minmax(0, 1fr);
+            margin-block-start: 40px;
+        }
+
+        .overview-cell {
+            display: grid;
+            grid-template-columns: 20px minmax(0, 1fr);
+            gap: 4px 14px;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .overview-cell + .overview-cell {
+            border-block-start: 1px solid var(--color-hairline);
+        }
+
+        .overview-title {
+            margin: 0;
+        }
+
+        .overview-text {
+            grid-column: 2;
+            margin: 0;
+        }
+    }
+</style>

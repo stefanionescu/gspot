@@ -1,10 +1,9 @@
 ---
 title: Change settings
-description: "gspot writes every generated file from `gspot.toml`, so to change how a tool runs, change `gspot.toml`, not the config file of the tool."
+description: "Inspect a value, change it in gspot.toml, undo a change and find out when to reinstall tools."
 ---
 
-`gspot add`, `remove`, `set`, `unset`, `ignore`, and `unignore` edit `gspot.toml` and write the
-generated files again, and they keep your comments and the order of your settings.
+Run `gspot list settings` to see the settings that apply to your project.
 
 ## See the current settings
 
@@ -14,116 +13,105 @@ gspot list settings
 gspot explain limits.max_file_lines
 ```
 
-`gspot list` prints the configurations in use and the state of each check. `gspot list settings` prints each setting,
-its whole value, when it needs a reason, and where the value comes from, and `--json` prints a row for each scope.
-`gspot explain <setting>` prints one setting, its default, and the command that changes it. The
-[settings reference](/docs/reference/gspot-toml/) lists every key.
-
-## Add or remove a configuration
-
-```shell
-gspot add vitest
-gspot remove nextjs --reason "The app does not use Next.js."
-```
-
-`gspot remove` saves the name and your reason under `removed_configurations`, so gspot stops suggesting that
-configuration, and `gspot add nextjs` undoes the removal. Once no scope selects the configuration, `gspot remove` also
-deletes the ignores of its checks. gspot refuses to remove a configuration that another configuration in use needs. You
-cannot add or remove a configuration that is always on, such as `spelling`, so ignore its checks instead. When the
-configurations need new tools, run `gspot install`.
-
-## When files of a new kind appear or go
-
-`gspot/detected-configurations` fails when you add files or dependencies that a configuration not in use reads, such as
-a `.sh` file, a GitHub Actions workflow, or a `vitest` dependency. The finding names the command to run:
-
-```text
-gspot.toml:1  detected-configuration  No check reads bash (1 .sh file). Run gspot add bash, or gspot remove bash --reason "<why>".
-```
-
-Run that `gspot add` command, then `gspot install`.
-
-When you delete all the files of a configuration, gspot skips its checks, and the configuration, its settings, its
-ignores, and its command checks stay in `gspot.toml`.
+`gspot list` shows configurations and check status. `gspot list settings` shows each value, where it came from
+and when you need a reason to change it. Add `--json` to see each scope.
+Use `gspot explain` for one setting or browse the [settings reference](/docs/reference/gspot-toml/).
 
 ## Change a setting
 
-| Command                           | What it does                                                     |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `gspot set <setting> <value...>`  | Writes your value in place of the default.                       |
-| `gspot unset <setting>`           | Removes your value and its reason, so the default applies again. |
-| `gspot unset <setting> <item...>` | Removes items from a list, or keys from a table.                 |
-
-`gspot set` replaces a whole list, so give every value that the list must hold. For example, to add a mirror to
-[`dependencies.allowed_registries`](/docs/reference/gspot-toml/#dependencies.allowed_registries), give its default hosts too:
+To wrap formatted code at 100 columns, check the current width first. Then set the new width.
 
 ```shell
-gspot set dependencies.allowed_registries registry.npmjs.org registry.yarnpkg.com npm.example.com --reason "The company mirror of npm."
+gspot explain format.print_width
+gspot set format.print_width 100
+git diff
 ```
 
-A setting that holds a table takes one TOML inline table, and gspot adds its keys and keeps the others.
-`spelling.allowed_words` takes its words and one `--reason` instead. To pass a value that starts with `-`, put `--`
-before the values:
+`gspot set` updates `gspot.toml` and regenerates the affected tool configs. It keeps your comments and setting order.
+A file with a matching [format override](/docs/reference/gspot-toml/#format.override.print_width) can use a different width.
+
+If the key was absent, remove it to restore the inherited value or default.
+
+```shell
+gspot unset format.print_width
+```
+
+If the project already had an explicit value, restore it with `gspot set`. To limit a change to one folder,
+use [`--scope <path>`](/docs/monorepos/#settings-in-a-scope).
+
+- **Lists.** `gspot set` replaces the list. Include every item to keep.
+  Use `gspot unset <setting> <item>` to remove one entry.
+- **Tables.** Pass an inline TOML table to add or update keys. Use `gspot unset <setting> <key>` to remove one key.
+  Include the words and a reason when setting `spelling.allowed_words`.
+- **Command arguments.** Put `--` before values that start with a dash.
 
 ```shell
 gspot set ci.setup_command -- bun install --frozen-lockfile
+gspot unset ci.setup_command
 ```
 
-To change a setting for one folder only, add `--scope <path>`, as
-[Settings in a scope](/docs/monorepos/#settings-in-a-scope) shows. When a change empties a setting that a check
-needs, `gspot set` and `gspot unset` print `This turns off <check>.`
+## Add or remove a configuration
+
+Add the Vitest configuration and install the tools if your project uses Vitest.
+
+```shell
+gspot add vitest
+gspot install
+```
+
+If you stop using Vitest, remove its configuration. Remove dependent configurations first.
+
+```shell
+gspot remove vitest --reason "The project now uses Jest."
+```
+
+`gspot remove` stores the name and reason under `removed_configurations`. It lists settings and exceptions
+that no scope still needs and deletes them. Adding the configuration again starts with its defaults.
+Recover earlier values from Git. Configurations that apply to every project stay on.
+
+## When files of a new kind appear or go
+
+Run `gspot check --only gspot/detected-configurations`. If a new file or dependency needs a configuration,
+the finding names the `gspot add` command. Run it and then `gspot install`.
+
+Deleting the last matching file leaves the configuration and settings in place. Checks without inputs skip the run.
 
 ## Changes that need a reason
 
-A value weaker than the shipped default needs `--reason`, such as a raised limit, a lower coverage minimum, or a new entry
-in an allow list. A reason has two or more words. `gspot set` takes `--reason` on every key that holds one, and the
-column `needs a reason when` of `gspot list settings` shows when it needs one:
+Settings such as limits or lists of allowed hosts can make a check less strict. Read the condition in
+`gspot list settings`. Supply at least two words that explain the change.
 
 ```shell
-gspot set limits.max_function_lines 80 --reason "The parser is one state machine."
+gspot set limits.max_function_lines 80 --reason "The parser follows one state machine."
 ```
 
-```toml title="gspot.toml"
-[limits]
-max_function_lines = { value = 80, reason = "The parser is one state machine." }
-```
+The reason stays with the value. `gspot unset limits.max_function_lines` removes both.
 
-`gspot unset` takes no reason, so to give one, run `gspot set <setting> <value> --reason "<why>"`.
+An empty list can change what a check does. An empty `licenses.allowed` turns off license checks.
+An empty `docker.allowed_registries` allows every registry. An empty `dependencies.allowed_registries` blocks them all.
 
-`gspot/weakenings` runs before each push and in CI, and lists each change that makes the checks less strict:
+Before a push and in CI, `gspot/weakenings` compares your settings with the base revision.
+To check the last commit locally, use `gspot check --only gspot/weakenings --base HEAD^`.
+When the base has no `gspot.toml`, the check skips the comparison.
 
-- a new ignore, or an ignore that covers more
-- a removed configuration
-- a lower level
-- a weaker setting, such as a raised limit
-- the Git hooks or the rule files turned off
-- an `[[import_rule]]` record that owns a file and goes away, or a record that gains a path or may import more rules
-- a folder that leaves `javascript.import_boundaries`
-- options in `tools.eslint.rules` that leave out or change a key of the options that gspot ships for the rule
+Review new exceptions, lower limits on coverage, higher limits on size, removed configurations, and wider import permissions.
+The check also reports disabled hooks or rule files and some changes to ESLint options.
 
-A change with a reason prints as a note, and a change without one fails the check. The check compares `gspot.toml` with
-its version before your change: where the pushed commits start, the revision that `--base` names, or the last commit.
-When that version does not fit the schema, as after an upgrade, the check reads it without the keys that the schema
-refuses. When it still does not fit, the check compares with the shipped defaults.
-
-When `gspot.toml` has no version before your change, the check has nothing to compare and reports a skip. Without a
-base, the check also skips when Git holds `gspot.toml` unchanged in the last commit.
-
-`level`, `hooks.enabled`, `rule_files`, `javascript.import_boundaries`, and `tools.eslint.rules` hold no reason, so
-`gspot set` refuses `--reason` on them, and an `[[import_rule]]` record holds none either. Give the reason with an
-ignore of the matching rule of `gspot/weakenings`, which also covers later changes of that kind:
+Use `gspot set --reason` on a setting that accepts a reason. For a new import permission, copy the specific change ID
+from the finding. For example, this exception covers one direction between two layers.
 
 ```shell
-gspot ignore gspot/weakenings --rule level --reason "The team moves to level all after the release."
+gspot ignore gspot/weakenings --rule 'import-rule:app->store' --reason "The app loads the store."
+gspot unignore gspot/weakenings --rule 'import-rule:app->store'
 ```
 
-The rules are `level`, `hooks`, `rule-files`, `import-rule`, and `rule-options`. gspot rejects an ignore of the whole
-check, so that it keeps running.
+The second command removes the exception. The `level`, `hooks`, `rule-files` and `rule-options` rules cover later
+changes of the same kind. Review the scope before approving one. gspot refuses an exception for the entire check.
 
 ## Edit records by hand
 
-`gspot ignore` writes `[[ignore]]`. `gspot set`, `unset`, `add`, and `remove` with `--scope` add a `[[scope]]` for a
-folder that holds a project file. Write the rest yourself, then run `gspot check --fix` or `gspot install`:
+Use `gspot ignore` for `[[ignore]]`. Commands that take `--scope` can add a `[[scope]]` for a project folder.
+Edit these records in `gspot.toml`.
 
 | Record                          | Holds                                                        |
 | ------------------------------- | ------------------------------------------------------------ |
@@ -141,35 +129,22 @@ folder that holds a project file. Write the rest yourself, then run `gspot check
 
 `gspot set` and `gspot unset` also take `javascript.banned_imports` and the two plugin lists, as one inline TOML list.
 
-After a hand edit, preview the changes to the generated files, then write them:
+After a manual edit, preview the changes. Run `gspot install` to write them and install any new tools.
 
 ```shell
 gspot check --only gspot/generated-files --verbose
-gspot check --fix --only gspot/generated-files
+gspot install
 ```
 
-Run `gspot install` instead when the edit needs a new tool, because only it installs tools and writes the tool lockfiles
-under `.gspot/`.
-
-`gspot.toml` uses TOML 1.0, so keep each inline table on one line. [Editors](/docs/editors/#validate-gspottoml) shows how
-to validate the file as you type.
+Keep each inline TOML table on one line. [Validate the file in your editor](/docs/editors/#validate-gspottoml).
 
 ## Accept a banned name
 
-At level `all`, the naming checks reject vague words in names. The `roles` list rejects job labels, such as `helper` and
-`manager`. The `defensive` list rejects qualifiers, such as `ensure` and `maybe`, and the `marketing` list rejects
-claims, such as `advanced` and `enhanced`. To ban more words in your project, add them to
-[`naming.banned_words`](/docs/reference/gspot-toml/#naming.banned_words), and to replace a word with another, add both to
-[`naming.terms`](/docs/reference/gspot-toml/#naming.terms).
+At level `all`, `naming/identifiers` flags words such as `helper` in variable names.
+Use [`naming.banned_words`](/docs/reference/gspot-toml/#naming.banned_words) to add words or
+[`naming.terms`](/docs/reference/gspot-toml/#naming.terms) to specify replacements.
 
-For `export const helperCommand = 1;`, `naming/identifiers` reports:
-
-```text
-javascript variable "helperCommand": "helper" is banned (roles list).
-```
-
-Accept a name only when something outside your code requires that exact name, such as an external API. This record
-accepts the name in one file, and the naming checks still check the other names in that file:
+If an external API requires an exact name, limit the exception to that name, file, and category.
 
 ```toml title="gspot.toml"
 [[naming.exception]]
@@ -181,13 +156,8 @@ reason = "An external API requires this exact name."
 
 ## What settings cannot change
 
-The level decides which rules run, and each gspot release pins the tool versions, so a level means the same rules in
-every repository that pins the same gspot version.
+A gspot release pins the tool versions. The level selects the rules. You can add Ruff rules with `tools.ruff.rules`,
+use [ESLint or Stylelint plugins](/docs/lint-rules/#plugins) or add [Semgrep rules](/docs/security/#semgrep).
 
-- To run a rule that only level `all` turns on, set the level to `all`, then ignore the rules that you do not want. Ruff
-  is the one exception: `tools.ruff.rules` adds a rule at any level.
-- You cannot make a rule warn instead of fail.
-- You cannot move a shipped check to another stage. Only your own command checks set `stage`.
-- A tool option that has no setting in `gspot.toml` stays as gspot writes it. To add rules, use an ESLint or Stylelint
-  [plugin record](/docs/lint-rules/#plugins) or a [Semgrep rule file](/docs/security/#semgrep). To run another
-  tool, add a [command check](/docs/command-checks/).
+Shipped checks have fixed stages and findings fail the check. Use a [command check](/docs/command-checks/)
+to run your own tool at a stage you choose.

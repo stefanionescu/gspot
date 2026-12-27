@@ -126,3 +126,20 @@ test('remove after add says nothing about tools once the tool lockfiles match ag
     expect(removed.code, removed.stdout + removed.stderr).toBe(0);
     expect(settingsEditOutputSchema.parse(JSON.parse(removed.stdout)).notes).toStrictEqual([]);
 });
+
+test('remove lists a discarded SQL dialect and add starts with the defaults', async () => {
+    const settings = buildSandboxSettings(['sql'], { tables: '[sql]\ndialect = "mysql"\n' });
+    await using sandbox = await createGitSandbox({ 'gspot.toml': settings, 'query.sql': 'SELECT 1;\n' });
+    const removed = await runGspot(sandbox.path, ['remove', 'sql', '--reason', 'Migrated schemas', '--json']);
+    expect(removed.code, removed.stdout + removed.stderr).toBe(0);
+    const output = settingsEditOutputSchema.parse(JSON.parse(removed.stdout));
+    expect(output.summary).toContain('sql.dialect');
+    expect(output.notes).toContain(
+        'Adding the configuration again uses its defaults. Restore previous settings from Git.',
+    );
+    const restored = await runGspot(sandbox.path, ['add', 'sql']);
+    expect(restored.code, restored.stdout + restored.stderr).toBe(0);
+    const document: unknown = parse(await readFile(join(sandbox.path, SETTINGS_FILE), 'utf8'));
+    expect(document).toHaveProperty('configurations', ['sql']);
+    expect(document).not.toHaveProperty('sql.dialect');
+});

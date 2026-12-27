@@ -1,5 +1,5 @@
 import type { Substitutions } from '#cli/types/engine.ts';
-import type { RunCache, TextRange } from '#cli/types/system.ts';
+import type { RunCache, TextEdit } from '#cli/types/system.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import type { Check, Config, Configuration } from '#cli/types/manifests.ts';
 import type { SqlStatement, SqlNodeFields, ParsedTsconfig } from '#cli/types/parsers.ts';
@@ -63,4 +63,4 @@ export type SqlStatementVisitors<Result, Arguments extends unknown[] = []> = {
 
 // A change that a fix of SQL text makes: the rule it serves, its message, the range of the text that it replaces, and
 // the text that it writes there.
-export type LayoutEdit = { rule: string; message: string; range: TextRange; form: string };
+export type LayoutEdit = TextEdit & { rule: string; message: string };

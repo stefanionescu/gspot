@@ -143,6 +143,12 @@ export type SourceFiles = Required<ParseCache> & {
     files: Array<{ path: string; kind: string; tags: readonly string[] }>;
 };
 
+export type RelationScope = { outer: ReadonlySet<string>; visible: ReadonlySet<string> };
+
+export type SqlReference = 'row' | 'parameter' | 'qualifier' | 'collation' | 'normalization';
+
+export type PostgresToken = TextRange & { text: string; location: number };
+
 export type SqlToken = {
     start: number;
     end: number;
@@ -175,7 +181,7 @@ export type PlpgsqlVariable = {
 
 // The text of one expression of a statement, how the parser reads it (a query, an expression, or an assignment), and the
 // line where its part of the statement starts.
-type PlpgsqlSource = { text: string; mode: number; line: number };
+type PlpgsqlSource = { assignment?: string; text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 
@@ -215,7 +221,7 @@ export type BodyStatement = { start: number; text: string };
 // A source of a body with the facts of its statement that decide how it is placed: the text that the body holds for
 // it, how far into that text it starts, and whether its select list fills variables by position. The parser hands the
 // query of a PERFORM back as SELECT, so the body holds PERFORM for it, and the query starts one character in.
-export type BodySource = PlpgsqlSource & { search: string; shift: number; fills: boolean };
+export type BodySource = PlpgsqlSource & { names: ReadonlySet<string>; search: string; shift: number; fills: boolean };
 
 // The file text, the body in it, and the body with the inside of each string and comment masked.
 export type BodyText = { text: string; body: BodyStatement; masked: string };
@@ -223,7 +229,12 @@ export type BodyText = { text: string; body: BodyStatement; masked: string };
 // A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
 // that a SQL linter reads through it. It fills when its select list fills PL/pgSQL variables or the function result by
 // position. The blanked ranges hold the source text that it leaves out, such as an INTO target.
-export type PlacedQuery = BodyStatement & { source: TextRange; fills: boolean; blanked: TextRange[] };
+export type PlacedQuery = BodyStatement & {
+    names: ReadonlySet<string>;
+    source: TextRange;
+    fills: boolean;
+    blanked: TextRange[];
+};
 
 export type MatchedToken = Omit<SqlToken, 'start'>;
 

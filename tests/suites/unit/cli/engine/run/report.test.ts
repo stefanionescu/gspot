@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { buildEmptyRunReport } from '#cli/engine/run/report.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -34,4 +35,15 @@ test('a run names a package.json that does not parse, which gives the run no dep
     });
     const { report } = await runSandboxChecks(sandbox.path, {});
     expect(report.notes).toContain('packages/web/package.json does not parse, so gspot read no dependencies from it.');
+});
+
+test.each([
+    { stage: 'all', expected: ['commit', 'push'] },
+    { stage: 'commit', expected: ['commit'] },
+    { stage: 'push', expected: ['push'] },
+    { stage: 'message', expected: ['message'] },
+    { stage: 'manual', expected: ['manual'] },
+] as const)('the $stage report names the stages that run', ({ stage, expected }) => {
+    const report = buildEmptyRunReport(stage, new Date(), []);
+    expect(report.stages).toStrictEqual([...expected]);
 });

@@ -3,16 +3,18 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { getTable } from '#cli/settings/tables.ts';
+import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { validateKeys } from '#cli/settings/validation/keys.ts';
-import { joinSettingPaths } from '#cli/settings/values/paths.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { joinSettingPaths, buildArgumentPaths } from '#cli/settings/values/paths.ts';
 import { POSTGRES_ORIGIN, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse/scopes.ts';
 
 test('an empty PurgeCSS safelist is inherited, and a scope value applies to its children', async () => {
@@ -213,4 +215,95 @@ test("a scope's rules keep other rules and replace all options of the same rule"
         'selector-max-id': 0,
         'color-named': ['never', { severity: 'error' }],
     });
+});
+
+test.each(['implicit', 'explicit', 'empty', 'custom'])(
+    'test files extend the %s root in children and grandchildren',
+    async (root) => {
+        const defaults = buildAvailableSettings([], 'basic').defaults.get('test_files')!.value as string[];
+        expect(defaults).toContain('**/*.test.*');
+        const sources: Record<string, string[]> = { empty: [], custom: ['spec/**'] };
+        const patterns = sources[root] ?? defaults;
+        const tables = stringify({
+            ...(root !== 'implicit' && { test_files: patterns }),
+            scope: [
+                { path: 'pkg', test_files: ['extra/**', '!extra/skip/**'] },
+                { path: 'pkg/api', test_files: ['unit/**'] },
+                { path: 'pkg/ui', test_files: [] },
+            ],
+        });
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['javascript'], { tables }),
+            'pkg/api/start.js': 'export {};\n',
+            'pkg/ui/start.js': 'export {};\n',
+        });
+        using session = await openSession(sandbox.path);
+        const child = [...patterns, 'pkg/extra/**', '!pkg/extra/skip/**'];
+        const paths = session.scopes.map((scope) => scope.settings.test_files);
+        expect(paths).toStrictEqual([patterns, child, [...child, 'pkg/api/unit/**'], child]);
+        const isMatch = buildPathMatcher(paths[2]!);
+        expect(isMatch('pkg/api/start.test.js')).toBe(root === 'implicit' || root === 'explicit');
+        expect(isMatch('pkg/extra/start.js')).toBe(true);
+        expect(isMatch('pkg/extra/skip/start.js')).toBe(false);
+        expect(isMatch('pkg/api/unit/start.js')).toBe(true);
+        expect(isMatch('pkg/ui/unit/start.js')).toBe(false);
+    },
+);
+
+test.each([
+    { general: 90, sql: 90, bash: 90 },
+    { general: 140, sql: 140, bash: 140 },
+    { general: 290, sql: 290, bash: 140 },
+    { general: 2500, sql: 2000, bash: 140 },
+])(
+    'a general cap of $general keeps stricter language limits until a language is set',
+    async ({ general, sql, bash }) => {
+        const tables = stringify({
+            limits: { max_file_lines: { value: general, reason: 'Source maps.' } },
+            scope: [
+                { path: 'app', limits: { sql: { max_file_lines: { value: 2100, reason: 'Generated catalog.' } } } },
+            ],
+        });
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['bash', 'sql'], { tables }),
+            'app/init.sql': 'SELECT 1;\n',
+        });
+        using session = await openSession(sandbox.path);
+        const [root, app] = session.scopes;
+        expect(getTable(root!.settings, 'limits').sql?.max_file_lines).toBe(sql);
+        expect(getTable(root!.settings, 'limits').bash?.max_file_lines).toBe(bash);
+        expect(
+            getSettingValue(app!.availableSettings, session.settings, 'limits.sql.max_file_lines', 'app'),
+        ).toMatchObject({
+            value: 2100,
+            reason: 'Generated catalog.',
+            origin: { kind: 'scope', name: 'app' },
+        });
+    },
+);
+
+test.each([
+    { explicit: true, case: 'with a written default' },
+    { explicit: false, case: 'with an implicit default' },
+])('page exceptions follow the site build folder $case', async ({ explicit }) => {
+    const site = { build_folder: 'public', ...(explicit && { allowed_unlisted_pages: ['404.html'] }) };
+    const tables = stringify({ site, scope: [{ path: 'app', site: { build_folder: 'out' } }, { path: 'other' }] });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['site'], { tables }),
+        'app/index.md': 'App',
+        'other/index.md': 'Other',
+    });
+    const session = await openSession(sandbox.path);
+    expect(session.scopes.map((scope) => getTable(scope.settings, 'site').allowed_unlisted_pages)).toStrictEqual([
+        ['public/404.html'],
+        ['app/out/404.html'],
+        ['other/public/404.html'],
+    ]);
+});
+
+test('a literal prefix keeps a pattern suffix, an exclusion and a pure glob separate', async () => {
+    await using sandbox = await createGitSandbox({ 'app/{a,b}/one.ts': '', 'app/{a,b}/two.ts': '' });
+    expect(
+        buildArgumentPaths(sandbox.path, join(sandbox.path, 'app'), ['{a,b}/*.ts', '!{a,b}/two.ts', '{x,y}/a?.ts']),
+    ).toStrictEqual([String.raw`app/\{a\,b\}/*.ts`, String.raw`!app/\{a\,b\}/two.ts`, 'app/{x,y}/a?.ts']);
 });

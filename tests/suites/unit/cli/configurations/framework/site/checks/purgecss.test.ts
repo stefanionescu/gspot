@@ -10,21 +10,14 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SITE_BUILD, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { PURGECSS_STYLE_CASES } from '#tests/config/configurations/framework/site.ts';
 
 test.each([...PURGECSS_STYLE_CASES])('site/purgecss checks $name', async ({ source, css, expected }) => {
     const { version } = getTool(readConfigurations().values(), 'purgecss');
     const library = pathToFileURL(join(toolModules, 'purgecss/lib/purgecss.esm.js')).href;
-    const buildCommand = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../../../setup/programs/fakes/site-build.ts'),
-        '--copy',
-        'index.html=dist/index.html',
-        '--copy',
-        'bundle.txt=dist/site.css',
-    ];
+    const buildCommand = [...SITE_BUILD, '--copy', 'index.html=dist/index.html', '--copy', 'bundle.txt=dist/site.css'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], {
             level: 'all',

@@ -1,42 +1,33 @@
 ---
-title: Introduction
-description: gspot is a command-line tool that lints AI-generated code and installs rules for AI coding agents.
+title: What gspot does
+description: "See which tools gspot runs for your language and how to try them on a copy of your project."
 ---
 
 import StackLogo from '#docs/components/StackLogo.astro';
 import { INTEGRATIONS } from '#docs/config/integrations.ts';
 
-gspot finds the languages and frameworks in your repository and turns on linters, formatters, and type checkers for
-them. It pins each tool that it installs, so every machine runs the same version.
+gspot runs checks on your code and writes instructions for your coding agent.
 
-Git hooks run the checks before each commit and each push, and stop on a problem. For coding agents, gspot writes
-`AGENTS.md` and rule files that say how to write code that passes the checks.
+## Try it on a copy
 
-## Try it
-
-Install your project's dependencies and commit your lockfile, then run this command in the root folder of your Git
-repository. The scan works on a copy of your files, so your repository does not change:
-
-```shell
-npx @gspothq/cli scan
-```
+Run a [scan](/docs/quickstart/#try-gspot-on-a-copy) to see the first findings, the tools you need, and the files that
+setup replaces. You can review the report before changing your project.
 
 ## Set it up
 
-- [Quickstart](/docs/quickstart/): try gspot on a copy of your repository, then set it up with one command.
-- [Setup prompt](/docs/setup-prompt/): let a coding agent set gspot up and clean up the first findings.
-- [Migrate your linters](/docs/migrate/): move the settings of the tools that you run now into `gspot.toml`.
+- [Follow the Quickstart](/docs/quickstart/#set-up-gspot) to install the tools and turn on Git hooks.
+- [Give setup to a coding agent](/docs/setup-prompt/) to review the report together and let the agent commit the setup.
+- [Move existing linter settings](/docs/migrate/) into `gspot.toml`.
+- If the project already has `gspot.toml`, [set up your clone](/docs/install/#set-up-a-clone).
 
-## Learn how it works
+## Run checks
 
-- [Concepts](/docs/concepts/): configurations, checks, levels, stages, and scopes.
-- [Run checks](/docs/run-checks/): read a finding, explain it, and fix it.
-- [Ignore findings](/docs/ignore/): let a finding pass, with a reason in `gspot.toml`.
-- [Checks](/docs/reference/checks/): every check, the stage it runs at, and the level that turns it on.
+Git hooks check your changes before a commit or push. You can also [run checks yourself](/docs/run-checks/)
+or [run them in CI](/docs/ci/). The [check reference](/docs/reference/checks/) lists what each check reports.
 
 ## Integrations
 
-Each language and framework has a page that shows what gspot runs for it:
+Choose a guide to see the checks, settings, and agent rules for your project.
 
 <ul class="integration-list">
     {INTEGRATIONS.map(({ slug, name, logo }) => (

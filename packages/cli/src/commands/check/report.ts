@@ -2,11 +2,12 @@ import { styleText } from 'node:util';
 import { CHECK_STATUSES } from '#cli/config/engine.ts';
 import { CODE_MARK } from '#cli/config/commands/help.ts';
 import type { ReportOptions } from '#cli/types/commands.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { EVERY_CHECK } from '#cli/config/configurations/gspot.ts';
 import { formatCheckedContent } from '#cli/engine/run/progress.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
+import { LINE_BREAK, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import type { Finding, RunReport, CheckResult, CheckStatus } from '#cli/types/engine.ts';
-import { LINE_BREAK, UNQUOTED_ARGUMENT, MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 
 import {
     FIX_LABEL,
@@ -74,9 +75,7 @@ function formatHelpLines(
         let explain: string;
         if (command !== undefined && others.length === 0) explain = command;
         else {
-            const quotedCheck = UNQUOTED_ARGUMENT.test(result.check)
-                ? result.check
-                : `'${result.check.replaceAll("'", "'\"'\"'")}'`;
+            const quotedCheck = quoteArgument(result.check);
             explain = `gspot explain ${quotedCheck} <rule>`;
         }
         const text = `${help} Details: ${explain}`.trim();

@@ -3,6 +3,7 @@ import type { Node } from 'web-tree-sitter';
 import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { isDocstring } from '#cli/parsers/code/python.ts';
+import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { ParsedLanguage } from '#cli/types/parsers.ts';
 import { BASH_COMMAND_NODES } from '#cli/config/parsers/code.ts';
 import type { ParsedSource } from '#cli/types/configurations/structure.ts';
@@ -11,18 +12,26 @@ import { visitQueriedSources } from '#cli/configurations/general/structure/check
 import { MAIN_FUNCTION, PYTHON_PACKAGE_FILE, BASH_SOURCE_COMMANDS } from '#cli/config/configurations/shared.ts';
 
 import {
+    SWIFT_TEST,
     FUNCTION_LABEL,
     BARE_NAME_NODES,
+    PYTHON_PROTOCOLS,
     FORWARDING_NODES,
     TYPE_ALIAS_NODES,
+    PYTHON_TEST_CLASS,
+    PYTHON_TEST_METHOD,
+    SWIFT_INITIALIZERS,
     PYTHON_EXPORT_LIST,
+    PYTHON_INITIALIZERS,
     SWIFT_ACCESSOR_NODES,
     TRIVIAL_FILE_MESSAGE,
     TYPE_REFERENCE_NODES,
+    SHARED_DECISION_NODES,
     SWIFT_ACCESSOR_OWNERS,
     SWIFT_FUNCTION_LABELS,
     COUNTED_FUNCTION_NODES,
     TRIVIAL_FUNCTION_RULES,
+    PYTHON_CONTRACT_DECORATOR,
     TRIVIAL_FUNCTION_EXPLANATIONS,
 } from '#cli/config/configurations/structure.ts';
 
@@ -118,17 +127,85 @@ function formatAccessorName(node: Node, label: string): string {
     return name === undefined ? label : `${label} of ${name}`;
 }
 
+function hasPythonContract(declaration: Node | null, name: string): boolean {
+    if (declaration?.type !== 'decorated_definition') return false;
+    const target = declaration.childForFieldName('definition');
+    if (target?.childForFieldName('name')?.text !== name) return false;
+    const decorators = declaration.namedChildren.filter((child) => child.type === 'decorator');
+    return decorators.some((decorator) => PYTHON_CONTRACT_DECORATOR.test(decorator.text));
+}
+
+function isProtocol(owner: Node): boolean {
+    const bases = owner.childForFieldName('superclasses')?.namedChildren ?? [];
+    return bases.some((base) => {
+        const protocol = base.type === 'subscript' ? base.childForFieldName('value') : base;
+        return PYTHON_PROTOCOLS.has(protocol?.text ?? '');
+    });
+}
+
+function isPythonEntry(node: Node, name: string, { isTest }: { isTest: boolean }): boolean {
+    const definition = node.parent?.type === 'decorated_definition' ? node.parent : node;
+    if (hasPythonContract(definition, name) || hasPythonContract(definition.previousNamedSibling, name)) return true;
+    const container = definition.parent;
+    if (container === null) return false;
+    const isTestMethod = isTest && PYTHON_TEST_METHOD.test(name);
+    if (container.type === 'module') return isTestMethod;
+    return isClassEntry(container.parent, name, { isTestMethod });
+}
+
+function isClassEntry(owner: Node | null, name: string, { isTestMethod }: { isTestMethod: boolean }): boolean {
+    if (owner?.type !== 'class_definition') return false;
+    if (PYTHON_INITIALIZERS.has(name) || isProtocol(owner)) return true;
+    const label = owner.childForFieldName('name')?.text ?? '';
+    return isTestMethod && PYTHON_TEST_CLASS.test(label);
+}
+
+// Only calls in the checked file are available during a staged check. A forwarding method
+// that shares a name with a decision does not inherit the decision's callers.
+function listSharedDecisions(source: ParsedSource, functions: Node[]): Set<Node> {
+    const calls = new Map<string, number>();
+    const nodes = source.rootNode.descendantsOfType(['call', 'call_expression', 'command']);
+    for (const call of nodes) {
+        const name = call.firstNamedChild?.text;
+        if (name !== undefined) calls.set(name, (calls.get(name) ?? 0) + 1);
+    }
+    const shared = functions.filter((node) => {
+        const name = node.childForFieldName('name')?.text;
+        if (name === undefined || (calls.get(name) ?? 0) <= 1) return false;
+        return node.descendantsOfType(SHARED_DECISION_NODES).length > 0;
+    });
+    return new Set(shared);
+}
+
+function isSwiftEntry(node: Node): boolean {
+    if (SWIFT_INITIALIZERS.has(node.type)) return true;
+    const modifiers = node.namedChildren.find((child) => child.type === 'modifiers');
+    return modifiers?.namedChildren.some((child) => child.text === 'override' || SWIFT_TEST.test(child.text)) === true;
+}
+
 /**
-List the functions of a source at the statement limit. A Bash script that defines other functions keeps its main, as
-bash/script-layout asks such a script to end with `main "$@"`.
+Only a Bash script that still has another function needs to keep main after inlining.
 */
-function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): CheckFinding[] {
+function listTrivialFunctions(
+    planned: PlannedCheck,
+    source: ParsedSource,
+    isTestFile: (path: string) => boolean,
+): CheckFinding[] {
     const limit = getLimit(planned.scope.settings, 'trivial_function_statements', source.language);
     const functions = source.captures.get(FUNCTION_LABEL) ?? [];
+    const shared = listSharedDecisions(source, functions);
     const isMainKept =
         source.language === 'bash' && functions.some((node) => node.childForFieldName('name')?.text !== MAIN_FUNCTION);
     return functions
         .filter((node) => !isMainKept || node.childForFieldName('name')?.text !== MAIN_FUNCTION)
+        .filter((node) => {
+            if (shared.has(node)) return false;
+            if (source.language === 'python')
+                return !isPythonEntry(node, node.childForFieldName('name')?.text ?? '', {
+                    isTest: isTestFile(source.path),
+                });
+            return source.language !== 'swift' || !isSwiftEntry(node);
+        })
         .flatMap((node) => {
             const count = countExecutableStatements(listBodyStatements(node, source.language), source.language);
             if (count > limit) return [];
@@ -140,7 +217,7 @@ function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): Chec
                     line: node.startPosition.row + 1,
                     column: node.startPosition.column + 1,
                     rule: TRIVIAL_FUNCTION_RULES.trivialFunction,
-                    message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. Functions with ${String(limit)} or fewer statements are reported. Inline it into its callers and delete it.`,
+                    message: `${name} has ${String(count)} statement${count === 1 ? '' : 's'}. The threshold is ${String(limit)}. Inline a wrapper. Keep shared decisions and required entry points.`,
                 },
             ];
         });
@@ -150,11 +227,12 @@ function listTrivialFunctions(planned: PlannedCheck, source: ParsedSource): Chec
 Report each function at the statement limit, and each file that holds only imports, re-exports, and aliases.
 */
 async function checkTrivialFunctions(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
+    const isTestFile = buildPathMatcher(planned.scope.settings.test_files);
     const hasPackageExports = session.settings.structure.reexports === 'index-only';
     const functions: CheckFinding[] = [];
     const trivialFiles: Array<{ path: string; line: number }> = [];
     await visitQueriedSources(session, planned, (source) => {
-        functions.push(...listTrivialFunctions(planned, source));
+        functions.push(...listTrivialFunctions(planned, source, isTestFile));
         if (!isTrivialFile(source.rootNode, source.language)) return;
         const statement = source.rootNode.namedChildren.find((node) => !node.type.includes('comment'));
         trivialFiles.push({

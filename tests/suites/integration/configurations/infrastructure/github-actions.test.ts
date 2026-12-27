@@ -4,7 +4,6 @@ import { createFileTree } from 'testdirs';
 import { CLI_REFERENCE } from '#cli/reference.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
@@ -15,6 +14,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GITHUB_WORKFLOW } from '#cli/config/generation/builders.ts';
 import { CALLER_WORKFLOW } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     COMPOSITE_ACTION,
@@ -145,6 +145,8 @@ test('zizmor at level basic checks workflows and composite actions in the root a
         [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/zizmor', '--json'],
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
-    const corrected = runReportSchema.parse(JSON.parse(correctedOutput.stdout));
-    expect(corrected.exitCode, JSON.stringify(corrected)).toBe(0);
+    expect(parsePassingReport(correctedOutput).checks).toMatchObject([
+        { check: 'github-actions/zizmor', scope: '' },
+        { check: 'github-actions/zizmor', scope: 'app' },
+    ]);
 });

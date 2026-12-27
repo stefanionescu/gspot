@@ -2,7 +2,7 @@ allowed_words = ["Vale", "DOM", "DTO", "RPC"]
 
 [configuration]
 always_selected = true
-description = "Documentation: unambiguous dates. Level all adds the complete gspot style, the upstream Vale packages, and the comment rules for code."
+description = "Check dates, wording and commit messages. Set the vocabulary for your project."
 title = "Prose"
 
 [files]

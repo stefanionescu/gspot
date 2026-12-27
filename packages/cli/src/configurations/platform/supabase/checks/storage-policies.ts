@@ -3,7 +3,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
@@ -79,7 +80,7 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
         line: 1,
     };
     const migrations = await readParsedMigrations(session, planned);
-    const policies = buildDatabaseSchema(migrations).policies.get(STORAGE_POLICY_TABLE)?.values() ?? [];
+    const policies = buildDatabaseSchema(migrations, session.cache).policies.get(STORAGE_POLICY_TABLE)?.values() ?? [];
     const policed = new Set(
         [...policies].flatMap((policy) =>
             [policy.qual, policy.with_check].flatMap((node) => listBucketConditions(node)),
@@ -98,7 +99,7 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
         });
 }
 
-export const SUPABASE_STORAGE_POLICIES_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const SUPABASE_STORAGE_POLICIES_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'supabase/storage-policies': {
         check: checkStoragePolicies,
         explanations: STORAGE_POLICY_EXPLANATIONS,

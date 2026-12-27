@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { test, expect } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -25,6 +27,8 @@ test('cloudflare/redirects reports each malformed redirect and each status Cloud
         { file: path, line: 6, message: expect.any(String) as string },
         { file: path, line: 8, message: expect.any(String) as string },
     ]);
+    await writeFile(join(sandbox.path, path), '/old /new 301\n');
+    expect(await runSandboxCheck(sandbox.path, 'cloudflare/redirects')).toStrictEqual([]);
 });
 
 test('cloudflare/headers reports a header before any path, a block without a leading slash, and a header without a colon', async () => {

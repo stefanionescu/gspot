@@ -2,7 +2,6 @@ import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
 
 // aliases
 export const IMPORT_CONDITIONS = new Set(['node', 'import', 'default']);
-export const LOCAL_PATH_PREFIX = './';
 
 // biome config
 export const BIOME_TYPESCRIPT_FILES = ['**/*.{ts,tsx,mts,cts,astro,vue,svelte}'];

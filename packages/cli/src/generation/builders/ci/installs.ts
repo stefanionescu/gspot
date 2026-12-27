@@ -1,13 +1,13 @@
 import semver from 'semver';
 import { getUvPin } from '#cli/tools/pins.ts';
-import { getRequired } from '#cli/system/maps.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { getRequired } from '#cli/system/tables.ts';
 import { findEnclosingFolder } from '#cli/system/paths.ts';
 import type { FrozenLockfile } from '#cli/types/generation.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { PACKAGE_JSON, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
+import { quoteArgument, formatCommandLine } from '#cli/system/text/messages.ts';
 import type { PackageManagerPin, PackageManagerCommand } from '#cli/types/repository.ts';
 import { buildPackageManagerField, findWrittenPackageManager } from '#cli/repository/projects/package-manager.ts';
 
@@ -73,11 +73,9 @@ function formatPackageManagerLine(
                   '--',
                   ...packageManagerCommand,
               ];
-    const line = command
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
+    const line = formatCommandLine(command);
     if (scopePath === '') return line;
-    const quotedScope = UNQUOTED_ARGUMENT.test(scopePath) ? scopePath : `'${scopePath.replaceAll("'", "'\"'\"'")}'`;
+    const quotedScope = quoteArgument(scopePath);
     return `(cd ${quotedScope} && ${line})`;
 }
 

@@ -1,15 +1,14 @@
 import type { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
-import { getRequired } from '#cli/system/maps.ts';
-import { findValueAt } from '#cli/system/tables.ts';
 import { buildSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { DETECTED_SETTINGS } from '#cli/config/generation/setup.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
+import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
+import { isTable, getRequired, findValueAt } from '#cli/system/tables.ts';
 import type { WrittenTable, WrittenTables } from '#cli/types/generation.ts';
 import { findSetting, getSettingValue } from '#cli/settings/values/inherit.ts';
 
@@ -17,12 +16,7 @@ function isInheritedValueChanged(
     { name, key, segments }: { name: string; key: string; segments: string[] },
     { writtenTable, tables, settings }: WrittenTables,
 ): boolean {
-    const consumers = tables.filter(
-        ({ scopePath }) =>
-            writtenTable.scopePath === '' ||
-            scopePath === writtenTable.scopePath ||
-            scopePath.startsWith(`${writtenTable.scopePath}/`),
-    );
+    const consumers = tables.filter(({ scopePath }) => isInFolder(scopePath, writtenTable.scopePath));
     const omitted = structuredClone(writtenTable.table);
     Reflect.deleteProperty(findValueAt(omitted, segments.slice(0, -1)) as TomlTable, name);
     const changed = { ...settings };
@@ -47,8 +41,7 @@ function stripFieldValue(
     written: WrittenTables,
     segments: string[],
 ): Array<[string, unknown]> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || value instanceof Date)
-        return [[name, value]];
+    if (!isTable(value)) return [[name, value]];
     const stripped = stripTableDefaults(value, written, segments);
     // A table that held only defaults goes away with them, and a table that was written empty stays.
     return Object.keys(stripped).length === 0 && Object.keys(value).length > 0 ? [] : [[name, stripped]];

@@ -5,9 +5,9 @@ import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { USED_SOURCE, UNUSED_FUNCTION } from '#tests/config/integration/python.ts';
+import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 test('python/vulture reports an unused function at its line and passes once it goes', async () => {
     await using sandbox = await createGitSandbox({
@@ -25,7 +25,5 @@ test('python/vulture reports an unused function at its line and passes once it g
     expect(failedRows).toStrictEqual([{ file: 'totals.py', line: 12, rule: 'unused-function' }]);
     await writeFile(join(sandbox.path, 'totals.py'), USED_SOURCE);
     const corrected = await spawnCommand(command, options);
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const correctedRows = listFindingRows(runReportSchema.parse(JSON.parse(corrected.stdout)));
-    expect(correctedRows).toStrictEqual([]);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'python/vulture', scope: '' }]);
 });

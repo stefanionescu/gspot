@@ -23,6 +23,7 @@ can_import = []
 name = "inner"
 paths = ["app/inner/**"]
 `;
+export const QUOTED_RULE_TABLES = BARE_FOLDER_RULE_TABLES.replace('name = "storage"', `name = 'shared "storage"'`);
 export const BARE_FOLDER_SETTING_CASES = [
     {
         setting: 'test_files',

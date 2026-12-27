@@ -8,6 +8,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
+import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
@@ -225,4 +226,35 @@ test('init --from a CRLF template writes gspot.toml with LF lines alone', async 
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
     expect(written).toContain('# Keep modules short.\n[limits]\nmax_file_lines = 100\n');
     expect(written).not.toContain('\r');
+});
+
+test.each([
+    { name: 'a project setting', width: 160, format: '[format]\nprint_width = 160\n' },
+    {
+        name: 'a local override excluded from the template',
+        width: 120,
+        format: '[[format.override]]\npaths = ["**/*.sql"]\nprint_width = 160\n',
+    },
+])('init --from and install resolve SQL width for $name', async ({ format, width }) => {
+    using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
+    await using team = await testdir({ 'gspot.toml': `configurations = ["format", "sql"]\n${format}` });
+    await using sandbox = await createGitSandbox({ 'q.sql': 'SELECT 1;\n' });
+    const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml'), '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    if (width === 120)
+        expect(JSON.parse(result.stdout)).toMatchObject({
+            plan: {
+                from: {
+                    leftOutSettings: [{ key: 'format.override' }],
+                },
+            },
+        });
+    const settings = join(sandbox.path, 'gspot.toml');
+    const config = join(sandbox.path, getManifestTarget('sql', 'sqlfluff.cfg'));
+    const before = await readFile(settings, 'utf8');
+    expect(await readFile(config, 'utf8')).toContain(`max_line_length = ${String(width)}\n`);
+    const installed = await runGspot(sandbox.path, ['install']);
+    expect(installed.code, installed.stderr).toBe(0);
+    expect(await readFile(settings, 'utf8')).toBe(before);
+    expect(await readFile(config, 'utf8')).toContain(`max_line_length = ${String(width)}\n`);
 });

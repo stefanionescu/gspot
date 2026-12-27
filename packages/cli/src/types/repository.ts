@@ -99,8 +99,6 @@ export type ScopeFolder = {
     origin: 'root' | typeof SETTINGS_FILE | 'project';
 };
 
-export type FileKindRules = { generatedPaths: GeneratedPathRule[]; attributes: Repository['attributes'] };
-
 export type SelectionScope = {
     path: string;
     configurations: Configuration[];
@@ -185,9 +183,9 @@ export type CommandSearch = Pick<LintCommandSearch, 'tools'> & {
     miseTasks: ReadonlyMap<string, string>;
 };
 
-export type LintCommandPlace = { file: string; text: string; source: LintCommand['source'] };
+export type LintCommandFile = { path: string; text: string; source: LintCommand['source'] };
 
-export type LintCommandPackage = { place: LintCommandPlace; manifest: PackageJson };
+export type LintCommandPackage = { commandFile: LintCommandFile; manifest: PackageJson };
 
 export type RepositoryHooks = { hooksPath: string; hooks: RepositorySetup['hooks'] };
 
@@ -257,7 +255,7 @@ export type PushBaseSearch = {
 
 export type MergeBase = { hash?: string; note?: string };
 
-export type ChangedPaths = { reference: string; paths?: string[]; commits?: string[]; note?: string };
+export type ChangedPaths = { reference: string; paths?: string[]; commits?: string[]; range?: string[]; note?: string };
 
 export type UntrackedFiles = { paths: string[]; unreadablePaths: string[] };
 
@@ -266,7 +264,7 @@ export type TreeStatus = {
     unstaged: string[];
     untracked: UntrackedFiles;
     hasStagedChanges: boolean;
-    hasUnstagedChanges: boolean;
+    matchesIndex: boolean;
 };
 
 type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -274,11 +272,6 @@ type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string
 export type GitEnvironment = { variables: Record<string, string | undefined> } | { failure: SpawnResult };
 
 export type GitLookup = { root: string; environment: Record<string, string | undefined> } | { failure: SpawnResult };
-
-export type RepositoryReadOptions = {
-    generatedPaths: GeneratedPathRule[];
-    scopes: Array<Pick<ScopeFolder, 'path' | 'configurations'>>;
-};
 
 export type ConfigurationRequest = {
     repository: Repository;

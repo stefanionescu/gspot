@@ -1,7 +1,7 @@
 route_files = ["+page.*", "+layout.*", "+server.*", "+error.*"]
 
 [configuration]
-description = "Svelte components: markup and script rules, HTML injection and DOM checks at both levels, and typing rules at level all."
+description = "Check Svelte components with svelte-check."
 requires = ["javascript"]
 suggests = ["typescript", "css"]
 title = "Svelte"

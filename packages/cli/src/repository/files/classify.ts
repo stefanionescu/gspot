@@ -1,6 +1,5 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
-import { getExtension } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { tagFile } from '#cli/repository/files/tags.ts';
@@ -8,13 +7,14 @@ import { getPointerPath } from '#cli/manifests/configs.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { MARKERS, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 
 import type {
+    Repository,
     TrackedFile,
-    FileKindRules,
     GeneratedPathRule,
     RepositoryListing,
     FileClassification,
@@ -42,17 +42,6 @@ import {
     GENERATOR_OUTPUT_BANNERS,
 } from '#cli/config/repository/files.ts';
 
-function findConfiguredKind(path: string, rules: FileKindRules): FileClassification | undefined {
-    const attribute = findAttributeKind(rules.attributes.get(path));
-    if (attribute !== undefined) return attribute;
-    const generated = rules.generatedPaths.find(
-        (rule) =>
-            (rule.scopePath === '' || path === rule.scopePath || path.startsWith(`${rule.scopePath}/`)) &&
-            rule.isMatch(path),
-    );
-    return generated === undefined ? undefined : { kind: 'generated', origin: generated.configuration };
-}
-
 function findAttributeKind(attributes: Record<string, string> | undefined): FileClassification | undefined {
     if (attributes === undefined) return undefined;
     const generated = attributes[GENERATED_ATTRIBUTE];
@@ -72,8 +61,7 @@ function isLicenseFile(path: string): boolean {
 function findGeneratedKind(path: string, prefix: Buffer): FileClassification | undefined {
     if (path === GSPOT_PATHS.valePackages || path.startsWith(`${GSPOT_PATHS.valePackages}/`))
         return { kind: 'vendored', origin: KIND_ORIGINS.gspot };
-    if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`))
-        return { kind: 'generated', origin: KIND_ORIGINS.gspot };
+    if (isInFolder(path, GSPOT_FOLDER)) return { kind: 'generated', origin: KIND_ORIGINS.gspot };
     if (BUILD_LAUNCHERS.has(posix.basename(path))) return { kind: 'generated', origin: KIND_ORIGINS.buildLauncher };
     const start = prefix.subarray(0, BANNER_BYTES).toString('utf8');
     return hasGeneratedHeader(start) || GENERATOR_OUTPUT_BANNERS.some(({ pattern }) => pattern.test(start))
@@ -101,13 +89,13 @@ function detectManagedDocument(root: string, file: RepositoryListing['files'][nu
 
 function detectFileKind(
     file: { root: string; listed: RepositoryListing['files'][number]; isBinary: boolean },
-    rules: FileKindRules,
+    attributes: Repository['attributes'],
 ): FileClassification {
     const { root, listed, isBinary } = file;
     const { path, prefix } = listed;
-    const configured = findConfiguredKind(path, rules);
+    const configured = findAttributeKind(attributes.get(path));
     if (configured) return configured;
-    if (isBinary && rules.attributes.get(path)?.[TEXT_ATTRIBUTE] !== SET_STATE)
+    if (isBinary && attributes.get(path)?.[TEXT_ATTRIBUTE] !== SET_STATE)
         return { kind: 'binary', origin: KIND_ORIGINS.content };
     if (isLicenseFile(path)) return { kind: 'vendored', origin: KIND_ORIGINS.license };
     const managed = findGeneratedKind(path, prefix);
@@ -135,9 +123,7 @@ function buildGeneratedPathRule(scopePath: string, configuration: Configuration)
     if (paths.length === 0) return undefined;
     return {
         configuration: name,
-        scopePath: paths.every((path) => scopePath === '' || path === scopePath || path.startsWith(`${scopePath}/`))
-            ? scopePath
-            : '',
+        scopePath: paths.every((path) => isInFolder(path, scopePath)) ? scopePath : '',
         isMatch: buildPathMatcher(paths),
     };
 }
@@ -145,10 +131,10 @@ function buildGeneratedPathRule(scopePath: string, configuration: Configuration)
 export function buildTrackedFile(
     root: string,
     file: RepositoryListing['files'][number],
-    rules: FileKindRules,
+    attributes: Repository['attributes'],
 ): TrackedFile {
     const tagged = tagFile(file);
-    const kind = detectFileKind({ root, listed: file, isBinary: tagged.isBinary }, rules);
+    const kind = detectFileKind({ root, listed: file, isBinary: tagged.isBinary }, attributes);
     return {
         path: file.path,
         kind: kind.kind,
@@ -159,13 +145,24 @@ export function buildTrackedFile(
     };
 }
 
-export function listConfigurationGeneratedPaths(selected: Map<string, Configuration[]>): GeneratedPathRule[] {
-    return selected
-        .entries()
-        .flatMap(([scopePath, configurations]) =>
-            configurations.flatMap((configuration) => buildGeneratedPathRule(scopePath, configuration) ?? []),
-        )
-        .toArray();
+/**
+A workspace can contain scopes that gspot.toml never names. Wait for detection to finish before applying their output
+patterns. An explicit Git attribute takes precedence over a configuration.
+*/
+export function markGeneratedFiles(
+    files: TrackedFile[],
+    scopes: ReadonlyArray<{ path: string; configurations: Configuration[] }>,
+): void {
+    const rules = scopes.flatMap(({ path, configurations }) =>
+        configurations.flatMap((configuration) => buildGeneratedPathRule(path, configuration) ?? []),
+    );
+    for (const file of files) {
+        if (file.kindOrigin === GITATTRIBUTES_FILE) continue;
+        const generated = rules.find((rule) => isInFolder(file.path, rule.scopePath) && rule.isMatch(file.path));
+        if (generated === undefined) continue;
+        file.kind = 'generated';
+        file.kindOrigin = generated.configuration;
+    }
 }
 
 export function listGeneratedPaths(files: TrackedFile[]): ReadonlySet<string> {

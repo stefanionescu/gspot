@@ -10,6 +10,7 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import * as installers from '#cli/tools/installers/install.ts';
+import type { CommandFailureJson } from '#cli/types/system.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { GENERATED_WRITE_MESSAGE } from '#tests/config/commands/setup.ts';
@@ -29,7 +30,12 @@ test('init keeps the old config file when the generated one cannot be written', 
     });
     const refused = await runGspot(sandbox.path, ['init', '--configurations', 'spelling', '--json']);
     expect(refused.code).toBe(2);
-    expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'unexpected' });
+    const { error, message } = JSON.parse(refused.stdout) as CommandFailureJson;
+    expect(error).toBe('writing');
+    expect(message).toContain('Already changed gspot.toml');
+    expect(message).toContain(getManifestTarget('spelling', 'typos.toml'));
+    expect(message).toContain(GENERATED_WRITE_MESSAGE);
+    expect(message).toContain('gspot install');
     expect(await readFile(join(sandbox.path, 'typos.toml'), 'utf8')).toBe(authored);
 });
 
@@ -47,7 +53,7 @@ test.each([
 ])('the last line of init: $name', async ({ manifest, next }) => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using sandbox = await createGitSandbox({ 'package.json': manifest });
-    const result = await runGspot(sandbox.path, ['init', '--configurations', 'gspot']);
+    const result = await runGspot(sandbox.path, ['init']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.stdout.trimEnd().split('\n').at(-1)).toBe(next);
 });

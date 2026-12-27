@@ -25,15 +25,24 @@ export const SCOPE_OPTION = '--scope <path>';
 export const SKIP_OPTION = '--skip <checks>';
 
 // command help
+export const REMOVED_SETTINGS_NOTE =
+    'Adding the configuration again uses its defaults. Restore previous settings from Git.';
 const SCOPE_HELP = 'Apply to one project folder, by its path from the repository root, such as services/api';
+const SETUP_OPTION_HELP = {
+    [FROM_OPTION]: "Start from another repository's gspot.toml",
+    [CONFIGURATIONS_OPTION]:
+        'Select these configurations at the root. Include all detected configurations or use --from to record exclusions',
+    [LEVEL_OPTION]: 'Choose basic or all. Without a template, the default is basic',
+} as const;
 export const COMMAND_HELP = {
     scan: {
-        summary: 'Try gspot on a copy of this repository, and change nothing',
+        summary: 'Try gspot on a copy of the staged files',
         group: 'Set up a repository:',
         description:
-            'Try gspot on a temporary copy of your tracked files, with staged changes and without unstaged ones, so your repository stays as it is. In the copy, gspot writes what init writes, installs the tools, and runs the checks at the default level with no fixes. It runs no tests, no build, and no check that loads project code. It still loads your Prettier config, and it runs your installed ESLint, Stylelint, and TypeScript, so run it only on code that you trust.\n\nThe report gives the totals, the findings by category with three examples each, the files that differ from the format that gspot uses, how long each tool took on this scan, the plan of init, and the next steps.\n\nnpm, uv, and mise keep their download caches, so a second scan downloads no tool again, and tools that mise installs stay on this computer. Each scan still asks GitHub for the pinned releases, so set GITHUB_TOKEN if you scan often. After init, run `gspot check` instead.',
+            'Run gspot before setup. The scan copies the Git index, including staged edits. It leaves unstaged changes out. Use --from, --configurations and --level to preview the same setup you plan to use with init.\n\nThe scan installs tools in the copy and runs checks without fixes, tests or builds. Run it only in a project you trust. It can load your Prettier config and run local copies of ESLint, Stylelint and TypeScript. Package managers keep their download caches, and tools installed by mise stay on this computer.\n\nThe report shows what init plans to write, which checks ran and what they found. Use --json for every finding. After init, run `gspot check` instead.',
         arguments: {},
         options: {
+            ...SETUP_OPTION_HELP,
             '--json': 'Print the report as JSON, with every finding',
         },
         exitCodes: [
@@ -50,10 +59,7 @@ export const COMMAND_HELP = {
             'Find the configurations this repository needs and print a plan. gspot writes gspot.toml and the generated files: config files for the tools, rule files for coding agents, and Git hooks. CI starts off: call gspot from your own pipeline, or run `gspot set ci.enabled true` to let gspot write one.\n\ninit deletes your tool configs that gspot replaces. Each one must be committed unchanged, so `git show HEAD:<path>` can restore it. Then init installs the tools and turns on the Git hooks, as `gspot install` does. It runs no checks. Its last line names the commands to run next.\n\nWith --from, init also selects the configurations of the gspot.toml of another repository, and copies its settings that fit any repository. The plan lists each one it leaves out.',
         arguments: {},
         options: {
-            [FROM_OPTION]: "Start from another repository's gspot.toml",
-            [CONFIGURATIONS_OPTION]:
-                'Use these configurations at the root; repeat the flag or separate names with commas',
-            [LEVEL_OPTION]: 'Start at this level. Default: basic',
+            ...SETUP_OPTION_HELP,
         },
         exitCodes: [
             ['0', 'The plan was written, and the tools are installed.'],
@@ -67,7 +73,7 @@ export const COMMAND_HELP = {
         summary: 'Write the generated files, install the tools, and turn on the Git hooks in this clone',
         group: 'Set up a repository:',
         description:
-            'Write the generated files again from gspot.toml: config files for the tools, rule files, Git hooks, and the CI workflow. install replaces the generated files that gspot owns, and does not change gspot.toml.\n\nThen install the tools that gspot.toml needs, at the pinned versions:\n  - npm tools into .gspot/node_modules, from the lockfile in .gspot/\n  - Python tools into .gspot/.venv, from .gspot/uv.lock\n  - the other tools with mise, from .gspot/mise.toml\n\ninstall writes each missing or outdated lockfile. Commit the lockfiles.\n\nWhen nothing needs to change, install prints `No change`.\n\ninstall also sets the Git setting core.hooksPath to .gspot/hooks, or removes it when you set hooks.enabled to false. When another hook manager runs the hooks, install prints the line to add to each hook instead. Without mise, install names the tools that you must install yourself.',
+            'Write the generated files again from gspot.toml: config files for the tools, rule files, Git hooks, and the CI workflow. install replaces the generated files that gspot owns, and does not change gspot.toml.\n\nThen install the tools that gspot.toml needs, at the pinned versions:\n  - npm tools into .gspot/node_modules, from the lockfile in .gspot/\n  - Python tools into .gspot/.venv, from .gspot/uv.lock\n  - the other tools with mise, from .gspot/mise.toml\n\nCommit the lockfiles that install creates or updates. The release age setting applies to packages from npm and PyPI. It does not delay separate binary downloads.\n\nInstall your project dependencies with your package manager. Installing the tools does not install your JavaScript dependencies.\n\nWhen nothing needs to change, install prints `No change`.\n\ninstall also sets the Git setting core.hooksPath to .gspot/hooks, or removes it when you set hooks.enabled to false. When another hook manager runs the hooks, install prints the line to add to each hook instead. Without mise, install names the tools that you must install yourself.',
         arguments: {},
         options: {},
         exitCodes: [
@@ -126,8 +132,7 @@ export const COMMAND_HELP = {
     remove: {
         summary: 'Turn off the checks of a language, framework, or tool, with a reason',
         group: 'Change gspot.toml:',
-        description:
-            'Remove configurations, then write the generated files again. gspot.toml keeps your reason, so gspot does not suggest them again. `gspot add` undoes it.\n\nOnce no scope selects a configuration, remove also deletes the ignores of its checks.\n\ngspot refuses to remove a configuration that another selected configuration needs.',
+        description: `Remove configurations and update the generated files. gspot.toml keeps your reason so gspot stops suggesting them. ${REMOVED_SETTINGS_NOTE}\n\nWhen no scope uses a configuration, gspot removes its settings and ignores. Remove any configurations that require it first.`,
         arguments: {
             [CONFIGURATIONS_ARGUMENT]: 'Names from gspot list',
         },
@@ -238,7 +243,8 @@ export const COMMAND_HELP = {
     explain: {
         summary: 'Explain a check, lint rule, configuration, setting, or file',
         group: 'Look up:',
-        description: 'Explain one thing: what it means, its state in this repository, and the commands that change it.',
+        description:
+            'Look up a check, rule, configuration, setting or file. For a lint rule, add --verbose to include the full explanation when the tool supplies one.',
         arguments: {
             [SUBJECT_ARGUMENT]:
                 'A check (python/ruff), a configuration (python), a setting (limits.max_file_lines), or a file (./src/app.ts)',
@@ -252,18 +258,21 @@ export const COMMAND_HELP = {
                 'gspot knows no subject with this name, a ./ path is not a repository file, or gspot.toml is not valid.',
             ],
         ],
-        example: 'gspot explain python/ruff',
+        example: 'gspot explain python/ruff F401 --verbose',
     },
     doctor: {
         summary: 'Find setup problems and print the command that fixes each one',
         group: 'Look up:',
         description:
-            'Find setup problems: missing or wrong tool versions, Git hooks that do not run, and a gspot version other than the pinned one.\n\nEach problem line says how to fix it: a command, or what to change.',
+            'Check the installed tools, project environments, generated files, Git hooks and gspot version. Each problem includes a command to run or a setting to change.',
         arguments: {},
         options: {},
         exitCodes: [
             ['0', 'No problem found.'],
-            ['1', 'A tool or a Git hook is not ready, or the repository pins another gspot version.'],
+            [
+                '1',
+                'A tool, project environment or hook needs attention, generated files are stale or the pinned version differs.',
+            ],
             ['2', 'doctor could not finish.'],
         ],
         example: 'gspot doctor',

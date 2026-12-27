@@ -150,13 +150,13 @@ export const ORDER_KEYS = {
             line: 1,
             fingerprint: 'orders.orders(currency_code)',
             message:
-                'orders.orders(currency_code) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+                'orders.orders(currency_code) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
         },
         {
             line: 1,
             fingerprint: 'orders.orders(customer_id)',
             message:
-                'orders.orders(customer_id) is a foreign key, but no index starts with these columns and no primary or unique key uses only these columns.',
+                'orders.orders(customer_id) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
         },
     ],
 } as const;

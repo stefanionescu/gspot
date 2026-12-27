@@ -1,0 +1,73 @@
+---
+import Tile from '#docs/components/Tile.astro';
+import Button from '#docs/components/Button.astro';
+import { INSTALL_SECTION } from '#docs/config/frame.ts';
+import InstallPill from '#docs/components/InstallPill.astro';
+---
+
+<section class="install-section" aria-labelledby="install-section-title">
+    <span class="install-section-mark">
+        <span class="install-section-pool" aria-hidden="true"></span>
+        <Tile art="mark-tile.png" size={120} />
+    </span>
+    <h2 class="install-section-title" id="install-section-title">{INSTALL_SECTION.title}</h2>
+    <InstallPill menuId="install-menu" />
+    <div class="install-section-action">
+        <Button kind="primary" href={INSTALL_SECTION.docs.href} chevron>{INSTALL_SECTION.docs.label}</Button>
+    </div>
+</section>
+
+<style>
+    .install-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        inline-size: 100%;
+        max-inline-size: calc(var(--width-content) + 2 * var(--space-gutter));
+        margin-inline: auto;
+        padding-inline: var(--space-gutter);
+        text-align: center;
+    }
+
+    .install-section-mark {
+        position: relative;
+        display: block;
+    }
+
+    /* A soft pool of the mark's blue lies on the floor under the tile. */
+    .install-section-pool {
+        position: absolute;
+        inset: auto -30% -26%;
+        block-size: 46%;
+        background: radial-gradient(
+            50% 50% at 50% 50%,
+            rgb(36 87 255 / 30%),
+            rgb(36 87 255 / 10%) 40%,
+            rgb(255 122 26 / 6%) 55%,
+            transparent 75%
+        );
+        filter: blur(20px);
+        pointer-events: none;
+    }
+
+    .install-section-title {
+        margin-block: 48px -0.1em;
+        padding-block-end: 0.1em;
+        background: linear-gradient(to bottom, var(--color-heading-start), var(--color-heading-end));
+        background-clip: text;
+        color: transparent;
+        font-size: var(--font-size-h2);
+        font-weight: 500;
+        line-height: var(--line-height-h2);
+        letter-spacing: var(--tracking-h2);
+        text-wrap: balance;
+    }
+
+    .install-section :global(.install-pill) {
+        margin-block-start: 40px;
+    }
+
+    .install-section-action {
+        margin-block-start: 28px;
+    }
+</style>

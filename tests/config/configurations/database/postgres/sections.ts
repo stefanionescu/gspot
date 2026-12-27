@@ -278,3 +278,37 @@ CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
 `,
     message: 'Write this title as `Internal functions: Text`.',
 } as const;
+
+export const STATEMENT_SECTIONS = (
+    [
+        ['Views', 'CREATE MATERIALIZED VIEW shop.summary AS SELECT 1 AS id;'],
+        ['Tables', 'CREATE TABLE shop.snapshot AS SELECT 1 AS id;'],
+        ['Tables', 'DROP TABLE shop.users;'],
+        ['Views', 'DROP VIEW shop.summary;'],
+        ['Tables', 'ALTER TABLE shop.users RENAME TO customers;'],
+        ['Views', 'ALTER VIEW shop.summary RENAME TO totals;'],
+        ['Tables', 'ALTER TABLE shop.users SET SCHEMA archive;'],
+        ['Views', 'ALTER VIEW shop.summary SET SCHEMA archive;'],
+        ['Rows', "UPDATE shop.users SET name = 'Adam';"],
+        ['Buckets', "UPDATE storage.buckets SET name = 'avatars';"],
+        ['Rows', 'DELETE FROM shop.users;'],
+        ['Buckets', 'DELETE FROM storage.buckets;'],
+        ['Roles', "ALTER ROLE reader SET search_path TO 'shop';"],
+        ['Data API', "ALTER ROLE reader SET pgrst.db_schemas TO 'shop';"],
+    ] as const
+).map(([section, statement]) => ({
+    statement,
+    section,
+    wrong: `${BANNER_LINE}
+-- Grants
+${BANNER_LINE}
+
+${statement}
+`,
+    right: `${BANNER_LINE}
+-- ${section}
+${BANNER_LINE}
+
+${statement}
+`,
+}));

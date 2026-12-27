@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
-import { getExtension } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { JSON_EXTENSION } from '#cli/config/parsers/formats.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 
 import {
     SLASH_COMMENT_FILES,
@@ -10,7 +10,7 @@ import {
 } from '#cli/config/generation/builders.ts';
 
 export function formatHeader(path: string, notes: string[] = []): string {
-    if (path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)) return '';
+    if (isInFolder(path, GSPOT_FOLDER)) return '';
     const extension = getExtension(path);
     const isSlashComment = SLASH_COMMENT_EXTENSIONS.has(extension) || SLASH_COMMENT_FILES.has(posix.basename(path));
     if (!isSlashComment && extension === JSON_EXTENSION) return '';

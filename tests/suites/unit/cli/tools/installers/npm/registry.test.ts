@@ -17,6 +17,16 @@ test.each([...NPMRC_REFUSALS])('an invalid .npmrc setting stops the registry rea
     expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
 });
 
+test('encoded credentials stay encoded in the registry settings', async () => {
+    const registry = 'https://user%40example.test:pa%25ss@example.test/';
+    await using sandbox = await testdir({
+        '.npmrc': `@company:registry=${registry}\n`,
+        'package.json': '{"private":true}',
+    });
+    const environment = await readRegistryEnvironment(sandbox.path);
+    expect(environment['npm_config_@company:registry']).toBe(registry);
+});
+
 test('npm settings refer to private environment values and Bun receives the same registry', async () => {
     await using sandbox = await testdir({
         '.npmrc': 'registry=https://packages.example/\n',

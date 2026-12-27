@@ -2,7 +2,7 @@ allowed_words = ["YAML"]
 
 [configuration]
 always_selected = true
-description = "YAML files: valid syntax, unique keys, used anchors, quoted ambiguous values, and the .yml extension."
+description = "Find YAML syntax errors before a tool reads the file."
 title = "YAML"
 
 [files]

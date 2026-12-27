@@ -1,19 +1,17 @@
-import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { FILE_LINE_PATTERN } from '#tests/config/engine/run.ts';
+import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each(['{file}', '{files}'])(
     '%s keeps filenames beginning with a dash out of tool options',
     async (placeholder) => {
         const command = [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts'),
+            ...SEARCH_COMMAND,
             '--text',
             'invalid',
             '--report',

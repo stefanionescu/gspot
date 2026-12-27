@@ -1,38 +1,61 @@
 ---
-title: Static sites
-description: "gspot turns on `site` for Astro with `@astrojs/sitemap`, Starlight, VitePress, Docusaurus, Eleventy, or a repository with a `sitemap.xml`."
+title: Check a static site
+description: "Build a static site, check links below a URL path and match a sitemap entry to a file."
 configurations: [site]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-A scope that depends on a server framework, such as Next.js, stays out. For another static site, run
-`gspot add site`, then `gspot install`.
+Check the built site for missing pages and unused styles.
 
-Before each push, gspot builds the site, then runs these checks:
+## Check a build
 
-<ChecksTable />
+For a project with the `site` configuration, install its dependencies and run this command at the repository root.
 
-Without `site.build_command`, gspot runs the `build` script with the package manager of the repository. The build runs
-in a copy of the tracked files, which also holds the files over `repository.max_file_kilobytes`, such as a video that a
-page imports. [`site.build_folder`](/docs/reference/gspot-toml/#site.build_folder) names the folder of the built files,
-`dist` unless you set it. For VitePress, Docusaurus, and Eleventy, `gspot init` and `gspot add site` set it to the
-folder that the tool writes. Set `site.build_command` when the `build` script does not fit.
+```shell
+gspot check --only site/sitemap,site/lychee
+```
 
-Run `gspot check --only site/sitemap,site/lychee` to build the site and check its sitemap and internal links. The checks
-read the built files without starting a server, and the link check makes no network requests.
+gspot runs the project's `build` script in a copy of the tracked files. It includes large assets that pages import.
+The checks compare the sitemap with the output and follow internal links without a server or network requests.
+
+If the project uses another command, set `site.build_command`.
+Set [`site.build_folder`](/docs/reference/gspot-toml/#site.build_folder) to the folder the build writes.
+
+## Select the site
+
+gspot detects Starlight, `@astrojs/sitemap`, VitePress, Docusaurus, Eleventy and `sitemap.xml`.
+It skips automatic selection when it finds a server framework such as Next.js.
+For another static site, run `gspot add site` and then `gspot install`.
 
 ## Sites below a URL path
 
-When your site deploys below a path such as `/docs/`, gspot reads that path from your sitemap index, and checks links and
-the sitemap against the built files. Without a sitemap index, gspot assumes the site deploys at `/`.
+If the sitemap index sits under `/docs/`, a link to `/docs/orders/` points to `index.html`
+in the `orders` folder of the build. Without a sitemap index, gspot takes `/` as the site root.
+Fix a missing page by correcting the link in the source or adding the page and rebuilding.
+
+If a page belongs outside the sitemap, list its path in
+[`site.allowed_unlisted_pages`](/docs/reference/gspot-toml/#site.allowed_unlisted_pages).
+For example, if your site builds to `dist`, leave off that folder when listing a status page.
+
+```toml title="gspot.toml"
+[site]
+allowed_unlisted_pages = { value = ["404.html", "status/index.html"], reason = "The status page is for operators." }
+```
+
+## Check the generated HTML
+
+`site/html-validate` checks the final HTML. It includes navigation and controls that plugins add.
+If a finding repeats on many pages, fix the component or the build step that writes it.
+For example, give each navigation region a distinct name and each copy button an explicit `type="button"`.
 
 ## Unused styles
 
-`site/purgecss` reports each selector in the built styles that no built page uses, when the selector also appears in the
-style sheets or component style blocks of the scope. When a script adds a class at run time, no built page holds it, so
-the check reports it. List such classes with a reason:
+`site/purgecss` reports a selector in the built CSS when no page uses it and the source styles contain it.
+If a script adds the class after the page loads, name the class and explain when it appears.
 
 ```shell
-gspot set site.allowed_classes menu-open --reason "The menu script adds it."
+gspot set site.allowed_classes menu-open --reason "The menu script adds it when the menu opens."
 ```
+
+<ChecksTable />

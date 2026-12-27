@@ -3,13 +3,12 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
+import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
-import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import type { Sections, Migration, MigrationLayout, MigrationSection } from '#cli/types/configurations/postgres.ts';
 
 import {
     readParsedMigrations,
@@ -19,6 +18,13 @@ import {
     listRowSecurityEdits,
     listStatementFindings,
 } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
+import type {
+    Sections,
+    Migration,
+    MigrationCheck,
+    MigrationLayout,
+    MigrationSection,
+} from '#cli/types/configurations/postgres.ts';
 import {
     CRON_SCHEMA,
     KIND_SECTIONS,
@@ -201,7 +207,7 @@ async function checkSections(session: Session, planned: PlannedCheck): Promise<C
     });
 }
 
-export const POSTGRES_SECTIONS_CHECKS: Readonly<Record<string, CheckCode>> = {
+export const POSTGRES_SECTIONS_CHECKS: Readonly<Record<string, MigrationCheck>> = {
     'postgres/sections': {
         check: checkSections,
         fix: (session, planned) => fixLayoutEdits(session, planned, [listRowSecurityEdits], 'reordered'),

@@ -6,8 +6,8 @@ import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 
 async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
@@ -17,14 +17,7 @@ async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
                 command_check: [
                     {
                         id: 'sandbox/report',
-                        command: [
-                            process.execPath,
-                            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-                            '--line',
-                            '{file}',
-                            '--exit',
-                            '1',
-                        ],
+                        command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
                         paths: ['src/**'],
                         stage: 'push',
                         output: { format: 'regex', pattern: '(?<message>.+)' },

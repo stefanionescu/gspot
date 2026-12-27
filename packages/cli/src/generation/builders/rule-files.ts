@@ -6,12 +6,12 @@ import { listRuleFiles } from '#cli/manifests/read.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Level, Scope } from '#cli/types/settings.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
-import { stripTrailingSlashes } from '#cli/system/paths.ts';
 import { packageFolder } from '#cli/system/package/assets.ts';
 import { ROOT_SCOPE_MARK } from '#cli/config/repository/setup.ts';
 import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import { SETTING_PLACEHOLDER } from '#cli/config/repository/files.ts';
+import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
 import type { RuleFile, RuleFileSection } from '#cli/types/generation.ts';
 import { detectConditions } from '#cli/repository/detection/configurations.ts';
 import { BLANK_LINE, ALL_LEVEL_MARKER } from '#cli/config/generation/builders.ts';
@@ -125,7 +125,7 @@ export function readRuleFiles(session: Pick<Session, 'settings' | 'scopes' | 're
             ruleFiles.exclude.every((excluded) => {
                 const folder = stripTrailingSlashes(excluded);
                 const rulePath = `${GSPOT_PATHS.rules}/${path}`;
-                return folder !== '' && rulePath !== folder && !rulePath.startsWith(`${folder}/`);
+                return !isInFolder(rulePath, folder);
             }),
         );
     for (const { source, path } of shipped) {

@@ -1,16 +1,16 @@
 import { posix } from 'node:path';
 import { isUtf8 } from 'node:buffer';
-import { getExtension } from '#cli/system/paths.ts';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { DependencyFile } from '#cli/types/parsers.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
+import { isInFolder, getExtension } from '#cli/system/paths.ts';
 import { findProjectFolder } from '#cli/repository/detection/scopes.ts';
 import { RUNTIME_TAG, PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { EVERY_REPOSITORY_EVIDENCE } from '#cli/config/repository/files.ts';
-import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 import { listToolOnlyPackages } from '#cli/repository/projects/dependencies.ts';
-import { buildPathMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { buildPathMatcher, escapeGlobLiteral, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
 import type {
     Repository,
@@ -22,16 +22,10 @@ import type {
 
 function buildScopeContents(files: TrackedFile[], dependencyFiles: DependencyFile[], scopePath: string): ScopeContents {
     const scopeFiles = files.filter(
-        (file) =>
-            file.kind === 'source' &&
-            !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
-            (scopePath === '' || file.path === scopePath || file.path.startsWith(`${scopePath}/`)),
+        (file) => file.kind === 'source' && !isInFolder(file.path, GSPOT_FOLDER) && isInFolder(file.path, scopePath),
     );
     const extensionCounts = new Map<string, number>();
-    const scopeDependencyFiles = dependencyFiles.filter(
-        (dependencyFile) =>
-            scopePath === '' || dependencyFile.path === scopePath || dependencyFile.path.startsWith(`${scopePath}/`),
-    );
+    const scopeDependencyFiles = dependencyFiles.filter((dependencyFile) => isInFolder(dependencyFile.path, scopePath));
     const runtimes = new Map([
         ...scopeFiles.flatMap((file) =>
             file.tags
@@ -73,7 +67,7 @@ function findContentEvidence(
     contents: ScopeContents,
 ): DetectionEvidence | undefined {
     for (const [path, pattern] of Object.entries(detect.content)) {
-        const scopeGlob = contents.scopePath.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const scopeGlob = escapeGlobLiteral(contents.scopePath);
         const isTarget = buildPathMatcher([scopeGlob === '' ? path : `${scopeGlob}/${path}`]);
         const file = contents.files.find((each) => {
             if (!isTarget(each.path)) return false;

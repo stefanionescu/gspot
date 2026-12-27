@@ -1,9 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sep, join, relative } from 'node:path';
+import { GspotError } from '#cli/system/errors.ts';
 import { findValueAt } from '#cli/system/tables.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
-import { GLOB_EXCLUDE, GLOB_EXCLUSION, UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { GLOB_EXCLUDE, GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { REASON_PLACEHOLDER, ESCAPED_GLOB_CHARACTERS } from '#cli/config/settings/file.ts';
 import type { TomlTable, IgnoreRecord, IgnoreRemoval, IgnoreSelector, UnselectedIgnore } from '#cli/types/settings.ts';
 
@@ -20,20 +22,25 @@ function listSelectorArguments(record: IgnoreSelector, location: { root: string;
         location === undefined ? path : formatArgumentSelector(location.root, location.cwd, path),
     );
     return [
-        ...(record.check === undefined
-            ? []
-            : [UNQUOTED_ARGUMENT.test(record.check) ? record.check : `'${record.check.replaceAll("'", "'\"'\"'")}'`]),
-        ...(record.rule === undefined
-            ? []
-            : [
-                  '--rule',
-                  UNQUOTED_ARGUMENT.test(record.rule) ? record.rule : `'${record.rule.replaceAll("'", "'\"'\"'")}'`,
-              ]),
-        ...paths.flatMap((path) => [
-            '--paths',
-            UNQUOTED_ARGUMENT.test(path) ? path : `'${path.replaceAll("'", "'\"'\"'")}'`,
-        ]),
+        ...(record.check === undefined ? [] : [quoteArgument(record.check)]),
+        ...(record.rule === undefined ? [] : ['--rule', quoteArgument(record.rule)]),
+        ...paths.flatMap((path) => ['--paths', quoteArgument(path)]),
     ];
+}
+
+function selectStoredPaths(matching: Set<IgnoreRecord>, paths: readonly string[]): string[] {
+    const stored = new Set([...matching].flatMap((record) => record.paths ?? []));
+    return paths.map((path) => {
+        const matches = [...stored].filter(
+            (value) => value === path || value.replaceAll(ESCAPED_GLOB_CHARACTERS, '$1') === path,
+        );
+        if (matches.length > 1)
+            throw new GspotError(
+                'arguments',
+                `--paths ${path} matches multiple saved selectors: ${matches.join(' and ')}. Use the escaped spelling to remove the literal first.`,
+            );
+        return matches[0] ?? path;
+    });
 }
 
 /**
@@ -47,10 +54,7 @@ export function formatIgnoreCommand(
     location?: { root: string; cwd: string },
 ): string {
     let reasonArgument = REASON_PLACEHOLDER;
-    if (record.reason !== undefined)
-        reasonArgument = UNQUOTED_ARGUMENT.test(record.reason)
-            ? record.reason
-            : `'${record.reason.replaceAll("'", "'\"'\"'")}'`;
+    if (record.reason !== undefined) reasonArgument = quoteArgument(record.reason);
     return [
         `gspot ${verb}`,
         ...listSelectorArguments(record, location),
@@ -79,15 +83,11 @@ export function mergeIgnore(table: TomlTable, ignore: TomlTable): void {
     } else delete matching['paths'];
 }
 
-export function removeRecordPaths(
-    records: readonly unknown[],
-    paths: readonly string[],
-    isMatch: (recordPath: string, path: string) => boolean,
-): unknown[] {
+export function removeRecordPaths(records: readonly unknown[], paths: readonly string[]): unknown[] {
     return records.flatMap((record) => {
         const written = findValueAt(record, ['paths']);
         if (typeof record !== 'object' || record === null || !Array.isArray(written)) return [record];
-        const kept = written.filter((recordPath: string) => paths.every((path) => !isMatch(recordPath, path)));
+        const kept = written.filter((recordPath: string) => !paths.includes(recordPath));
         if (kept.length === written.length) return [record];
         return kept.length === 0 ? [] : [{ ...record, paths: kept }];
     });
@@ -99,15 +99,11 @@ export function removeIgnores(table: TomlTable, options: IgnoreSelector): Ignore
     const matching = new Set(
         ignores.filter((ignore) => ignore.check === check && (rule === undefined || ignore.rule === rule)),
     );
+    const selected = paths === undefined ? undefined : selectStoredPaths(matching, paths);
     const kept = ignores.flatMap((ignore) => {
         if (!matching.has(ignore)) return [ignore];
-        if (paths === undefined) return [];
-        return removeRecordPaths(
-            [ignore],
-            paths,
-            (recordPath, path) =>
-                recordPath.replaceAll(ESCAPED_GLOB_CHARACTERS, '$1') === path.replaceAll(ESCAPED_GLOB_CHARACTERS, '$1'),
-        ) as IgnoreRecord[];
+        if (selected === undefined) return [];
+        return removeRecordPaths([ignore], selected) as IgnoreRecord[];
     });
     const changed = kept.filter((ignore) => !ignores.includes(ignore));
     const narrowed = ignores.filter((ignore) => matching.has(ignore) && !kept.includes(ignore));

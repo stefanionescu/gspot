@@ -1,3 +1,4 @@
+import { isInFolder } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -14,7 +15,7 @@ export function detectScopeFolders(files: TrackedFile[], dependencyFiles: Depend
     const sources = files.filter(
         (file) =>
             file.kind === 'source' &&
-            !(file.path === GSPOT_FOLDER || file.path.startsWith(`${GSPOT_FOLDER}/`)) &&
+            !isInFolder(file.path, GSPOT_FOLDER) &&
             !file.path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)) &&
             !toolOnlyPackages.has(file.path) &&
             !unparsed.has(file.path) &&

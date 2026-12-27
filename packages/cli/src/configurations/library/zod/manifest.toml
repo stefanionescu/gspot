@@ -1,7 +1,7 @@
 allowed_words = ["Zod"]
 
 [configuration]
-description = "Zod schemas: no unsafe APIs, and the replacement for each deprecated one."
+description = "Find unsafe or obsolete Zod APIs and see which methods to use instead."
 requires = ["javascript"]
 title = "Zod"
 

@@ -1,30 +1,30 @@
 ---
-title: Django
-description: "The `django` configuration adds Semgrep rules for the views and settings of a Django project."
+title: Django views
+description: "Use a named Django view for a redirect and find the Semgrep rule that checks the target."
 configurations: [django]
 ---
 
-gspot turns it on when the
-project depends on `django`.
+Semgrep flags unsafe uses of request data in Django views.
 
-## Semgrep rules
+## Redirect to a named view
 
-`security/semgrep` runs these rules on macOS and Linux before each push. The rules that follow request data report a
-value that reaches the call within one function:
+In this example a query parameter controls where the browser goes. Before a push, `security/semgrep` reports
+`gspot.django.request-data-in-redirect` on the argument to `redirect`.
 
-| Rule                                            | Reports                                                                                         |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `gspot.django.request-data-in-redirect`         | A redirect to a URL from the request, unless `url_has_allowed_host_and_scheme` checks it first. |
-| `gspot.django.request-data-in-file-path`        | A file opened by a path from the request, unless `os.path.basename` keeps only the name.        |
-| `gspot.django.request-data-in-outbound-request` | An outbound request, through `requests`, `httpx`, or `urlopen`, to a URL from the request.      |
-| `gspot.django.request-data-in-html-response`    | An `HttpResponse` whose content holds request data that `escape` did not escape.                |
-| `gspot.django.csrf-exempt`                      | A view with `@csrf_exempt`.                                                                     |
-| `gspot.django.insecure-cookie-setting`          | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, or `SESSION_COOKIE_HTTPONLY` set to `False`.     |
+```python title="orders/views.py"
+from django.shortcuts import redirect
 
-To accept a finding, ignore the rule with a reason:
 
-```shell title="example"
-gspot ignore security/semgrep --rule gspot.django.csrf-exempt --paths "payments/webhooks.py" --reason "The payment provider signs each webhook, and the view checks the signature."
+def finish(request):
+    return redirect(request.GET["next"])
 ```
 
-To add rules of your own, follow [Semgrep](/docs/security/#semgrep).
+If the destination is always the orders page, give that route the name `orders` and write
+`return redirect("orders")`. [Django resolves the view name](https://docs.djangoproject.com/en/stable/topics/http/shortcuts/#redirect)
+to its URL.
+
+## Check other uses of request data
+
+On macOS and Linux, Semgrep also checks file paths, outbound requests, HTML responses, and cookie settings.
+See the [Django rules](/docs/reference/configurations/django/#semgrep-rules) for each finding and
+[Semgrep](/docs/security/#semgrep) to add project rules.

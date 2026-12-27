@@ -97,3 +97,11 @@ test('an unreadable commit message file is named as typed', async () => {
         message: 'gspot cannot read the commit message file gone.txt.',
     });
 });
+
+test('the installed pre-commit hook uses staged files and cannot supply hook input', async () => {
+    await using sandbox = await testdir();
+    const result = await runGspot(sandbox.path, ['check', '--hook', 'pre-commit']);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('pre-push');
+    expect(result.stderr).toContain('commit-msg');
+});

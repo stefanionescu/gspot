@@ -1,8 +1,10 @@
 import { test, expect } from 'bun:test';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNREAD_CONFIG_MESSAGE } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { readPrintedRules } from '#cli/generation/setup/carryover/rules.ts';
 import { MARKDOWNLINT_SCRIPT_SAMPLE, MARKDOWNLINT_FILE_ORDER_SAMPLE } from '#tests/config/generation/carryover.ts';
 
 test('init compares the markdownlint table with what gspot runs', async () => {
@@ -88,4 +90,21 @@ test('init compares the printed commitlint rules for .commitlintrc.yaml, which c
         reasons: [],
         dropped: ['body-max-length', 'type-enum'],
     });
+});
+
+test('a timed out rule reader stops after the setup timeout and supplies no settings', async () => {
+    await using sandbox = await createGitSandbox({});
+    using run = fakeCommands(undefined, () =>
+        Promise.resolve({ code: 1, stdout: '', stderr: '', end: 'timed-out', duration: 60_000 }),
+    );
+    const printed = await readPrintedRules({
+        root: sandbox.path,
+        tool: process.execPath,
+        search: { folders: [] },
+        commandArguments: ['--print-config'],
+        hasSeverity: true,
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0]?.[1]?.timeoutSeconds).toBe(60);
+    expect(printed).toBeUndefined();
 });

@@ -91,7 +91,9 @@ test.each([...REPLACED_PYPROJECT_TABLES])(
         });
         await chmod(join(sandbox.path, path), 0o640);
         const { mode } = await stat(join(sandbox.path, path));
-        const { plan } = await applySandboxInit(sandbox.path, { configurations: [configuration] });
+        const { plan } = await applySandboxInit(sandbox.path, {
+            configurations: [...new Set([configuration, 'python'])],
+        });
         expect(plan.keep).toStrictEqual([{ path, note: expect.stringContaining(table) as string }]);
         await assertFileKept(sandbox.path, path, { text: previous, mode });
         expect(existsSync(join(sandbox.path, generated))).toBe(true);
@@ -107,7 +109,7 @@ test('at level basic, init keeps the config files of checks that are off', async
         'package.json':
             '{"name":"native-project","private":true,"commitlint":{"rules":{"type-enum":[2,"always",["special"]]}},"kept":[0,false,""]}\n',
     });
-    const { plan } = await planSandboxInit(sandbox.path, { configurations: ['gspot'], level: 'basic' });
+    const { plan } = await planSandboxInit(sandbox.path, { level: 'basic' });
     expect(plan.deleted).toStrictEqual([]);
     expect(plan.change.map(({ path }) => path)).toStrictEqual(['package.json']);
     expect(plan.write.map(({ path }) => path).filter((path) => /commitlint|syncpack/u.test(path))).toStrictEqual([]);
@@ -133,7 +135,9 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
         ];
         const before = await spawnCommand(command, { cwd: sandbox.path });
         expect(before, before.stderr).toMatchObject({ code: 0, stdout: '[]' });
-        const { plan } = await applySandboxInit(sandbox.path, { configurations: [...configurations] });
+        const { plan } = await applySandboxInit(sandbox.path, {
+            configurations: [...new Set([...configurations, 'javascript'])],
+        });
         expect(plan.deleted).toContainEqual({
             path: authoredConfiguration,
             note: expect.stringContaining('stylelint') as string,

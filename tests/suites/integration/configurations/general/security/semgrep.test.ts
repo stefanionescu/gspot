@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import type { Sandbox } from '#tests/types/setup.ts';
@@ -11,11 +10,11 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { SEMGREP_SANDBOX, BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 
 import {
     REPOSITORY_RULE,
@@ -23,12 +22,11 @@ import {
     MALFORMED_SEMGREP_RESULTS,
 } from '#tests/config/integration/security.ts';
 
-const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep'), host) === undefined;
+const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep')) === undefined;
 
 async function applyStagedSandboxChanges(sandbox: Sandbox, files: Record<string, string>): Promise<AsyncDisposable> {
     await using resources = new AsyncDisposableStack();
-    const removed = BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(files, path));
-    resources.use(await changeSandbox(sandbox, { files, removed }));
+    resources.use(await changeSandbox(sandbox, { files }));
     runGitStep(sandbox.root, ['add', '--all']);
     using generationSession = await openSession(sandbox.root);
     await writeEveryGeneratedFile(generationSession, openFiles(sandbox.root));

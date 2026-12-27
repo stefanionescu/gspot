@@ -1,30 +1,36 @@
 ---
-title: Setup prompt
-description: Paste one prompt into a coding agent, and it sets gspot up in your repository.
+title: Set up with a coding agent
+description: "Check what a coding agent changes during setup and review its local commit."
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import { SETUP_PROMPT } from '#docs/config/frame.ts';
 
-Paste this prompt into a coding agent that can run commands in your repository, such as Claude Code, Codex, or Cursor:
-
-<Code code={SETUP_PROMPT} lang="text" />
-
-The prompt points the agent to [`setup.md`](/setup.md), the setup steps written for coding agents. The agent checks the
-programs that gspot needs, runs `gspot scan`, asks you which level to use, and waits for your answer. Then it adds gspot
-to the repository, runs `gspot init`, deletes the old tool settings that gspot reports, and commits the setup. It ends
-with the findings that remain and what it ignored, and it does not push.
+Your agent scans a copy first. Review the report and choose a level before setup.
 
 ## Before you paste it
 
-- Commit your work, because `gspot init` deletes the tool config files that it replaces.
-- Install your project's dependencies and commit your lockfile, as [Quickstart](/docs/quickstart/) says.
-- Run the agent in the root folder of your Git repository.
+Use a project you trust. The agent needs permission to read the project, run commands, download tools, and write
+files. Commit your work and lockfile, then open the agent at the Git root.
+
+After you choose a level, the agent installs gspot and its tools, replaces old linter configs, and turns on Git hooks.
+It updates scripts that call the old tools and commits the setup locally. You decide when to push.
+
+## Setup prompt
+
+Read the [instructions for the agent](/setup.md), then copy the prompt.
+
+<Code code={SETUP_PROMPT} lang="text" />
 
 ## After the agent finishes
 
-Read the commit that the agent made, and each ignore that it added to `gspot.toml`. An ignore names a rule, the paths it
-covers, and a reason. Remove one with `gspot unignore` once you fix the code. [Ignore findings](/docs/ignore/) shows how.
+Review the setup commit and any changes still in the working tree.
 
-Push when you are ready. The first push fails until you fix or ignore the findings of the checks that read the whole
-project, which `gspot check --only push` lists.
+```shell
+git show HEAD
+git status --short
+git diff
+```
+
+Check each [exception](/docs/ignore/) in `gspot.toml`. Confirm that its file paths and rule match what you approved.
+Run `gspot check --only push` to see what still blocks a push.

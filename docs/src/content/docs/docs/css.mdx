@@ -1,19 +1,19 @@
 ---
-title: CSS
-description: "gspot checks style sheets, and the style blocks inside Vue, Svelte, and Astro components, with Stylelint."
+title: Check CSS
+description: "Use logical properties, keep focus visible and check component styles, Tailwind and CSS Modules."
 configurations: [css]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-[Lint rules](/docs/lint-rules/#stylelint) shows how to change its options. Prettier formats `.scss` files, and
-Stylelint does not lint them.
+Stylelint checks CSS files and styles in Vue, Svelte, and Astro components.
 
-<ChecksTable />
+Prettier formats `.scss` files. Stylelint skips them. To change a Stylelint rule, see
+[Lint rules](/docs/lint-rules/#stylelint).
 
-## What gspot adds to Stylelint
+## Use logical properties
 
-gspot adds these rules to the standard Stylelint rules, so a first commit can fail on code that Stylelint alone accepts:
+For a margin on the side where a line starts, use `margin-inline-start`. It follows the direction of the text.
 
 | Refused                                                                                      | Write instead                                         | Level |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
@@ -25,16 +25,16 @@ gspot adds these rules to the standard Stylelint rules, so a first commit can fa
 
 ## Component styles
 
-Stylelint accepts the special selectors of each kind of component: `:deep`, `:slotted`, and `:global` in Vue, and
-`:global` in Svelte and Astro. In a Vue component, it also accepts `v-bind()` in a value, such as
-`color: v-bind(themeColor)`.
+In Vue components, Stylelint accepts `:deep`, `:slotted`, `:global` and values such as `color: v-bind(themeColor)`.
+In Svelte and Astro it accepts `:global`.
 
 ## Tailwind
 
-When the scope depends on `tailwindcss`, Stylelint accepts the Tailwind at-rules, such as `@apply` and `@theme`, and the
-`theme()` function. Without that dependency, each one gets an unknown at-rule or unknown function finding.
+If the project depends on `tailwindcss`, Stylelint accepts `@apply`, `@theme` and `theme()`.
+Without that dependency, it reports an unknown rule or function.
 
-## CSS module files
+## CSS modules
 
-In `*.module.css` files, Stylelint accepts the `composes` property and the `:global`, `:local`, `:export`, and
-`:import` selectors of CSS Modules.
+In `*.module.css`, Stylelint accepts `composes` and the selectors `:global`, `:local`, `:export` and `:import`.
+
+<ChecksTable />

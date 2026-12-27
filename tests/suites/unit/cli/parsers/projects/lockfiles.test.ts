@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { testdir } from 'testdirs';
-import { realpathSync } from 'node:fs';
 import { test, expect } from 'bun:test';
+import { openRunCache } from '#cli/system/cache.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { JAVASCRIPT_LOCKFILES } from '#cli/config/parsers/projects.ts';
@@ -15,7 +15,7 @@ test.each([...LOCKED_VERSION_CASES])(
             [posix.join(folder, 'package.json')]: '{"dependencies":{"react":"^18.3.0","react-dom":"18.3.1"}}',
             [file]: text,
         });
-        const cache = { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() };
+        const cache = openRunCache(sandbox.path);
         const found = findNearestLockfile(cache, folder, JAVASCRIPT_LOCKFILES);
         expect(found?.path).toBe(file);
         expect(
@@ -33,11 +33,12 @@ test('a pnpm lockfile that is not valid YAML gives a parse error of one line', a
     const text = 'importers:\n  .: {dependencies: [}\n';
     await using sandbox = await testdir({ 'pnpm-lock.yaml': text });
     expect(() =>
-        readLockedVersions(
-            { root: realpathSync(sandbox.path), sources: new Map(), texts: new WeakMap(), values: new Map() },
-            '',
-            { lockfile: 'pnpm-lock.yaml', path: 'pnpm-lock.yaml', base: '', text },
-        ),
+        readLockedVersions(openRunCache(sandbox.path), '', {
+            lockfile: 'pnpm-lock.yaml',
+            path: 'pnpm-lock.yaml',
+            base: '',
+            text,
+        }),
     ).toThrow(matchFields<GspotError>({ code: 'parse', message: expect.not.stringContaining('\n') as string }));
 });
 

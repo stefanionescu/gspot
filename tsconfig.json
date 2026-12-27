@@ -4,7 +4,6 @@
         "target": "ESNext",
         "module": "Preserve",
         "moduleDetection": "force",
-        "customConditions": ["gspot-source"],
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
         "erasableSyntaxOnly": true,
@@ -19,7 +18,9 @@
         "noPropertyAccessFromIndexSignature": true,
         "resolveJsonModule": true,
         "paths": {
+            "@gspothq/cli/reference": ["./packages/cli/src/reference.ts"],
             "#cli/*": ["./packages/cli/src/*"],
+            "#cli-scripts/*": ["./packages/cli/scripts/*"],
             "#tests/*": ["./tests/*"],
             "#cli-package": ["./packages/cli/package.json"],
             "#eslint-plugin/*": ["./packages/eslint-plugin/src/*"],
@@ -40,5 +41,5 @@
             ]
         }
     },
-    "include": ["tests/**/*.ts", ".mise/release/*.ts", "packages/cli/src/types/**/*.d.ts"]
+    "include": ["tests/**/*.ts", "packages/cli/src/types/**/*.d.ts"]
 }

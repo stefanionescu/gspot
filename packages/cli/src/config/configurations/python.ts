@@ -84,19 +84,13 @@ export const MINIMUM_PYTHON = /(?:>=|~=|==)\s*(?<version>\d+\.\d+)/u;
 export const PYDANTIC_PACKAGE = 'pydantic';
 export const PYTHON_FILES = ['**/*.py'] as const;
 export const RUFF_CHECK = 'python/ruff';
-export const RUFF_CONSOLE_RULES = ['T20'] as const;
+export const RUFF_CONSOLE_RULE = 'T20';
 export const RUFF_ISORT = {
     'length-sort': true,
     'length-sort-straight': true,
     'force-sort-within-sections': true,
 } as const;
-export const RUFF_PATH_RULES = {
-    '**/test_*.py': ['S101'],
-    '**/*_test.py': ['S101'],
-    '**/tests/**': ['S101'],
-    '**/conftest.py': ['S101'],
-    '**/__main__.py': ['T20'],
-} as const;
+export const RUFF_MAIN_PATTERN = '**/__main__.py';
 export const RUFF_RUNTIME_TYPES = {
     'runtime-evaluated-base-classes': ['pydantic.BaseModel', 'pydantic_settings.BaseSettings'],
     'runtime-evaluated-decorators': ['fastapi.FastAPI', 'fastapi.APIRouter'].flatMap((owner) =>
@@ -113,6 +107,7 @@ export const RUFF_TIDY_IMPORTS = {
     },
 } as const;
 // F401 reports a side-effect import as unused, such as import readline, and its fix deletes the import.
+export const RUFF_TEST_RULE = 'S101';
 export const RUFF_UNFIXABLE = ['F401'];
 
 // python rules
@@ -124,7 +119,6 @@ export const PYTHON_RULES = {
 } as const;
 
 // pip-installs check
-export const INSTALL_FILE_TAGS = ['shell', 'dockerfile', 'yaml', 'toml'] as const;
 export const NO_LOCKFILE_NOTE = 'This check needs uv.lock, poetry.lock, or pdm.lock in this scope.';
 export const PIP_INSTALL = /\bpip3? install\b/u;
 export const PIP_INSTALL_MESSAGE = 'Add the package to pyproject.toml and install it from the lockfile.';

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
+import { isInFolder } from '#cli/system/paths.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
@@ -19,16 +20,12 @@ async function lintProject(
     folder: string,
     folders: string[],
 ): Promise<CheckFinding[]> {
-    const children = folders.filter(
-        (path) => path !== folder && (folder === '' || path === folder || path.startsWith(`${folder}/`)),
-    );
+    const children = folders.filter((path) => path !== folder && isInFolder(path, folder));
     const files = planned.files.filter(
         ({ path }) =>
-            (folder === '' || path === folder || path.startsWith(`${folder}/`)) &&
-            children.every((child) => !(child === '' || path === child || path.startsWith(`${child}/`))) &&
+            isInFolder(path, folder, children) &&
             !(
-                path === GSPOT_FOLDER ||
-                path.startsWith(`${GSPOT_FOLDER}/`) ||
+                isInFolder(path, GSPOT_FOLDER) ||
                 path.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
             ) &&
             !path.endsWith(ANSIBLE_CONFIG_EXTENSION),

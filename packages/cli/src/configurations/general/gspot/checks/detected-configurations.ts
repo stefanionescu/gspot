@@ -1,5 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { stripIgnoredFiles } from '#cli/engine/plan/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -19,9 +19,7 @@ function checkDetectedConfigurations(session: Session, planned: PlannedCheck): C
     return listDetectedAdditions({ ...session, repository }).flatMap(({ scopePath, evidence }) => {
         let scopeArgument = '';
         if (scopePath !== '') {
-            const quotedScope = UNQUOTED_ARGUMENT.test(scopePath)
-                ? scopePath
-                : `'${scopePath.replaceAll("'", "'\"'\"'")}'`;
+            const quotedScope = quoteArgument(scopePath);
             scopeArgument = ` --scope ${quotedScope}`;
         }
         return evidence.map(({ configuration, evidence: found }) => ({

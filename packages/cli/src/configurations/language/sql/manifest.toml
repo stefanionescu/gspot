@@ -1,7 +1,7 @@
 allowed_words = ["SQL"]
 
 [configuration]
-description = "SQL files: layout, capitalization, and references in the dialect of your database. Level all adds the join, cast, subquery, and LIMIT rules."
+description = "Check and format SQL with SQLFluff and keep spaces after SQL keywords consistent."
 title = "SQL"
 
 [files]
@@ -39,5 +39,5 @@ example = "`if v_id is null then` in a function body reports `keyword-case` on `
 help = "Run `gspot check --fix --only sql/keywords`, which writes the keywords and types in upper case, the space before each bracket, and each PL/pgSQL name in one case."
 name = "keywords"
 stage = "commit"
-summary = "Checks, in the Postgres dialects, the keywords that SQLFluff does not read: the keywords and built-in types of PL/pgSQL, `ANY`, `ALL`, `SOME`, `EXISTS`, `NOT`, `DISTINCT`, and `ARRAY` before a bracket with their space, and the case of `NEW`, `OLD`, and the other PL/pgSQL names."
+summary = "Checks PostgreSQL keyword case and spacing in SQL and PL/pgSQL."
 why = "SQLFluff reads a function body as a string and some keywords as function calls, so its capitalization rules pass them in any case."

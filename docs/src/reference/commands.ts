@@ -1,5 +1,6 @@
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { ReferencePage } from '#docs/types/pages.ts';
-import { CLI_REFERENCE, type CommandReference } from '@gspothq/cli/reference';
+import type { CommandReference } from '#docs/types/reference.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
 import {
@@ -35,15 +36,15 @@ function formatCommand(command: CommandReference): string {
     const blocks = [
         formatText(command.description),
         `\`\`\`shell\n${command.usage}\n\`\`\``,
+        ...(command.example === `gspot ${command.name}`
+            ? []
+            : [EXAMPLE_MESSAGE, `\`\`\`shell\n${command.example}\n\`\`\``]),
         formatTable(['Argument', DEFINITION_HEADING], argumentRows),
         formatTable(['Option', PURPOSE_HEADING], optionRows),
         formatTable(
             [EXIT_CODE_HEADING, 'Meaning'],
             command.exitCodes.map(([codes, meaning]) => [`\`${codes}\``, meaning]),
         ),
-        ...(command.example === `gspot ${command.name}`
-            ? []
-            : [EXAMPLE_MESSAGE, `\`\`\`shell\n${command.example}\n\`\`\``]),
     ];
     return formatSection(`gspot ${command.name}`, blocks.filter(Boolean).join('\n\n'));
 }

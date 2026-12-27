@@ -118,7 +118,7 @@ const configurationTables = {
                 leftOut: 'repository',
                 configurations: ['postgres'],
                 description:
-                    'The schemas clients reach, where every table needs row level security. Empty turns the check off.',
+                    'The schemas whose tables and views clients can reach. An empty list skips table and view exposure checks. Gspot still checks policies in every schema.',
             }),
             frozen_through: z
                 .union([z.enum([FROZEN_NONE, FROZEN_ALL]), z.string().regex(FROZEN_VERSION)])

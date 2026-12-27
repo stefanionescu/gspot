@@ -137,7 +137,7 @@ test('an ignore of every path skips the check and keeps its configured tool and 
     const removed = await runGspot(sandbox.path, ['install', '--json']);
     expect(removed.code, removed.stdout + removed.stderr).toBe(0);
     const report = installOutputSchema.parse(JSON.parse(removed.stdout));
-    expect(report.written).toStrictEqual(['.prettierignore']);
+    expect(report.written).toStrictEqual(['.prettierignore', GSPOT_PATHS.outputs]);
     expect(await readFile(join(sandbox.path, '.prettierignore'), 'utf8')).toContain('**/*.json');
     expect(report.deleted).toStrictEqual([]);
     expect(await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8')).toContain('prettier');
@@ -151,7 +151,9 @@ test('an ignore of every path skips the check and keeps its configured tool and 
     const repeated = await runGspot(sandbox.path, ['install', '--json']);
     expect(repeated.code, repeated.stdout + repeated.stderr).toBe(0);
     const settled = installOutputSchema.parse(JSON.parse(repeated.stdout));
-    expect(settled.unchanged.filter((path) => path === '.prettierignore')).toStrictEqual(['.prettierignore']);
+    expect(
+        settled.unchanged.filter((path) => path === '.prettierignore' || path === GSPOT_PATHS.outputs),
+    ).toStrictEqual(['.prettierignore', GSPOT_PATHS.outputs]);
     expect({ written: settled.written, deleted: settled.deleted }).toStrictEqual({ written: [], deleted: [] });
 });
 

@@ -1,31 +1,30 @@
 import { join } from 'node:path';
+import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { FIX_ROUNDS } from '#cli/config/engine.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, SEARCH_COMMAND, REPLACE_COMMAND } from '#tests/setup/system/programs.ts';
 
 test('a later pass formats what a fix after the formatter wrote', async () => {
-    const search = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/checks/search.ts')];
-    const replacement = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/checks/replacement.ts')];
     const tables = stringify({
         command_check: [
             {
                 id: 'project/format',
                 stage: 'commit',
                 paths: ['*.txt'],
-                command: [...search, '--text', '  ', '--', '{files}'],
-                fix: [...replacement, '  ', ' ', '{files}'],
+                command: [...SEARCH_COMMAND, '--text', '  ', '--', '{files}'],
+                fix: [...REPLACE_COMMAND, '  ', ' ', '{files}'],
             },
             {
                 id: 'project/codemod',
                 stage: 'commit',
                 paths: ['*.txt'],
-                command: [...search, '--text', 'var', '--', '{files}'],
-                fix: [...replacement, 'var', 'let ', '{files}'],
+                command: [...SEARCH_COMMAND, '--text', 'var', '--', '{files}'],
+                fix: [...REPLACE_COMMAND, 'var', 'let ', '{files}'],
             },
         ],
     });
@@ -45,18 +44,27 @@ test('a later pass formats what a fix after the formatter wrote', async () => {
         { check: 'project/codemod', status: 'changed', changed: ['source.txt'] },
     ]);
     expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('let x\n');
+    const again = await runSandboxChecks(sandbox.path, {
+        stage: 'commit',
+        fix: true,
+        only: ['project/format', 'project/codemod'],
+    });
+    expect(again.report.exitCode).toBe(0);
+    expect(again.fixes?.changed).toStrictEqual([]);
+    expect(again.fixes?.results.map(({ status }) => status)).toStrictEqual(['unchanged', 'unchanged']);
 });
 
 test('a fixer that fails midway leaves the later fixers to run in order and keep their edits', async () => {
+    await using log = await testdir();
+    const trace = join(log.path, 'order.log');
     const checks = ['first', 'second', 'third'].map((name, index) => {
         return {
             id: `sandbox/${name}`,
-            command: [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
+            command: FAKE_TOOL,
             fix: [
-                process.execPath,
-                join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
+                ...FAKE_TOOL,
                 '--append',
-                `order.log=${name}\n`,
+                `${trace}=${name}\n`,
                 '--write',
                 `${name}.txt=fixed\n`,
                 '--exit',
@@ -76,34 +84,43 @@ test('a fixer that fails midway leaves the later fixers to run in order and keep
     const only = ['sandbox/first', 'sandbox/second', 'sandbox/third'];
     const result = await runSandboxChecks(sandbox.path, { fix: true, only });
     expect(result.fixes?.results.map(({ status }) => status)).toStrictEqual(['failed', 'changed', 'changed']);
-    expect(await readFile(join(sandbox.path, 'order.log'), 'utf8')).toBe('first\nsecond\nthird\n');
-    for (const name of ['first', 'second', 'third'])
+    expect(await readFile(trace, 'utf8')).toBe('first\nsecond\nthird\n');
+    expect(result.fixes?.changed).toStrictEqual(['second.txt', 'third.txt']);
+    expect(await readFile(join(sandbox.path, 'first.txt'), 'utf8')).toBe('original\n');
+    for (const name of ['second', 'third'])
         expect(await readFile(join(sandbox.path, `${name}.txt`), 'utf8')).toBe('fixed\n');
 });
 
-test('fixers that undo each other stop after the last round', async () => {
+test('opposing fixers name both checks and keep the original after the last round', async () => {
+    await using log = await testdir();
+    const trace = join(log.path, 'rounds.log');
     const checks = ['forward', 'backward'].map((text) => ({
         id: `sandbox/${text}`,
-        command: [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts')],
-        fix: [
-            process.execPath,
-            join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-            '--write',
-            `source.txt=${text}`,
-            '--append',
-            `rounds.log=${text}\n`,
-        ],
+        command: FAKE_TOOL,
+        fix: [...FAKE_TOOL, '--write', `source.txt=${text}`, '--append', `${trace}=${text}\n`],
         paths: ['source.txt'],
         stage: 'commit',
     }));
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true, tables: stringify({ command_check: checks }) }),
-        'source.txt': 'backward',
+        'source.txt': 'original',
     });
 
     const result = await runSandboxChecks(sandbox.path, { fix: true, only: ['sandbox/forward', 'sandbox/backward'] });
-    expect(result.report.exitCode).toBe(0);
+    expect(result.report.exitCode).toBe(2);
+    expect(result.fixes?.changed).toStrictEqual([]);
+    expect(result.fixes?.results).toMatchObject([
+        { status: 'failed', changed: [] },
+        { status: 'failed', changed: [] },
+    ]);
+    for (const fix of result.fixes!.results) {
+        if (fix.status !== 'failed') throw new Error('Expected a failed fixer');
+        expect(fix.note).toContain('sandbox/forward');
+        expect(fix.note).toContain('sandbox/backward');
+        expect(fix.note).toContain('source.txt');
+    }
+    expect(await readFile(join(sandbox.path, 'source.txt'), 'utf8')).toBe('original');
     // The first round runs both fixers, and each later round runs the one whose file the other changed.
-    const runs = await readFile(join(sandbox.path, 'rounds.log'), 'utf8');
+    const runs = await readFile(trace, 'utf8');
     expect(runs.trimEnd().split('\n')).toHaveLength(FIX_ROUNDS + 1);
 });

@@ -1,4 +1,5 @@
 import { sep, posix, relative } from 'node:path';
+import { isInFolder } from '#cli/system/paths.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import type { Pyproject } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
@@ -11,6 +12,7 @@ import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
 import { FASTAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { getLimit, getTable, selectFormat, listIgnoredRules } from '#cli/settings/tables.ts';
@@ -22,11 +24,12 @@ import {
     PYTHON_FILES,
     MINIMUM_PYTHON,
     RUFF_UNFIXABLE,
-    RUFF_PATH_RULES,
+    RUFF_TEST_RULE,
     PYDANTIC_PACKAGE,
+    RUFF_MAIN_PATTERN,
     RUFF_TIDY_IMPORTS,
+    RUFF_CONSOLE_RULE,
     BASEDPYRIGHT_CHECK,
-    RUFF_CONSOLE_RULES,
     RUFF_RUNTIME_TYPES,
     BASEDPYRIGHT_LEVELS,
     BASEDPYRIGHT_OPTIONS,
@@ -73,11 +76,7 @@ function buildRuntimeTypeOptions(planned: PlannedConfig): Record<string, unknown
     const { configurations } = planned.scope.settings;
     const { dependencyFiles } = planned.session.repository;
     const hasPydantic = dependencyFiles.some(
-        (file) =>
-            (planned.scope.path === '' ||
-                file.path === planned.scope.path ||
-                file.path.startsWith(`${planned.scope.path}/`)) &&
-            file.dependencies[PYDANTIC_PACKAGE] !== undefined,
+        (file) => isInFolder(file.path, planned.scope.path) && file.dependencies[PYDANTIC_PACKAGE] !== undefined,
     );
     return hasPydantic || configurations.includes(FASTAPI_CONFIGURATION)
         ? { 'flake8-type-checking': RUFF_RUNTIME_TYPES }
@@ -116,18 +115,19 @@ function buildBasedpyrightFile(planned: PlannedConfig): string {
 }
 
 /**
-Map each path glob of the Ruff config to the rules it turns off: the fixed path rules, the console rules of each script
-module, and the rule of each [[ignore]] record whose paths put no file back.
+Combine the rules for each path. A console entry point can also match a test pattern or a user exception.
 */
 function buildPerFileIgnores(planned: PlannedConfig, root: string): Record<string, string[]> {
     const pythonScopePath = posix.join(root, planned.scope.path);
-    const byPath = new Map<string, string[]>([
-        ...Object.entries(RUFF_PATH_RULES).map(([path, rules]): [string, string[]] => [`${root}/${path}`, [...rules]]),
-        ...listConsoleModules(planned).map((module): [string, string[]] => [
-            `${pythonScopePath}/**/${module}.py`,
-            [...RUFF_CONSOLE_RULES],
-        ]),
-    ]);
+    const byPath = new Map<string, Set<string>>();
+    function ignore(path: string, rule: string): void {
+        const rules = byPath.get(path) ?? new Set<string>();
+        rules.add(rule);
+        byPath.set(path, rules);
+    }
+    for (const path of listPythonTestPatterns(planned)) ignore(`${root}/${path}`, RUFF_TEST_RULE);
+    ignore(`${root}/${RUFF_MAIN_PATTERN}`, RUFF_CONSOLE_RULE);
+    for (const module of listConsoleModules(planned)) ignore(`${pythonScopePath}/**/${module}.py`, RUFF_CONSOLE_RULE);
     const pathRules = planned.scope.settings.ignores
         .filter((ignore) => ignore.check === RUFF_CHECK || ignore.check === undefined)
         .flatMap(({ rule, paths }) =>
@@ -138,9 +138,9 @@ function buildPerFileIgnores(planned: PlannedConfig, root: string): Record<strin
     for (const { path, rule } of pathRules) {
         // A settings path may escape a glob character with `\`, which a Windows path function reads as a separator.
         const target = `${pythonScopePath}/${posix.relative(planned.scope.path, path)}`;
-        byPath.set(target, [...(byPath.get(target) ?? []), rule]);
+        ignore(target, rule);
     }
-    return Object.fromEntries(byPath);
+    return Object.fromEntries(byPath.entries().map(([path, rules]) => [path, [...rules]]));
 }
 
 function buildRuffFile(planned: PlannedConfig): string {
@@ -188,6 +188,25 @@ function buildRuffFile(planned: PlannedConfig): string {
     };
 
     return stringify(document, CONFIG_TOML_FORMAT);
+}
+
+/**
+Neither Ruff nor coverage can subtract an exclusion from a positive glob. For a selection with exclusions give
+both tools the Python files that match. Keep patterns in every other case so newly added tests work immediately.
+*/
+export function listPythonTestPatterns({ scope, session }: PlannedConfig): string[] {
+    const patterns = scope.settings.test_files;
+    if (!patterns.some((pattern) => GLOB_EXCLUSION.test(pattern))) return patterns;
+    const isTestFile = buildPathMatcher(patterns);
+    return session.repository.files
+        .filter(
+            (file) =>
+                file.kind === 'source' &&
+                file.tags.includes('python') &&
+                isTestFile(file.path) &&
+                (scope.path === '' || file.path.startsWith(`${scope.path}/`)),
+        )
+        .map((file) => escapeGlobLiteral(file.path));
 }
 
 export const PYTHON_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {

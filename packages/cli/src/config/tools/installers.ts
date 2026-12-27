@@ -72,20 +72,14 @@ export const GRAMMAR_RELEASES: Readonly<Record<(typeof GRAMMAR_NAMES)[number], {
 export const GRAMMAR_TOOL_NOUN = 'grammar';
 
 // hooks
-export const CHECK_HOOKS = ['pre-commit', 'pre-push', 'commit-msg'] as const;
 export const HASH_COMMENT_LINE = /^\s*#/u;
-export const HOOK_CHECKS = {
-    'pre-commit': { arguments: 'check --staged --only commit', stages: ['commit'] },
-    'pre-push': { arguments: 'check --hook pre-push -- "$@"', stages: ['push'] },
-    'commit-msg': { arguments: 'check --hook commit-msg -- "$1"', stages: ['message'] },
-} as const satisfies Record<(typeof CHECK_HOOKS)[number], { arguments: string; stages: readonly string[] }>;
 export const HOOK_FOLDER_KINDS = new Set(['hooksPath', 'githooks', 'husky']);
 export const HOOK_PROGRAM = `${NPM_BIN_FOLDER}/gspot`;
 export const NOT_INSTALLED_STATUS = 'not installed; run gspot install';
 export const UNSET_HOOKS_NOTE = 'disabled hooks: unset core.hooksPath';
 
 // npm project
-export const CI_NODE = 'node@24.20.0';
+export const TOOL_NODE = 'node@24.20.0';
 export const DELETED_LOCKFILE_MESSAGE =
     'npm wrote registry credentials into the lockfile of the tool project, so gspot deleted that lockfile. Remove the credentials from the registry URL, then run <command> again.';
 export const INSTALL_FAILURE = 'installation failed';

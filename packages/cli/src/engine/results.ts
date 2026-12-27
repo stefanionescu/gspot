@@ -3,13 +3,13 @@ import { remember } from '#cli/system/cache.ts';
 import { sep, join, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
-import { buildArgumentPath } from '#cli/system/paths.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { buildPathIgnores } from '#cli/settings/tables.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
@@ -33,19 +33,9 @@ const WRITTEN_FILES = Symbol('written files');
 
 function listSelectionArguments(selection: RunSelection): string[] {
     const base = selection.content === 'commit' ? selection.base?.slice(0, SHORT_HASH_LENGTH) : selection.base;
-    const words =
-        base === undefined
-            ? []
-            : [BASE_FLAG, UNQUOTED_ARGUMENT.test(base) ? base : `'${base.replaceAll("'", "'\"'\"'")}'`];
+    const words = base === undefined ? [] : [BASE_FLAG, quoteArgument(base)];
     if (selection.messageArgument !== undefined)
-        words.push(
-            HOOK_FLAG,
-            'commit-msg',
-            '--',
-            UNQUOTED_ARGUMENT.test(selection.messageArgument)
-                ? selection.messageArgument
-                : `'${selection.messageArgument.replaceAll("'", "'\"'\"'")}'`,
-        );
+        words.push(HOOK_FLAG, 'commit-msg', '--', quoteArgument(selection.messageArgument));
     if (selection.content === 'index') words.push(STAGED_FLAG);
     return words;
 }
@@ -79,7 +69,14 @@ function removeIgnoredFindings(run: Run, planned: PlannedCheck, result: CheckRes
         const ignores = listIgnores(finding.file);
         for (const record of ignores)
             if (finding.fingerprint !== undefined && record.rule === finding.fingerprint) run.hidingIgnores.add(record);
-        return !ignores.some((record) => [undefined, finding.rule, finding.fingerprint].includes(record.rule));
+        const targets = run.codes.get(planned.check.id)?.changeTargets;
+        const isExact = targets !== undefined && finding.rule !== undefined && Object.hasOwn(targets, finding.rule);
+        return !ignores.some(
+            (record) =>
+                record.rule === undefined ||
+                record.rule === finding.fingerprint ||
+                (!isExact && record.rule === finding.rule),
+        );
     });
     if (!RAN_STATUSES.has(result.status)) return { ...result, findings: kept };
     return { ...result, findings: kept, status: kept.length > 0 ? 'failed' : 'passed' };
@@ -91,10 +88,7 @@ function removeOutsideFindings(result: CheckResult, run: Run): CheckResult {
     const named = options.pathArguments.map((path) => buildArgumentPath(session.workTree, options.cwd, path));
     return {
         ...result,
-        findings: result.findings.filter(
-            ({ file }) =>
-                file === '' || named.some((path) => path === '' || file === path || file.startsWith(`${path}/`)),
-        ),
+        findings: result.findings.filter(({ file }) => file === '' || named.some((path) => isInFolder(file, path))),
     };
 }
 
@@ -110,12 +104,7 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
     const conflicted = new Set(listConflictedPaths(session.root, fixable));
     const files = new Set(fixable.filter((file) => !conflicted.has(file)));
     if (files.size === 0) return {};
-    const command = [
-        GSPOT_CHECK,
-        FIX_FLAG,
-        ONLY_FLAG,
-        UNQUOTED_ARGUMENT.test(result.check) ? result.check : `'${result.check.replaceAll("'", "'\"'\"'")}'`,
-    ];
+    const command = [GSPOT_CHECK, FIX_FLAG, ONLY_FLAG, quoteArgument(result.check)];
     const isEveryFileChecked = options.paths === undefined && options.selection?.paths === undefined;
     if (isEveryFileChecked && result.findings.every(({ file }) => files.has(file)))
         return { fixCommand: command.join(' ') };
@@ -125,7 +114,7 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
         const relativePath = relative(run.options.cwd, join(run.session.workTree, file));
         const cwdRelativePath = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
         const dashSafePath = cwdRelativePath.startsWith('-') ? `./${cwdRelativePath}` : cwdRelativePath;
-        return UNQUOTED_ARGUMENT.test(dashSafePath) ? dashSafePath : `'${dashSafePath.replaceAll("'", "'\"'\"'")}'`;
+        return quoteArgument(dashSafePath);
     });
     return { fixCommand: [...command, ...paths].join(' ') };
 }
@@ -159,10 +148,10 @@ function formatRerunCommand(
         GSPOT_CHECK,
         ...targets.map((path) => {
             const dashSafePath = path.startsWith('-') ? `./${path}` : path;
-            return UNQUOTED_ARGUMENT.test(dashSafePath) ? dashSafePath : `'${dashSafePath.replaceAll("'", "'\"'\"'")}'`;
+            return quoteArgument(dashSafePath);
         }),
         ONLY_FLAG,
-        UNQUOTED_ARGUMENT.test(checkId) ? checkId : `'${checkId.replaceAll("'", "'\"'\"'")}'`,
+        quoteArgument(checkId),
         ...listSelectionArguments(selection),
     ];
     return words.join(' ');
@@ -203,7 +192,7 @@ function listStaleIgnoreFindings(run: Run, planned: PlannedCheck, results: reado
     if (stale.length === 0) return [];
     const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
     return stale.map(({ index, rule }) => {
-        const quotedRule = UNQUOTED_ARGUMENT.test(rule) ? rule : `'${rule.replaceAll("'", "'\"'\"'")}'`;
+        const quotedRule = quoteArgument(rule);
         return {
             check: id,
             file: SETTINGS_FILE,

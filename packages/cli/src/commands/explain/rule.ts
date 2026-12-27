@@ -3,17 +3,15 @@ import { findCheck } from '#cli/manifests/checks.ts';
 import type { Check } from '#cli/types/manifests.ts';
 import type { CheckCode } from '#cli/types/engine.ts';
 import { PATH_PLACEHOLDER } from '#cli/config/engine.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { listRuleSettings } from '#cli/settings/rules.ts';
 import { RULE_TABLES } from '#cli/config/settings/tables.ts';
-import { CHECK_CODE } from '#cli/configurations/registry.ts';
+import { quoteArgument } from '#cli/system/text/messages.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { WEAKENINGS_CHECK } from '#cli/config/settings/file.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
 import type { Session, RuleExplanation } from '#cli/types/tools.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
-import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts';
-import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { findRuleNaming, hasRuleExplanations, readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { LINT_RULE_LABELS, IGNORE_PATHS_LABEL, IGNORE_REASON_LINE } from '#cli/config/commands/lookup.ts';
 
@@ -29,8 +27,8 @@ function formatRuleOptions(check: Check, code: CheckCode | undefined, identifier
     const [tool, { placeholder }] = ruleTable;
     const key = `tools.${tool}.rules`;
     const ruleValue = `{ ${JSON.stringify(identifier)} = ${placeholder} }`;
-    const ruleExample = UNQUOTED_ARGUMENT.test(ruleValue) ? ruleValue : `'${ruleValue.replaceAll("'", "'\"'\"'")}'`;
-    const quotedKey = UNQUOTED_ARGUMENT.test(key) ? key : `'${key.replaceAll("'", "'\"'\"'")}'`;
+    const ruleExample = quoteArgument(ruleValue);
+    const quotedKey = quoteArgument(key);
     return `gspot set ${quotedKey} ${ruleExample}`;
 }
 
@@ -111,11 +109,7 @@ export async function readRuleExplanation(
 ): Promise<Explanation> {
     const found = findCheck(checkId, options.session?.settings.commandChecks);
     if (found === undefined) throw new GspotError('arguments', `gspot does not know rule ${identifier} of ${checkId}.`);
-    const code: CheckCode | undefined =
-        CHECK_CODE[found.check.id] ??
-        (found.check.generator_outputs === undefined
-            ? undefined
-            : { check: checkGeneratorOutputs, explanations: GENERATOR_OUTPUT_EXPLANATIONS });
+    const code = selectCheckCode(found.check);
     if (findRuleNaming(found.check, code) === undefined)
         throw new GspotError(
             'arguments',

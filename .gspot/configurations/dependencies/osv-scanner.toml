@@ -1,21 +1,2 @@
 # This file stops OSV-Scanner from reading an osv-scanner.toml next to a lockfile.
 # Accept a vulnerability with gspot ignore dependencies/osv-scanner --rule '<advisory-id>' --reason "<why>".
-[[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-reason = "As checked on 2026-10-31, only glob 14.0.2 fixes the AbortSignal bypass, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. Neither passes an AbortSignal to glob, so the bypass does not apply."
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-reason = "As checked on 2026-10-31, only minimatch 11.0.1 fixes the globparts denial of service, and ESLint, typescript-estree, and @npmcli/map-workspaces require minimatch ^10. Their patterns come from the repository's own config and package.json workspaces."
-
-[[IgnoredVulns]]
-id = "GHSA-qxr8-q827-836c"
-reason = "As checked on 2026-12-03, only glob 14.0.6 adds the braceExpandMax limit to ignore patterns, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. The only ignore patterns they pass come from the repository's own package.json workspaces."
-
-[[IgnoredVulns]]
-id = "GHSA-c859-jr93-m5j4"
-reason = "As checked on 2026-12-03, only minimatch 11.0.8 fixes minimatch.escape, and ESLint, typescript-estree, and @npmcli/map-workspaces require minimatch ^10. None of the packages in the lockfile calls minimatch.escape."
-
-[[IgnoredVulns]]
-id = "GHSA-c6wh-w8c3-cv3g"
-reason = "As checked on 2026-12-06, only glob 14.0.6 fixes this, and @npmcli/map-workspaces and @npmcli/package-json require glob ^13. map-workspaces passes only relative ignore patterns."

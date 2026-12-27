@@ -1,5 +1,5 @@
 [configuration]
-description = "Translated interfaces: next-intl message files that parse and hold every key of the base locale. Level all adds no literal text in components."
+description = "Check that each next-intl translation file parses and contains the keys in the base locale."
 requires = ["javascript"]
 title = "Translations"
 

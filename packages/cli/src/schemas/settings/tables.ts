@@ -17,6 +17,7 @@ import {
 import {
     NAMING_TERM,
     PYTHON_DEFINITIONS,
+    LICENSES_DEFINITIONS,
     DOCSTRING_CONVENTIONS,
     NAMING_TABLE_CATEGORIES,
     NAMING_LANGUAGE_CATEGORIES,
@@ -124,22 +125,22 @@ const allowedPackageSchema = z.strictObject({
 });
 
 export const licensesSchema = z.strictObject({
-    allowed: nonemptyStringSchema
-        .refine((id) => {
-            let expression: unknown;
-            try {
-                expression = parseExpression(id);
-            } catch {
-                return false;
-            }
-            return typeof expression === 'object' && expression !== null && 'license' in expression;
-        }, 'Use one SPDX license ID, such as MIT or Apache-2.0, not an AND or OR expression.')
-        .array()
-        .default([])
-        .meta({
-            configurations: ['licenses'],
-            description: 'The SPDX license IDs a dependency may report. Empty turns the check off.',
-        }),
+    ...buildReasonedFields(
+        {
+            allowed: nonemptyStringSchema
+                .refine((id) => {
+                    let expression: unknown;
+                    try {
+                        expression = parseExpression(id);
+                    } catch {
+                        return false;
+                    }
+                    return typeof expression === 'object' && expression !== null && 'license' in expression;
+                }, 'Use one SPDX license ID, such as MIT or Apache-2.0, not an AND or OR expression.')
+                .array(),
+        },
+        LICENSES_DEFINITIONS,
+    ),
     allowed_package: allowedPackageSchema
         .array()
         .default([])

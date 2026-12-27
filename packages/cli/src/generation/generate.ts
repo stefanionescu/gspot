@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { RuleFile } from '#cli/types/generation.ts';
@@ -15,16 +16,16 @@ import { listTestChecks } from '#cli/generation/builders/ci/jobs.ts';
 import { SWIFT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
-import { CI_NODE, TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
+import { TOOL_NODE, TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { buildGithubWorkflow } from '#cli/generation/builders/ci/github.ts';
 import { buildGitlabWorkflow } from '#cli/generation/builders/ci/gitlab.ts';
 import { buildPointerFieldEdits } from '#cli/generation/configs/pointers.ts';
-import { AGENTS_FILE, GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { listProjectInstallLines } from '#cli/generation/builders/ci/installs.ts';
 import { hasTopHeading, buildAgentsBlock } from '#cli/generation/builders/agents.ts';
 import { findMiseFilePin, readRootMiseFiles } from '#cli/repository/projects/pin.ts';
 import { buildBunScannerEdits } from '#cli/configurations/general/dependencies/bunfig.ts';
+import { AGENTS_FILE, GITATTRIBUTES_FILE, DEFAULT_JSON_INDENT } from '#cli/config/parsers/formats.ts';
 
 import {
     LFS_FILTER,
@@ -43,7 +44,7 @@ function addWorkflow(session: Session, generated: Generation): void {
     // developers run. It leaves out the local mise files, which CI never has, so that every machine writes the same
     // workflow. When the other files pin none, CI runs them with the Node.js that gspot is tested with.
     const version = findMiseFilePin(readRootMiseFiles(session.root, MISE_SHARED_FILES), [NODE_PROGRAM])?.version;
-    const node = version === undefined ? CI_NODE : `${NODE_PROGRAM}@${version}`;
+    const node = version === undefined ? TOOL_NODE : `${NODE_PROGRAM}@${version}`;
     generated.files.push(
         (settings.ci.provider === 'github' ? buildGithubWorkflow : buildGitlabWorkflow)({
             version: cliPackage.version,
@@ -122,5 +123,12 @@ export function buildGeneratedFiles(session: Session): Generation {
     generated.files.push(...rules.map(({ target: path, content }) => ({ path, content })));
     addManagedBlocks(session, rules, generated, configs);
     generated.files = generated.files.toSorted((left, right) => compareText(left.path, right.path));
+    const digests = Object.fromEntries(
+        generated.files.map(({ path, content }) => [path, `sha256:${hash('sha256', content)}`]),
+    );
+    generated.files.push({
+        path: GSPOT_PATHS.outputs,
+        content: `${JSON.stringify(digests, null, DEFAULT_JSON_INDENT)}\n`,
+    });
     return generated;
 }

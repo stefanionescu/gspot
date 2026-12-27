@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Links that reach their files, anchors, and sites, and paths and commands that exist. Level all requires a README in every scope and a LICENSE at the root."
+description = "Find broken links, missing file paths and outdated version numbers in documentation."
 title = "Docs"
 
 [files]

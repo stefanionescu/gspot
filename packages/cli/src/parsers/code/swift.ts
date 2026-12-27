@@ -9,7 +9,6 @@ import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import {
     SWIFT_TEST_TAG,
     SWIFT_CALL_NODE,
-    SWIFT_TAG_WORDS,
     SWIFT_TYPE_NODE,
     SWIFT_IMPORT_TAG,
     SWIFT_IMPORT_NODE,
@@ -36,7 +35,6 @@ function getSwiftStringLiteral(node: Node | null): string | undefined {
 Identify Swift imports, test declarations, and package targets without matching comment or string text.
 */
 export async function detectSwiftTags(path: string, text: string): Promise<string[]> {
-    if (!SWIFT_TAG_WORDS.test(text)) return [];
     using tree = await parseSource('swift', text);
     const imports = tree.rootNode
         .descendantsOfType(SWIFT_IMPORT_NODE)

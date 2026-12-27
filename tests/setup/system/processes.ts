@@ -1,7 +1,9 @@
+import { join } from 'node:path';
 import { stat } from 'node:fs/promises';
 import { spawnProcess } from '#cli/system/processes/run.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
 import { buildSpawnEnvironment } from '#cli/system/environment.ts';
+import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import type { ChildCapture, ProcessCapture } from '#tests/types/setup.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
 
@@ -129,4 +131,22 @@ export function captureChild(child: ProcessCapture): ChildCapture {
             await errors;
         },
     };
+}
+
+/**
+Replace a tool probe with a real child that blocks until the caller aborts its own signal.
+*/
+export async function interruptCommand(
+    controller: AbortController,
+    options: CancelableSpawnOptions,
+): Promise<SpawnResult> {
+    if (options.cancelSignal !== controller.signal)
+        throw new Error('The probe did not receive the cancellation signal.');
+    const command = [process.execPath, join(REPOSITORY_ROOT, 'tests/setup/programs/processes/sigterm.ts')];
+    const launched = spawnProcess(command, options);
+    const isReady = await waitForFile(join(options.cwd, 'ready'));
+    controller.abort(new Error('Interrupted probe'));
+    const result = await launched;
+    if (!isReady) throw new Error('The probe never started.');
+    return result;
 }

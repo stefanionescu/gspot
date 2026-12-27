@@ -9,7 +9,10 @@ const { root, ruleTester } = createPackageRoot({
 
 ruleTester.run('no-misplaced-assertions', noMisplacedAssertions, {
     valid: [
-        'describe("cart", () => { expect(cart.items).toHaveLength(0); });',
+        {
+            name: 'expect outside a test package',
+            code: 'describe("cart", () => { expect(cart.items).toHaveLength(0); });',
+        },
         'import { expect } from "chai";\ndescribe("cart", () => { it("is empty", () => { expect(cart.items).to.be.empty; }); });',
         'import { expect } from "chai";\ndescribe("cart", () => { beforeEach(() => { expect(cart).to.exist; }); });',
         'import { expect } from "chai";\ndescribe("cart", () => { const check = () => expect(cart).to.exist; });',
@@ -18,6 +21,7 @@ ruleTester.run('no-misplaced-assertions', noMisplacedAssertions, {
         'import { expect } from "vitest";\nexpectTypeOf(add).toBeFunction();',
         'import { expectTypeOf } from "vitest";\ndescribe("add", () => { expectTypeOf(add).toBeFunction(); });',
         {
+            name: 'expect in a Vitest package without a named import',
             code: 'describe("cart", () => { expect(cart.items).toHaveLength(0); });',
             filename: join(root, 'vitest/a.test.ts'),
         },

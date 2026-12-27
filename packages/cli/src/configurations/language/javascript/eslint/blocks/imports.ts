@@ -1,9 +1,11 @@
 import picomatch from 'picomatch';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { PATH_SEPARATOR_PATTERN } from '#cli/config/configurations/language.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
+import { GLOB_EXCLUSION, FOLDER_CONTENTS, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { readScopeAliases, readPackageAliases } from '#cli/configurations/language/javascript/aliases.ts';
 import type { EslintBlock, EslintBlockFields, PlannedEslintFile } from '#cli/types/configurations/javascript.ts';
 
@@ -11,12 +13,6 @@ import {
     listNestedScopeGlobs,
     buildScopeOverrideBlocks,
 } from '#cli/configurations/language/javascript/eslint/scopes.ts';
-import {
-    GLOB_EXCLUSION,
-    FOLDER_CONTENTS,
-    GLOB_SPECIAL_CHARACTERS,
-    REGEXP_SYNTAX_CHARACTERS,
-} from '#cli/config/system.ts';
 import {
     buildScopeFiles,
     buildNodePatterns,
@@ -40,7 +36,7 @@ export function buildImportStyleBlocks(scopes: Scope[], nodeFiles: string[], den
             denoFolders.has(path) ? DENO_IMPORT_EXTENSION : settings.tables.javascript?.import_extension,
         build: ({ scope: { path }, value, ignores }) => {
             if (value === undefined) return [];
-            const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const folder = escapeGlobLiteral(path);
             const scopeFiles = path === '' ? '**/*' : `${folder}/**/*`;
             return [
                 {
@@ -65,9 +61,7 @@ export function buildImportStyleBlocks(scopes: Scope[], nodeFiles: string[], den
 }
 
 export function listImportBoundaryFolders(scopes: Scope[]): string[] {
-    const scopePaths = scopes
-        .map((scope) => scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`))
-        .filter((path) => path !== '');
+    const scopePaths = scopes.map((scope) => escapeGlobLiteral(scope.path)).filter((path) => path !== '');
     const boundaries = scopes.flatMap(({ settings }) => settings.tables.javascript?.import_boundaries ?? []);
     return [...new Set([...IMPORT_BOUNDARY_FOLDERS, ...scopePaths, ...boundaries])];
 }
@@ -97,7 +91,7 @@ export function buildScopeImportBlocks(planned: Pick<PlannedEslintFile, 'session
         .map((scope) => {
             const path = scope.path;
             const aliases = readScopeAliases(root, path, cache);
-            const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+            const folder = escapeGlobLiteral(path);
             return {
                 files: [`${folder}/${buildExtensionGlob(...CODE_LANGUAGES)}`, ...buildNodePatterns(nodeFiles, path)],
                 rules: {
@@ -118,7 +112,7 @@ export function buildNodeScriptBlocks(planned: Pick<PlannedEslintFile, 'session'
     } = planned;
     return scopes.map((scope) => {
         const path = scope.path;
-        const folder = path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+        const folder = escapeGlobLiteral(path);
         return {
             files: [
                 ...NODE_SCRIPT_PATTERNS.map((pattern) => (path === '' ? pattern : `${folder}/${pattern}`)),

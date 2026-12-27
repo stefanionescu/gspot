@@ -157,18 +157,20 @@ test.each([
 
 test('gspot ignore refuses a value that is neither a rule nor a fingerprint of a check with fingerprints', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['postgres']) });
-    await assertRefusalWithoutWrites(
+    const failure = await assertRefusalWithoutWrites(
         sandbox.path,
         ['ignore', 'postgres/foreign-key-indexes', '--rule', 'orders.orders', '--reason', 'The owner accepts it.'],
         'arguments',
     );
+    expect(failure.message).toContain('does not know rule orders.orders of postgres/foreign-key-indexes');
 });
 
 test('gspot ignore refuses a value that is no rule of a check without fingerprints', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['naming']) });
-    await assertRefusalWithoutWrites(
+    const failure = await assertRefusalWithoutWrites(
         sandbox.path,
         ['ignore', 'naming/identifiers', '--rule', 'storage.buckets.shows', '--reason', 'The owner accepts it.'],
         'arguments',
     );
+    expect(failure.message).toContain('does not know rule storage.buckets.shows of naming/identifiers');
 });

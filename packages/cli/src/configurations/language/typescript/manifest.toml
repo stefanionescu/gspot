@@ -1,7 +1,7 @@
 allowed_words = ["TypeScript"]
 
 [configuration]
-description = "TypeScript files: the strict compiler and the shipped lint and structure rules."
+description = "Check project types and the compiler options in tsconfig.json."
 requires = ["javascript"]
 title = "TypeScript"
 

@@ -1,5 +1,6 @@
 import ignore from 'ignore';
 import picomatch from 'picomatch';
+import { isInFolder } from '#cli/system/paths.ts';
 import { sep, posix, isAbsolute } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
@@ -116,11 +117,7 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
     const patterns = [
         ...new Set(
             trackedPaths
-                .filter(
-                    (path) =>
-                        posix.basename(path) === GITIGNORE_FILE &&
-                        !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)),
-                )
+                .filter((path) => posix.basename(path) === GITIGNORE_FILE && !isInFolder(path, GSPOT_FOLDER))
                 .flatMap((file) =>
                     listIgnoreLines(readTrackedText(cache, file))
                         .filter((pattern) => !pattern.includes('\\') && !pattern.startsWith(IGNORE_NEGATION_START))

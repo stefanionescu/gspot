@@ -2,7 +2,6 @@ import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { CheckStatus } from '#cli/types/engine.ts';
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import type { CHECK_HOOKS } from '#cli/config/tools/installers.ts';
 import { BASE_FLAG, STAGED_FLAG, INCOMPLETE_STATUSES } from '#cli/config/engine.ts';
 
 // check annotations
@@ -19,11 +18,7 @@ export const GITHUB_ACTIONS_VARIABLE = 'GITHUB_ACTIONS';
 export const GITHUB_ANNOTATION_LIMIT = 10;
 
 // check command
-export const CHECK_INPUT_HOOKS = ['pre-push', 'commit-msg'] as const satisfies ReadonlyArray<
-    (typeof CHECK_HOOKS)[number]
->;
 export const CHECK_LIST_SYNTAX = ' To name two checks, write --only a,b.';
-export const CHECK_STAGES = ['commit', 'push'] as const;
 export const CHECK_STOPPED_MESSAGE = 'Check stopped before every check finished.';
 export const COMMIT_FILE_MESSAGE = '--hook commit-msg needs one commit message file after --.';
 export const EMPTY_CHECKS_MESSAGE = 'Name a check, such as python/ruff.';

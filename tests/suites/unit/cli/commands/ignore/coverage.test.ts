@@ -8,9 +8,9 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { rm, unlink, readFile, writeFile } from 'node:fs/promises';
-import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TERMS_SOURCE, BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
@@ -18,22 +18,8 @@ import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settin
 
 test('an ignore without paths stops a command check and its fixer until unignore', async () => {
     await using sandbox = await createGitSandbox({});
-    const command = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-        '--text',
-        'executed',
-        '--exit',
-        '1',
-        'read.txt',
-    ];
-    const fix = [
-        process.execPath,
-        join(REPOSITORY_ROOT, 'tests/setup/programs/fakes/tool.ts'),
-        '--text',
-        'corrected',
-        'corrected.txt',
-    ];
+    const command = [...FAKE_TOOL, '--text', 'executed', '--exit', '1', 'read.txt'];
+    const fix = [...FAKE_TOOL, '--text', 'corrected', 'corrected.txt'];
     const settings = buildSandboxSettings([], {
         tables: stringify({
             command_check: [

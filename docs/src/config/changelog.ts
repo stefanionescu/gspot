@@ -2,13 +2,13 @@
 // `{version}` stands for the version of the release. The link to the notes of a release names the version in text
 // that only screen readers and agents read.
 export const CHANGELOG_PAGES = {
-    title: 'Changelog',
-    pageTitle: 'Changelog · gspot',
-    description: 'Every gspot release, with its notes.',
-    notes: 'Read the notes',
-    notesVersion: 'of gspot {version}',
-    back: 'Changelog',
-    entryTitle: 'gspot {version} · Changelog',
+    title: 'Release notes',
+    pageTitle: 'Release notes · gspot',
+    description: 'Find what changed in each version and what to do when you upgrade.',
+    notes: 'Read release notes',
+    notesVersion: 'for gspot {version}',
+    back: 'Release notes',
+    entryTitle: 'gspot {version} · Release notes',
     coverLabel: 'gspot {version}',
     searchTitle: 'gspot {version}',
     unreleased: 'Unreleased',
@@ -28,31 +28,47 @@ export const SENTENCE_END = /(?<=[.!?])\s+/u;
 export const SUMMARY_SENTENCES = 2;
 export const TAG_PREFIX = 'v';
 
+// release tables
+// These releases have several comparison tables under one heading. Keep their names in the order of the notes.
+export const RELEASE_TABLE_NAMES = new Map([
+    ['0.2.0', ['Renamed settings', 'Renamed checks']],
+    ['0.3.6', ['Renamed checks', 'Renamed lint rules']],
+    ['0.4.3', ['Renamed checks', 'Replacements for removed rules']],
+]);
+
 // release titles
 // The changelog index names each release with one of these titles. A release without a title fails the build.
 export const RELEASE_TITLES: Readonly<Record<string, string>> = {
-    '0.4.9': 'A new site, docs under /docs/, and ignores of one SQL function',
-    '0.4.8': 'Secret ignores, import rules for tests, and Postgres layout',
-    '0.4.7': 'Fewer SQLFluff false positives and a PL/pgSQL keyword check',
-    '0.4.6': 'Checks for Postgres functions',
-    '0.4.5': 'No README per scope, and a rule for faster CI',
-    '0.4.4': 'Imports sorted by line length again',
-    '0.4.3': 'Fixes from a run on 19 repositories',
-    '0.4.2': 'More security checks, and Semgrep rules for Python frameworks',
-    '0.4.1': 'Tools install only when a check needs them',
-    '0.4.0': 'Baselines and stage flags are gone',
-    '0.3.9': 'gspot install writes every generated file',
-    '0.3.8': 'gspot scan tries gspot on a copy',
-    '0.3.7': 'One lint job per system in the generated workflow',
-    '0.3.6': 'New names for checks, rules, and settings',
-    '0.3.5': 'Vale skips fenced code again',
-    '0.3.4': 'Four false positives removed',
-    '0.3.3': 'Import rules for Python and Swift',
-    '0.3.2': 'Swift tests join the swift configuration',
-    '0.3.1': 'Package installs stay as the project sets them',
-    '0.3.0': 'One folder per configuration',
-    '0.2.2': 'Upgrade fixes, and no more CLAUDE.md',
-    '0.2.1': 'An install fix for the ESLint plugin',
-    '0.2.0': 'A 7-day hold on new releases',
-    '0.1.1': 'The first release',
+    '0.4.9': 'Use the new docs and set up gspot with an agent',
+    '0.4.8': 'Limit secret exceptions and check imports in tests',
+    '0.4.7': 'Check PL/pgSQL keywords and reduce SQLFluff errors',
+    '0.4.6': 'Check Postgres functions in migrations',
+    '0.4.5': 'Keep a shared README and review CI performance',
+    '0.4.4': 'Sort imports by line length',
+    '0.4.3': 'Split data file checks by format',
+    '0.4.2': 'Check Compose files and Python frameworks',
+    '0.4.1': 'Install tools only when checks need them',
+    '0.4.0': 'Replace baselines and stage flags',
+    '0.3.9': 'Regenerate files with gspot install',
+    '0.3.8': 'Scan a copy of your project',
+    '0.3.7': 'Run a lint job for each operating system',
+    '0.3.6': 'Update check names, settings and JSON fields',
+    '0.3.5': 'Keep fenced code out of Vale checks',
+    '0.3.4': 'Fix false positives in links, prose and config files',
+    '0.3.3': 'Restrict imports in Python and Swift',
+    '0.3.2': 'Run Swift tests with the Swift configuration',
+    '0.3.1': 'Keep package installation settings unchanged',
+    '0.3.0': 'Group generated files by configuration',
+    '0.2.2': 'Use AGENTS.md for coding instructions',
+    '0.2.1': 'Install the ESLint plugin during the release hold',
+    '0.2.0': 'Wait seven days before installing new releases',
+    '0.1.1': 'Install the CLI and ESLint plugin',
 };
+// The titles follow CHANGELOG.md, newest first. The package version can be ahead of the release notes.
+function getSiteVersion(): string {
+    const [version] = Object.keys(RELEASE_TITLES);
+    if (version === undefined) throw new Error('Add the first release title before building the site.');
+    return version;
+}
+
+export const SITE_VERSION = getSiteVersion();

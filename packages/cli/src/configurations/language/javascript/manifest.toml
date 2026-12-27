@@ -2,7 +2,7 @@ allowed_words = ["JavaScript", "ESLint"]
 ignored_paths = ["**/node_modules/**", "**/bower_components/**"]
 
 [configuration]
-description = "JavaScript files: the shipped lint rules, type checks through JSDoc, and no unused code."
+description = "Check imports, types and unused code. See when ESLint, Biome and Knip run."
 title = "JavaScript"
 
 [detect]
@@ -67,7 +67,7 @@ kind = "package"
 name = "@gspothq/eslint-plugin"
 npm = "@gspothq/eslint-plugin"
 rule_prefix = "gspot"
-version = "0.3.4"
+version = "0.3.5"
 
 [[tool]]
 kind = "package"

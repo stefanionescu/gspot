@@ -5,11 +5,11 @@ import { openFiles } from '#cli/system/files/open.ts';
 import { listUnreadFiles } from '#cli/engine/plan/files.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import type { Files, TemporaryFolder } from '#cli/types/system.ts';
-import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { listWorkspaceSources } from '#cli/repository/projects/workspaces.ts';
 import type { CopyPlan, CopyPaths, PlannedCheck } from '#cli/types/engine.ts';
 import { statSync, chmodSync, constants, mkdirSync, copyFileSync } from 'node:fs';
 import { GSPOT_FOLDER, NODE_MODULES, PERMISSION_BITS } from '#cli/config/system.ts';
+import { isInFolder, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/dependencies.ts';
 import { COPY_ROOT_FILES, DEPENDENCY_FILES, FILES_BETWEEN_PAUSES } from '#cli/config/engine.ts';
 
@@ -44,11 +44,7 @@ async function writeCopyFiles(plan: CopyPlan): Promise<void> {
         if (written % FILES_BETWEEN_PAUSES === 0) await setImmediate();
         written += 1;
         plan.cancelSignal?.throwIfAborted();
-        if (
-            plan.dependencies.every(
-                (dependency) => dependency !== '' && file !== dependency && !file.startsWith(`${dependency}/`),
-            )
-        )
+        if (plan.dependencies.every((dependency) => !isInFolder(file, dependency)))
             writeCopyFile(files, plan.target, file);
     }
 }
@@ -72,7 +68,7 @@ export async function createCheckCopy(
         ],
         session.repository.scopeFolders.map((scope) => scope.path),
     );
-    return createCopy(session, paths, dependencies);
+    return createCopy(session, paths, dependencies, planned.scope.path);
 }
 
 /**
@@ -83,9 +79,12 @@ export async function createCopy(
     session: Pick<Session, 'root' | 'cancelSignal'>,
     paths: string[],
     dependencies: string[] = [],
+    scopePath = '',
 ): Promise<TemporaryFolder> {
     const folder = createCopyFolder(session.root);
     try {
+        // Deleting the last file in a scope can still start a command in that folder.
+        if (scopePath !== '') mkdirSync(join(folder.path, ...splitSystemPath(scopePath)), { recursive: true });
         const plan = {
             root: session.root,
             target: folder.path,

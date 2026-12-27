@@ -2,6 +2,7 @@ import type { Node } from '@pgsql/types';
 import type { RunCache } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
+import { SQL_UNUSED_INPUT } from '#cli/config/configurations/shared.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import type { SqlName, Identifier, IdentifierRead } from '#cli/types/configurations/naming.ts';
 import { parseSqlFile, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
@@ -116,6 +117,14 @@ function findFunctionName(statement: SqlStatement<'CreateFunctionStmt'>, source:
     return { start, qualified, offset: findLastNameOffset(source, start) };
 }
 
+function listParameterSpans(source: string, open: number): number[] {
+    const input = parseParameterSpans(source, open + 1);
+    const output = TABLE_PARAMETERS.exec(source.slice(input.end));
+    return output === null
+        ? input.spans
+        : [...input.spans, ...parseParameterSpans(source, input.end + output[0].length).spans];
+}
+
 function listFunctionNames(statement: SqlStatement<'CreateFunctionStmt'>, source: string): SqlName[] {
     const { start, qualified, offset } = findFunctionName(statement, source);
     const names: SqlName[] = [
@@ -129,19 +138,17 @@ function listFunctionNames(statement: SqlStatement<'CreateFunctionStmt'>, source
         },
     ];
     const open = source.indexOf('(', start + qualified.length);
-    const input = parseParameterSpans(source, open + 1);
-    const output = TABLE_PARAMETERS.exec(source.slice(input.end));
-    const spans =
-        output === null
-            ? input.spans
-            : [...input.spans, ...parseParameterSpans(source, input.end + output[0].length).spans];
-    for (const [index, parameter] of listNodeFields(statement.fields.parameters, 'FunctionParameter').entries()) {
+    const spans = listParameterSpans(source, open);
+    const parameters = listNodeFields(statement.fields.parameters, 'FunctionParameter');
+    for (const [index, parameter] of parameters.entries()) {
         const span = spans[index];
         if (span === undefined) continue;
+        const [prefix = ''] = PARAMETER_PREFIX.exec(source.slice(span)) ?? [];
         names.push({
             category: 'parameters',
             name: parameter.name ?? '',
-            offset: span + (PARAMETER_PREFIX.exec(source.slice(span))?.[0].length ?? 0),
+            input: parameter.mode !== 'FUNC_PARAM_OUT' && parameter.mode !== 'FUNC_PARAM_TABLE',
+            offset: span + prefix.length,
         });
     }
     return names;
@@ -173,6 +180,7 @@ function buildSqlIdentifier(sqlName: SqlName, location: { file: string; source: 
         ...getPosition(source, start + quoteWidth),
         category: sqlName.category,
         name: sqlName.name,
+        ...(sqlName.input === true && { ignoredPrefix: SQL_UNUSED_INPUT }),
     };
 }
 

@@ -3,11 +3,12 @@ import { sep, join, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { UNQUOTED_ARGUMENT } from '#cli/config/system.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { openFiles, walkFiles } from '#cli/system/files/open.ts';
+import { formatCommandLine } from '#cli/system/text/messages.ts';
+import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
@@ -40,11 +41,7 @@ async function runSiteBuild(session: CheckSession, planned: PlannedCheck, copyRo
     const cwd = join(copyRoot, planned.scope.path);
     const { repository } = session;
     const command = site.build_command ?? [
-        detectPackageManager(
-            repository.root,
-            (repository.index.length === 0 ? repository.files : repository.index).map(({ path }) => path),
-            repository.files,
-        ).name,
+        detectPackageManager(repository.root, listProjectPaths(repository), repository.files).name,
         ...BUILD_SCRIPT,
     ];
     const result = await runCheckTool(session, planned, command, { cwd });
@@ -72,9 +69,7 @@ function readSiteBuild(session: CheckSession, planned: PlannedCheck): Promise<Si
 async function checkSiteBuild(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const build = await readSiteBuild(session, planned);
     if (build.built) return [];
-    const quotedCommand = build.command
-        .map((argument) => (UNQUOTED_ARGUMENT.test(argument) ? argument : `'${argument.replaceAll("'", "'\"'\"'")}'`))
-        .join(' ');
+    const quotedCommand = formatCommandLine(build.command);
     return [
         {
             file: '',

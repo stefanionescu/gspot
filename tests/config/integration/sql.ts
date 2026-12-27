@@ -71,7 +71,7 @@ END $$;
 `;
 
 // misreads
-export const CORRELATED_LATERAL_SQL = `SELECT
+const CORRELATED_LATERAL_SQL = `SELECT
     o.id,
     l.n
 FROM app.orders AS o
@@ -85,7 +85,7 @@ LEFT JOIN LATERAL (
     FROM picks
 ) AS l ON TRUE;
 `;
-export const FILLING_QUERIES_SQL = `CREATE FUNCTION app.load(p_now TIMESTAMPTZ)
+const FILLING_QUERIES_SQL = `CREATE FUNCTION app.load(p_now TIMESTAMPTZ)
 RETURNS TABLE (a TIMESTAMPTZ, b TIMESTAMPTZ)
 LANGUAGE plpgsql
 STABLE
@@ -110,7 +110,7 @@ BEGIN
 END
 $$;
 `;
-export const INTO_GAP_SQL = `CREATE FUNCTION app.find(p_id UUID)
+const INTO_GAP_SQL = `CREATE FUNCTION app.find(p_id UUID)
 RETURNS UUID
 LANGUAGE plpgsql
 STABLE
@@ -124,7 +124,7 @@ BEGIN
 END
 $$;
 `;
-export const KEYWORD_CALLS_SQL = `SELECT t.id
+const KEYWORD_CALLS_SQL = `SELECT t.id
 FROM app.items AS t
 WHERE
     t.id = ANY (ARRAY[1, 2])
@@ -134,14 +134,14 @@ WHERE
         WHERE u.id = t.id
     );
 `;
-export const ROWS_FROM_SQL = `SELECT
+const ROWS_FROM_SQL = `SELECT
     o.id,
     r.variant_id,
     r.n
 FROM app.orders AS o
 LEFT JOIN ROWS FROM (jsonb_to_recordset(o.variants) AS (variant_id UUID)) WITH ORDINALITY AS r (variant_id, n) ON TRUE;
 `;
-export const SPECIAL_NAMES_SQL = `CREATE FUNCTION app.touch()
+const SPECIAL_NAMES_SQL = `CREATE FUNCTION app.touch()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = ''
@@ -160,82 +160,58 @@ WHEN (OLD.id IS DISTINCT FROM new.id)
 EXECUTE FUNCTION app.touch();
 `;
 
-// sqlfluff
-export const SQL_FUNCTION_SOURCE = `CREATE FUNCTION get_user_name() RETURNS TEXT AS $$ SELECT 'Alex'; $$ LANGUAGE sql;
-SELECT get_user_name();
-`;
-export const SQL_SANDBOX = {
-    configurations: ['sql'],
-    files: {},
-} as const;
-export const SQLFLUFF_DIALECT_SETTINGS = {
-    tables: `[sql]
-dialect = "postgres"
-[[scope]]
-path = "warehouse"
-[scope.sql]
-dialect = "duckdb"
-[[scope]]
-path = "warehouse/child"
-`,
-} as const;
-export const SQLFLUFF_STYLE_SAMPLES = [
+export const BODY_CONTROLS = [
     {
-        check: 'sql/sqlfluff',
-        files: {
-            'orders.sql': `SELECT
-    status,
-    count(*) AS total
-FROM orders
-GROUP BY 1
-ORDER BY 1;
+        name: 'extra space outside the blanked INTO',
+        source: INTO_GAP_SQL.replace('WHERE x.id', 'WHERE  x.id'),
+        rules: ['LT01'],
+        expected: [['check.sql', 10, 52, 'LT01']],
+    },
+    {
+        name: 'wildcard and unnamed or duplicate columns outside positional assignments',
+        source: `${FILLING_QUERIES_SQL}SELECT * FROM app.things;
+SELECT id + 1, id + 2 FROM app.things;
+SELECT id, id FROM app.things;
 `,
-        },
-        expected: { file: 'orders.sql', line: 5, rule: 'AM06' },
-        findings: [
-            { file: 'orders.sql', line: 5, rule: 'AM06' },
-            { file: 'orders.sql', line: 6, rule: 'AM06' },
+        rules: ['AM04', 'AL03', 'AL08'],
+        expected: [
+            ['check.sql', 25, 8, 'AM04'],
+            ['check.sql', 26, 8, 'AL03'],
+            ['check.sql', 26, 16, 'AL03'],
+            ['check.sql', 27, 12, 'AL08'],
         ],
-        corrected: {
-            files: {
-                'orders.sql': `SELECT
-    status,
-    count(*) AS total
-FROM orders
-GROUP BY status
-ORDER BY status;
-`,
-            },
-        },
     },
     {
-        check: 'sql/sqlfluff',
-        files: {
-            'orders.sql': `SELECT id
-FROM orders
-WHERE status != 'done';
-`,
-        },
-        expected: { file: 'orders.sql', line: 3, rule: 'CV01' },
-        corrected: {
-            files: {
-                'orders.sql': `SELECT id
-FROM orders
-WHERE status <> 'done';
-`,
-            },
-        },
-    },
-    {
-        check: 'sql/sqlfluff',
-        apply: true,
-        settings: '[sql]\ndialect = "postgres"\n',
-        files: { 'orders.sql': 'SELECT cast(id AS TEXT) AS id_text\nFROM orders;\n' },
-        expected: { file: 'orders.sql', line: 1, rule: 'CV11' },
-        corrected: { files: { 'orders.sql': 'SELECT id::TEXT AS id_text\nFROM orders;\n' } },
+        name: 'a mixed-case column beside the trigger names',
+        source: SPECIAL_NAMES_SQL.replace('WHERE id = NEW', 'WHERE ItemId = NEW'),
+        rules: ['CP02'],
+        expected: [['check.sql', 7, 44, 'CP02']],
     },
 ] as const;
-export const WILDCARD_SELECT_SQL = 'SELECT * FROM orders;\n';
+
+// sqlfluff controls
+export const SQLFLUFF_CONTROLS = [
+    {
+        name: 'ANY and EXISTS as keywords',
+        path: 'keywords.sql',
+        source: KEYWORD_CALLS_SQL,
+        level: 'basic',
+        control: 'select 1;\n',
+        rule: 'CP01',
+    },
+    {
+        name: 'a correlated LATERAL subquery with a nested CTE',
+        path: 'lateral.sql',
+        source: CORRELATED_LATERAL_SQL,
+        level: 'all',
+        control: `SELECT x.id
+FROM app.users AS x
+INNER JOIN (SELECT id FROM app.items) AS y ON x.id = y.id;
+`,
+        rule: 'ST05',
+    },
+    { name: 'ROWS FROM', path: 'rows.sql', source: ROWS_FROM_SQL, level: 'all', control: 'select 1;\n', rule: 'CP01' },
+] as const;
 
 // supabase
 export const SUPABASE_CASES = [

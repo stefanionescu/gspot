@@ -2,7 +2,7 @@ allowed_words = ["JSON"]
 
 [configuration]
 always_selected = true
-description = "JSON, YAML, and TOML files with a known JSON Schema: each file matches its schema."
+description = "Validate JSON files against their schemas."
 title = "JSON"
 
 [files]

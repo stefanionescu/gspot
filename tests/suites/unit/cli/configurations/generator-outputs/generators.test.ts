@@ -6,6 +6,7 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
+import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -69,12 +70,7 @@ test.each([...GENERATOR_CASES])(
 test('a generator that writes under node_modules reports nothing stale', async () => {
     await using sandbox = await createGitSandbox({});
     const { session, planned } = await prepareGeneratorCheck(sandbox.path, GENERATOR_CASES[0]);
-    const command = [
-        process.execPath,
-        join(import.meta.dir, '../../../../../setup/programs/fakes/tool.ts'),
-        '--write',
-        'node_modules/.cache/state.txt=state',
-    ];
+    const command = [...FAKE_TOOL, '--write', 'node_modules/.cache/state.txt=state'];
     const check = { ...planned, check: { ...planned.check, command } };
     const result = await runCheckCode(
         { ...session, generation: CHECK_GENERATION },

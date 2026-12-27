@@ -2,7 +2,7 @@ import picomatch from 'picomatch';
 import { isDeepStrictEqual } from 'node:util';
 import { remember } from '#cli/system/cache.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
-import { GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
+import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { convertToMinimatchGlob } from '#cli/configurations/language/javascript/eslint/files.ts';
 
 import {
@@ -135,7 +135,7 @@ function buildScopeFields(writer: EslintFileWriter, block: PlannedEslintBlock): 
         ...blockFields,
         ...(scope !== undefined && {
             files: (fields.files ?? writer.codeFiles).map((pattern) => {
-                const folder = scope.path.replaceAll(GLOB_SPECIAL_CHARACTERS, (match) => `\\${match}`);
+                const folder = escapeGlobLiteral(scope.path);
                 return [
                     ...(Array.isArray(pattern) ? pattern : [pattern]),
                     scope.path === '' ? '**/*' : `${folder}/**/*`,

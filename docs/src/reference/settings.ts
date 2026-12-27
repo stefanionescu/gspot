@@ -1,7 +1,7 @@
 import type { MarkdownHeading } from 'astro';
 import { isDeepStrictEqual } from 'node:util';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { ReferencePage } from '#docs/types/pages.ts';
-import { DOCS_ROUTES, CLI_REFERENCE, SETTING_NAME_PLACEHOLDER } from '@gspothq/cli/reference';
 import type { SettingVariant, SettingReference, AcceptedSettingValues } from '#docs/types/reference.ts';
 import { formatText, formatTable, formatSection, buildReferencePage } from '#docs/reference/markdown.ts';
 
@@ -177,7 +177,7 @@ function getSettingHeading(key: string): { key: string; kind: SettingReference['
     for (const segment of key.split('.')) {
         const child =
             children.find(({ name }) => name === segment) ??
-            children.find(({ name }) => name === SETTING_NAME_PLACEHOLDER);
+            children.find(({ name }) => name === CLI_REFERENCE.settingNamePlaceholder);
         if (child === undefined) throw new Error(`The gspot.toml schema has no setting ${key}.`);
         if (child.variantOf !== undefined) return { key: `${child.variantOf}.${LANGUAGE_PLACEHOLDER}`, kind: 'table' };
         heading = child;
@@ -190,7 +190,7 @@ function getSettingHeading(key: string): { key: string; kind: SettingReference['
 export function formatSettingLink(key: string): string {
     const heading = getSettingHeading(key);
     const { slug } = buildSettingHeading(heading.key, heading.kind);
-    return `[\`${key}\`](${DOCS_ROUTES.settings}#${slug})`;
+    return `[\`${key}\`](${CLI_REFERENCE.routes.settings}#${slug})`;
 }
 
 export function buildSettingsPage(): ReferencePage {
@@ -204,7 +204,7 @@ export function buildSettingsPage(): ReferencePage {
     const page = buildReferencePage(
         'gspot.toml settings',
         SETTINGS_DESCRIPTION,
-        `[gspot.toml](${DOCS_ROUTES.changeSettings}) says how to change these settings, and the [JSON Schema](${DOCS_ROUTES.schema}) gives your editor the same keys.\n${formatSection(
+        `[gspot.toml](${CLI_REFERENCE.routes.changeSettings}) says how to change these settings, and the [JSON Schema](${CLI_REFERENCE.routes.schema}) gives your editor the same keys.\n${formatSection(
             TOP_LEVEL_HEADING,
             formatSettingKeys(topLevelKeys, TABLE_HEADING_LEVEL + 1),
             TABLE_HEADING_LEVEL,

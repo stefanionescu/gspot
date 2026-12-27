@@ -24,6 +24,11 @@ ruleTester.run('no-comments-in-imports', noCommentsInImports, {
         "const a = require('./a');\n// the b helper\nconst b = require('./b');",
     ],
     invalid: [
+        {
+            code: "// @ts-expect-error No declarations.\r\nimport a from './a';\r\n// Note\r\nimport b from './b';",
+            output: null,
+            errors: [{ messageId: 'comment', line: 3 }],
+        },
         ...(
             [
                 [
@@ -128,3 +133,17 @@ test.each(['/* eslint-env node */', '// eslint-disable-next-line no-console'])(
         expect(messages).toStrictEqual([]);
     },
 );
+
+test('moving a comment cannot detach a lint directive from the first import', () => {
+    const linter = new Linter({ configType: 'flat' });
+    const config: object = {
+        plugins: { gspot: plugin },
+        rules: { 'gspot/no-comments-in-imports': 'error', 'no-unused-vars': 'error' },
+    };
+    const source = "// eslint-disable-next-line no-unused-vars\nimport a from './a';\n// Note\nimport './b';";
+    expect(linter.verifyAndFix(source, config)).toMatchObject({
+        output: source,
+        fixed: false,
+        messages: [{ messageId: 'comment', line: 3 }],
+    });
+});

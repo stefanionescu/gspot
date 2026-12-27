@@ -2,7 +2,7 @@ allowed_words = ["TOML"]
 
 [configuration]
 always_selected = true
-description = "TOML files: each file parses and uses the layout that taplo writes."
+description = "Check TOML files with Taplo."
 title = "TOML"
 
 [files]

@@ -1,14 +1,16 @@
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { RULE_TABLES } from '#cli/config/settings/tables.ts';
+import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { validateKeys } from '#cli/settings/validation/keys.ts';
 import { shipped, listChecksById } from '#cli/manifests/checks.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
 import type { WrittenConfiguration } from '#cli/types/manifests.ts';
-import { selectConfigurationsForScope } from '#cli/settings/scopes.ts';
-import { validateSettingRules } from '#cli/settings/validation/rules.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
 import { formatCodeList, selectSimilarNames } from '#cli/system/text/messages.ts';
+import { listRuleSettings, formatRuleSettingRefusal } from '#cli/settings/rules.ts';
 import type { Settings, SettingsError, WrittenScopeTable } from '#cli/types/settings.ts';
+import { listWrittenScopes, selectConfigurationsForScope } from '#cli/settings/scopes.ts';
 import { validateSwiftTargets, validateSettingReasons } from '#cli/settings/validation/reasons.ts';
 import { findRequirementChain, selectConfigurations, listUnknownConfigurations } from '#cli/manifests/select.ts';
 
@@ -19,15 +21,40 @@ import {
     validatePluginVersions,
 } from '#cli/settings/validation/files.ts';
 
+function listRuleTables({ table, path }: WrittenScopeTable) {
+    const eslint = table.tools?.eslint;
+    const overrides = eslint !== undefined && 'override' in eslint ? eslint.override : [];
+    return [
+        ...Object.entries(RULE_TABLES).map(([tool, { check }]) => ({
+            check,
+            rules: findValueAt(table.tools, [tool, 'rules']),
+            path: [...path, 'tools', tool, 'rules'],
+        })),
+        ...overrides.map((override, index) => ({
+            check: RULE_TABLES.eslint.check,
+            rules: override.rules,
+            path: [...path, 'tools', 'eslint', 'override', index, 'rules'],
+        })),
+    ];
+}
+
+function validateSettingRules(settings: Settings): SettingsError[] {
+    return listWrittenScopes(settings)
+        .flatMap((written) => listRuleTables(written))
+        .flatMap(({ check, rules, path }) => {
+            if (!isTable(rules)) return [];
+            return Object.keys(rules).flatMap((rule) => {
+                const owners = listRuleSettings(check, rule);
+                if (owners.length === 0) return [];
+                return [{ path: [...path, rule], message: formatRuleSettingRefusal(rule, owners) }];
+            });
+        });
+}
+
 function validateRemovedConfigurations(settings: Settings): SettingsError[] {
     const configurations = readConfigurations();
     const errors: SettingsError[] = [];
-    for (const { table, scopePath, path } of [
-        { table: settings, scopePath: '', path: [] },
-        ...[...settings.scopes].map(
-            ([scopePath, table], index) => ({ table, scopePath, path: ['scope', index] }) satisfies WrittenScopeTable,
-        ),
-    ]) {
+    for (const { table, scopePath, path } of listWrittenScopes(settings)) {
         for (const name of table.configurations)
             if (Object.hasOwn(table.removed_configurations, name))
                 errors.push({
@@ -56,6 +83,23 @@ function validateRemovedConfigurations(settings: Settings): SettingsError[] {
         }
     }
     return errors;
+}
+
+function validateUniqueIgnores(settings: Settings): SettingsError[] {
+    const seen = new Map<string, number>();
+    return settings.ignore.flatMap(({ check, rule, reason, paths }, index) => {
+        const key = JSON.stringify([check, rule, reason, paths?.toSorted()]);
+        const previous = seen.get(key);
+        if (previous !== undefined)
+            return [
+                {
+                    path: ['ignore', index],
+                    message: `This ignore repeats ignore.${String(previous)}. Keep one record.`,
+                },
+            ];
+        seen.set(key, index);
+        return [];
+    });
 }
 
 function validateCheckIds(settings: Settings): SettingsError[] {
@@ -123,6 +167,7 @@ export function validateSettings(settings: Settings, root: string, selecting: re
         ...validateSettingRules(settings),
         ...validateSwiftTargets(settings, rootKeys),
         ...validateCheckIds(settings),
+        ...validateUniqueIgnores(settings),
         ...validateRuleExcludes(settings.rule_files.exclude),
         ...validateScopePaths(root, settings),
         ...validateRuleFilePaths(root, settings),

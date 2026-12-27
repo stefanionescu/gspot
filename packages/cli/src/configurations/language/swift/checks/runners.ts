@@ -40,9 +40,8 @@ function expandResponseFiles(line: string, folder: string, files: Files): string
 }
 
 /**
-Report each distinct line of Swift tool output at one of `levels`. Paths of the root, in the file and in the message,
-become relative to it, as parseOutput gives them, so a file outside the root starts with `../`. The line pattern matches
-only absolute paths, so the root also serves as the cwd of buildRootRelativePath.
+Swift tools print absolute paths. Make paths in findings and messages relative to the project root,
+including paths outside it, which start with `../`.
 */
 export function parseOutputFindings(
     session: Session,

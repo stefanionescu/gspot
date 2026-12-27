@@ -56,7 +56,7 @@ test('the init plan lists each submodule once and reads none of it', async () =>
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${commitId},external project`]);
     await symlink(outside.path, join(sandbox.path, 'external project'), 'dir');
     // planSandboxInit commits every file, and that commit replaces the submodule entry of the index with the link.
-    const { plan } = await planInit(sandbox.path, { configurations: ['gspot'] }, GSPOT_INSTALL);
+    const { plan } = await planInit(sandbox.path, {}, GSPOT_INSTALL);
     expect(plan.keep).toStrictEqual([{ path: 'external project', note: UNREAD_SUBMODULE_MESSAGE }]);
     expect(await readFile(join(outside.path, 'package.json'), 'utf8')).toBe('{');
 });

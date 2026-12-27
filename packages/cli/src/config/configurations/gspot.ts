@@ -129,10 +129,13 @@ export const SHIPPED_ESLINT_RULES: Readonly<Record<string, unknown>> = {
     ...ENVIRONMENT_RULES,
 };
 export const WEAKENING_ADDED_FILE_NOTE = 'The revision {revision} has no gspot.toml to compare with.';
+export const WEAKENING_TARGETS = {
+    [WEAKENING_RULES.importRule]: /^import-rule:[^:\s]+(?:->\S+|:removed|:path:\S+|:boundary:\S+)$/u,
+    [WEAKENING_RULES.setting]: /^setting:\S[^\s:]*:\S+->\S+$/u,
+} as const;
 export const WEAKENING_FIXES = {
     [WEAKENING_RULES.configuration]: 'Run `gspot remove <configuration> --reason "<why>"`, or select it again.',
-    [WEAKENING_RULES.importRule]:
-        'Restore the record of the base revision, or run `gspot ignore gspot/weakenings --rule import-rule --reason "<why>"`.',
+    [WEAKENING_RULES.importRule]: 'Restore the old import rule or use the exact change ID in the finding.',
     [WEAKENING_RULES.ruleOptions]:
         'Repeat each shipped key with its shipped value in the options, or run `gspot ignore gspot/weakenings --rule rule-options --reason "<why>"`.',
     [WEAKENING_RULES.setting]:
@@ -185,4 +188,6 @@ export const WEAKENING_EXPLANATIONS = {
         example: '`max_file_lines = 400` where the base has the default of 300 reports `setting`.',
     },
 } as const satisfies RuleExplanations;
-export const WEAKENING_UNCHANGED_NOTE = 'gspot.toml matches HEAD, and the run has no base to compare it with.';
+export const WEAKENING_LOCAL_NOTE =
+    'gspot.toml matches HEAD. To check the last commit, run gspot check --only gspot/weakenings --base HEAD^ --verbose.';
+export const WEAKENING_UNCHANGED_NOTE = 'gspot.toml matches HEAD.';

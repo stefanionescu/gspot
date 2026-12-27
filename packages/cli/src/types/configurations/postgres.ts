@@ -1,7 +1,8 @@
+import type { Session } from '#cli/types/tools.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import type { CheckFinding } from '#cli/types/engine.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
+import type { CheckCode, CheckSession, CheckFinding, BuiltInCheck } from '#cli/types/engine.ts';
 import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/statement-layout.ts';
 import type { Node, RenameStmt, Constraint, AlterTableCmd, AlterObjectSchemaStmt } from '@pgsql/types';
 
@@ -47,7 +48,14 @@ export type UnwrappedExpression = { inner: Node | undefined; name: string | unde
 
 export type ForeignKey = MigrationStatement & { table: string; columns: string[]; referencedTable: string };
 
-export type Schema = {
+export type RenamedDeclaration =
+    | { kind: 'policy'; policy: SqlNodeFields['CreatePolicyStmt'] }
+    | { kind: 'constraint'; table: string; name: string; type: string }
+    | { kind: 'index'; table: string; name: string; unique: boolean };
+
+type MutableSchema = {
+    renames: Map<Migration, Map<SqlStatement, RenamedDeclaration>>;
+    issues: CheckFinding[];
     tables: Map<string, MigrationStatement>;
     secured: Set<string>;
     unprotectedViews: Map<string, MigrationStatement>;
@@ -62,20 +70,55 @@ export type Schema = {
     newReplacements: MigrationStatement[];
 };
 
+export type Schema = {
+    readonly [Key in keyof MutableSchema]: MutableSchema[Key] extends Map<infer Name, infer Value>
+        ? ReadonlyMap<Name, Readonly<Value>>
+        : MutableSchema[Key] extends Set<infer Value>
+          ? ReadonlySet<Value>
+          : Readonly<MutableSchema[Key]>;
+};
+
 // Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
 // default privilege for one schema can only add to the global defaults.
 type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
+// An unknown session role is distinct from every role a migration names.
+export type DatabaseRole = { session: string | undefined; current: string | undefined };
+
 export type SchemaState = Pick<
-    Schema,
-    'tables' | 'secured' | 'unprotectedViews' | 'policies' | 'functions' | 'columns' | 'newReplacements'
+    MutableSchema,
+    | 'renames'
+    | 'issues'
+    | 'tables'
+    | 'secured'
+    | 'unprotectedViews'
+    | 'policies'
+    | 'functions'
+    | 'columns'
+    | 'newReplacements'
 > & {
-    indexes: Array<TableIndex & { schema: string; table: string; name: string; constraint: string }>;
+    constraints: Map<string, Map<string, string>>;
+    indexes: Array<TableIndex & { partial?: boolean; schema: string; table: string; name: string; constraint: string }>;
     foreignKeys: Map<string, Map<string, ForeignKey>>;
-    publicCallDefaults: PublicCallDefaults;
+    publicCallDefaults: Map<string | undefined, PublicCallDefaults>;
+    role: DatabaseRole;
+    sessionRole: DatabaseRole | undefined;
+};
+
+export type MigrationTransaction = {
+    start: number;
+    savepoints: Array<{ name: string; start: number }>;
 };
 
 export type Location = { migration: Migration; statement: SqlStatement; table: string };
+
+export type MigrationSession = Session & Pick<CheckSession, 'selection'>;
+
+export type MigrationSnapshot = { bytes?: Array<Buffer | undefined>; read?: Promise<MigrationRead> };
+
+export type MigrationCheck = Pick<CheckCode, 'explanations' | 'fingerprint' | 'fix'> & {
+    check: (...args: Parameters<BuiltInCheck>) => Promise<CheckFinding[]>;
+};
 
 export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[] };
 
@@ -117,8 +160,11 @@ export type DatabaseFunction = MigrationStatement & {
     volatility: string | undefined;
     strict: boolean;
     trigger: boolean;
+    procedure: boolean;
     definition: { migration: Migration; statement: SqlStatement<'CreateFunctionStmt'> } | undefined;
     callableByPublic: boolean;
+    creator: string | undefined;
+    uncertainAccess: boolean;
     grants: FunctionGrant[];
 };
 
@@ -129,6 +175,7 @@ export type SearchPathKind = 'missing' | 'unknown' | 'exposed' | 'extra' | 'safe
 // The key is the one that the schema replay gives the function, which its findings give as their fingerprint. The first
 // line is the file line where the body opens; PL/pgSQL counts the lines of a body from it.
 export type FunctionBody = {
+    trigger: boolean;
     key: string;
     migration: Migration;
     statement: SqlStatement<'CreateFunctionStmt'>;

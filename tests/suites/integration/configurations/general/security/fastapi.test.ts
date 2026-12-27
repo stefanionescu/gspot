@@ -1,16 +1,15 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { getTool } from '#cli/manifests/tools.ts';
 import { test, expect, describe } from 'bun:test';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { host, findMissingBuild } from '#cli/tools/host-builds.ts';
+import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { SEMGREP_SANDBOX, BASE_INSTALLED_PATHS } from '#tests/config/integration/general.ts';
 
 import {
     FASTAPI_SOURCE,
@@ -19,7 +18,7 @@ import {
     FASTAPI_CONFIGURATION_CASES,
 } from '#tests/config/integration/security.ts';
 
-const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep'), host) === undefined;
+const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep')) === undefined;
 
 describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
     const installedSandbox = createSharedSandbox(SEMGREP_SANDBOX);
@@ -44,7 +43,6 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         ];
         const sample = {
             files,
-            removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(files, path)),
             check: 'security/semgrep',
             apply: true,
             expected: findings[0]!,
@@ -71,7 +69,6 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         };
         await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
             files: sourceFiles,
-            removed: BASE_INSTALLED_PATHS.filter((path) => !Object.hasOwn(sourceFiles, path)),
         });
         await writeFile(join(root, getManifestTarget('fastapi', 'semgrep.yml')), 'rules: [');
         const invalid = await run(root, ['check', '--only', 'security/semgrep', '--json']);

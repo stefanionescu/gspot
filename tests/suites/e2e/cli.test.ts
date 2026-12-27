@@ -33,7 +33,7 @@ Run the tests.
     await createFileTree(root, files);
     commitAll(root);
     const initialized = await runGspotInit(sandbox.online, {
-        configurations: ['bash', 'swift'],
+        configurations: ['bash', 'javascript', 'markdown', 'swift'],
     });
     expect(initialized.stdout + initialized.stderr).not.toContain('formatter std');
     expect(await readFile(join(root, 'prettier.config.mjs'), 'utf8')).not.toBe(files['prettier.config.mjs']);

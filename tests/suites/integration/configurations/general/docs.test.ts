@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { openFiles } from '#cli/system/files/open.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
@@ -14,6 +13,7 @@ import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { LINK_PAGE, ROOT_LINK_FILES, LINK_SCOPE_TABLES } from '#tests/config/integration/general.ts';
 
 async function assertLinkFailures(root: string, checkId: string, failures: readonly LinkFailure[]): Promise<void> {
@@ -107,7 +107,10 @@ test('docs/lychee reads a root-relative link from the repository root, and leave
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    expect(passed.code, passed.stdout + passed.stderr).toBe(0);
+    expect(parsePassingReport(passed).checks).toMatchObject([
+        { check: 'docs/lychee', scope: '' },
+        { check: 'docs/lychee', scope: 'web' },
+    ]);
     await writeFile(join(sandbox.path, 'root.md'), '# Links\n\nRead [the setup guide](/guides/missing.md).\n');
     const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
         cwd: sandbox.path,

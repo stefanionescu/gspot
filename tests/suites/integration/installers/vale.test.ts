@@ -7,7 +7,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listHostCheckTools } from '#cli/engine/plan/tools.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
@@ -110,7 +109,7 @@ test('a failed Vale package install reports its error and keeps the installed pa
         '--exit',
         '7',
     );
-    const request = await buildToolInstall(session, { checkTools: listHostCheckTools(session), rerun: GSPOT_INSTALL });
+    const request = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const failure = await captureRejection(installValePackages(request, [miseBin]));
     expect(failure.message).toContain('https://[redacted]@example.com/styles.zip');
     expect(await readFile(join(sandbox.path, `${GSPOT_PATHS.valePackages}/Google/terms.yml`), 'utf8')).toBe(

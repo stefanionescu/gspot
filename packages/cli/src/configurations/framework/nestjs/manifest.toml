@@ -1,5 +1,5 @@
 [configuration]
-description = "NestJS services: the compiler options that decorators need, correct providers, routes, and DTOs."
+description = "Set compiler options for decorators and metadata in NestJS services."
 requires = ["typescript"]
 title = "NestJS"
 

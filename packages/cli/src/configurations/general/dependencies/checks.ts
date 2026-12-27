@@ -3,7 +3,6 @@ import { posix } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { miseToolsSchema } from '#cli/schemas/repository.ts';
 import type { DependencySections } from '#cli/types/parsers.ts';
@@ -11,6 +10,7 @@ import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { importerSectionsSchema } from '#cli/schemas/parsers.ts';
 import type { MisePin, MiseFile } from '#cli/types/repository.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
+import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import { listWorkspaceMembers } from '#cli/repository/projects/workspaces.ts';
 import { listMiseFiles, findMiseFilePin } from '#cli/repository/projects/pin.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
@@ -178,7 +178,7 @@ function listMissingPinFindings(session: Session, planned: PlannedCheck): CheckF
 
 function checkLockfiles(session: Session, planned: PlannedCheck): CheckFinding[] {
     const hosts = new Set(getTable(planned.scope.settings, 'dependencies').allowed_registries);
-    const files = planned.files.filter(({ path }) => !(path === GSPOT_FOLDER || path.startsWith(`${GSPOT_FOLDER}/`)));
+    const files = planned.files.filter(({ path }) => !isInFolder(path, GSPOT_FOLDER));
     return [
         ...listForeignLockfileFindings(files),
         ...files.flatMap(({ path }) =>

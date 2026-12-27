@@ -1,14 +1,15 @@
 ---
-title: Tests
-description: "gspot runs your tests as a check before each push."
+title: Run project tests
+description: "Check which projects run tests, distinguish missing files from failures and set coverage minimums."
 configurations: [jest, vitest, pytest]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-<ChecksTable />
+Before a push, gspot runs the tests for each project with changes.
 
-For a test runner that gspot has no configuration for, write a [command check](/docs/command-checks/).
+Install the runner in the project. If gspot misses it, run `gspot add <runner>`, such as `gspot add vitest`,
+followed by `gspot install`. For other runners, write a [command check](/docs/command-checks/).
 
 | Runner | Check          | Coverage minimums                      | Install in your project                                    |
 | ------ | -------------- | -------------------------------------- | ---------------------------------------------------------- |
@@ -17,53 +18,41 @@ For a test runner that gspot has no configuration for, write a [command check](/
 | pytest | `pytest/tests` | lines                                  | `pytest`, plus `pytest-cov` for a minimum above 0          |
 | Swift  | `swift/tests`  | lines, also per target                 | the Swift toolchain                                        |
 
-When gspot does not detect your runner, run `gspot add <runner>`, such as `gspot add vitest`.
-
 ## What starts the tests
 
-A push that changes any file of a scope runs the whole suite of that scope, because a test reads templates, fixtures,
-and lockfiles too. To keep a folder that no test reads from starting the suite, ignore its paths for the check:
+A change to a template, fixture or lockfile can change the result of a test.
+A push runs the full suite in each affected scope, even when the change touches no code.
 
-```shell
-gspot ignore vitest/tests --paths "docs/**" --reason "No test reads the docs."
-```
+From the repository root, run `gspot check --only pytest/tests --verbose` to tell these cases apart.
 
-## Coverage minimums
-
-At level `basic`, the minimums are 0. At level `all`, each one is 80. To set your own:
-
-```shell
-gspot set coverage.min_line_percent 90
-```
-
-The settings are `coverage.min_line_percent`, `coverage.min_branch_percent`, `coverage.min_function_percent`, and
-`coverage.min_statement_percent`. A minimum that you set applies at both levels, and lowering one needs a reason. To set
-a minimum for one scope, add `--scope <path>`. [Swift](/docs/swift/#coverage) shows how to set a minimum for one
-Swift target.
-
-## Lint rules for tests
-
-The `jest` and `vitest` configurations also report tests marked `.only` and skipped tests at both levels, and `jest`
-reports broken test calls, also when a file imports `test` and `expect` from `@jest/globals`.
-
-## Retries
-
-A test that passes only on a retry has a bug, so gspot reports retries. The ESLint rule `gspot/no-test-retries` reports
-`jest.retryTimes()` and a Mocha `this.retries()`. `github-actions/workflow-shape` reports a workflow command that
-retries tests, such as `vitest --retry` or `pytest --reruns`, and a step that uses a retry action, such as
-`nick-fields/retry`.
-
-## pytest
-
-Install pytest in the Python environment that your shell activated, or otherwise in the `.venv` of your project. An
-unregistered marker or an unknown pytest setting fails the check, and the check skips a scope without test files. The
-coverage settings that gspot writes leave out the files of [`test_files`](#test-files), and your own coverage settings
-take their place when the project has them. Coverage settings have no pattern that puts a file back, so a file that a
-`test_files` pattern with a leading `!` puts back stays out of the coverage that gspot sets up.
+- **No test file.** If the scope has no `test_*.py`, `*_test.py` or `conftest.py`, the check skips it.
+  Check the file name and the scope. A skipped check gives no test result.
+- **Failed test.** If `test_orders.py` runs and an assertion fails, fix the failure and rerun the check.
+  An unregistered marker or an unknown pytest option also fails the check.
 
 ## Test files
 
-`test_files` lists the patterns of the files that the test lint rules treat as tests, such as the Ruff rules for pytest.
-It does not take these files out of other checks. Setting `test_files` replaces the default patterns, so to keep the
-defaults, copy them from the output of `gspot explain test_files` into your list. A scope adds its patterns to the list
-of its parent.
+Lint rules use `test_files` to identify tests. The test runner still collects its own tests.
+Setting this list at the root replaces the defaults. Run `gspot explain test_files` to see the current patterns.
+A child scope adds its patterns to the parent list.
+
+In Python projects, Ruff and the generated coverage settings use the same test paths.
+When a pattern starts with `!`, gspot lists the matching files for both tools.
+Run `gspot install` after you add or rename files in that selection.
+If the project has its own coverage settings, pytest uses them.
+
+## Coverage minimums
+
+To require line coverage of 90 percent, run `gspot set coverage.min_line_percent 90`.
+Add `--scope <path>` for one project. Lowering a minimum needs a reason.
+See the [coverage settings](/docs/reference/gspot-toml/#coverage) for the limits at each level and
+[Swift](/docs/swift/#coverage) for a target minimum.
+
+## Skips and retries
+
+The Jest and Vitest rules flag focused and disabled tests.
+For a platform requirement, run the test in a job with the right platform or use a fixture.
+`gspot/no-test-retries` reports `jest.retryTimes()` and Mocha's `this.retries()`.
+`github-actions/workflow-shape` also reports retries in workflow commands such as `vitest --retry`.
+
+<ChecksTable />

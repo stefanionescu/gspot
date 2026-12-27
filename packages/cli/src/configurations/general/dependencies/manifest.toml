@@ -1,6 +1,6 @@
 [configuration]
 always_selected = true
-description = "Known advisories, allowed registries, one package manager, a lockfile that matches its dependency file, and one package manager version. Level all adds one version of each package across a workspace."
+description = "Check lockfiles, dependency versions and reported vulnerabilities."
 title = "Dependencies"
 
 [files]

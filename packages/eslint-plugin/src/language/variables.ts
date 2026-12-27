@@ -9,7 +9,7 @@ function getOutermostMember(node: TSESTree.Node): TSESTree.Node {
     return outer;
 }
 
-function isMemberWrite(member: TSESTree.Node): boolean {
+export function isMemberWrite(member: TSESTree.Node): boolean {
     const { parent } = member;
     if (parent === undefined || member.type !== AST_NODE_TYPES.MemberExpression) return false;
     return (

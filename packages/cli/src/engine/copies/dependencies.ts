@@ -1,4 +1,5 @@
 import { cp } from 'node:fs/promises';
+import { openRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
@@ -7,8 +8,8 @@ import { sep, join, posix, dirname, basename, relative } from 'node:path';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { getExtension, findLocalPath, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { isInFolder, getExtension, findLocalPath, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 import {
     statSync,
@@ -82,7 +83,7 @@ function listCheckedTsconfigs(indexFiles: GitFile[], checkedPaths: string[] | un
         return (
             checkedPaths?.some((checked) => {
                 const tsconfigFolder = folder === '.' ? '' : folder;
-                return tsconfigFolder === '' || checked === tsconfigFolder || checked.startsWith(`${tsconfigFolder}/`);
+                return isInFolder(checked, tsconfigFolder);
             }) !== false
         );
     });
@@ -104,14 +105,20 @@ function readMatchingTsconfig(
 }
 
 /**
-List the folders among `projects` that hold a node_modules entry in the working tree, each once. The entry may be a
-folder, a file, or a link whose target exists. The root folder is `.`, also when a scope names it with an empty path.
+Check the target of a linked installation. A missing target or a cycle gives the tool no packages.
 */
+export function hasInstalledDependencies(root: string, folder: string): boolean {
+    try {
+        return readUnlessMissing(() => statSync(join(root, folder, NODE_MODULES)))?.isDirectory() === true;
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ELOOP') return false;
+        throw error;
+    }
+}
+
 export function listDependencyFolders(root: string, projects: string[]): string[] {
     const folders = new Set(projects.map((project) => posix.normalize(project)));
-    return [...folders].filter(
-        (folder) => readUnlessMissing(() => statSync(join(root, folder, NODE_MODULES))) !== undefined,
-    );
+    return [...folders].filter((folder) => hasInstalledDependencies(root, folder));
 }
 
 /**
@@ -166,7 +173,7 @@ export async function readDeclarationDependencies(
     cancelSignal?: AbortSignal,
 ): Promise<DeclarationDependencies> {
     const tracked = new Set(indexFiles.map(({ path }) => path));
-    const cache: RunCache = { root: realpathSync(root), sources: new Map(), texts: new WeakMap(), values: new Map() };
+    const cache = openRunCache(root);
     let paths = new Set<string>();
     let isMismatched = false;
     for (const indexFile of listCheckedTsconfigs(indexFiles, checkedPaths)) {

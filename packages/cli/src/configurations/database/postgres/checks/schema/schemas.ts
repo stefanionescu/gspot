@@ -2,7 +2,7 @@ import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import type { SchemaState } from '#cli/types/configurations/postgres.ts';
 import { dropTables } from '#cli/configurations/database/postgres/checks/schema/relations.ts';
-import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
+import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/routines.ts';
 
 /**
 Apply a DROP SCHEMA. Postgres drops every object in each schema with it, and the default privileges of the schema.
@@ -12,6 +12,7 @@ export function dropSchema(statement: SqlStatement<'DropStmt'>, state: SchemaSta
     dropTables(state, (name) => schemas.has(name.slice(0, name.indexOf('.'))));
     for (const view of state.unprotectedViews.keys())
         if (schemas.has(view.slice(0, view.indexOf('.')))) state.unprotectedViews.delete(view);
-    for (const schema of schemas) state.publicCallDefaults.schemas.delete(schema);
+    for (const defaults of state.publicCallDefaults.values())
+        for (const schema of schemas) defaults.schemas.delete(schema);
     dropFunctions(state, ({ schema }) => schemas.has(schema));
 }

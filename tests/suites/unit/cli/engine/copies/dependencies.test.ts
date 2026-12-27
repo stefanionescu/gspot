@@ -9,9 +9,9 @@ import { copyRevision } from '#cli/engine/copies/revision.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { copyDependencies } from '#cli/engine/copies/dependencies.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BUILT_MODULE, VALUE_ONE_LINE } from '#tests/config/engine/run.ts';
+import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/dependencies.ts';
 import { lstat, mkdir, unlink, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
 
 test('an index copy links installed packages and redirects workspace links into the copy', async () => {
@@ -298,4 +298,10 @@ test('a copy with checked paths clones the ignored declarations of only the tsco
     expect(existsSync(join(checked.path, 'tools/types.gen.d.ts'))).toBe(false);
     using every = await copyRevision(sandbox.path, { kind: 'index' });
     expect(existsSync(join(every.path, 'tools/types.gen.d.ts'))).toBe(true);
+});
+
+test('a missing child install leaves just the hoisted dependency folder in the copy', async () => {
+    await using sandbox = await testdir({ 'node_modules/zod/index.js': '', 'app/source.ts': '' });
+    await symlink('missing', join(sandbox.path, 'app/node_modules'), 'dir');
+    expect(listDependencyFolders(sandbox.path, ['app', '', '.'])).toStrictEqual(['.']);
 });

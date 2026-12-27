@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { Scope, Settings } from '#cli/types/settings.ts';
+import type { INSTALLED_HOOKS } from '#cli/config/manifests.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
-import type { CHECK_HOOKS } from '#cli/config/tools/installers.ts';
 import type { Tool, Check, Configuration, ToolInstallers } from '#cli/types/manifests.ts';
 import type { Files, RunCache, MissingKind, CancelableSpawnOptions } from '#cli/types/system.ts';
 
@@ -20,8 +20,6 @@ import type {
     PackageManagerCommand,
     ToolPackageManagerName,
 } from '#cli/types/repository.ts';
-
-export type Host = { platform: string; arch: string };
 
 export type ScopeCheck = {
     scope: Scope;
@@ -44,7 +42,7 @@ export type Generation = {
     managedKeys: ManagedKeys[];
 };
 
-export type HookName = (typeof CHECK_HOOKS)[number];
+export type HookName = (typeof INSTALLED_HOOKS)[number];
 
 export type PackagePin = {
     kind: ToolFolderKind;
@@ -60,6 +58,7 @@ type ToolFolderKind = 'npm' | 'python';
 export type PackagePins = { npm: Record<string, string>; python: string[] };
 
 export type Session = SessionBase & {
+    listHostTools: () => Set<string>;
     toolConfigurations: Configuration[];
     packageManager: PackageManagerPin | undefined;
     toolPackageManager: ToolPackageManagerName | undefined;
@@ -80,19 +79,20 @@ export type SessionBase = {
     scopes: Scope[];
 };
 
-export type InspectedTool = ToolFolders & {
-    timeoutSeconds: number;
-    toolCache: RunCache;
-    tool: Tool;
-    missing: ToolInspection;
-    want: string | undefined;
-    miseBinPaths: string[] | undefined;
-    runsVersionCommand: boolean | undefined;
-};
+export type InspectedTool = ToolFolders &
+    Pick<SessionBase, 'cancelSignal'> & {
+        timeoutSeconds: number;
+        toolCache: RunCache;
+        tool: Tool;
+        missing: ToolInspection;
+        want: string | undefined;
+        miseBinPaths: string[] | undefined;
+        runsVersionCommand: boolean | undefined;
+    };
 
 export type ToolInspection = z.infer<typeof toolInspectionSchema>;
 
-export type ToolSearch = {
+export type ToolSearch = Pick<SessionBase, 'cancelSignal'> & {
     settings: Pick<Settings, 'tool_timeout_seconds'>;
     root: string;
     repository: Pick<Repository, 'index' | 'files'>;
@@ -224,7 +224,7 @@ export type RuleExplanationOptions = {
 
 export type ToolLookupSession = Pick<
     Session,
-    'root' | 'toolCache' | 'workTree' | 'settings' | 'repository' | 'toolConfigurations'
+    'root' | 'toolCache' | 'workTree' | 'settings' | 'repository' | 'toolConfigurations' | 'cancelSignal'
 > &
     Pick<ToolSearch, 'runsVersionCommand'>;
 

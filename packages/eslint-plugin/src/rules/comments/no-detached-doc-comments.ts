@@ -41,10 +41,12 @@ export const noDetachedDocComments = createRule<[], 'detached'>({
                     const range = findBlankRange(source, comment);
                     if (range === undefined) continue;
                     const gap = text.slice(...range);
+                    const lastBreak = gap.lastIndexOf('\n');
+                    const start = gap[lastBreak - 1] === '\r' ? lastBreak - 1 : lastBreak;
                     context.report({
                         loc: comment.loc,
                         messageId: 'detached',
-                        fix: (fixer) => fixer.replaceTextRange(range, `\n${gap.slice(gap.lastIndexOf('\n') + 1)}`),
+                        fix: (fixer) => fixer.replaceTextRange(range, gap.slice(start)),
                     });
                 }
             },
