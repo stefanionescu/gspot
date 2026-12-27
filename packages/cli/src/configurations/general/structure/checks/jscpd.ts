@@ -77,8 +77,8 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
     const shipped = parseJsonFile(generatedPath, generated.bytes.toString('utf8'));
     const config = join(workFolder.path, JSCPD_CONFIG_FILE);
     writeFileSync(config, JSON.stringify({ ...shipped, path: [...owned].map((path) => join(session.root, path)) }));
-    const commandArguments = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
-    const result = await runCheckTool(session, planned, commandArguments, { cwd: session.root, exitCodes: [] });
+    const command = [JSCPD_TOOL, CONFIG_FLAG, config, ...JSCPD_ARGUMENTS, OUTPUT_FLAG, workFolder.path];
+    const result = await runCheckTool(session, planned, command, { cwd: session.root, exitCodes: [] });
     const reportBytes = readOptionalBytes(workFolder.path, JSCPD_REPORT_FILE, JSCPD_REPORT_FILE);
     const output =
         reportBytes === undefined ? undefined : decodeCachedText(workFolder.path, reportBytes, JSCPD_REPORT_FILE);

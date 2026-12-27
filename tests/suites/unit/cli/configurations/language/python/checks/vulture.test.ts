@@ -27,10 +27,10 @@ test('vulture reads every Python file of the scope and reports unused definition
         { file: 'app/nodes.py', line: 1, rule: 'unused-function' },
         { file: 'app/nodes.py', line: 3, rule: 'unreachable-code' },
     ]);
-    const command = spawn.mock.calls
-        .map(([commandArguments]) => commandArguments)
-        .find((commandArguments) => commandArguments.some((argument) => argument.endsWith('vulture')))!;
-    expect(command.slice(-2).toSorted(compareText)).toStrictEqual(['app/main.py', 'app/nodes.py']);
+    const vultureCommand = spawn.mock.calls
+        .map(([command]) => command)
+        .find((command) => command.some((argument) => argument.endsWith('vulture')))!;
+    expect(vultureCommand.slice(-2).toSorted(compareText)).toStrictEqual(['app/main.py', 'app/nodes.py']);
 });
 
 test('vulture quotes a file name with a space in the gspot ignore command of its finding', async () => {

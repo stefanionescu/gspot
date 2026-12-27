@@ -37,7 +37,7 @@ type SwiftBuildPaths = {
     folder: string;
     log: string;
     store: string;
-    commandArguments: string[];
+    command: string[];
     testArguments: string[];
 };
 

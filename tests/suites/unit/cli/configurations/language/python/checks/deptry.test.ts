@@ -32,8 +32,8 @@ async function readFirstPartyPackages(settings: string, pyproject: string, sourc
         ...buildPythonToolFiles('deptry'),
     });
     const { commands } = await runFakeDeptry(sandbox.path);
-    const command = commands.find((each) => each.includes('deptry'))!;
-    return command.flatMap((value, index) => (value === '--known-first-party' ? command[index + 1]! : []));
+    const deptryCommand = commands.find((command) => command.includes('deptry'))!;
+    return deptryCommand.flatMap((value, index) => (value === '--known-first-party' ? deptryCommand[index + 1]! : []));
 }
 
 test('deptry skips a scope without pyproject.toml', async () => {
@@ -72,8 +72,10 @@ test('deptry excludes nested scopes and keeps your own exclude patterns', async 
     const { commands } = await runFakeDeptry(sandbox.path);
 
     for (const scope of scopes) {
-        const command = commands.find((commandArguments) => commandArguments.includes(join(sandbox.path, scope)))!;
-        const patterns = command.flatMap((value, index) => (value === '--extend-exclude' ? command[index + 1]! : []));
+        const scopeCommand = commands.find((command) => command.includes(join(sandbox.path, scope)))!;
+        const patterns = scopeCommand.flatMap((value, index) =>
+            value === '--extend-exclude' ? scopeCommand[index + 1]! : [],
+        );
         expect(patterns).toContain('authored');
         const { excluded, kept } = DEPTRY_SCOPE_PATHS[scope];
         expect(

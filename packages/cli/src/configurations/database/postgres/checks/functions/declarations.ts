@@ -112,7 +112,7 @@ async function listFunctionFindings(key: string, routine: DatabaseFunction, cach
     if (definition === undefined) return [];
     // A trigger function needs no volatility, and Postgres takes none for a procedure.
     const isProcedure = definition.statement.fields.is_procedure === true;
-    const isNeedsVolatility = !trigger && !isProcedure && volatility === undefined;
+    const isVolatilityMissing = !trigger && !isProcedure && volatility === undefined;
     const pathIssue = await formatSearchPathIssue(key, { routine, definition }, cache);
     return [
         ...(pathIssue === undefined
@@ -126,7 +126,7 @@ async function listFunctionFindings(key: string, routine: DatabaseFunction, cach
                       message: pathIssue,
                   },
               ]),
-        ...(isNeedsVolatility
+        ...(isVolatilityMissing
             ? [
                   {
                       file: definition.migration.path,

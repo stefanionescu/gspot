@@ -21,8 +21,8 @@ import {
 
 function buildAcceptedAlternatives(schema: z.ZodUnion): AcceptedSettingValues {
     const alternatives = schema.options.map((option) => buildAcceptedValues(option as z.ZodType));
-    const isChoicesOnly = alternatives.every((option) => option.choices.length > 0);
-    return isChoicesOnly
+    const hasOnlyChoices = alternatives.every((option) => option.choices.length > 0);
+    return hasOnlyChoices
         ? { types: [], choices: alternatives.flatMap((option) => option.choices), alternatives: [] }
         : { types: [], choices: [], alternatives };
 }

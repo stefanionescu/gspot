@@ -129,8 +129,8 @@ export async function runFixCommand(
     if ('status' in setup) throw new CheckStop('error', setup.note);
     using launch = setup;
     async function runFixCommands(): Promise<void> {
-        for (const command of launch.commandLines) {
-            const { result, failure } = await runPooledToolProcess(session, command.commandArguments, {
+        for (const { command } of launch.commandLines) {
+            const { result, failure } = await runPooledToolProcess(session, command, {
                 cwd: launch.cwd,
                 env: launch.env,
                 name: planned.check.id,

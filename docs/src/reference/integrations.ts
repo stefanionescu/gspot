@@ -80,8 +80,8 @@ Show the checks that the example enables first. Skip checks that no hook runs.
 function listExamples(page: IntegrationPage, featured: ReadonlySet<string>): ListRow[] {
     const order = new Map<string, number>(page.checks.map((id, index) => [id, index]));
     const rows = CLI_REFERENCE.checks.filter(({ check, configuration }) => {
-        const isRunsInHook = check.level === 'basic' && check.stage !== 'manual';
-        return isRunsInHook && featured.has(configuration.name) && check.example !== undefined;
+        const isDefaultHookCheck = check.level === 'basic' && check.stage !== 'manual';
+        return isDefaultHookCheck && featured.has(configuration.name) && check.example !== undefined;
     });
     return rows
         .toSorted((left, right) => (order.get(left.check.id) ?? order.size) - (order.get(right.check.id) ?? order.size))

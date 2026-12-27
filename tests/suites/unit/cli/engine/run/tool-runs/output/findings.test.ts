@@ -218,7 +218,7 @@ test.each([
     const result = buildCheckResult(planned, {
         base: { check: planned.check.id, scope: '', status: 'passed', fileCount: 1, duration: 0, findings: [] },
         state: { root: '/repo', cwd: '/repo', failed, findings: [...findings] },
-        commandArguments: ['tool'],
+        command: ['tool'],
         start: performance.now(),
     });
     expect(result.status).toBe(status);

@@ -159,11 +159,11 @@ export async function checkGeneratorOutputs(session: CheckSession, planned: Plan
                 stdoutPaths.has(path) ? Buffer.from(bytes.toString('utf8').trim()) : bytes,
             ]),
     );
-    const commandArguments = expandCommand(session, planned, declaration, { ...values, root: folder.path });
-    const commands = buildFileCommandLines(commandArguments, selected);
+    const command = expandCommand(session, planned, declaration, { ...values, root: folder.path });
+    const commands = buildFileCommandLines(command, selected);
     let stdout = '';
     for (const commandLine of commands) {
-        const result = await runCheckTool(session, planned, commandLine.commandArguments, { cwd, exitCodes: [] });
+        const result = await runCheckTool(session, planned, commandLine.command, { cwd, exitCodes: [] });
         stdout = result.stdout;
     }
     const after = readOutputContents(outputFiles);

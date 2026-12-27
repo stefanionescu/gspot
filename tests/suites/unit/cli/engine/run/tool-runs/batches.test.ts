@@ -82,12 +82,10 @@ test.skipIf(process.platform === 'win32')(
             command,
             substitutions: { files, scopePath: '', root: sandbox.path },
         });
-        expect(lines.flatMap(({ commandArguments }) => commandArguments.slice(command.length - 1))).toStrictEqual(
-            files,
-        );
-        for (const { commandArguments } of lines)
+        expect(lines.flatMap((line) => line.command.slice(command.length - 1))).toStrictEqual(files);
+        for (const line of lines)
             expect(
-                commandArguments.reduce((size, argument) => size + Buffer.byteLength(argument) + 1, 0),
+                line.command.reduce((size, argument) => size + Buffer.byteLength(argument) + 1, 0),
             ).toBeLessThanOrEqual(UNIX_COMMAND_LIMIT);
     },
 );

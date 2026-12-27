@@ -129,13 +129,13 @@ async function readProcessOutput(
 
 function findMissingExecutable(
     command: readonly string[],
-    program: readonly string[] | undefined,
+    launchCommand: readonly string[] | undefined,
     options: SpawnOptions,
     started: number,
 ): SpawnResult | undefined {
     const executable = command[0];
     if (executable === undefined) throw new Error(EMPTY_COMMAND_MESSAGE);
-    if (program !== undefined && isExecutableFilePresent(executable, options.cwd)) return undefined;
+    if (launchCommand !== undefined && isExecutableFilePresent(executable, options.cwd)) return undefined;
     return buildSpawnResult(
         {
             ...UNSTARTED_COMPLETION,
@@ -149,11 +149,11 @@ function findMissingExecutable(
 
 function findUnstartedProcess(
     command: readonly string[],
-    program: readonly string[] | undefined,
+    launchCommand: readonly string[] | undefined,
     options: CancelableSpawnOptions,
     started: number,
 ): SpawnResult | undefined {
-    const missing = findMissingExecutable(command, program, options, started);
+    const missing = findMissingExecutable(command, launchCommand, options, started);
     if (missing !== undefined || options.cancelSignal?.aborted !== true) return missing;
     return buildSpawnResult(
         { ...UNSTARTED_COMPLETION, code: undefined, shortMessage: CANCELED_START_MESSAGE },
@@ -190,8 +190,8 @@ drop the output that a pipe has not yet taken when a program calls `process.exit
 */
 export async function spawnProcess(command: readonly string[], options: CancelableSpawnOptions): Promise<SpawnResult> {
     const started = performance.now();
-    const program = findProgramCommand(command, options.env);
-    const unstarted = findUnstartedProcess(command, program, options, started);
+    const launchCommand = findProgramCommand(command, options.env);
+    const unstarted = findUnstartedProcess(command, launchCommand, options, started);
     if (unstarted !== undefined) return unstarted;
     using folder = createTemporaryFolder();
     const paths = [join(folder.path, 'stdout'), join(folder.path, 'stderr')] as const;
@@ -203,7 +203,7 @@ export async function spawnProcess(command: readonly string[], options: Cancelab
         try {
             // The child takes the descriptor of each stream, so it writes to the file itself.
             const [stdout, stderr] = descriptors.map((fd) => createWriteStream('', { fd, autoClose: false }));
-            const [executable, ...commandArguments] = program as readonly [string, ...string[]];
+            const [executable, ...commandArguments] = launchCommand as readonly [string, ...string[]];
             const base = buildExecaOptions(options, command[0] as string);
             child = execa(executable, commandArguments, { ...base, stdout, stderr });
         } catch (error) {
@@ -232,10 +232,10 @@ export async function streamProcess(
     readStdout: StdoutReader,
 ): Promise<SpawnResult> {
     const started = performance.now();
-    const program = findProgramCommand(command, options.env);
-    const unstarted = findUnstartedProcess(command, program, options, started);
+    const launchCommand = findProgramCommand(command, options.env);
+    const unstarted = findUnstartedProcess(command, launchCommand, options, started);
     if (unstarted !== undefined) return unstarted;
-    const [executable, ...commandArguments] = program as readonly [string, ...string[]];
+    const [executable, ...commandArguments] = launchCommand as readonly [string, ...string[]];
     const base = buildExecaOptions(options, command[0] as string);
     const child = execa(executable, commandArguments, {
         ...base,

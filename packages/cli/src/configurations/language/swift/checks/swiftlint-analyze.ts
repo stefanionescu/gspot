@@ -19,10 +19,10 @@ async function checkSwiftlintAnalyze(session: CheckSession, planned: PlannedChec
     if (build.code !== 0)
         throw new CheckStop('error', `Cannot analyze Swift because the build exited ${String(build.code)}.`);
     const config = join(session.root, getConfigPath(session, planned, SWIFTLINT_TOOL));
-    const commandArguments = [...SWIFTLINT_ANALYZE_COMMAND, CONFIG_FLAG, config, COMPILER_LOG_FLAG, plan.log];
+    const command = [...SWIFTLINT_ANALYZE_COMMAND, CONFIG_FLAG, config, COMPILER_LOG_FLAG, plan.log];
     return runCopiedTool(session, planned, {
         source: build.source,
-        commandArguments,
+        command,
         defaultRule: ANALYZER_RULE,
         tool: SWIFTLINT_TOOL,
     });

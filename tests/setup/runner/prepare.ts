@@ -14,12 +14,12 @@ import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { findMissingBuild, listDistinctTools } from '#cli/manifests/tools.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { REPOSITORY_ROOT, TEST_RUN_FOLDER } from '#tests/setup/runner/run-folder.ts';
-import { MISE_INSTALL_ARGUMENTS, MISE_BIN_PATHS_ARGUMENTS } from '#cli/config/tools/mise.ts';
+import { MISE_INSTALL_COMMAND, MISE_BIN_PATHS_COMMAND } from '#cli/config/tools/mise.ts';
 
 import {
-    MISE_TRUST,
     TOOL_PATHS_FILE,
     MISE_STATE_FOLDER,
+    MISE_TRUST_COMMAND,
     GSPOT_LAUNCHER_PATH,
     TOOL_INSTALL_FOLDER,
 } from '#tests/config/setup/runner.ts';
@@ -53,18 +53,18 @@ async function installTestTools(): Promise<string[]> {
     const requests = [...names, `pnpm@${pnpm.version}`];
     await mkdir(folder);
     await writeFile(config, buildMiseProject(configurations).content);
-    for (const commandArguments of [
-        [...MISE_TRUST, config],
-        [...MISE_INSTALL_ARGUMENTS, ...requests],
+    for (const command of [
+        [...MISE_TRUST_COMMAND, config],
+        [...MISE_INSTALL_COMMAND, ...requests],
     ]) {
-        const result = await spawnCommand(commandArguments, {
+        const result = await spawnCommand(command, {
             cwd: folder,
             env,
         });
         process.stderr.write(result.stderr);
         if (result.code !== 0) throw new Error(`Test tools failed: ${result.stdout}${result.stderr}`);
     }
-    const bins = await spawnCommand([...MISE_BIN_PATHS_ARGUMENTS, ...requests], { cwd: folder, env });
+    const bins = await spawnCommand([...MISE_BIN_PATHS_COMMAND, ...requests], { cwd: folder, env });
     if (bins.code !== 0) throw new Error(`Test tool paths failed: ${bins.stdout}${bins.stderr}`);
     return bins.stdout.trim().split(LINE_BREAK);
 }

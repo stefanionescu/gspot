@@ -276,7 +276,7 @@ export type CheckResult = z.infer<typeof reportedCheckSchema> & {
 };
 
 export type CommandLaunch = ToolFolders & {
-    commandArguments: string[];
+    command: string[];
     commandLines: CommandLine[];
     env: Record<string, string>;
 };
@@ -360,7 +360,7 @@ export type Substitutions = {
     messageFile?: string;
 };
 
-export type CommandLine = { commandArguments: string[]; file?: string; batch?: string[] };
+export type CommandLine = { command: string[]; file?: string; batch?: string[] };
 
 export type CommandSetup = ToolFolders & {
     files: string[];

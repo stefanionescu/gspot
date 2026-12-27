@@ -162,12 +162,12 @@ export function removeUnreadSettings(
         table,
         selections.filter(({ scopePath }) => sessionScopePaths.has(scopePath)),
     );
-    const isRemovedSettings = removed.length > 0;
-    if (ignores.length === 0) return { summary, removedSettings: isRemovedSettings };
+    const hasRemovedSettings = removed.length > 0;
+    if (ignores.length === 0) return { summary, removedSettings: hasRemovedSettings };
     const checks = [...new Set(ignores.map(({ check }) => check))];
     const ignoreCount = `${String(ignores.length)} ignore${ignores.length === 1 ? '' : 's'}`;
     const checkNames = new Intl.ListFormat('en', { type: 'conjunction' }).format(checks);
-    return { summary: `${summary} Removed ${ignoreCount} of ${checkNames}.`, removedSettings: isRemovedSettings };
+    return { summary: `${summary} Removed ${ignoreCount} of ${checkNames}.`, removedSettings: hasRemovedSettings };
 }
 
 export function removeFromList(table: TomlTable, key: string, values: string[]): void {

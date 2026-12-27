@@ -22,7 +22,7 @@ import {
     MISE_PROJECT_FILES,
     MISE_CONFIG_PREFIXES,
     MISE_PROJECT_MESSAGE,
-    MISE_BIN_PATHS_ARGUMENTS,
+    MISE_BIN_PATHS_COMMAND,
     MISE_STALE_PROJECT_MESSAGE,
     MISE_TOOL_SOURCE_ARGUMENTS,
     MISE_CEILING_PATHS_VARIABLE,
@@ -83,7 +83,7 @@ export async function readMiseBinPaths(
     if (toolNames.length === 0) return { paths: [] };
     const trust = buildMiseTrust(root, options.project, options.rerun);
     if ('refusal' in trust) return { paths: [], failure: trust.refusal };
-    const command = [...MISE_BIN_PATHS_ARGUMENTS, ...toolNames];
+    const command = [...MISE_BIN_PATHS_COMMAND, ...toolNames];
     options.steps?.push(command);
     const result = await runTool(command, {
         cwd: join(root, GSPOT_FOLDER),
@@ -94,7 +94,7 @@ export async function readMiseBinPaths(
     options.cancelSignal?.throwIfAborted();
     return result.code === 0
         ? { paths: result.stdout.trim().split(LINE_BREAK).filter(Boolean) }
-        : { paths: [], failure: formatMiseFailure(MISE_BIN_PATHS_ARGUMENTS[1], result) };
+        : { paths: [], failure: formatMiseFailure(MISE_BIN_PATHS_COMMAND[1], result) };
 }
 
 /**

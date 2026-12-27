@@ -11,10 +11,10 @@ export const GITHUB_TOKEN_MESSAGE =
 export const MISE_CHECKSUM_MISMATCH = /^.*Checksum mismatch for file.*(?:\n(?:Expected|Actual):.*)*/mu;
 export const MISE_CHECKSUM_PATTERN = /^(?:sha256|blake3):[a-f0-9]{64}$/u;
 export const MISE_FORCE_FLAG = '--force';
-export const MISE_INSTALL_ARGUMENTS = [MISE_PROGRAM, 'install'] as const;
+export const MISE_INSTALL_COMMAND = [MISE_PROGRAM, 'install'] as const;
 export const MISE_LOCKED_ENVIRONMENT = { MISE_LOCKED: '1' } as const;
 export const MISE_PLATFORMS = ['linux-x64', 'linux-arm64', 'macos-x64', 'macos-arm64', 'windows-x64'] as const;
-export const MISE_LOCK_ARGUMENTS = [MISE_PROGRAM, 'lock', '--platform', MISE_PLATFORMS.join(',')] as const;
+export const MISE_LOCK_COMMAND = [MISE_PROGRAM, 'lock', '--platform', MISE_PLATFORMS.join(',')] as const;
 export const MISE_LOCK_ENVIRONMENT = { MISE_GITHUB_ATTESTATIONS: 'false', MISE_SLSA: 'false' } as const;
 export const MISE_PLATFORM_PREFIX = 'platforms.';
 export const MISE_RELEASE_HOSTS = new Set(['github.com', 'api.github.com', 'dl.deno.land']);
@@ -22,7 +22,7 @@ export const MISE_RELEASE_PROTOCOL = 'https:';
 export const MISE_TOOL_NOUN = 'mise tool';
 
 // mise lookup
-export const MISE_BIN_PATHS_ARGUMENTS = [MISE_PROGRAM, 'bin-paths'] as const;
+export const MISE_BIN_PATHS_COMMAND = [MISE_PROGRAM, 'bin-paths'] as const;
 export const MISE_LAUNCHER_FOLDER = 'shims';
 export const MISE_TOOL_SOURCE_ARGUMENTS = ['ls', '--current', '--json'] as const;
 export const MISE_WHICH = 'which';

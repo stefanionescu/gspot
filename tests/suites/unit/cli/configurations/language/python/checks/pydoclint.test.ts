@@ -53,8 +53,8 @@ test.each([...PYDOCLINT_PROJECT_CASES])('pydoclint $name', async ({ project, set
         { 'pyproject.toml': project, 'source.py': 'value = 1\n' },
         { tables: `[python]\ndocstring_convention = "${setting}"\n` },
     );
-    const [commandArguments = []] = await readPydoclintCommands(sandbox.path);
-    expect(commandArguments[commandArguments.indexOf('--style') + 1]).toBe(expected);
+    const [command = []] = await readPydoclintCommands(sandbox.path);
+    expect(command[command.indexOf('--style') + 1]).toBe(expected);
 });
 
 test.each([
@@ -68,9 +68,9 @@ test.each([
         { 'pyproject.toml': `${PYPROJECT}${project}`, 'source.py': 'value = 1\n' },
         { level },
     );
-    const [commandArguments = []] = await readPydoclintCommands(sandbox.path);
-    const index = commandArguments.indexOf('--skip-checking-short-docstrings');
-    expect(index === -1 ? [] : commandArguments.slice(index, index + 2)).toStrictEqual([...checked]);
+    const [command = []] = await readPydoclintCommands(sandbox.path);
+    const index = command.indexOf('--skip-checking-short-docstrings');
+    expect(index === -1 ? [] : command.slice(index, index + 2)).toStrictEqual([...checked]);
 });
 
 test.each([
@@ -96,8 +96,8 @@ test.each([
             { 'pyproject.toml': PYPROJECT, 'source.py': source },
             setting === undefined ? {} : { tables: `[python]\ndocstring_convention = "${setting}"\n` },
         );
-        const [commandArguments = []] = await readPydoclintCommands(sandbox.path);
-        expect(commandArguments[commandArguments.indexOf('--style') + 1]).toBe(expected);
+        const [command = []] = await readPydoclintCommands(sandbox.path);
+        expect(command[command.indexOf('--style') + 1]).toBe(expected);
     },
 );
 

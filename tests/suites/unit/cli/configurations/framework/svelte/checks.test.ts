@@ -39,8 +39,8 @@ test.each([...SVELTE_PROJECTS])(
         await fakeNpmTool(sandbox.path, 'svelte-check');
         let runtimePath = '';
         const seen: unknown[] = [];
-        using _run = fakeCommands().mockImplementation((commandArguments, options) => {
-            runtimePath = commandArguments[commandArguments.indexOf('--tsconfig') + 1] ?? '';
+        using _run = fakeCommands().mockImplementation((command, options) => {
+            runtimePath = command[command.indexOf('--tsconfig') + 1] ?? '';
             const config = tsconfigSchema.parse(JSON.parse(readFileSync(runtimePath, 'utf8')));
             const runtimeFolder = dirname(runtimePath);
             const extendedPath =

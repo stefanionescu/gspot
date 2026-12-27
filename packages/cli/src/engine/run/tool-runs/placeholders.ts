@@ -189,7 +189,7 @@ export function expandCommand(
 export function buildFileCommandLines(command: CommandArgument[], files: string[]): CommandLine[] {
     const hasFile = command.some((segment) => typeof segment !== 'string');
     return (hasFile ? files : ['']).map((file) => ({
-        commandArguments: command.map((argument) => (typeof argument === 'string' ? argument : file)),
+        command: command.map((argument) => (typeof argument === 'string' ? argument : file)),
         ...(hasFile && { file }),
     }));
 }

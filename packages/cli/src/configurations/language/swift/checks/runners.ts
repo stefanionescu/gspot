@@ -89,7 +89,7 @@ export async function runSwiftBuild(
             const scratchPath = relative(plan.folder, plan.scratch);
             fileSystem.deleteTree(sep === '/' ? scratchPath : scratchPath.split(sep).join('/'));
         }
-        const [program, ...commandArguments] = plan.commandArguments as [string, ...string[]];
+        const [program, ...commandArguments] = plan.command as [string, ...string[]];
         const isCleanXcode = clean && plan.kind === 'xcode';
         const cwd = join(source, planned.scope.path);
         const result = await runCheckTool(
@@ -117,9 +117,9 @@ export async function runSwiftBuild(
 export async function runCopiedTool(
     session: CheckSession,
     planned: PlannedCheck,
-    run: { source: string; commandArguments: string[]; defaultRule: string; tool: string },
+    run: { source: string; command: string[]; defaultRule: string; tool: string },
 ): Promise<CheckFinding[]> {
-    const result = await runCheckTool(session, planned, run.commandArguments, {
+    const result = await runCheckTool(session, planned, run.command, {
         cwd: join(run.source, planned.scope.path),
     });
     const output = `${result.stdout}\n${result.stderr}`

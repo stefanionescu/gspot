@@ -100,9 +100,9 @@ does not, because its exit code says whether the command found something.
 */
 export function buildCheckResult(
     { check, configuration }: Pick<PlannedCheck, 'check' | 'configuration'>,
-    completion: { base: CheckResult; state: CommandRun; commandArguments: string[]; start: number | undefined },
+    completion: { base: CheckResult; state: CommandRun; command: string[]; start: number | undefined },
 ): CheckResult {
-    const { base, state, commandArguments, start } = completion;
+    const { base, state, command, start } = completion;
     const output = check.output;
     const descriptor = OUTPUT_FORMATS[output.format];
     const isEveryFindingKept =
@@ -111,7 +111,7 @@ export function buildCheckResult(
         ? state.findings
         : state.findings.filter((finding) => finding.file !== '' || finding.line !== undefined);
     const status = state.failed || findings.length > 0 ? 'failed' : 'passed';
-    return { ...base, status, ...measureSpan(start), findings, command: commandArguments };
+    return { ...base, status, ...measureSpan(start), findings, command };
 }
 
 /**

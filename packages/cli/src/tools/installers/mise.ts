@@ -25,15 +25,15 @@ import {
     MISE_TOOL_NOUN,
     MISE_FORCE_FLAG,
     GITHUB_RATE_LIMIT,
+    MISE_LOCK_COMMAND,
     MISE_RELEASE_HOSTS,
-    MISE_LOCK_ARGUMENTS,
     GITHUB_TOKEN_MESSAGE,
     MISE_PLATFORM_PREFIX,
+    MISE_INSTALL_COMMAND,
     MISE_CHECKSUM_PATTERN,
     MISE_LOCK_ENVIRONMENT,
     MISE_RELEASE_PROTOCOL,
     MISE_CHECKSUM_MISMATCH,
-    MISE_INSTALL_ARGUMENTS,
     MISE_LOCKED_ENVIRONMENT,
     CHECKSUM_MISMATCH_MESSAGE,
     MISE_CEILING_PATHS_VARIABLE,
@@ -127,7 +127,7 @@ Run mise lock in a scratch folder, and fail with its output when it fails.
 @returns the redacted output, and the advice for a GitHub rate limit, for a later failure to name.
 */
 async function runMiseLock(install: ToolInstall, folder: string): Promise<{ output: string; tokenAdvice: string }> {
-    const result = await runInstallStep(install, MISE_LOCK_ARGUMENTS, {
+    const result = await runInstallStep(install, MISE_LOCK_COMMAND, {
         step: `locking the mise tools in ${GSPOT_PATHS.miseLockfile}`,
         cwd: folder,
         env: {
@@ -144,7 +144,7 @@ async function runMiseLock(install: ToolInstall, folder: string): Promise<{ outp
         const exitStatus = result.signal === undefined ? `exit ${String(result.code)}` : `stopped by ${result.signal}`;
         throw new GspotError(
             'install',
-            `The command ${MISE_LOCK_ARGUMENTS.join(' ')} failed (${exitStatus}):\n${output}${tokenAdvice}`,
+            `The command ${MISE_LOCK_COMMAND.join(' ')} failed (${exitStatus}):\n${output}${tokenAdvice}`,
         );
     }
     return { output, tokenAdvice };
@@ -234,7 +234,7 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
     await writeMiseLockfile(install, project);
     const names = pins.map((pin) => pin.name);
     if (names.length > 0) {
-        await runMiseInstall(install, [...MISE_INSTALL_ARGUMENTS, ...names]);
+        await runMiseInstall(install, [...MISE_INSTALL_COMMAND, ...names]);
     }
     // With no selected pin to install, the lookups still read the bin paths of every mise pin of the session.
     const { paths, failure = '' } = await readMiseBinPaths(
@@ -261,5 +261,5 @@ export async function installMiseTools(install: ToolInstall): Promise<MiseInstal
 export async function reinstallMiseTools(install: ToolInstall, pins: MiseToolPin[]): Promise<void> {
     if (pins.length === 0) return;
     const versions = pins.map((pin) => `${pin.name}@${pin.version}`);
-    await runMiseInstall(install, [...MISE_INSTALL_ARGUMENTS, MISE_FORCE_FLAG, ...versions]);
+    await runMiseInstall(install, [...MISE_INSTALL_COMMAND, MISE_FORCE_FLAG, ...versions]);
 }

@@ -164,8 +164,8 @@ test('vue-tsc reads its project from the TypeScript files of its scope, not from
     });
     await fakeNpmTool(sandbox.path, 'vue-tsc');
     const extended: unknown[] = [];
-    using _run = fakeCommands().mockImplementation((commandArguments) => {
-        const path = commandArguments[commandArguments.indexOf('-p') + 1] ?? '';
+    using _run = fakeCommands().mockImplementation((command) => {
+        const path = command[command.indexOf('-p') + 1] ?? '';
         const text = readFileSync(path, 'utf8');
         extended.push(tsconfigSchema.parse(JSON.parse(text)).extends ?? null);
         return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });

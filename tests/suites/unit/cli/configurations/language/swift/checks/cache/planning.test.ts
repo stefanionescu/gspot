@@ -44,7 +44,7 @@ test.each([...SWIFT_PROJECT_SELECTION_CASES])(
         const planned = planSandboxCheck(session, 'swift/build', { scope });
         const plan = planSwiftBuild(session, planned);
         const container = project.endsWith('.xcworkspace') ? '-workspace' : '-project';
-        expect(plan.commandArguments[plan.commandArguments.indexOf(container) + 1]).toBe(argument);
+        expect(plan.command[plan.command.indexOf(container) + 1]).toBe(argument);
     },
 );
 

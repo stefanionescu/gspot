@@ -4,11 +4,11 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parse, stringify } from '@decimalturn/toml-patch';
-import { MISE_TRUST } from '#tests/config/setup/runner.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
+import { MISE_TRUST_COMMAND } from '#tests/config/setup/runner.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
@@ -70,7 +70,7 @@ async function writeRuntimePins(root: string): Promise<void> {
         const { tools } = runtimePinsSchema.parse(parse(pins));
         await writeFile(join(root, MISE_CONFIG_FILE), stringify({ tools }));
     }
-    const trusted = await spawnCommand([...MISE_TRUST, MISE_CONFIG_FILE], { cwd: root });
+    const trusted = await spawnCommand([...MISE_TRUST_COMMAND, MISE_CONFIG_FILE], { cwd: root });
     if (trusted.code !== 0) throw new Error(`Sandbox runtime trust failed: ${trusted.stdout}${trusted.stderr}`);
 }
 

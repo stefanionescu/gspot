@@ -157,7 +157,7 @@ export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBu
             kind: 'package',
             scratch,
             store: join(scratch, PACKAGE_INDEX_STORE),
-            commandArguments: [SWIFT_PROGRAM, ...SWIFT_BUILD_COMMANDS.package, SCRATCH_PATH_FLAG, scratch],
+            command: [SWIFT_PROGRAM, ...SWIFT_BUILD_COMMANDS.package, SCRATCH_PATH_FLAG, scratch],
             testArguments: [SWIFT_PROGRAM, ...SWIFT_TEST_COMMAND, SCRATCH_PATH_FLAG, scratch],
         };
     }
@@ -180,7 +180,7 @@ export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBu
         folder,
         log,
         store: join(products, XCODE_INDEX_STORE),
-        commandArguments: [XCODEBUILD_PROGRAM, ...SWIFT_BUILD_COMMANDS.xcode, ...target],
+        command: [XCODEBUILD_PROGRAM, ...SWIFT_BUILD_COMMANDS.xcode, ...target],
         testArguments: [XCODEBUILD_PROGRAM, XCODE_TEST_ACTION, ...target],
     };
 }

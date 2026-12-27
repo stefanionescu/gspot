@@ -109,7 +109,7 @@ test('per-file commands keep the arguments after the file', async () => {
         tool: planned.tool!,
         command: planned.check.command!,
     });
-    expect('status' in launch ? launch.note : launch.commandLines[0]?.commandArguments.slice(-3)).toStrictEqual([
+    expect('status' in launch ? launch.note : launch.commandLines[0]?.command.slice(-3)).toStrictEqual([
         'inputs/café source.txt',
         'config',
         '--quiet',

@@ -33,18 +33,18 @@ async function runCheckCommands(
     },
 ): Promise<CheckResult> {
     const { check } = planned;
-    const { cwd, env, commandArguments } = launch;
+    const { cwd, env, command } = launch;
     const state: CommandRun = { root: launch.root, cwd, findings: [], failed: false };
     let start: number | undefined;
     for (const commandLine of launch.commandLines) {
-        const ran = await runPooledToolProcess(session, commandLine.commandArguments, { cwd, env, name: tool.name });
+        const ran = await runPooledToolProcess(session, commandLine.command, { cwd, env, name: tool.name });
         start ??= ran.start;
         if (ran.failure !== undefined)
             return {
                 ...base,
                 ...ran.failure,
                 ...measureSpan(start),
-                command: commandArguments,
+                command,
                 findings: state.findings,
             };
         const folders = { cwd, root: state.root };
@@ -59,12 +59,12 @@ async function runCheckCommands(
                 status: 'error',
                 ...measureSpan(start),
                 note: parsed.note,
-                command: commandArguments,
+                command,
                 findings: state.findings,
             };
         addCommandLine(planned, tool, { commandLine, result, findings: parsed.findings }, state);
     }
-    return buildCheckResult(planned, { base, state, commandArguments, start });
+    return buildCheckResult(planned, { base, state, command, start });
 }
 
 /**

@@ -10,7 +10,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CLOUDFLARE_ENV_SOURCE } from '#tests/config/configurations/shared.ts';
 
 function fakeWranglerTypes(source: string) {
-    return fakeCommands().mockImplementation(async (_commandArguments, options) => {
+    return fakeCommands().mockImplementation(async (_command, options) => {
         await writeFile(join(options.cwd, 'cloudflare-env.d.ts'), source);
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });

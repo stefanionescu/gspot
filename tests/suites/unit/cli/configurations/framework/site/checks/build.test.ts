@@ -23,7 +23,7 @@ const TOOL_BUILD_SETTINGS = buildSandboxSettings(['site'], {
 });
 
 async function readBuiltFiles(root: string, links: Record<string, string>): Promise<string[]> {
-    using _build = fakeCommands().mockImplementation(async (_argv, options) => {
+    using _build = fakeCommands().mockImplementation(async (_command, options) => {
         await createFileTree(options.cwd, { 'dist/local.txt': 'local', 'external.txt': 'external' });
         await mkdir(join(options.cwd, 'dist/pages'));
         for (const [path, target] of Object.entries(links)) await symlink(target, join(options.cwd, 'dist', path));
@@ -88,7 +88,7 @@ test('build: a passing build runs in a copy that is removed afterwards and leave
     let cwd = '';
     using resources = new DisposableStack();
     resources.use(
-        fakeCommands().mockImplementation(async (_argv, options) => {
+        fakeCommands().mockImplementation(async (_command, options) => {
             cwd = options.cwd!;
             await mkdir(join(cwd, 'dist'), { recursive: true });
             await writeFile(join(cwd, 'dist/index.html'), 'isolated output');
@@ -107,7 +107,7 @@ test('build: a passing build runs in a copy that is removed afterwards and leave
 
 test('a site build whose output folder is a link stops with an error', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': TOOL_BUILD_SETTINGS, 'page.md': '# Page\n' });
-    using _build = fakeCommands().mockImplementation(async (_argv, options) => {
+    using _build = fakeCommands().mockImplementation(async (_command, options) => {
         await mkdir(join(options.cwd, 'output'));
         await symlink('output', join(options.cwd, 'dist'));
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
@@ -180,7 +180,7 @@ test('build: without site.build_command, the build script runs with the package 
     });
     commitAll(sandbox.path);
     using commands = fakeCommands('bun');
-    commands.mockImplementation(async (_argv, options) => {
+    commands.mockImplementation(async (_command, options) => {
         await mkdir(join(options.cwd, 'dist'), { recursive: true });
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });

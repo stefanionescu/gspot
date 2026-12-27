@@ -137,19 +137,19 @@ function buildCommandLaunch(
     const { session, root, tool, toolPath } = expansion;
     const cwd = expansion.cwd ?? selectCommandFolder(session.cache, root, planned);
     const { files, substitutions, env } = buildCommandSetup(session, planned, { root, cwd });
-    const command = [
+    const template = [
         ...readToolCommandPrefix(session.workTree, tool, toolPath),
         ...expansion.command.slice(1),
         ...listCopyPythonArguments(tool, env),
     ];
-    const commandArguments = expandCommand(session, planned, command, substitutions);
-    const commandLines = command.some((argument) => FILES_PLACEHOLDER.test(argument))
-        ? buildCommandLines(planned, { session, command, substitutions })
-        : buildFileCommandLines(commandArguments, files);
+    const command = expandCommand(session, planned, template, substitutions);
+    const commandLines = template.some((argument) => FILES_PLACEHOLDER.test(argument))
+        ? buildCommandLines(planned, { session, command: template, substitutions })
+        : buildFileCommandLines(command, files);
     return {
         root,
         cwd,
-        commandArguments: commandArguments.filter((argument) => typeof argument === 'string'),
+        command: command.filter((argument) => typeof argument === 'string'),
         commandLines,
         env,
     };
@@ -290,7 +290,7 @@ result holds the time when the process started.
 */
 export function runPooledToolProcess(
     session: CheckSession,
-    commandArguments: string[],
+    command: string[],
     options: Pick<ToolRunOptions, 'cwd' | 'env' | 'stdin'> & { name: string; exitCodes?: readonly number[] },
 ): Promise<ToolProcessResult & { start: number }> {
     const { name, exitCodes, ...spawnOptions } = options;
@@ -298,7 +298,7 @@ export function runPooledToolProcess(
     return limitProcess(async () => {
         const start = performance.now();
         const { cancelSignal } = session;
-        const result = await runTool(commandArguments, { ...spawnOptions, cancelSignal, timeoutSeconds });
+        const result = await runTool(command, { ...spawnOptions, cancelSignal, timeoutSeconds });
         return { result, failure: findProcessFailure(result, { name, timeoutSeconds, exitCodes }), start };
     });
 }

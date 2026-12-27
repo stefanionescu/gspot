@@ -21,7 +21,7 @@ async function checkPeriphery(session: CheckSession, planned: PlannedCheck): Pro
     const config = join(session.root, getConfigPath(session, planned, PERIPHERY_TOOL));
     return await runCopiedTool(session, planned, {
         source: fileSystem.readCanonicalPath(BUILD_SOURCE_FOLDER),
-        commandArguments: [...PERIPHERY_COMMAND, config, PERIPHERY_INDEX_STORE_FLAG, plan.store],
+        command: [...PERIPHERY_COMMAND, config, PERIPHERY_INDEX_STORE_FLAG, plan.store],
         defaultRule: UNUSED_RULE,
         tool: PERIPHERY_TOOL,
     });

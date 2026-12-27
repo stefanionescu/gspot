@@ -22,7 +22,7 @@ test('an unexplained failed invocation fails the run with one finding', async ()
         planned,
         tool,
         {
-            commandLine: { commandArguments: ['prettier'] },
+            commandLine: { command: ['prettier'] },
             result: { code: 1, stdout: 'Format failed\n', stderr: '', end: 'exited', duration: 1 },
             findings: [],
         },
@@ -44,7 +44,7 @@ test('an unexplained failure of a tool that fails to load ends with gspot instal
         planned,
         getTool(readConfigurations().values(), 'prettier'),
         {
-            commandLine: { commandArguments: ['prettier'] },
+            commandLine: { command: ['prettier'] },
             result: { code: 1, stdout: '', stderr, end: 'exited', duration: 1 },
             findings: [],
         },

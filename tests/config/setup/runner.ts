@@ -27,7 +27,7 @@ export const REGISTRY_HOST = '127.0.0.1';
 // test runner
 export const GSPOT_LAUNCHER_PATH = 'bin/gspot';
 export const MISE_STATE_FOLDER = 'mise-state';
-export const MISE_TRUST = ['mise', 'trust'] as const;
+export const MISE_TRUST_COMMAND = ['mise', 'trust'] as const;
 export const PACKED_PACKAGES_FILE = 'packages.json';
 export const TOOL_INSTALL_FOLDER = 'tools';
 export const TOOL_PATHS_FILE = 'tool-paths.txt';

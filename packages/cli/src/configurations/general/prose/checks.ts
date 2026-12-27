@@ -41,10 +41,10 @@ function assertValeRan(result: SpawnResult): void {
 async function runVale(
     session: CheckSession,
     planned: PlannedCheck,
-    commandArguments: string[],
+    command: string[],
     run: { cwd: string; stdin?: string },
 ): Promise<CheckFinding[]> {
-    const result = await runCheckTool(session, planned, commandArguments, run);
+    const result = await runCheckTool(session, planned, command, run);
     assertValeRan(result);
     const valeFolders = { root: session.root, cwd: run.cwd };
     const output = buildToolOutput(planned.check, result.stdout, result.stderr, valeFolders);

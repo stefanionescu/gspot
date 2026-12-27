@@ -241,12 +241,12 @@ test('a path-only ignore keeps a staged file from spelling/typos and leaves it t
             selection: { content: 'index', paths: ['notes.md'] },
         }).map(({ check, files, skip }) => ({
             check: check.id,
-            isNotesPlanned: files.some(({ path }) => path === 'notes.md'),
+            hasNotesFile: files.some(({ path }) => path === 'notes.md'),
             skip: skip?.cause,
         })),
     ).toStrictEqual([
-        { check: 'secrets/gitleaks-staged', isNotesPlanned: true, skip: undefined },
-        { check: 'spelling/typos', isNotesPlanned: false, skip: 'ignore' },
+        { check: 'secrets/gitleaks-staged', hasNotesFile: true, skip: undefined },
+        { check: 'spelling/typos', hasNotesFile: false, skip: 'ignore' },
     ]);
 });
 
