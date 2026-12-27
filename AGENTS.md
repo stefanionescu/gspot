@@ -55,6 +55,8 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
 
 ## This repository
 
+- Use `NOMENCLATURE.md` when naming files, types, functions, parameters, and variables in every package, the site,
+  and tests. Look for an existing name first. When a term changes, update the code, callers, tests, and index together.
 - In a new clone, run `mise install`, `mise run setup`, and `mise exec -- gspot install`.
 - Commit straight to `main`. Do not open branches or pull requests.
 - Run the integration file of a changed configuration, when it has one, before you push it.
@@ -183,8 +185,8 @@ these shipped rules:
 - `files/` holds the files that gspot copies or transpiles into `.gspot/configurations/<configuration>/`. A
   TypeScript module in `files/` runs in the user's repository, so it imports only Node built-ins and, with
   `import type`, types.
-- Code that several configurations share sits at the top of `configurations/`, such as `registry.ts`, `syntax.ts`, and
-  `tsc/`. Code that belongs to one configuration stays in its folder when another configuration reuses it, such as the
+- Code that several configurations share sits at the top of `configurations/`, such as `check-registry.ts`, `syntax.ts`,
+  and `tsc/`. Code that belongs to one configuration stays in its folder when another configuration reuses it, such as the
   Postgres migrations reader that supabase reads.
 - Join the builder tables of the configurations with a function that refuses a repeated key, not with object spread.
 - A check that runs per file selects its files with `files` in its manifest record, and its code does not filter
