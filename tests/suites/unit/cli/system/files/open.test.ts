@@ -2,13 +2,13 @@ import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
+import { link, stat, symlink } from 'node:fs/promises';
 import type { GspotError } from '#cli/system/errors.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { REPLACEMENT_TEXT } from '#tests/config/system.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { AUTHORED_TEXT } from '#tests/config/setup/sandboxes.ts';
-import { link, stat, symlink, readFile } from 'node:fs/promises';
 
 test.skipIf(isWindows)(
     'the system path format keeps POSIX names the portable rules refuse, and reads a link as the link itself',
@@ -51,20 +51,24 @@ test('deleteFolder refuses linked and outside parents and keeps folders that are
     }).toThrow(matchFields<NodeJS.ErrnoException>({ code: 'ENOTEMPTY' }));
 });
 
-test('a refused file replacement keeps the original bytes and reports a filesystem error with its cause', async () => {
-    await using sandbox = await testdir({ 'settings.json': '{"kept":true}' });
-    const fileSystem = openFileSystem(sandbox.path);
-    const previous = fileSystem.read('settings.json')!;
-    const denied = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
-    using _rename = spyOn(fs, 'renameSync').mockImplementation(() => {
-        throw denied;
-    });
-    expect(() => {
-        fileSystem.write('settings.json', { ...previous, bytes: Buffer.from('{}') });
-    }).toThrow(matchFields<GspotError>({ name: 'GspotError', code: 'filesystem', cause: denied }));
-    expect(fileSystem.read('settings.json')?.bytes).toEqual(previous.bytes);
-    expect(fileSystem.list('')).toStrictEqual(['settings.json']);
-});
+test.each(['writable', 'read-only'])(
+    'a refused replacement keeps the %s file and reports the cause',
+    async (access) => {
+        await using sandbox = await testdir();
+        const fileSystem = openFileSystem(sandbox.path);
+        const previous = { bytes: Buffer.from(AUTHORED_TEXT), mode: access === 'read-only' ? 0o444 : 0o666 };
+        fileSystem.write('settings.json', previous);
+        const denied = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
+        using _rename = spyOn(fs, 'renameSync').mockImplementation(() => {
+            throw denied;
+        });
+        expect(() => {
+            fileSystem.write('settings.json', { bytes: Buffer.from(REPLACEMENT_TEXT), mode: 0o666 });
+        }).toThrow(matchFields<GspotError>({ name: 'GspotError', code: 'filesystem', cause: denied }));
+        expect(fileSystem.read('settings.json')).toStrictEqual(previous);
+        expect(fileSystem.list('')).toStrictEqual(['settings.json']);
+    },
+);
 
 test('write and remove keep the file modes of a read-only file and its replacement', async () => {
     await using sandbox = await testdir();
@@ -116,11 +120,15 @@ test.skipIf(isWindows)('createPrivateFolder sets the folder mode', async () => {
     expect(attributes.mode & 0o777).toBe(0o700);
 });
 
-test('writing one hard link replaces its path and keeps the peer bytes', async () => {
-    await using sandbox = await testdir({ 'peer.txt': AUTHORED_TEXT });
-    await link(join(sandbox.path, 'peer.txt'), join(sandbox.path, 'chosen.txt'));
+test('replacing a read-only hard link keeps the peer bytes and mode', async () => {
+    await using sandbox = await testdir();
     const fileSystem = openFileSystem(sandbox.path);
-    fileSystem.write('chosen.txt', { bytes: Buffer.from(REPLACEMENT_TEXT), mode: 0o644 });
-    expect(await readFile(join(sandbox.path, 'chosen.txt'), 'utf8')).toBe(REPLACEMENT_TEXT);
-    expect(await readFile(join(sandbox.path, 'peer.txt'), 'utf8')).toBe(AUTHORED_TEXT);
+    const previous = { bytes: Buffer.from(AUTHORED_TEXT), mode: 0o444 };
+    const replacement = { bytes: Buffer.from(REPLACEMENT_TEXT), mode: 0o666 };
+    fileSystem.write('peer.txt', previous);
+    await link(join(sandbox.path, 'peer.txt'), join(sandbox.path, 'chosen.txt'));
+    fileSystem.write('chosen.txt', replacement);
+    expect(fileSystem.read('chosen.txt')).toStrictEqual(replacement);
+    expect(fileSystem.read('peer.txt')).toStrictEqual(previous);
+    expect(fileSystem.list('')).toStrictEqual(['chosen.txt', 'peer.txt']);
 });

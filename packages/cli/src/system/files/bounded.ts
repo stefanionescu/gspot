@@ -6,7 +6,20 @@ import type { FileContents } from '#cli/types/system.ts';
 import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 
 import {
+    MODE_BITS,
+    PRIVATE_FILE,
+    WRITABLE_FILE,
+    READ_ONLY_FILE,
+    OWNER_WRITE_BIT,
+    PERMISSION_BITS,
+    WRITE_FAILURE_CODES,
+    TEMPORARY_FILE_PREFIX,
+    TEMPORARY_FILE_SUFFIX,
+} from '#cli/config/system.ts';
+import {
+    linkSync,
     openSync,
+    chmodSync,
     closeSync,
     lstatSync,
     mkdirSync,
@@ -18,17 +31,6 @@ import {
     readlinkSync,
     writeFileSync,
 } from 'node:fs';
-import {
-    MODE_BITS,
-    PRIVATE_FILE,
-    WRITABLE_FILE,
-    READ_ONLY_FILE,
-    OWNER_WRITE_BIT,
-    PERMISSION_BITS,
-    WRITE_FAILURE_CODES,
-    TEMPORARY_FILE_PREFIX,
-    TEMPORARY_FILE_SUFFIX,
-} from '#cli/config/system.ts';
 
 function createFolder(folder: string): void {
     try {
@@ -63,7 +65,13 @@ function readRegularFile(absolutePath: string, stat: Stats, path: string): FileC
     return { bytes, mode: normalizeFileMode({ mode: stat.mode & MODE_BITS }) };
 }
 
-function writeTemporaryFile(path: string, contents: FileContents): void {
+function createTemporaryFile(target: string, contents: FileContents | 'hard-link'): string {
+    const name = `${TEMPORARY_FILE_PREFIX}${String(process.pid)}-${randomUUID()}${TEMPORARY_FILE_SUFFIX}`;
+    const path = join(dirname(target), name);
+    if (contents === 'hard-link') {
+        linkSync(target, path);
+        return path;
+    }
     const file = openSync(path, 'wx', PRIVATE_FILE);
     try {
         writeFileSync(file, contents.bytes);
@@ -74,6 +82,19 @@ function writeTemporaryFile(path: string, contents: FileContents): void {
         throw error;
     }
     closeSync(file);
+    return path;
+}
+
+/**
+Windows needs a writable target for the rename. A temporary link lets us restore the read-only flag on the other
+hard links even after the replacement takes the target's name.
+*/
+function prepareReadOnlyTarget(target: string): string | undefined {
+    if (process.platform !== 'win32') return undefined;
+    const onDisk = readUnlessMissing(() => lstatSync(target));
+    if (onDisk?.isFile() !== true || (onDisk.mode & OWNER_WRITE_BIT) !== 0) return undefined;
+    if (onDisk.nlink === 1) return target;
+    return createTemporaryFile(target, 'hard-link');
 }
 
 export function buildWriteError(path: string, error: unknown): unknown {
@@ -142,21 +163,23 @@ export function readBoundedKeepingLinks(root: string, path: string): FileContent
 
 export function replaceBoundedFile(root: string, path: string, contents: FileContents): void {
     const target = preparePath(root, path);
-    const temporary = join(
-        dirname(target),
-        `${TEMPORARY_FILE_PREFIX}${String(process.pid)}-${randomUUID()}${TEMPORARY_FILE_SUFFIX}`,
-    );
-    let hasTemporaryFile = false;
+    let temporary: string | undefined;
+    let readOnlyPath: string | undefined;
     try {
-        writeTemporaryFile(temporary, contents);
-        hasTemporaryFile = true;
-        const onDisk = process.platform === 'win32' ? readUnlessMissing(() => lstatSync(target)) : undefined;
-        if (onDisk?.isFile() === true && (onDisk.mode & OWNER_WRITE_BIT) === 0) unlinkSync(target);
-        renameSync(temporary, target);
-        hasTemporaryFile = false;
+        temporary = createTemporaryFile(target, contents);
+        readOnlyPath = prepareReadOnlyTarget(target);
+        if (readOnlyPath !== undefined) chmodSync(readOnlyPath, WRITABLE_FILE);
+        try {
+            renameSync(temporary, target);
+            temporary = undefined;
+            if (readOnlyPath === target) readOnlyPath = undefined;
+        } finally {
+            if (readOnlyPath !== undefined) chmodSync(readOnlyPath, READ_ONLY_FILE);
+        }
     } catch (error) {
         throw buildWriteError(path, error);
     } finally {
-        if (hasTemporaryFile) unlinkSync(temporary);
+        if (temporary !== undefined) unlinkSync(temporary);
+        if (readOnlyPath !== undefined && readOnlyPath !== target) unlinkSync(readOnlyPath);
     }
 }

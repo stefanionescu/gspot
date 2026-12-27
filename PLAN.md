@@ -1778,6 +1778,9 @@ all 203 registrations. Count a table invocation only when its callback reached t
    consumer can leave the maximum at one.
 8. Cover a failed build and a successful retry in a fresh session. Repeat the early return to prove the test catches
    it.
+9. In `tests/suites/unit/cli/system/files/open.test.ts` refuse a rename over writable and read-only files.
+   Preserve the bytes, mode, and error cause. Remove temporary files.
+10. Replace one read-only hard link on Windows. Verify that its peer keeps its bytes and mode.
 
 ### Exercise each parser on a failing input
 

@@ -2696,9 +2696,10 @@ system/errors.ts
     CheckStop.constructor(status, note, options?)  GspotError.constructor(code, message, options?)
 system/files/bounded.ts
     buildBoundedPath(root, path, statParent?)  buildWriteError(path, error)  createFolder(folder)
-    isSameContents(found, expected)  normalizeFileMode(file)  prepareParentFolder(folder)  preparePath(root, path)
+    createTemporaryFile(target, contents)  isSameContents(found, expected)  normalizeFileMode(file)
+    prepareParentFolder(folder)  preparePath(root, path)  prepareReadOnlyTarget(target)
     readBoundedFile(root, path)  readBoundedKeepingLinks(root, path)  readRegularFile(absolutePath, stat, path)
-    replaceBoundedFile(root, path, contents)  writeTemporaryFile(path, contents)
+    replaceBoundedFile(root, path, contents)
 system/files/folders.ts
     hasSymlinkPrefix(folder, pattern)  listMatchingPaths(folder, patterns, ignored)  measureFolder(path)
 system/files/open.ts
