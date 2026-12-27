@@ -54,6 +54,9 @@ for the folder of a repository path. Use `findLocalPath` when a path outside a f
 | `command`           | An executable and its arguments. `launchCommand` is the command after program lookup.                        |
 | `commandArguments`  | Arguments after the executable name, in order.                                                               |
 
+Use `manifestCommand` for the command as written in a manifest and `plannedCommand` for the command after coverage
+selection. Pass `planned.check` or `planned` to `getRequiredCommand` to choose which one to read.
+
 ## Checks and results
 
 | Name        | Meaning                                                                                                 |
@@ -79,6 +82,8 @@ for the folder of a repository path. Use `findLocalPath` when a path outside a f
   Use the lowercase names `javascript` and `typescript` for the configurations.
 - In PostgreSQL, use `routine` for a database function record. A `signature` distinguishes overloads.
   A `statement` belongs to a migration or a routine body.
+- Use `blankText` to keep line breaks and offsets when hiding text. Use `maskSqlTokens` when SQL checks need
+  to hide the line breaks inside a token too.
 - In ESLint, use `node` for a syntax node, `call` for a call expression, and `context` for the rule context.
   Keep the listener names that ESLint uses to dispatch each node.
 - On the site, a `page` has a `route`. A `heading` identifies a section. Its `link` in the contents list names that section.
@@ -805,21 +810,21 @@ config/system.ts
     value ESCAPE_CODE_POINT  EXECUTABLE_BITS  EXECUTABLE_FILE  EXECUTABLE_LAYOUTS  EXIT_CLEANUP_MILLISECONDS
     value EXIT_ERROR  EXIT_FINDINGS  FAILED_CODE  FILE_ENCODING_MESSAGE  FOLDER_CONTENTS  GIT_METADATA_NAME
     value GIT_PROGRAM  GLOB_EXCLUDE  GLOB_EXCLUSION  GLOB_SPECIAL_CHARACTERS  GSPOT_FOLDER  HEXADECIMAL_RADIX
-    value INSTALLED_DEPENDENCY_FOLDERS  JSON_FLAG  LEADING_SLASH  LINE_BREAK  LINK_REFUSAL  LIST_LIMIT
+    value INSTALLED_DEPENDENCY_FOLDERS  JSON_FLAG  LEADING_SLASH  LINE_BREAK  LINE_TEXT  LINK_REFUSAL  LIST_LIMIT
     value LOCAL_PATH_PREFIX  MESSAGE_END  MILLISECONDS_PER_DAY  MILLISECONDS_PER_SECOND  MINUTES_PER_DAY
     value MISE_PROGRAM  MISSING_CODE  MISSING_KINDS  MISSING_PATH_CODES  MISSING_TRACKED_FILE_MESSAGE  MODE_BITS
-    value NODE_MODULES  NODE_PROGRAM  NOT_LINE_BREAK  NPM_PROGRAM  OCTAL_RADIX  OPERATING_SYSTEMS
-    value OUTPUT_CLOSE_MILLISECONDS  OUTPUT_LIMIT  OUTPUT_POLL_MILLISECONDS  OUTSIDE_PROGRAMS
-    value OVER_LIMIT_COMPLETION  OWNER_WRITABLE_FILE  OWNER_WRITE_BIT  PARENT_SEGMENT  PATHEXT_DEFAULT
-    value PATH_SEPARATORS  PERMISSION_BITS  PRIVATE_FILE  PRIVATE_FOLDER  PROCESS_CLEANUP_MESSAGE  PROGRESS_CLEAR
-    value PYTHON_ENVIRONMENT_FOLDER  READ_ONLY_FILE  REGEXP_SYNTAX_CHARACTERS  RESERVED_SEGMENTS
-    value RESULT_JSON_INDENT  SECONDS_PER_DAY  SECONDS_PER_MINUTE  SIGNAL_EXIT_CODES  SIMILAR_NAME_LIMIT
-    value STACK_FRAME_LINE  STOP_GRACE_MILLISECONDS  STOP_POLL_MILLISECONDS  TAIL_LINES  TASKKILL_FLAGS
-    value TASKKILL_GONE_CODE  TASKKILL_MISSING_MESSAGE  TASKKILL_PID_FLAG  TASKKILL_PROGRAM  TEMPORARY_FILE_NAME
-    value TEMPORARY_FILE_PREFIX  TEMPORARY_FILE_SUFFIX  TEMPORARY_REMOVAL_OPTIONS  TERMINAL_COLOR_SEQUENCE
-    value TERMINAL_CONTROL_CHARACTERS  TRAILING_SLASH  TYPO_FRACTION  TYPO_MIN  UNQUOTED_ARGUMENT
-    value UNREADABLE_FILE_CODES  UNSAFE_PATH_MESSAGE  UNSTARTED_COMPLETION  UNSTOPPED  UV_PROGRAM  VERBOSE_FLAG
-    value WHITESPACE_RUN  WRITABLE_FILE  WRITE_FAILURE_CODES
+    value NODE_MODULES  NODE_PROGRAM  NPM_PROGRAM  OCTAL_RADIX  OPERATING_SYSTEMS  OUTPUT_CLOSE_MILLISECONDS
+    value OUTPUT_LIMIT  OUTPUT_POLL_MILLISECONDS  OUTSIDE_PROGRAMS  OVER_LIMIT_COMPLETION  OWNER_WRITABLE_FILE
+    value OWNER_WRITE_BIT  PARENT_SEGMENT  PATHEXT_DEFAULT  PATH_SEPARATORS  PERMISSION_BITS  PRIVATE_FILE
+    value PRIVATE_FOLDER  PROCESS_CLEANUP_MESSAGE  PROGRESS_CLEAR  PYTHON_ENVIRONMENT_FOLDER  READ_ONLY_FILE
+    value REGEXP_SYNTAX_CHARACTERS  RESERVED_SEGMENTS  RESULT_JSON_INDENT  SECONDS_PER_DAY  SECONDS_PER_MINUTE
+    value SIGNAL_EXIT_CODES  SIMILAR_NAME_LIMIT  STACK_FRAME_LINE  STOP_GRACE_MILLISECONDS  STOP_POLL_MILLISECONDS
+    value TAIL_LINES  TASKKILL_FLAGS  TASKKILL_GONE_CODE  TASKKILL_MISSING_MESSAGE  TASKKILL_PID_FLAG
+    value TASKKILL_PROGRAM  TEMPORARY_FILE_NAME  TEMPORARY_FILE_PREFIX  TEMPORARY_FILE_SUFFIX
+    value TEMPORARY_REMOVAL_OPTIONS  TERMINAL_COLOR_SEQUENCE  TERMINAL_CONTROL_CHARACTERS  TRAILING_SLASH
+    value TYPO_FRACTION  TYPO_MIN  UNQUOTED_ARGUMENT  UNREADABLE_FILE_CODES  UNSAFE_PATH_MESSAGE
+    value UNSTARTED_COMPLETION  UNSTOPPED  UV_PROGRAM  VERBOSE_FLAG  WHITESPACE_RUN  WRITABLE_FILE
+    value WRITE_FAILURE_CODES
 config/tools/installers.ts
     value BUNFIG_FILE  CERTIFICATE_KEYS  CONFIGURATION_GRAMMARS  CONNECTION_KEYS  CONNECTION_URL_KEY
     value CREDENTIAL_KEY  DELETED_LOCKFILE_MESSAGE  EMPTY_OUTPUT_MESSAGE  ENCODED_CREDENTIAL_KEY
@@ -965,7 +970,7 @@ configurations/database/postgres/checks/layout/masked-text.ts
     value COMMENTED_LINES
     canChangeLayout(source)  collapseOutsideBrackets(source)  hasCommentAbove(text, start, cache)
     joinSqlText(source)  listTopParentheses(masked)  maskNestedText(source)
-    splitEntries(source, masked, open, close)
+    replaceContinuationIndent(text, before, after)  splitEntries(source, masked, open, close)
 configurations/database/postgres/checks/layout/rewrite.ts
     findBodyNode(statement)  fixLayoutEdits(session, planned, passes, compare)
     hasSameStatements(before, after, compare)  listBodyTexts(statements)  parseLayoutText(text, cache)
@@ -1936,7 +1941,7 @@ engine/run/tool-runs/batches.ts
     buildCommandLines(planned, expansion)  selectCommandLimit(platform, { isBatchFile })
     splitFileArguments(files, fixed, platform)  splitFileArguments.measure(argument)
 engine/run/tool-runs/check.ts
-    runCheckCommands(planned, { session, verbose, tool, launch, base })
+    getRequiredCommand(source)  runCheckCommands(planned, { session, verbose, tool, launch, base })
     runCommandBatches(session, planned, batches)  runCommandCheck(session, planned, options?)
 engine/run/tool-runs/configs.ts
     getConfigPath(session, planned, name)  listCommandConfigs(session, planned, command)
@@ -2234,8 +2239,9 @@ parsers/code/sql.ts
     findLineEnd(text, offset, stops)  findTokenEnd(text, offset, token)  findVariableEnd(text, offset)
     listNodeFields(nodes, kind)  listPostgresTokens(text)  listPostgresTokens.append(start, end)
     listSqlStatements(source, statements)  listSqlTokens(text)  listTextOffsets(text, locations)
-    matchColonToken(text, offset, brackets)  matchDollarTag(text, offset)  parsePostgres(text)
-    parseSqlFile(text, cache)  replacePsqlSyntax(text)  walkSqlFields(table)  walkSqlNodes(value)
+    maskSqlTokens(text, filler?, tokens?)  matchColonToken(text, offset, brackets)  matchDollarTag(text, offset)
+    parsePostgres(text)  parseSqlFile(text, cache)  replacePsqlSyntax(text)  walkSqlFields(table)
+    walkSqlNodes(value)
 parsers/code/standard-bodies.ts
     findStandardBody(file, statement)
 parsers/code/swift.ts
@@ -2630,11 +2636,12 @@ settings/toml/edit.ts
 settings/toml/file.ts
     readSettingsFile(root)  readSettingsText(root)
 settings/toml/text.ts
+    value SETTINGS_SYNTAX
     addAfterLine(text, written, block)  addRootKey(text, written, place)  addSection(text, written, place)
     addTopLevelSetting(text, setting, order)  buildSettingsText(template, written)
     findLineStart(text, blocks, block)  findSettingLine(syntax, keyPath)  formatTaploRow(text, value, layout)
     formatTaploValue(node, text)  formatTaploValues(text, previous, layout)  getTaploLayout(written)
-    sortTable(table)
+    readSettingsSyntax(cache, written)  sortTable(table)
 settings/validation/files.ts
     listFilePaths(settingsTable)  listFilePaths.visit(value, location, role)  listWrittenPlugins(table, keyPath)
     readPathStats(fileSystem, path)  validatePluginVersions(settings)  validateRuleExcludes(exclude)
@@ -2761,8 +2768,8 @@ system/text/messages.ts
 system/text/order.ts
     compareText(left, right)
 system/text/positions.ts
-    applyEdits(text, edits)  getPosition(text, offset)  listLineStarts(text, start?, end?)
-    replaceRanges(base, overlay, ranges)
+    applyEdits(text, edits)  blankText(text, ranges?)  getLineIndent(text, offset?)  getPosition(text, offset)
+    listLineStarts(text, start?, end?)  replaceRanges(base, overlay, ranges)
 tools/installers/credentials.ts
     assertCredentialFreeLockfile(lockfile, credentials, message)  listUrlPasswords(url)
     redactInstallOutput(result, credentials)  redactInstallOutput.redact(stream)
@@ -2853,7 +2860,8 @@ tools/programs/locate.ts
 tools/programs/mise.ts
     value MISE_BIN_PATHS  MISE_PRESENCE
     buildMiseTrust(root, project, rerun)  findPythonSource(spawn)  findRepositoryPython(root, cwd, options)
-    formatMiseFailure(subcommand, result)  readMiseBinPaths(root, toolNames, options)  readToolBinPaths(session)
+    formatMiseFailure(subcommand, result)  isMiseOnPath(toolCache)  readMiseBinPaths(root, toolNames, options)
+    readToolBinPaths(session)
 tools/programs/packages.ts
     findInstalledDependency(root, packageJsonPath, name)  readToolCommandPrefix(root, tool, path)
     readToolProjectPackage(root, path)
@@ -3285,10 +3293,11 @@ libraries/react.ts
 libraries/testing.ts
     getCalleeChain(callee)  getCalleeName(callee, source)  getImportedOrigin(definition)
     getMarkedTestCall(node, source)  getOrigin(base, source)  getRequiredOrigin(definition)
-    getTestCall(node, source)  isCypressChain(node, source)  isFrameworkImported(context, frameworks)
-    isFrameworkListed(context, frameworks)  isFrameworkModule(module, frameworks)
-    isLibraryName(node, name, source)  isPlaywrightSuite(node)  isTableTest(call, context)  isTestRelatedPath(path)
-    listCalleeSteps(callee)  readTestTable(node, context)  selectFramework(context, frameworks)
+    getTestCall(node, source)  hasEnclosingTestCall(node, source, isMatch)  isCypressChain(node, source)
+    isFrameworkImported(context, frameworks)  isFrameworkListed(context, frameworks)
+    isFrameworkModule(module, frameworks)  isLibraryName(node, name, source)  isPlaywrightSuite(node)
+    isTableTest(call, context)  isTestRelatedPath(path)  listCalleeSteps(callee)  readTestTable(node, context)
+    selectFramework(context, frameworks)
 libraries/vue.ts
     isVueThreeUsed(context)
 plugin.ts
