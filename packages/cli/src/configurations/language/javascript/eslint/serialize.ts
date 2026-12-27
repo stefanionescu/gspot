@@ -114,14 +114,16 @@ function serializeArgument(writer: EslintFileWriter, argument: EslintCallArgumen
 // The config file of every scope lists the runtimes of every scope, so each glob compiles once per run.
 function serializeRuntimes({ runtimes, constants, cache }: EslintFileWriter): string {
     if (constants.has(ESLINT_RUNTIMES_CONSTANT)) return ESLINT_RUNTIMES_CONSTANT;
+    function compileGlobs(globs: readonly string[]): string[] {
+        const patterns: string[] = Array.from(globs, (glob) =>
+            remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source),
+        );
+        return patterns;
+    }
     const compiled = runtimes.map((runtime) => ({
         ...runtime,
-        includes: runtime.includes.map((glob) =>
-            remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source),
-        ),
-        excludes: runtime.excludes.map((glob) =>
-            remember(cache, COMPILED_GLOBS, glob, () => picomatch.makeRe(glob, { dot: true }).source),
-        ),
+        includes: compileGlobs(runtime.includes),
+        excludes: compileGlobs(runtime.excludes),
     }));
     constants.set(ESLINT_RUNTIMES_CONSTANT, JSON.stringify(compiled, null, JSON_INDENT));
     return ESLINT_RUNTIMES_CONSTANT;
