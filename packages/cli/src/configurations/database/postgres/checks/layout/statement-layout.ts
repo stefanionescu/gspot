@@ -2,6 +2,7 @@ import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
+import { canChangeLayout } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import { listTableEdits, listTableFindings } from '#cli/configurations/database/postgres/checks/layout/tables.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
@@ -33,12 +34,7 @@ grant that holds a comment, or a string that spans lines, stays whole.
 */
 function listSplitEdits(migration: Migration): LayoutEdit[] {
     return migration.statements
-        .filter((statement) => {
-            const source = migration.text.slice(statement.start, statement.end);
-            return !listSqlTokens(source).some(
-                ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
-            );
-        })
+        .filter(({ start, end }) => canChangeLayout(migration.text.slice(start, end)))
         .flatMap((statement) => splitGrantTargets(migration.text, statement));
 }
 
@@ -50,11 +46,8 @@ function listLayoutEdits(migration: Migration, format: LayoutFormat): LayoutEdit
     const { text } = migration;
     return migration.statements.flatMap((statement) => {
         const source = text.slice(statement.start, statement.end);
-        const isRewritable = !listSqlTokens(source).some(
-            ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n'),
-        );
         return [
-            ...(isRewritable ? listClauseEdits(text, statement, format) : []),
+            ...(canChangeLayout(source) ? listClauseEdits(text, statement, format) : []),
             ...listFunctionHeaderEdits(migration, statement),
             ...listTableEdits(migration, statement),
             ...listCheckEdits(text, statement, format),

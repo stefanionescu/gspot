@@ -3,8 +3,8 @@ import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
 import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
-import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 
 import {
     VALUES_WORD,
@@ -14,6 +14,7 @@ import {
 import {
     splitEntries,
     maskNestedText,
+    canChangeLayout,
     listTopParentheses,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
@@ -79,12 +80,7 @@ export function listValuesEdits(text: string, statement: SqlStatement, format: L
     const inserted = parseInsertedRows(source, statement);
     if (inserted === undefined) return [];
     const valuesText = source.slice(inserted.at, inserted.end);
-    if (
-        listSqlTokens(valuesText).some(
-            ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || valuesText.slice(start, end).includes('\n'),
-        )
-    )
-        return [];
+    if (!canChangeLayout(valuesText)) return [];
     const isSpread = inserted.rows.some((values) =>
         values.some(({ start, end }) => source.slice(start, end).includes('\n')),
     );

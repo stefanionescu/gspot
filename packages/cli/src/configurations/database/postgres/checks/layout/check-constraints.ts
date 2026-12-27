@@ -1,11 +1,15 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
 import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres.ts';
-import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
-import { joinSqlText, maskNestedText } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
+import {
+    joinSqlText,
+    maskNestedText,
+    canChangeLayout,
+} from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 import {
     CHECK_OPEN,
     CASE_DEPTHS,
@@ -86,12 +90,7 @@ function listCheckConstraints(text: string, statement: SqlStatement): CheckConst
             const close = findClosingBracket(masked, open);
             if (close === -1) return [];
             const checkText = source.slice(index, close + 1);
-            if (
-                listSqlTokens(checkText).some(
-                    ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || checkText.slice(start, end).includes('\n'),
-                )
-            )
-                return [];
+            if (!canChangeLayout(checkText)) return [];
             return [{ start: statement.start + index, open: statement.start + open, close: statement.start + close }];
         })
         .toArray();

@@ -9,6 +9,7 @@ import { buildClauseLine } from '#cli/configurations/database/postgres/checks/la
 
 import {
     maskNestedText,
+    canChangeLayout,
     listTopParentheses,
     collapseOutsideBrackets,
 } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
@@ -89,13 +90,7 @@ export function listFunctionHeaderEdits(migration: Migration, statement: SqlStat
     const { text } = migration;
     const source = text.slice(statement.start, statement.end);
     const header = parseFunctionHeader(migration, statement);
-    if (
-        header === undefined ||
-        listSqlTokens(header.masked).some(
-            ({ kind, start, end }) => COMMENT_TOKENS.has(kind) || header.masked.slice(start, end).includes('\n'),
-        )
-    )
-        return [];
+    if (header === undefined || !canChangeLayout(header.masked)) return [];
     const lineBeforeStatement = text.slice(text.lastIndexOf('\n', statement.start - 1) + 1, statement.start);
     const indent = lineBeforeStatement.slice(0, lineBeforeStatement.length - lineBeforeStatement.trimStart().length);
     const lines = header.clauses.map(({ name, start, end }) => ({

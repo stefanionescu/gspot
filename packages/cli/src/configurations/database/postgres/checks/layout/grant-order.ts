@@ -32,6 +32,11 @@ import {
     GRANT_ORDER_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/layout.ts';
 
+function selectFunctionGrantGroup(statement: SqlStatement): number | undefined {
+    if (statement.kind !== 'GrantStmt' || !FUNCTION_KINDS.has(statement.fields.objtype ?? '')) return undefined;
+    return GRANT_GROUPS.indexOf(statement.fields.is_grant === true ? 'function grant' : 'function revoke');
+}
+
 /**
 Select the group of a statement in the Grants section: schema grants and default privileges, table grants, function
 revokes, then function grants. A grant on another kind of object belongs to no group.
@@ -39,10 +44,8 @@ revokes, then function grants. A grant on another kind of object belongs to no g
 function selectGroup(statement: SqlStatement): number | undefined {
     if (statement.kind === 'AlterDefaultPrivilegesStmt') return GRANT_GROUPS.indexOf('schema grant');
     if (statement.kind !== 'GrantStmt') return undefined;
-    const { objtype = '', is_grant: isGrant = false } = statement.fields;
-    let group = GRANT_KIND_GROUPS[objtype];
-    if (FUNCTION_KINDS.has(objtype)) group = isGrant ? 'function grant' : 'function revoke';
-    return group === undefined ? undefined : GRANT_GROUPS.indexOf(group);
+    const group = GRANT_KIND_GROUPS[statement.fields.objtype ?? ''];
+    return group === undefined ? selectFunctionGrantGroup(statement) : GRANT_GROUPS.indexOf(group);
 }
 
 function listGroupFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
@@ -139,10 +142,7 @@ function listColumnFindings(
 }
 
 function listGrantLengthFindings(migration: Migration, statements: readonly SqlStatement[]): CheckFinding[] {
-    const runs = listRuns(migration.text, statements, (statement) => {
-        const group = selectGroup(statement);
-        return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
-    });
+    const runs = listRuns(migration.text, statements, selectFunctionGrantGroup);
     return listShorterStatements(migration.text, runs).map((statement) => {
         const kind = statement.kind === 'GrantStmt' && statement.fields.is_grant === true ? 'GRANT' : 'REVOKE';
         const message = `Sort this run of ${kind} statements by length, shortest first.`;
@@ -184,10 +184,7 @@ List the edits that sort each run of revokes and grants by length, shortest firs
 */
 function listGrantRunEdits(migration: Migration): LayoutEdit[] {
     const statements = listGrantStatements(migration);
-    const runs = listRuns(migration.text, statements, (statement) => {
-        const group = selectGroup(statement);
-        return group === undefined || GRANT_GROUPS[group]?.startsWith('function') !== true ? undefined : group;
-    });
+    const runs = listRuns(migration.text, statements, selectFunctionGrantGroup);
     return listRunEdits(migration.text, runs, GRANT_ORDER_RULES.length, GRANT_RUN_MESSAGE);
 }
 

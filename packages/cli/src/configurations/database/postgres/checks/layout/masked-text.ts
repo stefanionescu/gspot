@@ -15,6 +15,16 @@ import {
 } from '#cli/config/configurations/postgres/layout.ts';
 
 /**
+Keep comments in place and preserve line breaks inside quoted text.
+*/
+export function canChangeLayout(source: string): boolean {
+    for (const { kind, start, end } of listSqlTokens(source)) {
+        if (COMMENT_TOKENS.has(kind) || source.slice(start, end).includes('\n')) return false;
+    }
+    return true;
+}
+
+/**
 List the top-level parentheses of a masked statement as pairs of offsets. A parenthesis inside square brackets, such as
 those of an ARRAY, is not at the top.
 */
