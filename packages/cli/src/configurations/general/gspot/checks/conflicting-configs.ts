@@ -6,11 +6,11 @@ import { LINT_COMMAND_NAMES } from '#cli/config/repository/setup.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
+import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { findLine, listLintCommands } from '#cli/repository/setup/lint-commands.ts';
-import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { GSPOT_RULES, CONFLICTING_CONFIG_EXPLANATIONS } from '#cli/config/configurations/gspot.ts';
 
-function checkConflictingConfigs(session: CheckSession, _planned: PlannedCheck): CheckFinding[] {
+function checkConflictingConfigs(session: CheckSession): CheckFinding[] {
     const tools = listToolNames(session.toolConfigurations);
     const generated = listGeneratedPaths(session.repository.files);
     const conflicts = listConflictingConfigs(session.root, session.repository.files, readConfigurations().values())
