@@ -15,7 +15,7 @@ export function getStringLiteral(node: Node | null | undefined): string | undefi
 List the scripts of a file: the text of a JavaScript or TypeScript file, or each script block of a component. The
 callers select their files by extension, so the extension alone gives the grammar.
 */
-export async function listJavascriptSources(path: string, text: string): Promise<ComponentBlock[]> {
+export async function listJavaScriptSources(path: string, text: string): Promise<ComponentBlock[]> {
     if (!COMPONENT_EXTENSION.test(path))
         return [{ grammar: detectGrammar({ path, tags: [] }) ?? 'typescript', source: text }];
     const { scripts } = await parseComponentSources(path, text);

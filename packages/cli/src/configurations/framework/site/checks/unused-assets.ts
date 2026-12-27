@@ -10,7 +10,7 @@ import { WHITESPACE_RUN, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts'
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
-import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
+import { getStringLiteral, listJavaScriptSources } from '#cli/parsers/code/javascript.ts';
 import type { AssetSource, AssetGlobImport } from '#cli/types/configurations/framework.ts';
 import { SYMLINK_MODE, FILENAME_TAGS, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
 
@@ -71,7 +71,7 @@ function buildAssetPattern(pattern: string, importer: string, scopePath: string)
 async function readAssetSource(path: string, text: string, session: Session, scopePath: string): Promise<AssetSource> {
     const matchers: Array<(path: string) => boolean> = [];
     let references = text;
-    const sources = text.includes(ASSET_GLOB_CALL) ? await listJavascriptSources(path, text) : [];
+    const sources = text.includes(ASSET_GLOB_CALL) ? await listJavaScriptSources(path, text) : [];
     for (const source of sources) {
         const imports = await readGlobImports(source, session);
         for (const imported of imports) {

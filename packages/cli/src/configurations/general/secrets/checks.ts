@@ -21,7 +21,7 @@ import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { GIT_EMPTY_TREE_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
-import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
+import { listJavaScriptReferences, ENVIRONMENT_REFERENCE_LISTERS } from '#cli/parsers/code/environment.ts';
 
 import type {
     CheckCode,
@@ -59,7 +59,7 @@ async function readEnvironmentReferences(
 ): Promise<EnvironmentReference[]> {
     const text = readTrackedText(session.cache, path);
     if (!path.endsWith(PYTHON_EXTENSION))
-        return await listJavascriptEnvironmentReferences(path, text, environmentFunctions, session);
+        return await listJavaScriptReferences(path, text, environmentFunctions, session);
     using tree = await parseSource('python', text, session);
     return ENVIRONMENT_REFERENCE_LISTERS.python(tree.rootNode, { environmentFunctions, readerVariables: new Set() });
 }

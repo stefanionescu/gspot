@@ -81,9 +81,9 @@ function hasExtensionlessSources(planned: PlannedConfig, importStyle: string): b
 function isAuthoredSelection(authored: ParsedTsconfig | undefined, jsconfig: ParsedTsconfig | undefined): boolean {
     if (authored === undefined) return false;
     const { allowJs, checkJs } = authored.options;
-    const isJavascriptProject = jsconfig !== undefined || allowJs === true || checkJs === true;
+    const isJavaScriptProject = jsconfig !== undefined || allowJs === true || checkJs === true;
     return (
-        isJavascriptProject && SOURCE_SELECTION_FIELDS.some((field) => findValueAt(authored.raw, [field]) !== undefined)
+        isJavaScriptProject && SOURCE_SELECTION_FIELDS.some((field) => findValueAt(authored.raw, [field]) !== undefined)
     );
 }
 

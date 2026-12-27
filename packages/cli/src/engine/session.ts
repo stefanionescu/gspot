@@ -14,7 +14,7 @@ import { listEnabledChecks } from '#cli/engine/plan/checks.ts';
 import type { Session, SessionBase } from '#cli/types/tools.ts';
 import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import { buildAvailableSettings } from '#cli/settings/available.ts';
-import { pinProjectTypescript } from '#cli/tools/typescript-pin.ts';
+import { pinProjectTypeScript } from '#cli/tools/typescript-pin.ts';
 import { markGeneratedFiles } from '#cli/repository/files/classify.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
@@ -120,7 +120,7 @@ export async function openSession(root: string, options: SessionOptions = {}): P
         cache,
         toolCache,
     };
-    const toolConfigurations = pinProjectTypescript(selectToolConfigurations(base, base.configuredChecks), base);
+    const toolConfigurations = pinProjectTypeScript(selectToolConfigurations(base, base.configuredChecks), base);
     return {
         ...base,
         listHostTools: () => listHostCheckTools(base),

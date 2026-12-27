@@ -1,11 +1,11 @@
-import type { JavascriptBlock } from '#cli/types/configurations/javascript.ts';
+import type { JavaScriptBlock } from '#cli/types/configurations/javascript.ts';
 import type { keepCycleFields } from '#cli/configurations/language/javascript/files/eslint-functions.ts';
 
 // The two generated siblings exist only beside the generated copy of this file, so it loads them at run time.
 const [eslint, functions] = (await Promise.all([
     import(new URL('eslint.mjs', import.meta.url).href),
     import(new URL('functions.mjs', import.meta.url).href),
-])) as [{ default: JavascriptBlock[] }, { keepCycleFields: typeof keepCycleFields }];
+])) as [{ default: JavaScriptBlock[] }, { keepCycleFields: typeof keepCycleFields }];
 
 const blocks = eslint.default.map((block) => functions.keepCycleFields(block));
 

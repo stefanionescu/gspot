@@ -7,7 +7,7 @@ import type {
     EslintGlobals,
     EslintRuntime,
     ComponentParser,
-    JavascriptBlock,
+    JavaScriptBlock,
     EslintRuleOptionBlock,
 } from '#cli/types/configurations/javascript.ts';
 
@@ -18,9 +18,9 @@ const importLookups = new WeakMap<object, unknown>();
 const componentParserOptions = { tsconfigRootDir: root, ecmaVersion: 'latest', sourceType: 'module' };
 
 function buildRuleOptionBlocks(
-    block: JavascriptBlock,
+    block: JavaScriptBlock,
     options: EslintRuleOptionBlock,
-): Array<JavascriptBlock & { rules: Record<string, unknown> }> {
+): Array<JavaScriptBlock & { rules: Record<string, unknown> }> {
     const rules = block.rules === undefined ? [] : Object.entries(block.rules);
     const picked = rules.flatMap(([name, value]): Array<[string, unknown]> => {
         const override = options.rules[name];
@@ -39,8 +39,8 @@ function buildRuleOptionBlocks(
 }
 
 function dropProjectService(
-    languageOptions: NonNullable<JavascriptBlock['languageOptions']>,
-): NonNullable<JavascriptBlock['languageOptions']> {
+    languageOptions: NonNullable<JavaScriptBlock['languageOptions']>,
+): NonNullable<JavaScriptBlock['languageOptions']> {
     const parserOptions = languageOptions['parserOptions'] as Record<string, unknown> | undefined;
     if (parserOptions === undefined) return languageOptions;
     const { project: _project, projectService: _projectService, ...parsing } = parserOptions;
@@ -74,9 +74,9 @@ Remove host runtime globals and keep framework compiler and test names. Runtime 
 their own file selectors.
 */
 export function stripRuntimeGlobals(
-    preset: JavascriptBlock | JavascriptBlock[],
+    preset: JavaScriptBlock | JavaScriptBlock[],
     globalsByRuntime: Record<string, EslintGlobals>,
-): JavascriptBlock[] {
+): JavaScriptBlock[] {
     const names = new Set(
         Object.keys({
             ...globalsByRuntime['node'],
@@ -167,7 +167,7 @@ export function importSvelteParser(): ComponentParser {
     };
 }
 
-export function mergePresetRules(block: JavascriptBlock, preset: JavascriptBlock | JavascriptBlock[]): JavascriptBlock {
+export function mergePresetRules(block: JavaScriptBlock, preset: JavaScriptBlock | JavaScriptBlock[]): JavaScriptBlock {
     const rules = [preset, block]
         .flat()
         .flatMap((config) => (config.rules === undefined ? [] : Object.entries(config.rules)));
@@ -175,9 +175,9 @@ export function mergePresetRules(block: JavascriptBlock, preset: JavascriptBlock
 }
 
 export function mergeRuleOptions(
-    block: JavascriptBlock,
+    block: JavaScriptBlock,
     options: Record<string, Record<string, unknown>>,
-): JavascriptBlock {
+): JavaScriptBlock {
     const rules = { ...block.rules };
     for (const [name, added] of Object.entries(options)) {
         const value = rules[name];
@@ -191,10 +191,10 @@ Give your rule options to each rule that a block turns on, in a block right afte
 options for a rule that no block turns on.
 */
 export function setRuleOptions(
-    blocks: JavascriptBlock[],
+    blocks: JavaScriptBlock[],
     ruleOptions: EslintRuleOptionBlock[],
     level: string,
-): JavascriptBlock[] {
+): JavaScriptBlock[] {
     const pairs = blocks.map((block) => ({
         block,
         optionBlocks: ruleOptions.flatMap((options) => buildRuleOptionBlocks(block, options)),
@@ -215,10 +215,10 @@ export function setRuleOptions(
 }
 
 export function setLevelRules(
-    block: JavascriptBlock,
-    plugin: { configs: Record<string, JavascriptBlock> },
+    block: JavaScriptBlock,
+    plugin: { configs: Record<string, JavaScriptBlock> },
     config: string,
-): JavascriptBlock {
+): JavaScriptBlock {
     const rulePairs = block.rules === undefined ? [] : Object.entries(block.rules);
     const rules: Record<string, unknown> = Object.fromEntries(rulePairs);
     for (const [name, value] of rulePairs) {
@@ -229,8 +229,8 @@ export function setLevelRules(
     return { ...block, rules };
 }
 
-export function setRootFolder(block: JavascriptBlock, keys: string[][], scopePath = ''): JavascriptBlock {
-    const result: JavascriptBlock = { ...block };
+export function setRootFolder(block: JavaScriptBlock, keys: string[][], scopePath = ''): JavaScriptBlock {
+    const result: JavaScriptBlock = { ...block };
     for (const path of keys) {
         let target: Record<string, unknown> = result;
         const parents = path.slice(0, -1);
@@ -245,10 +245,10 @@ export function setRootFolder(block: JavascriptBlock, keys: string[][], scopePat
 }
 
 export function setImportLookup(
-    block: JavascriptBlock,
+    block: JavaScriptBlock,
     createImportLookup: (options: { project: string[] } & Record<string, unknown>) => unknown,
     projects: string[],
-): JavascriptBlock {
+): JavaScriptBlock {
     const importLookup =
         importLookups.get(createImportLookup) ??
         createImportLookup({ project: projects.map((project) => join(root, project)), noWarnOnMultipleProjects: true });
@@ -257,11 +257,11 @@ export function setImportLookup(
 }
 
 export function setRuntime(
-    block: JavascriptBlock,
+    block: JavaScriptBlock,
     globals: Record<string, EslintGlobals>,
     names: string,
     sourceType: string,
-): JavascriptBlock {
+): JavaScriptBlock {
     const selected = globals[names];
     if (selected === undefined)
         throw new Error(
@@ -275,7 +275,7 @@ Keep the parts of a block that import-x/no-cycle reads: its files, parser, proce
 Leave out its rules and its other settings, which import-x hashes on every resolve, and the TypeScript project
 service, whose type information the rule does not read.
 */
-export function keepCycleFields(block: JavascriptBlock): JavascriptBlock {
+export function keepCycleFields(block: JavaScriptBlock): JavaScriptBlock {
     const { rules: _rules, settings, languageOptions, ...kept } = block;
     const importSettings =
         settings === undefined ? [] : Object.entries(settings).filter(([key]) => key.startsWith('import-x/'));

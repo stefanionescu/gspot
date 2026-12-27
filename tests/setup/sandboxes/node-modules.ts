@@ -80,7 +80,7 @@ export async function linkPackages(modulesFolder: string, names: readonly string
     }
 }
 
-export async function linkTypescript(modulesFolder: string): Promise<void> {
+export async function linkTypeScript(modulesFolder: string): Promise<void> {
     await mkdir(modulesFolder, { recursive: true });
     await linkPackages(modulesFolder, ['typescript']);
     await symlink(await realpath(join(toolModules, '.bin')), join(modulesFolder, '.bin'), FOLDER_LINK_TYPE);

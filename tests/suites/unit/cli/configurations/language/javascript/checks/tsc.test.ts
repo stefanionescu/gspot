@@ -12,7 +12,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
-import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { linkTypeScript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { writeSandboxFiles, getManifestTarget, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 import {
@@ -53,7 +53,7 @@ test.each([...JSCONFIG_CASES])('javascript/tsc checks $name and keeps the author
         ...files,
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: row.tables }),
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const { scope } = row;
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope })).toStrictEqual(
@@ -74,7 +74,7 @@ test('javascript/tsc at level all also checks the build and dist folders', async
         ...Object.fromEntries([...paths, ...skipped].map((path) => [path, 'export const value = missing;\n'])),
     });
     commitAll(sandbox.path);
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const broken = await runSandboxCheck(sandbox.path, 'javascript/tsc');
     expect(broken.map(({ file }) => file)).toStrictEqual(paths.toSorted(compareText));
@@ -86,7 +86,7 @@ test('javascript/tsc reads the file that the ! path of an ignore puts back, and 
         'gspot.toml': buildSandboxSettings(['javascript'], { tables }),
         ...files,
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(report.checks.flatMap((result) => result.findings)).toMatchObject([...findings]);
@@ -106,7 +106,7 @@ export const total = accepted;
         [`${GSPOT_PATHS.nodeModules}/@types/private/index.d.ts`]: 'This is invalid private tooling input.\n',
         'authored/cache.tsbuildinfo': 'Preserve this authored metadata.\n',
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const target = getManifestTarget('javascript', 'jsconfig.json');
     const generated = await readFile(join(sandbox.path, target), 'utf8');
@@ -129,7 +129,7 @@ test('javascript/tsc resolves a types entry from the folder of the tsconfig of a
         'site/node_modules/local-types/client.d.ts': 'declare const fromTypes: number;\n',
         'site/entry.js': 'export const copy = fromTypes;\n',
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope: 'site' })).toStrictEqual([]);
 });
@@ -137,7 +137,7 @@ test('javascript/tsc resolves a types entry from the folder of the tsconfig of a
 test("javascript/tsc reads each scope's own jsconfig options, and a broken one fails only its scope", async () => {
     await using sandbox = await createGitSandbox({});
     const { corrected } = await prepareJsconfigScopes(sandbox.path);
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const broken = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(
@@ -170,7 +170,7 @@ test("javascript/tsc reads each scope's own jsconfig options, and a broken one f
 test('javascript/tsc checks a library whose tsconfig emits only declarations', async () => {
     const { files, findings } = DECLARATION_LIBRARY_SAMPLE;
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['javascript']), ...files });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc')).toStrictEqual(
         findings.map((finding) => matchFields(finding)),
@@ -211,7 +211,7 @@ test('javascript/tsc of a copy reads the @types packages that the working tree i
         'gspot.toml': buildSandboxSettings(['javascript']),
         'source.js': 'export const total = accepted;\n',
     });
-    await linkTypescript(join(working.path, 'node_modules'));
+    await linkTypeScript(join(working.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     using session = await openSession(sandbox.path, { workTree: working.path });
     const { report } = await runSandboxChecks(session, { only: ['javascript/tsc'] });
@@ -227,7 +227,7 @@ test('a scope whose jsconfig lists no JavaScript file passes with nothing to com
         'site/jsconfig.json': '{"include":["src/**/*.js"]}',
         'site/tools/run.js': 'export const value = 1;\n',
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(report.checks.find(({ scope }) => scope === 'site')).toMatchObject({

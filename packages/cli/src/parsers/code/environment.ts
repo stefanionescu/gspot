@@ -1,7 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { OCTAL_RADIX, WHITESPACE_RUN, HEXADECIMAL_RADIX } from '#cli/config/system.ts';
-import { getStringLiteral, listJavascriptSources } from '#cli/parsers/code/javascript.ts';
+import { getStringLiteral, listJavaScriptSources } from '#cli/parsers/code/javascript.ts';
 
 import type {
     ParseCache,
@@ -221,7 +221,7 @@ function listTreeReferences(syntaxRoot: Node, getters: Set<string>): Environment
         });
 }
 
-function listBashEnvironmentReferences(syntaxRoot: Node, readerVariables: ReadonlySet<string>): EnvironmentReference[] {
+function listBashReferences(syntaxRoot: Node, readerVariables: ReadonlySet<string>): EnvironmentReference[] {
     return syntaxRoot.descendantsOfType([...EXPANSION_NODES]).flatMap((expansion) =>
         expansion.namedChildren
             .filter((node) => node.type === 'variable_name' && readerVariables.has(node.text))
@@ -233,17 +233,14 @@ function listBashEnvironmentReferences(syntaxRoot: Node, readerVariables: Readon
     );
 }
 
-function listSwiftEnvironmentReferences(syntaxRoot: Node): EnvironmentReference[] {
+function listSwiftReferences(syntaxRoot: Node): EnvironmentReference[] {
     return syntaxRoot
         .descendantsOfType('navigation_expression')
         .filter((node) => node.text.replaceAll(WHITESPACE_RUN, '') === SWIFT_ENVIRONMENT)
         .map((node) => ({ key: undefined, line: node.startPosition.row + 1, column: node.startPosition.column + 1 }));
 }
 
-function listPythonEnvironmentReferences(
-    syntaxRoot: Node,
-    environmentFunctions: readonly string[],
-): EnvironmentReference[] {
+function listPythonReferences(syntaxRoot: Node, environmentFunctions: readonly string[]): EnvironmentReference[] {
     const pythonNames = listPythonNames(syntaxRoot);
     const nodes = syntaxRoot.descendantsOfType(['attribute', 'call', 'identifier']);
     const accessIds = new Set(
@@ -283,12 +280,12 @@ export const ENVIRONMENT_REFERENCE_LISTERS: Record<
     ParsedLanguage,
     (syntaxRoot: Node, names: ReaderNames) => EnvironmentReference[]
 > = {
-    python: (syntaxRoot, { environmentFunctions }) => listPythonEnvironmentReferences(syntaxRoot, environmentFunctions),
-    bash: (syntaxRoot, { readerVariables }) => listBashEnvironmentReferences(syntaxRoot, readerVariables),
-    swift: listSwiftEnvironmentReferences,
+    python: (syntaxRoot, { environmentFunctions }) => listPythonReferences(syntaxRoot, environmentFunctions),
+    bash: (syntaxRoot, { readerVariables }) => listBashReferences(syntaxRoot, readerVariables),
+    swift: listSwiftReferences,
 };
 
-export async function listJavascriptEnvironmentReferences(
+export async function listJavaScriptReferences(
     path: string,
     text: string,
     environmentFunctions: readonly string[],
@@ -296,7 +293,7 @@ export async function listJavascriptEnvironmentReferences(
 ): Promise<EnvironmentReference[]> {
     const getters = new Set([...JAVASCRIPT_ENVIRONMENT_GETTERS, ...environmentFunctions]);
     const references: EnvironmentReference[] = [];
-    const sources = await listJavascriptSources(path, text);
+    const sources = await listJavaScriptSources(path, text);
     for (const { grammar, source } of sources) {
         using tree = await parseSource(grammar, source, cache);
         references.push(...listTreeReferences(tree.rootNode, getters));

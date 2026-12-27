@@ -9,7 +9,7 @@ export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 
 export type EslintGlobals = Record<string, boolean | 'readonly' | 'writable' | 'writeable' | 'off'>;
 
-export type JavascriptBlock = {
+export type JavaScriptBlock = {
     files?: unknown[];
     ignores?: string[];
     rules?: Record<string, unknown>;
@@ -220,6 +220,6 @@ export type EslintRuleModule = { create: (context: EslintRuleContext) => unknown
 export type EslintUnicornPlugin = {
     rules: Record<'consistent-boolean-name' | 'no-asterisk-prefix-in-documentation-comments', EslintRuleModule> &
         Record<string, EslintRuleModule>;
-    configs: Record<string, JavascriptBlock>;
+    configs: Record<string, JavaScriptBlock>;
     [field: string]: unknown;
 };

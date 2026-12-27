@@ -10,7 +10,7 @@ import type { NamedFile, Identifier, IdentifierRead } from '#cli/types/configura
 import { listBashIdentifiers } from '#cli/configurations/general/naming/checks/languages/bash.ts';
 import { listSwiftIdentifiers } from '#cli/configurations/general/naming/checks/languages/swift.ts';
 import { listPythonIdentifiers } from '#cli/configurations/general/naming/checks/languages/python.ts';
-import { listTypescriptIdentifiers } from '#cli/configurations/general/naming/checks/languages/typescript.ts';
+import { listTypeScriptIdentifiers } from '#cli/configurations/general/naming/checks/languages/typescript.ts';
 
 export function listNamedFiles(planned: PlannedCheck): NamedFile[] {
     const languages = planned.scope.configurations
@@ -56,7 +56,7 @@ export function parseIdentifiers(
                 break;
             }
             default: {
-                identifiers = listTypescriptIdentifiers(tree.rootNode, file.path, language);
+                identifiers = listTypeScriptIdentifiers(tree.rootNode, file.path, language);
             }
         }
         return {

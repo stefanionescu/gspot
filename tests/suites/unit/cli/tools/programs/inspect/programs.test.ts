@@ -14,7 +14,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
+import { linkTypeScript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
 import { fakeNpmPackage, buildToolSearch } from '#tests/setup/cli/tools.ts';
@@ -27,8 +27,8 @@ test('tool inspection finds the project compiler, and the repository compiler fr
 
     const work = join(sandbox.path, 'work');
     const snapshot = join(sandbox.path, 'snapshot');
-    await linkTypescript(join(work, GSPOT_PATHS.nodeModules));
-    await linkTypescript(join(work, 'node_modules'));
+    await linkTypeScript(join(work, GSPOT_PATHS.nodeModules));
+    await linkTypeScript(join(work, 'node_modules'));
     const compiler = getTool(readConfigurations().values(), 'tsc');
     const projectPath = join(work, 'node_modules/typescript/package.json');
     const project = parseJsonFile(projectPath, await readFile(projectPath, 'utf8'), packageJsonSchema);

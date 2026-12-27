@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { ENVIRONMENT_REFERENCE_LISTERS, listJavascriptEnvironmentReferences } from '#cli/parsers/code/environment.ts';
+import { listJavaScriptReferences, ENVIRONMENT_REFERENCE_LISTERS } from '#cli/parsers/code/environment.ts';
 
 test('JSX text is not an environment read and destructuring records the original property', async () => {
-    const reads = await listJavascriptEnvironmentReferences(
+    const reads = await listJavaScriptReferences(
         'App.tsx',
         'const view = <p>process.env.FAKE</p>; const { API_KEY: key, [dynamic]: value, ...rest } = process.env;',
         [],
@@ -14,7 +14,7 @@ test('JSX text is not an environment read and destructuring records the original
 test.each(['App.vue', 'App.VUE'])(
     'the JSX script blocks of %s preserve their environment read locations',
     async (path) => {
-        const reads = await listJavascriptEnvironmentReferences(
+        const reads = await listJavaScriptReferences(
             path,
             '<p>process.env.FAKE</p>\n<script lang="tsx">const x = <p>process.env.TEXT</p>;\nconst y = process.env.ACTUAL;\n</script>',
             [],
@@ -34,12 +34,12 @@ test.each([
     ['const { HOTEL = 1 } = process.env', 'HOTEL'],
     ["const { 'INDIA': india } = process.env", 'INDIA'],
 ])('%s reads %s', async (source, key) => {
-    const reads = await listJavascriptEnvironmentReferences('app.ts', source, ['selectSettingToEdit']);
+    const reads = await listJavaScriptReferences('app.ts', source, ['selectSettingToEdit']);
     expect(reads.map((read) => read.key)).toStrictEqual([key]);
 });
 
 test.each(['process.env[name]', 'process.env[`KEY_${suffix}`]'])('%s names no variable', async (source) => {
-    expect(await listJavascriptEnvironmentReferences('app.ts', source, [])).toStrictEqual([]);
+    expect(await listJavaScriptReferences('app.ts', source, [])).toStrictEqual([]);
 });
 
 test('Python reads use the preceding import binding and decode literal escapes', async () => {

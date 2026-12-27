@@ -55,7 +55,7 @@ function buildScopeCompilerProject(
     };
 }
 
-async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
+async function checkJavaScriptTsc(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const scopePath = planned.scope.path;
     const empty: CheckResult = { check: planned.check.id, scope: scopePath, ...PASSED_RESULT };
     if (listCheckedFiles(planned).length === 0) return empty;
@@ -107,7 +107,7 @@ async function checkJavascriptTsc(session: CheckSession, planned: PlannedCheck):
     return await runCommandCheck(session, planned, { command, root: folder.path });
 }
 
-async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
+async function checkJavaScriptBiome(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
     const files = listCheckedFiles(planned);
     const biomeExtensions = new Set(planned.check.files?.extensions);
     const groups = Map.groupBy(files, (file) => biomeExtensions.has(extname(file.path).toLowerCase()));
@@ -147,6 +147,6 @@ export const JAVASCRIPT_CHECKS: Readonly<Record<string, CheckCode>> = {
     'javascript/knip': {
         run: async (session, planned) => keepListedFindings(session, await runCommandCheck(session, planned)),
     },
-    'javascript/tsc': { run: checkJavascriptTsc },
-    'javascript/biome': { run: checkJavascriptBiome },
+    'javascript/tsc': { run: checkJavaScriptTsc },
+    'javascript/biome': { run: checkJavaScriptBiome },
 };

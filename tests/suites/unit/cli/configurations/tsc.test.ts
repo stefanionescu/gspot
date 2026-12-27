@@ -16,7 +16,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { REFERENCE_BUILD_RESULTS } from '#tests/config/configurations/language/typescript.ts';
-import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { linkTypeScript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
 test('a project with its own tsconfig.json keeps its own compiler options', async () => {
     await using sandbox = await createGitSandbox({
@@ -145,7 +145,7 @@ test('a scope with a declaration file outside the parent tsconfig checks the par
         'packages/a/src/name.ts': 'export const name = "a";\n',
         'packages/b/src/count.ts': 'export const count: number = "b";\n',
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(report.checks).toMatchObject([
@@ -183,7 +183,7 @@ test('typescript/tsc notes that a missing module is a package of this repository
         'packages/shared/package.json': '{"name":"@example/shared","exports":"./dist/index.js"}',
         'entry.ts': 'import { value } from "@example/shared/values";\n\nexport const copy: number = value;\n',
     });
-    await linkTypescript(join(sandbox.path, 'node_modules'));
+    await linkTypeScript(join(sandbox.path, 'node_modules'));
     commitAll(sandbox.path);
     await writeSandboxFiles(sandbox.path);
     const result = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
@@ -200,7 +200,7 @@ test('typescript/tsc excludes type roots inherited from folders above the reposi
         'project/source.ts': 'export const value = outside;\n',
     });
     const root = join(sandbox.path, 'project');
-    await linkTypescript(join(root, 'node_modules'));
+    await linkTypeScript(join(root, 'node_modules'));
     await writeSandboxFiles(root);
     const findings = await runSandboxCheck(root, 'typescript/tsc');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([{ file: 'source.ts', rule: 'TS2304' }]);

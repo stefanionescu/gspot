@@ -10,7 +10,7 @@ import {
     DEFAULT_PROJECT_LIMIT_OPTION,
 } from '#cli/config/configurations/typescript.ts';
 
-function buildTypescriptBlocks(
+function buildTypeScriptBlocks(
     scope: Pick<EslintScope, 'eslintFiles' | 'projects' | 'defaultProjectFiles' | 'settings'>,
 ): ConfigurationBlocks {
     const { eslintFiles, projects, defaultProjectFiles } = scope;
@@ -72,5 +72,5 @@ function buildTypescriptBlocks(
 }
 
 export const TYPESCRIPT_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = {
-    typescript: buildTypescriptBlocks,
+    typescript: buildTypeScriptBlocks,
 };

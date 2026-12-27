@@ -84,7 +84,7 @@ function addEnumCases(found: FileIdentifiers, syntaxRoot: Node): void {
     }
 }
 
-export function listTypescriptIdentifiers(syntaxRoot: Node, file: string, language: string): Identifier[] {
+export function listTypeScriptIdentifiers(syntaxRoot: Node, file: string, language: string): Identifier[] {
     const found: FileIdentifiers = { file, language, identifiers: [] };
     addDeclarations(found, syntaxRoot);
     addEnumCases(found, syntaxRoot);

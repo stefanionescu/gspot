@@ -11,17 +11,17 @@ import { TYPESCRIPT_PACKAGE, TYPESCRIPT_ESLINT_TOOL } from '#cli/config/tools/pr
 Read the TypeScript version that the root lockfile resolves when Git tracks it, so every clone reads the same version.
 With an empty index, the listed files count as tracked, so a listed lockfile counts.
 */
-function readLockedTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
+function readLockedTypeScript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const { cache, repository } = session;
     const paths = listProjectPaths(repository);
     return semver.valid(readRootLockedVersion(cache, paths, TYPESCRIPT_PACKAGE)) ?? undefined;
 }
 
-function readProjectTypescript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
+function readProjectTypeScript(session: Pick<SessionBase, 'cache' | 'repository'>): string | undefined {
     const root = session.repository.dependencyFiles.find(({ path }) => path === PACKAGE_JSON);
     const specifier = root?.installed[TYPESCRIPT_PACKAGE];
     if (specifier === undefined) return undefined;
-    return semver.valid(specifier) ?? readLockedTypescript(session);
+    return semver.valid(specifier) ?? readLockedTypeScript(session);
 }
 
 /**
@@ -30,12 +30,12 @@ with the compiler that builds it. For a specifier that is not an exact version, 
 that the tracked root lockfile resolves. Without a version that typescript-eslint supports, the shipped pin stays. The
 tool project, its lockfile, doctor, and the TypeScript checks all read this pin.
 */
-export function pinProjectTypescript(
+export function pinProjectTypeScript(
     configurations: Configuration[],
     session: Pick<SessionBase, 'cache' | 'repository'>,
 ): Configuration[] {
     const range = findTool(configurations, TYPESCRIPT_ESLINT_TOOL)?.peers?.[TYPESCRIPT_PACKAGE];
-    const version = range === undefined ? undefined : readProjectTypescript(session);
+    const version = range === undefined ? undefined : readProjectTypeScript(session);
     if (range === undefined || version === undefined || !semver.satisfies(version, range)) return configurations;
     return configurations.map((configuration) => ({
         ...configuration,
