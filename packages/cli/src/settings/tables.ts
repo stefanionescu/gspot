@@ -137,19 +137,27 @@ export function getLimit(scopeSettings: ScopeSettings, key: string, language?: s
 }
 
 /**
-Return a function that lists the ignores that reach a check at a path. An ignore reaches the check when it names the
-check, or when it names no check and the check is not a secret scan. A leaked key stays in history, so only an ignore
-that names the scan may hide its findings. An ignore with no paths reaches every path, and the empty path of a finding
-on the whole check reaches only such an ignore. Each ignore matches its paths alone, so a path that starts with `!` puts
-files back only for its own ignore.
+An ignore without a check name leaves secret scans on. A leaked key stays in Git history even after a file edit.
+*/
+export function listApplicableIgnores(
+    scopeSettings: ScopeSettings,
+    check: Pick<Check, 'id' | 'secret_scan'>,
+): ScopeSettings['ignores'] {
+    return scopeSettings.ignores.filter((ignore) => {
+        if (ignore.check === undefined) return check.secret_scan !== true;
+        return ignore.check === check.id;
+    });
+}
+
+/**
+Only an ignore without paths reaches a finding on the whole check. Match paths for each ignore separately so a
+pattern starting with `!` only puts files back for its own ignore.
 */
 export function buildPathIgnores(
     scopeSettings: ScopeSettings,
     check: Pick<Check, 'id' | 'secret_scan'>,
 ): (path: string) => ScopeSettings['ignores'] {
-    const ignores = scopeSettings.ignores.filter(
-        (ignore) => ignore.check === check.id || (ignore.check === undefined && check.secret_scan !== true),
-    );
+    const ignores = listApplicableIgnores(scopeSettings, check);
     return (path) =>
         ignores.filter(({ paths }) => paths === undefined || (path !== '' && buildIgnoreMatcher(paths)(path)));
 }

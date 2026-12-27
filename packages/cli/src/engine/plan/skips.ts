@@ -4,6 +4,7 @@ import { ROOT_RUNS } from '#cli/config/manifests.ts';
 import { LIMIT_CHECKS } from '#cli/manifests/limits.ts';
 import { isScopeCovered } from '#cli/repository/scopes.ts';
 import { buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { listApplicableIgnores } from '#cli/settings/tables.ts';
 import { isSettingEmpty } from '#cli/settings/values/written.ts';
 import type { Level, Scope, Settings } from '#cli/types/settings.ts';
 import type { Tool, Check, ConfigFile } from '#cli/types/manifests.ts';
@@ -61,12 +62,10 @@ function findConditionSkip(planned: PlannedCheck, repository: Repository): Skip 
 }
 
 function findIgnoreSkip(scope: Scope, check: Check): Skip | undefined {
-    const ignored = scope.settings.ignores
-        .filter((ignore) => ignore.check === check.id || (ignore.check === undefined && check.secret_scan !== true))
-        .find(
-            (ignore) =>
-                ignore.rule === undefined && (ignore.paths === undefined || isScopeCovered(ignore.paths, scope.path)),
-        );
+    const ignored = listApplicableIgnores(scope.settings, check).find(
+        (ignore) =>
+            ignore.rule === undefined && (ignore.paths === undefined || isScopeCovered(ignore.paths, scope.path)),
+    );
     return ignored === undefined
         ? undefined
         : { cause: 'ignore', note: `An ignore in gspot.toml turns it off: ${ignored.reason}` };
