@@ -1,14 +1,15 @@
 import type { Session } from '#cli/types/tools.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Scope } from '#cli/types/settings.ts';
-import { sep, join, dirname, relative } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import type { TrackedFile } from '#cli/types/repository.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
-import { getExtension, findLocalPath } from '#cli/system/paths.ts';
 import { buildEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
+import { getExtension, findLocalPath, convertToPosixPath } from '#cli/system/paths.ts';
 
 import {
     SVELTE_TAG,
@@ -18,8 +19,7 @@ import {
 } from '#cli/config/configurations/shared.ts';
 
 /**
-Build the tsconfig of a scope that authors no TypeScript project. It lists the TypeScript files of the scope with the
-declaration files, which carry no `typescript` tag, and includes its Svelte components.
+A scope without a tsconfig still needs its TypeScript files, declarations and Svelte components.
 */
 function buildStandaloneTsconfig(
     session: Session,
@@ -28,29 +28,21 @@ function buildStandaloneTsconfig(
     typeRoots: string[],
 ): Record<string, unknown> {
     const ownFiles = session.repository.files.filter(
-        (file) => selectScopePath(file.path, session.scopes) === scope.path,
+        (file) => file.kind === 'source' && selectScopePath(file.path, session.scopes) === scope.path,
     );
-    const sources = ownFiles
-        .filter(
-            (file) => file.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(getExtension(file.path)),
-        )
-        .filter((ownFile) => ownFile.kind === 'source');
-    const components = ownFiles.filter((ownFile) => ownFile.kind === 'source' && ownFile.tags.includes(SVELTE_TAG));
+    const sources = ownFiles.filter((file) => isTypeScriptFile(file));
+    const components = ownFiles.filter((file) => file.tags.includes(SVELTE_TAG));
     return {
         compilerOptions: {
             ...TYPESCRIPT_DEFAULTS,
             ...buildEnforcedTsconfigOptions(session.settings.level, scope),
             typeRoots,
         },
-        files: sources.map((source) => {
-            const sourceFile = relative(folder, join(session.root, source.path));
-            return sep === '/' ? sourceFile : sourceFile.split(sep).join('/');
-        }),
+        files: sources.map((source) => convertToPosixPath(relative(folder, join(session.root, source.path)))),
         ...(components.length > 0 && {
-            include: components.map((component) => {
-                const componentFile = relative(folder, join(session.root, component.path));
-                return sep === '/' ? componentFile : componentFile.split(sep).join('/');
-            }),
+            include: components.map((component) =>
+                convertToPosixPath(relative(folder, join(session.root, component.path))),
+            ),
         }),
     };
 }
@@ -67,22 +59,13 @@ function buildTsconfig(
         authored === undefined ? scope.path : relative(root, dirname(authored.path)),
     );
     const folder = dirname(file);
-    const typeRoots = projectRoots.map((path) => {
-        const typeRoot = relative(folder, path);
-        return sep === '/' ? typeRoot : typeRoot.split(sep).join('/');
-    });
+    const typeRoots = projectRoots.map((path) => convertToPosixPath(relative(folder, path)));
     if (authored !== undefined) {
         const { files, types } = readAuthoredTypes(authored, folder);
         const extended = relative(folder, authored.path);
         return {
-            extends: sep === '/' ? extended : extended.split(sep).join('/'),
-            files: [
-                ...authored.config.fileNames.map((path) => {
-                    const authoredFile = relative(folder, path);
-                    return sep === '/' ? authoredFile : authoredFile.split(sep).join('/');
-                }),
-                ...files,
-            ],
+            extends: convertToPosixPath(extended),
+            files: [...authored.config.fileNames.map((path) => convertToPosixPath(relative(folder, path))), ...files],
             compilerOptions: {
                 ...(authored.config.options.typeRoots === undefined && { typeRoots }),
                 ...(types !== undefined && { types }),
@@ -90,6 +73,14 @@ function buildTsconfig(
         };
     }
     return buildStandaloneTsconfig(session, scope, folder, typeRoots);
+}
+
+/**
+Declaration files carry no `typescript` tag, but they still belong to a TypeScript project.
+*/
+export function isTypeScriptFile(file: TrackedFile): boolean {
+    if (file.tags.includes(TYPESCRIPT_TAG)) return true;
+    return DECLARATION_EXTENSIONS.includes(getExtension(file.path));
 }
 
 /**
@@ -121,8 +112,7 @@ export function readAuthoredTypes(
     return {
         files: found.flatMap(({ path }) => {
             if (path === undefined) return [];
-            const typesFile = relative(folder, path);
-            return [sep === '/' ? typesFile : typesFile.split(sep).join('/')];
+            return [convertToPosixPath(relative(folder, path))];
         }),
         types: found.filter(({ path }) => path === undefined).map(({ entry }) => entry),
     };

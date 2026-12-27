@@ -1,15 +1,13 @@
-import { sep, join } from 'node:path';
-import { getExtension } from '#cli/system/paths.ts';
-import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { join } from 'node:path';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { svelteFindingSchema } from '#cli/schemas/configurations.ts';
-import { TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
-import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { isTypeScriptFile, writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
 
 import {
     FINDING_LINE,
@@ -24,7 +22,7 @@ function parseSvelteCheckFindings(planned: PlannedCheck, stdout: string): CheckF
         if (text === undefined) return [];
         const reported = parseToolOutput(SVELTE_CHECK_RULE, text, svelteFindingSchema);
         const rule = typeof reported.code === 'number' ? `TS${String(reported.code)}` : reported.code;
-        const reportedPath = sep === '/' ? reported.filename : reported.filename.split(sep).join('/');
+        const reportedPath = convertToPosixPath(reported.filename);
         return [
             {
                 file: planned.scope.path === '' ? reportedPath : `${planned.scope.path}/${reportedPath}`,
@@ -42,15 +40,9 @@ async function checkSvelteCheck(session: CheckSession, planned: PlannedCheck): P
     const project = readTsconfigProject(
         session.root,
         planned.scope.path,
-        // Components carry no `typescript` tag, so in a SvelteKit scope of JavaScript components only a declaration
-        // file, such as src/app.d.ts, shows that a parent tsconfig leaves the scope out. svelte-check then checks the
-        // components, not the files of that parent tsconfig.
-        planned.files
-            .filter(
-                (file) =>
-                    file.tags.includes(TYPESCRIPT_TAG) || DECLARATION_EXTENSIONS.includes(getExtension(file.path)),
-            )
-            .map((file) => file.path),
+        // In a project with only JavaScript components, a declaration can reveal that a parent tsconfig
+        // leaves the SvelteKit scope out.
+        planned.files.filter((file) => isTypeScriptFile(file)).map(({ path }) => path),
         session.cache,
     );
     const target = writeScopeTsconfig(session, planned.scope, runtime.path, project);
