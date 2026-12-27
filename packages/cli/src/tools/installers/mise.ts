@@ -1,6 +1,5 @@
 import { join, dirname } from 'node:path';
 import { patch } from '@decimalturn/toml-patch';
-import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { SpawnResult } from '#cli/types/system.ts';
@@ -15,11 +14,11 @@ import { isTable, getRequired, findValueAt } from '#cli/system/tables.ts';
 import { redactInstallOutput } from '#cli/tools/installers/credentials.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import { findMisePin, listMisePins, listPackagePins } from '#cli/tools/pins.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { GSPOT_PATHS, MISE_LOCKFILE, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
-import { MISE_PRESENCE, buildMiseTrust, readMiseBinPaths } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath, buildMiseTrust, readMiseBinPaths } from '#cli/tools/programs/mise.ts';
 import type { MiseInstall, MiseToolPin, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 
 import {
     MISE_TOOL_NOUN,
@@ -220,9 +219,7 @@ export function isMiseLockfileFresh(pins: MiseToolPin[], lockfile: string | unde
 export async function installMiseTools(install: ToolInstall): Promise<MiseInstall> {
     const { session } = install;
     const { pins, hookTools, toolNamesByPin } = selectMiseTools(install);
-    if (
-        !remember(session.toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
-    ) {
+    if (!isMiseOnPath(session.toolCache)) {
         const missing = pins.flatMap((pin) => {
             const name = pin.name === UV_PROGRAM ? UV_PROGRAM : getRequired(toolNamesByPin, pin.name, MISE_TOOL_NOUN);
             return listProgramPaths(name)[0] === undefined ? [`${name} ${pin.version}`] : [];

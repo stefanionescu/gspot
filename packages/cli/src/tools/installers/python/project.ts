@@ -1,5 +1,4 @@
 import { join, posix } from 'node:path';
-import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { listPackagePins } from '#cli/tools/pins.ts';
@@ -12,14 +11,13 @@ import { statSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { ReplacementRequest } from '#cli/types/repository.ts';
 import { listProjectPaths } from '#cli/repository/files/tracked.ts';
-import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatUnavailableNote } from '#cli/tools/programs/inspect.ts';
 import { TOOL_PROJECT_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { parseUvLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
+import { isMiseOnPath, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import type { UvCommand, ToolInstall, GeneratedFile } from '#cli/types/tools.ts';
-import { MISE_PRESENCE, findRepositoryPython } from '#cli/tools/programs/mise.ts';
 import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { listPythonReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
 import { redactInstallOutput, assertCredentialFreeLockfile } from '#cli/tools/installers/credentials.ts';
@@ -28,7 +26,6 @@ import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/install
 import {
     UV_PROGRAM,
     GSPOT_FOLDER,
-    MISE_PROGRAM,
     PRIVATE_FILE,
     OWNER_WRITABLE_FILE,
     PYTHON_ENVIRONMENT_FOLDER,
@@ -98,16 +95,7 @@ async function listInterpreterArguments(install: ToolInstall, cwd: string): Prom
     const { session } = install;
     const hasEnvironment =
         readUnlessMissing(() => statSync(join(cwd, PYTHON_ENVIRONMENT_FOLDER)))?.isDirectory() === true;
-    if (
-        !remember(
-            session.toolCache,
-            MISE_PRESENCE,
-            MISE_PROGRAM,
-            () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
-        ) ||
-        hasEnvironment
-    )
-        return [];
+    if (!isMiseOnPath(session.toolCache) || hasEnvironment) return [];
     const python = await findRepositoryPython(session.root, cwd, {
         cancelSignal: session.cancelSignal,
         timeoutSeconds: session.settings.tool_timeout_seconds,

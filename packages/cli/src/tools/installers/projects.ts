@@ -1,13 +1,12 @@
 import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { remember } from '#cli/system/cache.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { FileSystem } from '#cli/types/system.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
-import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { listExecutablePaths } from '#cli/tools/programs/locate.ts';
@@ -15,9 +14,9 @@ import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { writePlans, planReplacements } from '#cli/repository/files/writes.ts';
 import type { ReplacementRequest, ToolPackageManagerName } from '#cli/types/repository.ts';
+import { UV_PROGRAM, GSPOT_FOLDER, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { listMisePins, findPackagePin, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import { hasLockedPythonPins, hasAllowedPythonOrigins } from '#cli/tools/installers/python/lockfiles.ts';
-import { UV_PROGRAM, GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 
 import {
     isPinLocked,
@@ -110,11 +109,7 @@ function isPythonLockfileFresh(install: ToolInstall): boolean {
 
 async function findUvPath(install: ToolInstall, miseBinPaths: string[]): Promise<string | undefined> {
     const { toolCache, workTree, settings } = install.session;
-    if (
-        !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined) &&
-        listProgramPaths(UV_PROGRAM)[0] === undefined
-    )
-        return undefined;
+    if (!isMiseOnPath(toolCache) && listProgramPaths(UV_PROGRAM)[0] === undefined) return undefined;
     const search = { folders: [], miseBinPaths, toolCache, timeoutSeconds: settings.tool_timeout_seconds };
     const { paths } = await listExecutablePaths(workTree, UV_PROGRAM, search);
     return paths[0] ?? UV_PROGRAM;
@@ -165,10 +160,7 @@ export function listStaleLockfiles(
     const projects = new Set(generated.map((file) => file.path));
     const fileSystem = openFileSystem(root);
     const lockfiles: Array<StaleLockfile | undefined> = [];
-    if (
-        projects.has(GSPOT_PATHS.miseProject) &&
-        remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
-    )
+    if (projects.has(GSPOT_PATHS.miseProject) && isMiseOnPath(toolCache))
         lockfiles.push(findStaleMiseLockfile(fileSystem, toolConfigurations));
     if (toolPackageManager !== undefined && projects.has(GSPOT_PATHS.npmProject))
         lockfiles.push(findStaleNpmLockfile(fileSystem, toolPackageManager, session));
@@ -184,15 +176,7 @@ the npm registry settings, the uv indexes, and the release age.
 export function isEveryLockfileFresh(install: ToolInstall): boolean {
     const { session, fileSystem, toolPackageManager } = install;
     const configurations = session.toolConfigurations;
-    if (
-        remember(
-            session.toolCache,
-            MISE_PRESENCE,
-            MISE_PROGRAM,
-            () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
-        ) &&
-        findStaleMiseLockfile(fileSystem, configurations) !== undefined
-    )
+    if (isMiseOnPath(session.toolCache) && findStaleMiseLockfile(fileSystem, configurations) !== undefined)
         return false;
     if (toolPackageManager !== undefined && !isNpmLockfileFresh({ ...install, toolPackageManager })) return false;
     if (install.generated.files.every((file) => file.path !== GSPOT_PATHS.pythonProject)) return true;

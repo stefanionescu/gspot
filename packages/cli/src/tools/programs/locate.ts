@@ -1,7 +1,6 @@
 import which from 'which';
 import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
-import { remember } from '#cli/system/cache.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
@@ -9,7 +8,7 @@ import type { RunCache, FileSystem } from '#cli/types/system.ts';
 import type { ProgramPaths, ExecutableSearch } from '#cli/types/tools.ts';
 import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
-import { MISE_PRESENCE, formatMiseFailure } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath, formatMiseFailure } from '#cli/tools/programs/mise.ts';
 import { isInFolder, readUnlessMissing, convertToPosixPath } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { executableLayout, listProgramPaths, listExecutableNames } from '#cli/system/processes/programs.ts';
@@ -45,15 +44,7 @@ async function listSystemExecutablePaths(
     });
     const selected = await Promise.all(
         paths.map(async (path): Promise<ProgramPaths> => {
-            if (
-                basename(dirname(path)) !== MISE_LAUNCHER_FOLDER ||
-                !remember(
-                    options.toolCache,
-                    MISE_PRESENCE,
-                    MISE_PROGRAM,
-                    () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
-                )
-            )
+            if (basename(dirname(path)) !== MISE_LAUNCHER_FOLDER || !isMiseOnPath(options.toolCache))
                 return { paths: [path] };
             const command = [MISE_PROGRAM, MISE_WHICH, name];
             const result = await runTool(command, {

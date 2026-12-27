@@ -1,25 +1,23 @@
 import { join } from 'node:path';
 import { styleText } from 'node:util';
-import { remember } from '#cli/system/cache.ts';
 import { findMisePin } from '#cli/tools/pins.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CommandResult } from '#cli/types/system.ts';
+import { isMiseOnPath } from '#cli/tools/programs/mise.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
 import { CI_FILES } from '#cli/config/generation/builders.ts';
 import { readGspotPin } from '#cli/repository/projects/pin.ts';
 import { INSTALL_REMINDER } from '#cli/config/commands/check.ts';
 import { detectCiProvider } from '#cli/repository/setup/read.ts';
 import { readToolInspection } from '#cli/tools/programs/inspect.ts';
-import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { listSubmodulePaths } from '#cli/repository/files/tracked.ts';
 import { readHookRunnerStatus } from '#cli/tools/installers/hooks.ts';
 import { readRuleFiles } from '#cli/generation/builders/rule-files.ts';
 import type { Session, ToolFolders, ToolInspection } from '#cli/types/tools.ts';
-import { MISE_PROGRAM, EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
+import { EXIT_FINDINGS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { findMissingEnvironment, findMissingDependencies } from '#cli/engine/run/prerequisites.ts';
 import { findTool, listToolNames, findMissingBuild, listDistinctTools } from '#cli/manifests/tools.ts';
 import type { CiState, DoctorTool, DoctorReport, DoctorStates, CommandDefinition } from '#cli/types/commands.ts';
@@ -140,8 +138,7 @@ function listMissingEnvironments(session: Session): string[] {
 }
 
 function listToolsWithoutMise(session: Session): ReadonlySet<string> {
-    if (remember(session.toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined))
-        return new Set();
+    if (isMiseOnPath(session.toolCache)) return new Set();
     const tools = listDistinctTools(session.toolConfigurations);
     return new Set(tools.filter((tool) => findMisePin(tool) !== undefined).map(({ name }) => name));
 }

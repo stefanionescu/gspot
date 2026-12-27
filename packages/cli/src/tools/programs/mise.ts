@@ -4,12 +4,12 @@ import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
 import { listMisePins } from '#cli/tools/pins.ts';
 import { findLocalPath } from '#cli/system/paths.ts';
-import type { SpawnResult } from '#cli/types/system.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { miseToolSourcesSchema } from '#cli/schemas/tools.ts';
 import { buildMiseProject } from '#cli/tools/project-files.ts';
 import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { PYTHON_EXECUTABLE } from '#cli/config/tools/programs.ts';
+import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { LINE_BREAK, GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
@@ -30,12 +30,19 @@ import {
 } from '#cli/config/tools/mise.ts';
 
 const MISE_BIN_PATHS = Symbol('mise bin paths');
-export const MISE_PRESENCE = Symbol('mise presence');
+const MISE_PRESENCE = Symbol('mise presence');
 
 async function findPythonSource(spawn: ToolRunOptions): Promise<string | undefined> {
     const listed = await runTool([MISE_PROGRAM, ...MISE_TOOL_SOURCE_ARGUMENTS, PYTHON_EXECUTABLE], spawn);
     if (listed.code !== 0) return undefined;
     return parseToolOutput(MISE_PROGRAM, listed.stdout, miseToolSourcesSchema)[0]?.source?.path;
+}
+
+export function isMiseOnPath(toolCache: RunCache): boolean {
+    return remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => {
+        const [path] = listProgramPaths(MISE_PROGRAM);
+        return path !== undefined;
+    });
 }
 
 export function formatMiseFailure(subcommand: string, result: SpawnResult): string {
@@ -117,15 +124,7 @@ export async function findRepositoryPython(
 
 export function readToolBinPaths(session: ToolLookupSession): Promise<ProgramPaths> {
     return remember(session.toolCache, MISE_BIN_PATHS, session.workTree, async () => {
-        if (
-            !remember(
-                session.toolCache,
-                MISE_PRESENCE,
-                MISE_PROGRAM,
-                () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
-            )
-        )
-            return { paths: [] };
+        if (!isMiseOnPath(session.toolCache)) return { paths: [] };
         const pins = listMisePins(session.toolConfigurations);
         return readMiseBinPaths(session.workTree, [...new Set(pins.map((pin) => pin.name))], {
             timeoutSeconds: session.settings.tool_timeout_seconds,

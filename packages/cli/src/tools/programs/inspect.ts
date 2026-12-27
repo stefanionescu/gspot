@@ -2,16 +2,15 @@ import { existsSync } from 'node:fs';
 import { remember } from '#cli/system/cache.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { join, dirname, relative } from 'node:path';
+import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { findLocalPath } from '#cli/system/paths.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
-import { GSPOT_FOLDER, MISE_PROGRAM } from '#cli/config/system.ts';
 import { listProjectPaths } from '#cli/repository/files/tracked.ts';
-import { listProgramPaths } from '#cli/system/processes/programs.ts';
 import { buildInstallCommand } from '#cli/repository/projects/runner.ts';
-import { MISE_PRESENCE, readToolBinPaths } from '#cli/tools/programs/mise.ts';
+import { isMiseOnPath, readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
 import { readToolVersion, detectVersionState } from '#cli/tools/programs/versions.ts';
 import { readToolProjectPackage, findInstalledDependency } from '#cli/tools/programs/packages.ts';
@@ -108,10 +107,7 @@ function buildInstallHelp(
     const toolProjectPackage = findPackagePin(tool);
     if (toolProjectPackage === undefined && tool.system === true)
         return buildSystemInstallHelp(tool, inspection, folders);
-    if (
-        toolProjectPackage === undefined &&
-        !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
-    ) {
+    if (toolProjectPackage === undefined && !isMiseOnPath(toolCache)) {
         const toolName = tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
         return `Install mise (${MISE_INSTALL_URL}), or install ${toolName} yourself.`;
     }
@@ -238,10 +234,7 @@ async function readExecutableInspection(inspected: InspectedTool): Promise<ToolI
 
 function formatMissingProgram(tool: Tool, inspection: ToolInspection, toolCache: RunCache): string {
     const isMiseTool = findMisePin(tool) !== undefined;
-    const isMiseMissing =
-        isMiseTool &&
-        inspection.state === 'missing' &&
-        !remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined);
+    const isMiseMissing = isMiseTool && inspection.state === 'missing' && !isMiseOnPath(toolCache);
     if (isMiseMissing) return 'mise is not on PATH.';
     const toolName = tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`;
     return `${toolName} is not installed.`;
