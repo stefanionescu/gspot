@@ -1,8 +1,8 @@
 import { remember } from '#cli/system/cache.ts';
 import { isTable } from '#cli/system/tables.ts';
 import type { Node, ParseResult } from '@pgsql/types';
-import { getPosition } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { POSTGRES_WORD, WORD_CHARACTER, IDENTIFIER_START, DOLLAR_TAG_BLOCKER } from '#cli/config/parsers/code.ts';
 
 import type {
@@ -294,4 +294,17 @@ export function* listSqlTokens(text: string): Generator<SqlToken> {
         yield { start: at, end, kind: matched.kind };
         at = end;
     }
+}
+
+/**
+A space separates words. An underscore keeps a quoted value together when the layout checks split words.
+*/
+export function maskSqlTokens(
+    text: string,
+    filler: ' ' | '_' = ' ',
+    tokens: readonly SqlToken[] = listSqlTokens(text).toArray(),
+): string {
+    const end = tokens.at(-1)?.end;
+    if (end === undefined) return text;
+    return replaceRanges(text, filler.repeat(end), tokens);
 }

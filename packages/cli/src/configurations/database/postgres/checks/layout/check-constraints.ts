@@ -1,8 +1,7 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
-import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres.ts';
 
 import {
@@ -82,7 +81,7 @@ function listConstraintEdits(text: string, constraint: CheckConstraint, format: 
 
 function listCheckConstraints(text: string, statement: SqlStatement): CheckConstraint[] {
     const source = text.slice(statement.start, statement.end);
-    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
+    const masked = maskSqlTokens(source, MASK_FILLER);
     return masked
         .matchAll(CHECK_OPEN)
         .flatMap(({ index, 0: matched }) => {

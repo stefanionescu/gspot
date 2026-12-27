@@ -1,7 +1,6 @@
 import { LIST_COMMA } from '#cli/config/parsers/code.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import type { SqlStatement } from '#cli/types/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
 import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
@@ -39,7 +38,7 @@ function parseInsertedRows(source: string, statement: SqlStatement): InsertedRow
     if (select === undefined || !('SelectStmt' in select)) return undefined;
     const count = select.SelectStmt.valuesLists?.length ?? 0;
     const at = maskNestedText(source).search(VALUES_WORD);
-    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
+    const masked = maskSqlTokens(source, MASK_FILLER);
     // Rows that the parse tree counts otherwise leave the INSERT alone.
     const rows = listRowBrackets(masked, at);
     const last = rows.at(-1);

@@ -2,15 +2,15 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { SqlNodeFields } from '#cli/types/parsers.ts';
+import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { hasCommentAbove } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
-import { findLineEnd, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import type { MigrationCheck, DatabasePolicy, MigrationStatement } from '#cli/types/configurations/postgres.ts';
+import { findLineEnd, maskSqlTokens, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 
 import {
     POLICY_RULES,
@@ -45,7 +45,7 @@ function findUnexplainedClause(
     const end = findLineEnd(text, statement.end, '\n');
     const sql = text.slice(statement.start, end);
     const tokens = listSqlTokens(sql).toArray();
-    const masked = replaceRanges(sql, ' '.repeat(sql.length), tokens);
+    const masked = maskSqlTokens(sql, ' ', tokens);
     const clauses = masked
         .matchAll(POLICY_CLAUSE)
         .map(({ index }) => index)

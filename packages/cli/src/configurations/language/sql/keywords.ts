@@ -4,11 +4,11 @@ import type { RunCache } from '#cli/types/system.ts';
 import { fixSourceFiles } from '#cli/engine/run/fixes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
+import { applyEdits, getPosition } from '#cli/system/text/positions.ts';
 import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { applyEdits, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
@@ -55,7 +55,7 @@ stand in upper case. A word beside a dot is part of a name, and a word that name
 variable.
 */
 function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): LayoutEdit[] {
-    const masked = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
+    const masked = maskSqlTokens(body.text);
     return masked
         .matchAll(SQL_WORD)
         .flatMap(({ index, 0: word }) => {
@@ -106,12 +106,12 @@ edits of one place, as for a NOT that is a PL/pgSQL keyword and stands before a 
 */
 export async function listFileEdits(text: string, cache: RunCache): Promise<LayoutEdit[]> {
     const { statements } = await parseSqlFile(text, cache);
-    const edits = listCodeEdits(replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray()), 0);
+    const edits = listCodeEdits(maskSqlTokens(text), 0);
     for (const statement of statements) {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
         const body = findFunctionBody(text, statement);
         if (body === undefined) continue;
-        const maskedBody = replaceRanges(body.text, ' '.repeat(body.text.length), listSqlTokens(body.text).toArray());
+        const maskedBody = maskSqlTokens(body.text);
         edits.push(...listCodeEdits(maskedBody, body.start));
         if (getFunctionLanguage(statement) !== 'plpgsql') continue;
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);

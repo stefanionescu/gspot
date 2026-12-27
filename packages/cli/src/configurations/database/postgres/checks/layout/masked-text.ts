@@ -1,9 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
 import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import { maskSqlTokens, listSqlTokens } from '#cli/parsers/code/sql.ts';
 
 import {
     SQL_SPACE,
@@ -71,7 +71,7 @@ Write each run of white space outside parentheses, square brackets, and tokens a
 keeps its lines.
 */
 export function collapseOutsideBrackets(source: string): string {
-    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
+    const masked = maskSqlTokens(source, MASK_FILLER);
     let depth = 0;
     let collapsed = '';
     let at = 0;
@@ -91,7 +91,7 @@ stands at the top of the statement. The outer brackets stay.
 */
 export function maskNestedText(source: string): string {
     let depth = 0;
-    return replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray())
+    return maskSqlTokens(source, MASK_FILLER)
         .split('')
         .map((character) => {
             if (CLOSING_BRACKETS.has(character)) depth -= 1;
@@ -107,7 +107,7 @@ Write SQL text on one line: each run of white space outside tokens as one space,
 of a bracket.
 */
 export function joinSqlText(source: string): string {
-    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), listSqlTokens(source).toArray());
+    const masked = maskSqlTokens(source, MASK_FILLER);
     let joined = '';
     let at = 0;
     for (const { index, 0: run } of masked.matchAll(WHITESPACE_RUN)) {

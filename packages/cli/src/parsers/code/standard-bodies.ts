@@ -1,7 +1,6 @@
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import { BODY_RETURN, ATOMIC_FRAME } from '#cli/config/parsers/code.ts';
 import type { SqlStatement, StandardBody } from '#cli/types/parsers.ts';
-import { walkSqlNodes, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
+import { walkSqlNodes, maskSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 
 /**
 The tree locates expressions in bytes but leaves out the opening keyword. Search backwards from the first
@@ -14,7 +13,7 @@ export function findStandardBody(
     const { sql_body: body } = statement.fields;
     if (body === undefined) return undefined;
     const text = file.text.slice(statement.start, statement.end);
-    const masked = replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray());
+    const masked = maskSqlTokens(text);
     const first = walkSqlNodes(body).reduce((at, [, node]) => {
         const location = node['location'];
         return typeof location === 'number' && location >= 0 ? Math.min(at, location) : at;

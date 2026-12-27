@@ -2,8 +2,7 @@ import { remember } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
-import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 
 import type {
     CodeBlock,
@@ -33,8 +32,7 @@ Without a database the PL/pgSQL parser treats a named composite array as a recor
 lets it parse RETURN and INTO. Only replace the type name so the query text and its positions stay intact.
 */
 function replaceArrayTypes(text: string, pattern: RegExp): string {
-    const tokens = listSqlTokens(text).toArray();
-    const masked = replaceRanges(text, ' '.repeat(text.length), tokens);
+    const masked = maskSqlTokens(text);
     const characters = text.split('');
     for (const match of masked.matchAll(pattern)) {
         const [, type = ''] = match;

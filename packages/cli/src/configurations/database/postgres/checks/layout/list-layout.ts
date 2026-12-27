@@ -4,7 +4,7 @@ import type { CodeBlock, SqlStatement } from '#cli/types/parsers.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { listBodyStatements } from '#cli/parsers/code/placed-queries.ts';
 import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
-import { listSqlTokens, listTextOffsets, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, listSqlTokens, listTextOffsets, findClosingBracket } from '#cli/parsers/code/sql.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
 
@@ -38,7 +38,7 @@ function buildSearchedText(text: string, range: TextRange): SearchedText {
         start: range.start,
         source,
         tokens,
-        masked: replaceRanges(source, ' '.repeat(source.length), tokens),
+        masked: maskSqlTokens(source, ' ', tokens),
     };
 }
 

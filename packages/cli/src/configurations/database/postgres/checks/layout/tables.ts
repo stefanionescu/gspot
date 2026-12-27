@@ -1,8 +1,8 @@
 import type { SqlStatement } from '#cli/types/parsers.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
+import { maskSqlTokens, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
 import type { Migration, TableEntry, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
 
 import {
@@ -28,7 +28,7 @@ token that is no comment, so a comment beside an entry stands outside it. A stat
 function listTableEntries(source: string, statement: SqlStatement): TableEntry[] {
     if (statement.kind !== 'CreateStmt') return [];
     const tokens = listSqlTokens(source).toArray();
-    const masked = replaceRanges(source, MASK_FILLER.repeat(source.length), tokens);
+    const masked = maskSqlTokens(source, MASK_FILLER, tokens);
     const code = replaceRanges(
         source,
         ' '.repeat(source.length),

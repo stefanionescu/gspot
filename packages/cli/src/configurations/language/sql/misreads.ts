@@ -1,9 +1,9 @@
 import type { Finding } from '#cli/types/engine.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import type { PlacedQuery } from '#cli/types/parsers.ts';
+import { listLineStarts } from '#cli/system/text/positions.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import { listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
-import { replaceRanges, listLineStarts } from '#cli/system/text/positions.ts';
+import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
 
 import type {
     CopiedBodies,
@@ -182,7 +182,7 @@ const COPY_MISREADS: ReadonlyArray<(rule: string, offset: number, run: TextRange
 
 export function buildSqlfluffSource(text: string): SqlfluffSource {
     const lines = text.split('\n');
-    const masked = replaceRanges(text, ' '.repeat(text.length), listSqlTokens(text).toArray());
+    const masked = maskSqlTokens(text);
     return {
         lines,
         starts: listLineStarts(text),
@@ -210,7 +210,7 @@ List the parts of the top select list of a query that fills variables, outside i
 The list runs from SELECT to the first FROM outside brackets, or to the end of the query.
 */
 export function listSelectRanges(query: PlacedQuery): TextRange[] {
-    const masked = replaceRanges(query.text, ' '.repeat(query.text.length), listSqlTokens(query.text).toArray());
+    const masked = maskSqlTokens(query.text);
     const select = findTopWord(masked, SELECT_LIST_START, 0);
     if (!query.fills || select === undefined) return [];
     const start = select + 'select'.length;
