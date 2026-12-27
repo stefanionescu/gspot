@@ -10,7 +10,6 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
-import { MACOS_PRIVATE_PATH } from '#cli/config/configurations/swift/build.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { SWIFT_VALUE_SOURCE, SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { getBuiltInCheck, runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
@@ -135,14 +134,12 @@ test.skipIf(isWindows)(
             end: 'exited',
             duration: 1,
         });
-        const posixSandboxPath = sep === '/' ? sandbox.path : sandbox.path.split(sep).join('/');
-        const outside = posix.relative(
-            posixSandboxPath.replaceAll(
-                MACOS_PRIVATE_PATH,
-                (_match, before: string, folder: string) => `${before}/${folder}/`,
-            ),
-            '/var/folders/project',
-        );
+        const [, prefix, folder] = sandbox.path.split('/', 3);
+        const root =
+            prefix === 'private' && (folder === 'var' || folder === 'tmp')
+                ? sandbox.path.slice('/private'.length)
+                : sandbox.path;
+        const outside = posix.relative(root, '/var/folders/project');
         expect(await runSandboxCheck(sandbox.path, 'swift/build')).toStrictEqual([
             matchFields({ ...PRIVATE_MAIN_FINDING, file: `${outside}/Main.swift` }),
             matchFields({ ...PRIVATE_OTHER_FINDING, file: `${outside}/Other.swift` }),

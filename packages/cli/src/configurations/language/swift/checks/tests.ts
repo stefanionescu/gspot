@@ -4,6 +4,7 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { FileSystem } from '#cli/types/system.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TableSettings } from '#cli/types/settings.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
@@ -12,11 +13,11 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
+import { join, posix, resolve, basename, relative, isAbsolute } from 'node:path';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
-import { sep, join, posix, resolve, basename, relative, isAbsolute } from 'node:path';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { SCRATCH_PATH_FLAG, MACOS_PRIVATE_PATH } from '#cli/config/configurations/swift/build.ts';
+import { SCRATCH_PATH_FLAG, MACOS_PRIVATE_PREFIX } from '#cli/config/configurations/swift/build.ts';
 import type { CoverageRun, CoverageOutput, SwiftBuildPlan } from '#cli/types/configurations/language.ts';
 import { xccovSchema, swiftCoverageSchema, packageDescriptionSchema } from '#cli/schemas/configurations.ts';
 
@@ -43,16 +44,10 @@ import {
 } from '#cli/config/configurations/swift/tests.ts';
 
 function findFailureFile(planned: PlannedCheck, file: string, { root, cwd }: ToolFolders): string | undefined {
-    const restored = file.replaceAll(
-        MACOS_PRIVATE_PATH,
-        (_match, before: string, folder: string) => `${before}/${folder}/`,
-    );
+    const restored = file.replaceAll(MACOS_PRIVATE_PREFIX, '');
     if (isAbsolute(restored)) {
-        const restoredRoot = root.replaceAll(
-            MACOS_PRIVATE_PATH,
-            (_match, before: string, folder: string) => `${before}/${folder}/`,
-        );
-        return buildRootRelativePath(restored, cwd, sep === '/' ? restoredRoot : restoredRoot.split(sep).join('/'));
+        const restoredRoot = root.replaceAll(MACOS_PRIVATE_PREFIX, '');
+        return buildRootRelativePath(restored, cwd, convertToPosixPath(restoredRoot));
     }
     const isTest = buildPathMatcher(planned.scope.settings.test_files);
     const matches = planned.files.filter((file) => isTest(file.path) && basename(file.path) === restored);
@@ -111,8 +106,7 @@ async function measurePackageCoverage(
     });
     const described = await runCheckTool(session, planned, SWIFT_DESCRIBE_COMMAND, { cwd, exitCodes: [] });
     const reportPath = reported.stdout.trim();
-    const coveragePath = relative(plan.folder, reportPath);
-    const coverage = fileSystem.read(sep === '/' ? coveragePath : coveragePath.split(sep).join('/'));
+    const coverage = fileSystem.read(convertToPosixPath(relative(plan.folder, reportPath)));
     const text = coverage !== undefined && isUtf8(coverage.bytes) ? coverage.bytes.toString('utf8') : undefined;
     if (text === undefined) throw new CheckStop('error', MISSING_COVERAGE_MESSAGE);
     return { ...parseSwiftCoverage(text, described.stdout, cwd), failures: [] };

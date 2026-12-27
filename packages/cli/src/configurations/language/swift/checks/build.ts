@@ -1,17 +1,21 @@
+import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { sep, join, isAbsolute } from 'node:path';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
+import { isOutsideRoot } from '#cli/system/paths.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
-import { runSwiftBuild, parseOutputFindings } from '#cli/configurations/language/swift/checks/runners.ts';
 
+import {
+    runSwiftBuild,
+    restoreSourcePaths,
+    parseOutputFindings,
+} from '#cli/configurations/language/swift/checks/runners.ts';
 import {
     BUILD_LEVELS,
     COMPILER_RULE,
     WARNING_LEVELS,
     SWIFT_BUILD_NAME,
-    MACOS_PRIVATE_PATH,
     XCODE_WARNINGS_MARKER,
 } from '#cli/config/configurations/swift/build.ts';
 
@@ -28,14 +32,7 @@ async function checkSwiftBuild(session: CheckSession, planned: PlannedCheck): Pr
     const { output, code, source, fileSystem } = await runSwiftBuild(session, planned, plan, {
         clean: hasWarningMarker,
     });
-    const restored = output.replaceAll(
-        source.replaceAll(MACOS_PRIVATE_PATH, (_match, before: string, folder: string) => `${before}/${folder}/`),
-        () =>
-            session.root.replaceAll(
-                MACOS_PRIVATE_PATH,
-                (_match, before: string, folder: string) => `${before}/${folder}/`,
-            ),
-    );
+    const restored = restoreSourcePaths(output, source, session.root);
     const errors = parseOutputFindings(session, restored, {
         levels: BUILD_LEVELS,
         defaultRule: COMPILER_RULE,
@@ -45,10 +42,7 @@ async function checkSwiftBuild(session: CheckSession, planned: PlannedCheck): Pr
             ? parseOutputFindings(session, restored, {
                   levels: WARNING_LEVELS,
                   defaultRule: COMPILER_RULE,
-              }).filter(
-                  ({ file }) =>
-                      !(file === '..' || isAbsolute(file) || file.startsWith('../') || file.startsWith(`..${sep}`)),
-              )
+              }).filter(({ file }) => !isOutsideRoot(file))
             : [];
     if (warnings.length > 0) fileSystem.write(XCODE_WARNINGS_MARKER, { bytes: Buffer.alloc(0), mode: PRIVATE_FILE });
     else if (hasWarningMarker) fileSystem.deleteFile(XCODE_WARNINGS_MARKER);

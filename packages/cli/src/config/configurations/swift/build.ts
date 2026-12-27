@@ -47,7 +47,7 @@ export const XCODE_WORKSPACE_SUFFIX = '.xcworkspace';
 // build check
 export const BUILD_LEVELS: ReadonlySet<string> = new Set(['error']);
 export const COMPILER_RULE = 'compiler';
-export const MACOS_PRIVATE_PATH = /(?<before>^|[\s=])\/private\/(?<folder>tmp|var)\//gu;
+export const MACOS_PRIVATE_PREFIX = /(?<=^|[\s=])\/private(?=\/(?:tmp|var)\/)/gu;
 export const MESSAGE_LINE =
     /^(?<file>(?:[A-Za-z]:)?[\\/][^\r\n]+?):(?<line>\d+):(?<column>\d+): (?<level>error|warning): (?<text>.*)$/u;
 export const REPORTED_LEVELS: ReadonlySet<string> = new Set(['error', 'warning']);

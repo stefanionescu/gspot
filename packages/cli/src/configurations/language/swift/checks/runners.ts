@@ -1,8 +1,9 @@
+import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
-import { sep, join, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import type { FileSystem } from '#cli/types/system.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
@@ -16,27 +17,30 @@ import {
     MESSAGE_LINE,
     RESPONSE_FILE,
     REPORTED_LEVELS,
-    MACOS_PRIVATE_PATH,
     XCODE_CLEAN_ACTION,
+    MACOS_PRIVATE_PREFIX,
 } from '#cli/config/configurations/swift/build.ts';
 
 const SWIFT_BUILD_OUTPUTS = Symbol('swift build outputs');
 
 function expandResponseFiles(line: string, folder: string, fileSystem: FileSystem): string {
     if (!line.includes(SWIFTC_CALL)) return line;
+    const base = folder.replaceAll(MACOS_PRIVATE_PREFIX, '');
     return line.replaceAll(RESPONSE_FILE, (token, path: string) => {
-        const base = folder.replaceAll(
-            MACOS_PRIVATE_PATH,
-            (_match, before: string, privateFolder: string) => `${before}/${privateFolder}/`,
-        );
-        const source = path.replaceAll(
-            MACOS_PRIVATE_PATH,
-            (_match, before: string, privateFolder: string) => `${before}/${privateFolder}/`,
-        );
-        const relativePath = relative(base, source);
-        const content = fileSystem.read(sep === '/' ? relativePath : relativePath.split(sep).join('/'));
+        const source = path.replaceAll(MACOS_PRIVATE_PREFIX, '');
+        const content = fileSystem.read(convertToPosixPath(relative(base, source)));
         return content === undefined ? token : content.bytes.toString('utf8').trim().replaceAll('\n', ' ');
     });
+}
+
+/**
+The Swift build log keeps paths in the copy for analysis. Diagnostics use the original root. A callback keeps dollar
+signs in the root literal.
+*/
+export function restoreSourcePaths(output: string, source: string, root: string): string {
+    const from = source.replaceAll(MACOS_PRIVATE_PREFIX, '');
+    const to = root.replaceAll(MACOS_PRIVATE_PREFIX, '');
+    return output.replaceAll(from, () => to);
 }
 
 /**
@@ -48,11 +52,7 @@ export function parseOutputFindings(
     output: string,
     { levels, defaultRule }: { levels: ReadonlySet<string>; defaultRule: string },
 ): CheckFinding[] {
-    const nativeRoot = session.root.replaceAll(
-        MACOS_PRIVATE_PATH,
-        (_match, before: string, folder: string) => `${before}/${folder}/`,
-    );
-    const root = sep === '/' ? nativeRoot : nativeRoot.split(sep).join('/');
+    const root = convertToPosixPath(session.root.replaceAll(MACOS_PRIVATE_PREFIX, ''));
     const prefixes = listRootPrefixes(root);
     return [...new Set(output.split('\n'))]
         .flatMap((line) => {
@@ -86,8 +86,7 @@ export async function runSwiftBuild(
         using _lock = await acquireBuildLock(plan.folder, session.cancelSignal);
         const { fileSystem, source } = prepareBuild(session.root, planned.files, plan.folder);
         if (clean && plan.kind === 'package') {
-            const scratchPath = relative(plan.folder, plan.scratch);
-            fileSystem.deleteTree(sep === '/' ? scratchPath : scratchPath.split(sep).join('/'));
+            fileSystem.deleteTree(convertToPosixPath(relative(plan.folder, plan.scratch)));
         }
         const [program, ...commandArguments] = plan.command as [string, ...string[]];
         const isCleanXcode = clean && plan.kind === 'xcode';
@@ -100,15 +99,9 @@ export async function runSwiftBuild(
         );
         const output = `${result.stdout}\n${result.stderr}`
             .split('\n')
-            .map((line) =>
-                expandResponseFiles(line, plan.folder, fileSystem).replaceAll(
-                    MACOS_PRIVATE_PATH,
-                    (_match, before: string, folder: string) => `${before}/${folder}/`,
-                ),
-            )
+            .map((line) => expandResponseFiles(line, plan.folder, fileSystem).replaceAll(MACOS_PRIVATE_PREFIX, ''))
             .join('\n');
-        const logPath = relative(plan.folder, plan.log);
-        const log = sep === '/' ? logPath : logPath.split(sep).join('/');
+        const log = convertToPosixPath(relative(plan.folder, plan.log));
         fileSystem.write(log, { bytes: Buffer.from(output), mode: PRIVATE_FILE });
         return { output, code: result.code, source, fileSystem };
     });
@@ -122,19 +115,8 @@ export async function runCopiedTool(
     const result = await runCheckTool(session, planned, run.command, {
         cwd: join(run.source, planned.scope.path),
     });
-    const output = `${result.stdout}\n${result.stderr}`
-        .replaceAll(MACOS_PRIVATE_PATH, (_match, before: string, folder: string) => `${before}/${folder}/`)
-        .replaceAll(
-            run.source.replaceAll(
-                MACOS_PRIVATE_PATH,
-                (_match, before: string, folder: string) => `${before}/${folder}/`,
-            ),
-            () =>
-                session.root.replaceAll(
-                    MACOS_PRIVATE_PATH,
-                    (_match, before: string, folder: string) => `${before}/${folder}/`,
-                ),
-        );
+    const text = `${result.stdout}\n${result.stderr}`.replaceAll(MACOS_PRIVATE_PREFIX, '');
+    const output = restoreSourcePaths(text, run.source, session.root);
     const found = parseOutputFindings(session, output, {
         levels: REPORTED_LEVELS,
         defaultRule: run.defaultRule,
