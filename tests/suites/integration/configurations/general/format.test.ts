@@ -4,12 +4,10 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 
 import {
@@ -46,31 +44,18 @@ test('editorconfig-checker leaves indentation to the formatter and checks line e
     });
 
     const commandArguments = ['check', '--only', 'format/editorconfig-checker', '--json', '--'];
-    const accepted = await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, 'indented.txt'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const accepted = await spawnGspot(root, [...commandArguments, 'indented.txt']);
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
     for (const { file, broken, corrected, lines } of EDITORCONFIG_SAMPLES) {
         await createFileTree(root, { [file]: broken });
-        const rejected = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const rejected = parseRunResult(await spawnGspot(root, [...commandArguments, file]));
         expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
         expect(rejected.report.checks).toMatchObject([{ check: 'format/editorconfig-checker', status: 'failed' }]);
         expect(rejected.report.checks[0]!.findings.map(({ file: path, line }) => ({ file: path, line }))).toStrictEqual(
             lines.map((line) => ({ file, line })),
         );
         await createFileTree(root, { [file]: corrected });
-        const fixed = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const fixed = parseRunResult(await spawnGspot(root, [...commandArguments, file]));
         expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
         expect(fixed.report.checks).toMatchObject([
             { check: 'format/editorconfig-checker', status: 'passed', findings: [] },
@@ -96,10 +81,7 @@ test('check --staged formats with the staged Prettier config file after a later 
     await writeFile(join(root, STAGED_FORMAT_PATHS.source), STAGED_FORMAT_SOURCE.staged);
     runGitStep(root, ['add', '-A']);
     const index = runGitStep(root, ['write-tree']);
-    const changed = await spawnCommand(
-        [process.execPath, CLI_BIN, 'set', 'format.indent_width', '4', '--scope', 'app'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const changed = await spawnGspot(root, ['set', 'format.indent_width', '4', '--scope', 'app']);
     expect(changed.code, changed.stdout + changed.stderr).toBe(0);
     await writeSandboxFiles(root);
     await writeFile(join(root, STAGED_FORMAT_PATHS.source), STAGED_FORMAT_SOURCE.working);
@@ -108,17 +90,12 @@ test('check --staged formats with the staged Prettier config file after a later 
     for (const path of [STAGED_FORMAT_PATHS.source, rootConfig, 'gspot.toml']) {
         files.set(path, await readFile(join(root, path), 'utf8'));
     }
-    const working = await spawnCommand(
-        [process.execPath, CLI_BIN, ...STAGED_FORMAT_CHECK_ARGUMENTS.filter((argument) => argument !== '--staged')],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const working = await spawnGspot(
+        root,
+        STAGED_FORMAT_CHECK_ARGUMENTS.filter((argument) => argument !== '--staged'),
     );
     expect(working.code, working.stdout + working.stderr).toBe(0);
-    const staged = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...STAGED_FORMAT_CHECK_ARGUMENTS], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const staged = parseRunResult(await spawnGspot(root, STAGED_FORMAT_CHECK_ARGUMENTS));
     expect(staged.code, staged.stdout + staged.stderr).toBe(0);
     expect(staged.report.checks).toMatchObject([
         { check: 'format/prettier', scope: '', status: 'passed', fileCount: 1, findings: [] },
@@ -136,12 +113,7 @@ test('Prettier keeps two-space YAML under a format override', async () => {
             ...YAML_SCOPE_FILES,
         },
     });
-    const formatted = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const formatted = parseRunResult(await spawnGspot(root, ['check', '--only', 'format/prettier', '--json']));
     expect(formatted.code, formatted.stdout + formatted.stderr).toBe(0);
     expect(formatted.report.checks).toMatchObject([
         { check: 'format/prettier', scope: '', status: 'passed', findings: [] },

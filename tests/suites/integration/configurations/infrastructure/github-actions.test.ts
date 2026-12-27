@@ -4,14 +4,12 @@ import { createFileTree } from 'testdirs';
 import { CLI_REFERENCE } from '#cli/reference.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GITHUB_WORKFLOW } from '#cli/config/generation/builders.ts';
 import { CALLER_WORKFLOW } from '#tests/config/setup/configurations.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     COMPOSITE_ACTION,
@@ -29,10 +27,7 @@ test('the generated GitHub workflow passes actionlint', async () => {
         buildSandboxSettings(['github-actions'], { level: 'all', rules: true }),
     );
     await writeSandboxFiles(sandbox.path);
-    const ci = await spawnCommand([process.execPath, CLI_BIN, 'set', 'ci.enabled', 'true'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const ci = await spawnGspot(sandbox.path, ['set', 'ci.enabled', 'true']);
     expect(ci.code, ci.stdout + ci.stderr).toBe(0);
     const workflow = join(sandbox.path, GITHUB_WORKFLOW);
     const generated = await readFile(workflow);
@@ -40,10 +35,7 @@ test('the generated GitHub workflow passes actionlint', async () => {
     const body = generated.subarray(headerEnd + 1);
     await createFileTree(sandbox.path, { '.github/workflows/accepted.yml': body.toString('utf8') });
     const result = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'github-actions/actionlint', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
+        await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/actionlint', '--json']),
     );
     expect(result.code, result.stderr + result.stdout).toBe(0);
     expect(result.report.checks).toMatchObject([
@@ -62,12 +54,7 @@ test('the GitHub workflows that the CI page documents pass actionlint, zizmor, a
     });
     await writeSandboxFiles(sandbox.path);
     const checks = 'github-actions/actionlint,github-actions/zizmor,github-actions/workflow-shape';
-    const result = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', checks, '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const result = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', checks, '--json']));
     expect(result.code, result.stderr + result.stdout).toBe(0);
     expect(result.report.checks.map(({ check, status, findings }) => ({ check, status, findings }))).toStrictEqual([
         { check: 'github-actions/actionlint', status: 'passed', findings: [] },
@@ -83,10 +70,7 @@ test('actionlint reports a missing required input of a same-repository reusable 
         '.github/workflows/caller.yml': workflow,
         '.github/workflows/called.yml': REQUIRED_INPUT_WORKFLOW,
     });
-    const failedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/actionlint', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const failedOutput = await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/actionlint', '--json']);
     const failed = parseRunResult(failedOutput).report.checks[0]!;
     expect(failed.status, JSON.stringify(failed)).toBe('failed');
     expect(failed.findings.map(({ file, line, column, rule }) => ({ file, line, column, rule }))).toStrictEqual([
@@ -96,10 +80,7 @@ test('actionlint reports a missing required input of a same-repository reusable 
         join(sandbox.path, '.github/workflows/caller.yml'),
         `${workflow}    with:\n      greeting: Hello\n`,
     );
-    const resultOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/actionlint', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const resultOutput = await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/actionlint', '--json']);
     const result = parseRunResult(resultOutput).report.checks[0]!;
     expect(result).toMatchObject({ status: 'passed', findings: [] });
 });
@@ -117,10 +98,7 @@ test('zizmor at level basic checks workflows and composite actions in the root a
     });
 
     await writeSandboxFiles(sandbox.path);
-    const failedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/zizmor', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const failedOutput = await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/zizmor', '--json']);
     const failed = parseRunResult(failedOutput).report;
     expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
     expect(failed.checks.flatMap(({ findings }) => findings).map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
@@ -137,10 +115,7 @@ test('zizmor at level basic checks workflows and composite actions in the root a
                 '          env:\n              MESSAGE: ${{ inputs.message }}\n          run: echo "$MESSAGE"',
             ),
         );
-    const correctedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/zizmor', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const correctedOutput = await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/zizmor', '--json']);
     expect(parsePassingReport(correctedOutput).checks).toMatchObject([
         { check: 'github-actions/zizmor', scope: '' },
         { check: 'github-actions/zizmor', scope: 'app' },

@@ -3,13 +3,12 @@ import { test, expect } from 'bun:test';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { stringify } from '@decimalturn/toml-patch';
 import { join, dirname, delimiter } from 'node:path';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import type { GithubWorkflow } from '#tests/types/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { environment } from '#tests/setup/system/environment.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { DRAFT_NOTES, UNSTAGED_PLANS } from '#tests/config/integration/general.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -27,10 +26,7 @@ test.each([true, false])(
         const staged = runGitStep(sandbox.path, ['diff', '--cached', '--binary']);
         const head = readHeadCommit(sandbox.path);
         for (const step of [['init', '--json', '--configurations', 'gspot'], ['install'], ['check', '--json']]) {
-            const result = await spawnCommand([process.execPath, CLI_BIN, ...step], {
-                cwd: sandbox.path,
-                env: { ...GSPOT_ENVIRONMENT },
-            });
+            const result = await spawnGspot(sandbox.path, step);
             expect(result.code, result.stdout + result.stderr).toBe(0);
         }
         expect(await readFile(join(sandbox.path, 'plans.txt'), 'utf8')).toBe(UNSTAGED_PLANS);
@@ -49,10 +45,7 @@ test('the generated GitHub command installs gspot with empty mise state', async 
         }),
     });
     runGitStep(sandbox.path, ['init', '-q']);
-    const generated = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const generated = await spawnGspot(sandbox.path, ['install']);
     expect(generated.code, generated.stdout + generated.stderr).toBe(0);
     const workflow = Bun.YAML.parse(
         await readFile(join(sandbox.path, '.github/workflows/gspot.yml'), 'utf8'),

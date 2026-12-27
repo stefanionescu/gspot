@@ -3,11 +3,10 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     DRIZZLE_META_FILES,
@@ -27,12 +26,12 @@ test('drizzle/stale-migrations passes on the migrations that drizzle-kit generat
     });
     expect(generated.code, generated.stdout + generated.stderr).toBe(0);
     commitAll(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'drizzle/stale-migrations', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const fresh = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'drizzle/stale-migrations', '--json'];
+
+    const fresh = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(fresh).checks).toMatchObject([{ check: 'drizzle/stale-migrations', scope: '' }]);
     await createFileTree(sandbox.path, DRIZZLE_COLUMN_FILES);
-    const stale = await spawnCommand(command, options);
+    const stale = await spawnGspot(sandbox.path, commandArguments);
     expect(stale.code, stale.stdout + stale.stderr).toBe(1);
     const report = parseRunResult(stale).report;
     expect(listFindingRows(report)).toStrictEqual([

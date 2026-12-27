@@ -12,6 +12,7 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
 import { open, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -20,12 +21,13 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TOOL_TIMEOUT_SECONDS_DEFAULT } from '#cli/config/settings/file.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
-import type { Session, ToolSearch, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
+import type { Session, ToolSearch, ToolInstall, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 
 export function buildToolSearch(root: string, folder = ''): ToolSearch {
     const toolCache = openRunCache(root);
@@ -53,6 +55,18 @@ export async function readToolProjectFiles(
         lockfile: await lockfile.readFile(),
         mode: attributes.mode,
     };
+}
+
+export async function prepareMiseLock(resources: AsyncDisposableStack, lockfile?: string): Promise<ToolInstall> {
+    resources.use(fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined)));
+    const sandbox = resources.use(
+        await createGitSandbox({
+            'gspot.toml': buildSandboxSettings(['spelling']),
+            ...(lockfile !== undefined && { [GSPOT_PATHS.miseLockfile]: lockfile }),
+        }),
+    );
+    const session = resources.use(await openSession(sandbox.path));
+    return buildToolInstall(session, { rerun: GSPOT_INSTALL });
 }
 
 export async function buildNpmToolInstall(session: Session): Promise<NpmToolInstall> {

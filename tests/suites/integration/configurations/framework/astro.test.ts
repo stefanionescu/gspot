@@ -3,14 +3,12 @@ import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { ASTRO_PAGE, ASTRO_PAGE_PATH } from '#tests/config/integration/components.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 const installedSandbox = createSharedSandbox({
     configurations: ['typescript', 'astro', 'format'],
@@ -46,24 +44,13 @@ test('ESLint, astro check, and Prettier each report a finding in one Astro proje
         { status: 'failed', findings: [{ file: ASTRO_PAGE_PATH, line: 2, column: 7, rule: 'ts(2322)' }] },
     ]);
     await writeFile(join(root, ASTRO_PAGE_PATH), ASTRO_PAGE.replace('<h1>{title}</h1>', '<h1>{title}</h1   >'));
-    const loose = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const loose = parseRunResult(await spawnGspot(root, ['check', '--only', 'format/prettier', '--json']));
     expect(loose.code, loose.stdout + loose.stderr).toBe(1);
     expect(loose.report.checks[0]!.findings.map(({ file }) => file)).toStrictEqual([ASTRO_PAGE_PATH]);
-    const fixed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--fix', '--only', 'format/prettier'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const fixed = await spawnGspot(root, ['check', '--fix', '--only', 'format/prettier']);
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
     expect(await readFile(join(root, ASTRO_PAGE_PATH), 'utf8')).toBe(ASTRO_PAGE);
-    const clean = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--json', '--only', 'javascript/eslint,astro/astro-check'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const clean = await spawnGspot(root, ['check', '--json', '--only', 'javascript/eslint,astro/astro-check']);
     expect(parsePassingReport(clean).checks).toMatchObject([
         { check: 'astro/astro-check', scope: '' },
         { check: 'javascript/eslint', scope: '' },
@@ -75,15 +62,9 @@ test('install and doctor accept astro-check when the project has a type error', 
     await using _change = await changeSandbox(sandbox, {
         files: { [ASTRO_PAGE_PATH]: ASTRO_PAGE.replace('const title: string', 'const title: number') },
     });
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const diagnosed = await spawnCommand([process.execPath, CLI_BIN, 'doctor', '--json'], {
-        cwd: sandbox.root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const diagnosed = await spawnGspot(sandbox.root, ['doctor', '--json']);
     const report = doctorOutputSchema.parse(JSON.parse(diagnosed.stdout));
     expect(report.tools.find(({ name }) => name === 'astro-check')).toMatchObject({ state: 'ok' });
 });

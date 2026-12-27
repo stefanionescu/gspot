@@ -120,13 +120,13 @@ test('init proposes workspace scopes without a lockfile, and writes nothing when
     await using sandbox = await createGitSandbox(files);
     await using broken = await createGitSandbox({ ...files, 'pnpm-workspace.yaml': UNCLOSED_PACKAGES });
 
-    const command = ['init', '--json'];
-    const proposed = await runGspot(sandbox.path, command);
+    const commandArguments = ['init', '--json'];
+    const proposed = await runGspot(sandbox.path, commandArguments);
     expect(proposed.code, proposed.stdout + proposed.stderr).toBe(0);
     const plan = initOutputSchema.parse(JSON.parse(proposed.stdout));
     const settings = parseSettings(plan.settingsText, sandbox.path);
     expect(settings.scopes.keys().toArray()).toStrictEqual(['packages/api']);
-    const refused = await runGspot(broken.path, command);
+    const refused = await runGspot(broken.path, commandArguments);
     expect(refused.code).toBe(2);
     expect(JSON.parse(refused.stdout)).toMatchObject({ error: 'filesystem' });
     expect((JSON.parse(refused.stdout) as { message: string }).message).toContain('pnpm-workspace.yaml');

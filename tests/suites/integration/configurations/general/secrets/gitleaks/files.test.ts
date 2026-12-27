@@ -4,14 +4,12 @@ import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { writeFile, appendFile } from 'node:fs/promises';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -29,9 +27,9 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
     });
     commitAll(sandbox.path);
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const everyFileOutput = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+
+    const everyFileOutput = await spawnGspot(sandbox.path, commandArguments);
     const everyFile = parseRunResult(everyFileOutput).report.checks;
     expect(everyFile).toMatchObject([
         { check: 'secrets/gitleaks-staged', status: 'failed', findings: [{ file: 'src/config.js' }] },
@@ -39,7 +37,7 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, { 'src/staged.js': `const token = "${API_TOKEN}";\n` });
     runGitStep(sandbox.path, ['add', 'src/staged.js']);
-    const stagedOutput = await spawnCommand([...command, '--staged'], options);
+    const stagedOutput = await spawnGspot(sandbox.path, [...commandArguments, '--staged']);
     const staged = parseRunResult(stagedOutput).report.checks;
     expect(staged).toMatchObject([
         { check: 'secrets/gitleaks-staged', status: 'failed', findings: [{ file: 'src/staged.js' }] },
@@ -58,10 +56,7 @@ test('a full secrets scan follows what Git lists: a forced file reports, and an 
     await createFileTree(sandbox.path, { 'dist/forced.js': secret, 'local/excluded.js': secret });
     runGitStep(sandbox.path, ['add', '-f', 'dist/forced.js']);
     await writeSandboxFiles(sandbox.path);
-    const output = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const output = await spawnGspot(sandbox.path, ['check', '--only', 'secrets/gitleaks-staged', '--json']);
     const report = parseRunResult(output).report;
     expect(report.checks).toMatchObject([{ status: 'failed', findings: [{ file: 'dist/forced.js' }] }]);
 });
@@ -71,10 +66,7 @@ test('secrets/gitleaks-staged reports a token placed by hand in a rule file that
     await writeSandboxFiles(sandbox.path);
     await appendFile(join(sandbox.path, '.gspot/rules/SECRETS.md'), NOTES_FILES['NOTES.md']);
     commitAll(sandbox.path);
-    const reported = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const reported = await spawnGspot(sandbox.path, ['check', '--only', 'secrets/gitleaks-staged', '--json']);
     expect(reported.code, reported.stdout + reported.stderr).toBe(1);
     const { checks } = parseRunResult(reported).report;
     expect(checks).toMatchObject([{ findings: [{ file: '.gspot/rules/SECRETS.md' }] }]);
@@ -88,11 +80,11 @@ test('a path-only ignore leaves secrets/gitleaks-staged on, and an ignore that n
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, NOTES_FILES);
     runGitStep(sandbox.path, ['add', 'NOTES.md']);
-    const everyFile = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+    const everyFile = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+
     const runs = [[...everyFile, '--staged'], everyFile];
-    for (const command of runs) {
-        const reported = await spawnCommand(command, options);
+    for (const commandArguments of runs) {
+        const reported = await spawnGspot(sandbox.path, commandArguments);
         expect(reported.code, reported.stdout + reported.stderr).toBe(1);
         const { checks } = parseRunResult(reported).report;
         expect(checks).toMatchObject([{ findings: [...NOTES_FINDINGS] }]);
@@ -101,8 +93,8 @@ test('a path-only ignore leaves secrets/gitleaks-staged on, and an ignore that n
     const settings = buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE, named] }) });
     await writeFile(join(sandbox.path, 'gspot.toml'), settings);
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
-    for (const command of runs) {
-        const accepted = await spawnCommand(command, options);
+    for (const commandArguments of runs) {
+        const accepted = await spawnGspot(sandbox.path, commandArguments);
         expect(parsePassingReport(accepted).checks).toMatchObject([{ check: 'secrets/gitleaks-staged', scope: '' }]);
     }
 });
@@ -115,10 +107,8 @@ test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', 
     const base = commitAll(sandbox.path);
     await createFileTree(sandbox.path, NOTES_FILES);
     const leaked = commitAll(sandbox.path, 'docs: add notes');
-    const command = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
-    const pushed = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
+    const commandArguments = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
+    const pushed = await spawnGspot(sandbox.path, commandArguments, {
         stdin: `refs/heads/main ${leaked} refs/heads/main ${base}\n`,
     });
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
@@ -133,24 +123,28 @@ test('both Gitleaks checks report a token behind gitleaks:allow in a file marked
     const base = commitAll(sandbox.path);
     await createFileTree(sandbox.path, HIDDEN_NOTES_FILES);
     runGitStep(sandbox.path, ['add', '-A']);
-    const everyFile = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+    const everyFile = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+
     const runs = [
-        { command: [...everyFile, '--staged'], findings: HIDDEN_NOTES_FINDINGS },
-        { command: everyFile, findings: HIDDEN_NOTES_FINDINGS },
-        { command: [...everyFile, '--staged', 'archive.md'], findings: [IGNORE_FILE_FINDING] },
+        { commandArguments: [...everyFile, '--staged'], findings: HIDDEN_NOTES_FINDINGS },
+        { commandArguments: everyFile, findings: HIDDEN_NOTES_FINDINGS },
+        { commandArguments: [...everyFile, '--staged', 'archive.md'], findings: [IGNORE_FILE_FINDING] },
     ];
-    for (const { command, findings } of runs) {
-        const reported = await spawnCommand(command, options);
+    for (const { commandArguments, findings } of runs) {
+        const reported = await spawnGspot(sandbox.path, commandArguments);
         expect(reported.code, reported.stdout + reported.stderr).toBe(1);
         const { checks } = parseRunResult(reported).report;
         expect(checks.flatMap((result) => result.findings)).toMatchObject([...findings]);
     }
     commitAll(sandbox.path, 'docs: add notes');
-    const pushed = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--base', base, '--only', 'secrets/gitleaks-pushed', '--json'],
-        options,
-    );
+    const pushed = await spawnGspot(sandbox.path, [
+        'check',
+        '--base',
+        base,
+        '--only',
+        'secrets/gitleaks-pushed',
+        '--json',
+    ]);
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
     const pushedChecks = parseRunResult(pushed).report.checks;
     expect(pushedChecks.flatMap((result) => result.findings)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);

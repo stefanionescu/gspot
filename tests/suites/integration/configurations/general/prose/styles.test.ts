@@ -140,8 +140,8 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: { 'gspot.toml': settings, [join(scope, 'guide.md')]: VOCABULARY_SOURCE },
     });
-    const command = ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json'];
-    const result = await run(root, command);
+    const commandArguments = ['check', '--only', 'prose/vale', '--only', 'spelling/typos', '--json'];
+    const result = await run(root, commandArguments);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(
         parseRunResult(result).report.checks.flatMap(({ check, findings }) =>
@@ -152,7 +152,7 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
         join(root, scope, 'guide.md'),
         VOCABULARY_SOURCE.replace(TYPO.receive, 'receive').replace("Avoid vale's and ajv's.", 'Use Vale and ajv.'),
     );
-    const corrected = await run(root, command);
+    const corrected = await run(root, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([
         { check: 'prose/vale', scope: '' },
         { check: 'spelling/typos', scope: '' },
@@ -192,15 +192,15 @@ test('prose/commit-message reports the word rules in a new commit message, and s
     const message = join(root, 'message.txt');
     await writeFile(message, 'fix(cli): keep the file\n\nWe should simply retry.\n# You should not read this.\n');
     runGitStep(root, ['add', 'gspot.toml']);
-    const command = ['check', '--hook', 'commit-msg', '--json', '--', message];
-    const result = await run(root, command);
+    const commandArguments = ['check', '--hook', 'commit-msg', '--json', '--', message];
+    const result = await run(root, commandArguments);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     const report = parseRunResult(result).report;
     const findings = report.checks.find(({ check }) => check === 'prose/commit-message')?.findings ?? [];
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['gspot.modals', 'gspot.marketing']);
     expect(findings.every(({ message: text }) => text.startsWith('Line 3:'))).toBe(true);
     await writeFile(message, 'fix(cli): keep the file\n\nRetry once.\n# You should not read this.\n');
-    const corrected = await run(root, command);
+    const corrected = await run(root, commandArguments);
     expect(parsePassingReport(corrected).checks).toContainEqual(
         matchFields({ check: 'prose/commit-message', scope: '' }),
     );

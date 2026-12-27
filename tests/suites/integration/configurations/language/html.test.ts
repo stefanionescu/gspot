@@ -21,8 +21,8 @@ test('html/html-validate reports audio and video autoplay and accepts user-contr
         files: sourceFiles,
     });
 
-    const command = ['check', 'index.html', '--json', '--only', 'html/html-validate'];
-    const checked = await run(root, command);
+    const commandArguments = ['check', 'index.html', '--json', '--only', 'html/html-validate'];
+    const checked = await run(root, commandArguments);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(parseRunResult(checked).report.checks).toMatchObject([
         {
@@ -36,7 +36,7 @@ test('html/html-validate reports audio and video autoplay and accepts user-contr
         },
     ]);
     await writeFile(join(root, 'index.html'), CONTROLLED_PLAYBACK_PAGE);
-    const corrected = await run(root, command);
+    const corrected = await run(root, commandArguments);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(parseRunResult(corrected).report.checks).toMatchObject([
         { check: 'html/html-validate', scope: '', status: 'passed', findings: [] },
@@ -49,8 +49,8 @@ test('html/html-validate reports the Outlook markup of an email at level all, an
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
     });
-    const command = ['check', '--json', '--only', 'html/html-validate'];
-    const email = await run(root, command);
+    const commandArguments = ['check', '--json', '--only', 'html/html-validate'];
+    const email = await run(root, commandArguments);
     expect(email.code, email.stdout + email.stderr).toBe(1);
     const { checks } = parseRunResult(email).report;
     const rules = checks.flatMap(({ findings }) => findings.map(({ rule }) => rule));
@@ -59,7 +59,7 @@ test('html/html-validate reports the Outlook markup of an email at level all, an
         files: {},
         settings: OUTLOOK_EMAIL_IGNORES,
     });
-    const ignored = await run(root, command);
+    const ignored = await run(root, commandArguments);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
     expect(parseRunResult(ignored).report.checks).toMatchObject([
         { check: 'html/html-validate', scope: '', status: 'passed', findings: [] },

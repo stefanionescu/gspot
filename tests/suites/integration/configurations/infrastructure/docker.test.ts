@@ -6,15 +6,14 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { randomUUID, generateKeyPair } from 'node:crypto';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, describe, afterAll, beforeAll } from 'bun:test';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     DOCKER_SANDBOX,
@@ -41,8 +40,8 @@ async function checkImage(image: string, config?: string) {
     });
     await writeSandboxFiles(sandbox.path);
     if (config !== undefined) await writeFile(join(sandbox.path, getManifestTarget('docker', 'trivy.yml')), config);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/trivy-image', '--json', '--verbose'];
-    return await spawnCommand(command, { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } });
+    const commandArguments = ['check', '--only', 'docker/trivy-image', '--json', '--verbose'];
+    return await spawnGspot(sandbox.path, commandArguments);
 }
 
 test('Trivy checks each Dockerfile in its deepest scope and honors an ignore limited to a scope path', async () => {
@@ -55,9 +54,9 @@ test('Trivy checks each Dockerfile in its deepest scope and honors an ignore lim
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, { 'untracked/Dockerfile': ROOT_USER_DOCKERFILE });
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/trivy-config', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const failedOutput = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'docker/trivy-config', '--json'];
+
+    const failedOutput = await spawnGspot(sandbox.path, commandArguments);
     const failed = parseRunResult(failedOutput).report;
     expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
     expect(
@@ -69,7 +68,7 @@ test('Trivy checks each Dockerfile in its deepest scope and honors an ignore lim
     ).toStrictEqual([...TRIVY_SCOPE_RESULTS]);
     for (const path of ['Dockerfile', 'sibling/Dockerfile'])
         await writeFile(join(sandbox.path, path), ROOT_USER_DOCKERFILE.replace('USER root', 'USER node'));
-    const correctedOutput = await spawnCommand(command, options);
+    const correctedOutput = await spawnGspot(sandbox.path, commandArguments);
     const corrected = parseRunResult(correctedOutput).report;
     expect(corrected.exitCode, JSON.stringify(corrected)).toBe(0);
 });
@@ -88,11 +87,11 @@ test.each([...LEVELS])(
 
         await writeSandboxFiles(sandbox.path);
         const pins = level === 'all' ? ([['Dockerfile', 'DL3008']] as const) : [];
-        const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
+
         for (const scope of ['', 'app']) {
             const dockerfile = posix.join(scope, 'Dockerfile');
-            const command = [process.execPath, CLI_BIN, 'check', dockerfile, '--only', 'docker/hadolint', '--json'];
-            const result = await spawnCommand(command, options);
+            const commandArguments = ['check', dockerfile, '--only', 'docker/hadolint', '--json'];
+            const result = await spawnGspot(sandbox.path, commandArguments);
             expect(result.code, result.stdout + result.stderr).toBe(pins.length === 0 ? 0 : 1);
             if (pins.length === 0)
                 expect(parsePassingReport(result).checks).toMatchObject([{ check: 'docker/hadolint', scope }]);
@@ -101,7 +100,7 @@ test.each([...LEVELS])(
                 pins.map(([file, rule]) => ({ file: posix.join(scope, file), line: 2, rule })),
             );
             await writeFile(join(sandbox.path, dockerfile), DEBIAN_DOCKERFILE.replace('debian:12', 'debian:latest'));
-            const unpinned = await spawnCommand(command, options);
+            const unpinned = await spawnGspot(sandbox.path, commandArguments);
             expect(unpinned.code, unpinned.stdout + unpinned.stderr).toBe(1);
             const unpinnedRows = listFindingRows(parseRunResult(unpinned).report);
             expect(unpinnedRows).toStrictEqual([
@@ -121,14 +120,14 @@ test('hadolint refuses a registry outside allowed_registries', async () => {
         Dockerfile: source,
     });
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/hadolint', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const refused = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'docker/hadolint', '--json'];
+
+    const refused = await spawnGspot(sandbox.path, commandArguments);
     expect(refused.code, refused.stdout + refused.stderr).toBe(1);
     const refusedRows = listFindingRows(parseRunResult(refused).report);
     expect(refusedRows).toStrictEqual([{ file: 'Dockerfile', line: 1, rule: 'DL3026' }]);
     await writeFile(join(sandbox.path, 'Dockerfile'), source.replace('docker.io/library', 'registry.example.com'));
-    const allowed = await spawnCommand(command, options);
+    const allowed = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(allowed).checks).toMatchObject([{ check: 'docker/hadolint', scope: '' }]);
 });
 

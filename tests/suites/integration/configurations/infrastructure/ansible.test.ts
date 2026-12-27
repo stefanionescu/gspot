@@ -12,7 +12,7 @@ import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config
 
 const hasAnsibleLintBuild = findMissingBuild(getTool(readConfigurations().values(), 'ansible-lint')) === undefined;
 
-const ANSIBLE_LINT_CHECK = ['check', '--only', 'ansible/ansible-lint', '--json'] as const;
+const ANSIBLE_LINT_CHECK_ARGUMENTS = ['check', '--only', 'ansible/ansible-lint', '--json'] as const;
 
 const SHORT_ACTION_PLAYBOOK = ANSIBLE_PLAYBOOK.replace('ansible.builtin.systemd:', 'systemd:');
 
@@ -39,7 +39,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
             removed: Object.keys(ANSIBLE_SANDBOX.files),
         });
 
-        const failedOutput = await run(root, ANSIBLE_LINT_CHECK);
+        const failedOutput = await run(root, ANSIBLE_LINT_CHECK_ARGUMENTS);
         const failed = parseRunResult(failedOutput).report;
         expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
         expect(failed.checks.map(({ scope }) => scope)).toStrictEqual(['', 'app']);
@@ -49,7 +49,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         ]);
         await writeFile(join(root, 'site.yml'), ANSIBLE_PLAYBOOK);
         await writeFile(join(root, 'app/site.yml'), ANSIBLE_PLAYBOOK);
-        const correctedOutput = await run(root, ANSIBLE_LINT_CHECK);
+        const correctedOutput = await run(root, ANSIBLE_LINT_CHECK_ARGUMENTS);
         expect(parsePassingReport(correctedOutput).checks).toMatchObject(expectedChecks);
     });
 
@@ -65,7 +65,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
             },
         });
 
-        const checkedOutput = await run(root, ANSIBLE_LINT_CHECK);
+        const checkedOutput = await run(root, ANSIBLE_LINT_CHECK_ARGUMENTS);
         const checked = parseRunResult(checkedOutput).report;
         expect(checked.exitCode, JSON.stringify(checked)).toBe(1);
         expect(listFindingRows(checked)).toStrictEqual([
@@ -74,7 +74,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         ]);
         await writeFile(join(root, 'deploy/site.yml'), ANSIBLE_PLAYBOOK);
         await writeFile(join(root, 'app/deploy/site.yml'), ANSIBLE_PLAYBOOK);
-        const fixedOutput = await run(root, ANSIBLE_LINT_CHECK);
+        const fixedOutput = await run(root, ANSIBLE_LINT_CHECK_ARGUMENTS);
         expect(parsePassingReport(fixedOutput).checks).toMatchObject(expectedChecks);
     });
 });

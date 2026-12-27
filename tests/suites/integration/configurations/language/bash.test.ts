@@ -8,14 +8,13 @@ import { compareText } from '#cli/system/text/order.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
+import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SYNTAX_FILES,
@@ -31,10 +30,7 @@ test('ShellCheck reports a finding in a filename that starts with a dash', async
         'ok.sh': '#!/bin/sh\necho ok\n',
     });
     await writeSandboxFiles(sandbox.path);
-    const result = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const result = await spawnGspot(sandbox.path, ['check', '--only', 'bash/shellcheck', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(parseRunResult(result).report.checks).toMatchObject([
         { status: 'failed', fileCount: 2, findings: [{ file: '-f.sh', line: 2, rule: 'SC2086' }] },
@@ -67,10 +63,7 @@ load_helper() { :; }
 `,
     });
     await writeSandboxFiles(sandbox.path);
-    const checked = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const checked = await spawnGspot(sandbox.path, ['check', '--only', 'bash/shellcheck', '--json']);
     const report = parseRunResult(checked).report;
     const code = row.findings.length === 0 ? 0 : 1;
     expect([checked.code, report.exitCode]).toStrictEqual([code, code]);
@@ -87,9 +80,9 @@ test('ShellCheck reports dialect findings by shebang', async () => {
         ...DIALECT_SOURCES,
     });
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const dialects = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'bash/shellcheck', '--json'];
+
+    const dialects = await spawnGspot(sandbox.path, commandArguments);
     expect(dialects.code, dialects.stdout + dialects.stderr).toBe(1);
     expect(
         parseRunResult(dialects)
@@ -97,7 +90,7 @@ test('ShellCheck reports dialect findings by shebang', async () => {
             .toSorted((left, right) => compareText(left.file, right.file)),
     ).toStrictEqual([...SHELLCHECK_DIALECT_FINDINGS]);
     await createFileTree(sandbox.path, DIALECT_FIXES);
-    const corrected = await spawnCommand(command, options);
+    const corrected = await spawnGspot(sandbox.path, commandArguments);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(
         parseRunResult(corrected)
@@ -137,14 +130,14 @@ test.skipIf(isWindows)('bash/zsh-syntax accepts clean files and reports a syntax
     });
 
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/zsh-syntax', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const clean = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'bash/zsh-syntax', '--json'];
+
+    const clean = await spawnGspot(sandbox.path, commandArguments);
     expect(clean.code, clean.stdout + clean.stderr).toBe(0);
     const cleanChecks = parseRunResult(clean).report.checks;
     expect(cleanChecks).toMatchObject([{ status: 'passed', fileCount: 2, findings: [] }]);
     await writeFile(join(sandbox.path, 'script.zsh'), 'if then\n');
-    const broken = await spawnCommand(command, options);
+    const broken = await spawnGspot(sandbox.path, commandArguments);
     expect(broken.code, broken.stdout + broken.stderr).toBe(1);
     expect(parseRunResult(broken).report.checks).toMatchObject([
         {
@@ -161,16 +154,16 @@ test('shfmt reports a syntax error as a finding and passes after the script is r
         'broken script.sh': BROKEN_IF_SCRIPT,
     });
 
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shfmt', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const failedOutput = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'bash/shfmt', '--json'];
+
+    const failedOutput = await spawnGspot(sandbox.path, commandArguments);
     const failed = parseRunResult(failedOutput).report;
     expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
     expect(failed.checks).toMatchObject([
         { status: 'failed', findings: [{ file: 'broken script.sh', line: 1, column: 1, fixable: false }] },
     ]);
     await writeFile(join(sandbox.path, 'broken script.sh'), 'echo example\n');
-    const correctionOutput = await spawnCommand(command, options);
+    const correctionOutput = await spawnGspot(sandbox.path, commandArguments);
     const correction = parseRunResult(correctionOutput).report;
     expect(correction.exitCode, JSON.stringify(correction)).toBe(0);
     expect(correction.checks).toMatchObject([{ status: 'passed', findings: [] }]);
@@ -205,15 +198,15 @@ test.each([
     });
 
     await writeSandboxFiles(sandbox.path);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shfmt', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const brokenOutput = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'bash/shfmt', '--json'];
+
+    const brokenOutput = await spawnGspot(sandbox.path, commandArguments);
     const broken = parseRunResult(brokenOutput).report;
     expect(broken.exitCode, JSON.stringify(broken)).toBe(1);
-    const correctionOutput = await spawnCommand([...command, '--fix'], options);
+    const correctionOutput = await spawnGspot(sandbox.path, [...commandArguments, '--fix']);
     const correction = parseRunResult(correctionOutput).report;
     expect(correction.exitCode, JSON.stringify(correction)).toBe(0);
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(fixed);
-    const verifiedOutput = await spawnCommand(command, options);
+    const verifiedOutput = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(verifiedOutput).checks).toMatchObject([{ check: 'bash/shfmt', scope: '' }]);
 });

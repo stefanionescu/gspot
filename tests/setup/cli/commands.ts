@@ -15,7 +15,7 @@ import { options as outputOptions } from '#cli/system/terminal.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
-import type { ErrorCode, CommandFailureJson } from '#cli/types/system.ts';
+import type { ErrorCode, SpawnOptions, CommandFailureJson } from '#cli/types/system.ts';
 import type { Sandbox, SampleRun, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
 
 export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
@@ -82,15 +82,24 @@ export async function runGspot(
     }
 }
 
+export async function spawnGspot(
+    cwd: string,
+    commandArguments: readonly string[],
+    options: Pick<SpawnOptions, 'stdin'> = {},
+): Promise<ProcessOutput> {
+    const command = [process.execPath, CLI_BIN, ...commandArguments];
+    const result = await spawnCommand(command, { cwd, env: { ...GSPOT_ENVIRONMENT }, ...options });
+    if (result.end !== 'exited')
+        throw new Error(`The gspot process stopped (${result.signal ?? result.end}). ${result.stderr}`);
+    return result;
+}
+
 export async function readSuppressionResults(
     root: string,
     paths: readonly string[],
     reported: ReadonlySet<string>,
 ): Promise<Array<{ path: string; suppressed: boolean; directives: Array<Pick<FindingRow, 'line' | 'rule'>> }>> {
-    const output = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'gspot/suppressions', '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const output = await spawnGspot(root, ['check', '--only', 'gspot/suppressions', '--json']);
     const { report } = parseRunResult(output);
     const findings = report.checks.flatMap((check) => check.findings);
     return paths.map((path) => ({
@@ -110,15 +119,14 @@ export async function runGspotStep(sandbox: Sandbox, commandArguments: readonly 
 }
 
 /**
-Run `command` as the pre-push hook on the refs that Git writes to its stdin, then read the commit and the files that
-the working tree holds after the run.
+Run gspot as the pre-push hook with Git's refs on stdin, then read the commit and the files left in the working tree.
 */
 export async function runPushCommand(
     root: string,
-    command: readonly string[],
+    commandArguments: readonly string[],
     stdin: string,
 ): Promise<ProcessOutput & { tree: { head: string | undefined; settings: string; changed: string } }> {
-    const result = await runGspot(root, command, {}, { stdin });
+    const result = await runGspot(root, commandArguments, {}, { stdin });
     const tree = {
         head: readHeadCommit(root),
         settings: await readFile(join(root, SETTINGS_FILE), 'utf8'),

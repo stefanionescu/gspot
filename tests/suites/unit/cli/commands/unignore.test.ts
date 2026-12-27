@@ -160,15 +160,19 @@ test('unignore refuses two spellings then removes just the explicit literal from
         'gspot.toml': buildSandboxSettings([], { tables }),
         'app/other.txt': 'Other',
     });
-    const command = ['unignore', check, '--paths'];
-    const failure = await assertRefusalWithoutWrites(sandbox.path, [...command, `app/${wildcard}`], 'arguments');
+    const commandArguments = ['unignore', check, '--paths'];
+    const failure = await assertRefusalWithoutWrites(
+        sandbox.path,
+        [...commandArguments, `app/${wildcard}`],
+        'arguments',
+    );
     for (const path of paths) expect(failure.message).toContain(path);
     const cwd = join(sandbox.path, 'app');
-    const result = await runGspot(cwd, [...command, literal]);
+    const result = await runGspot(cwd, [...commandArguments, literal]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     const file = join(sandbox.path, 'gspot.toml');
     expect(parse(await readFile(file, 'utf8'))).toMatchObject({ ignore: [{ paths: [paths[0]] }] });
-    const last = await runGspot(cwd, [...command, wildcard]);
+    const last = await runGspot(cwd, [...commandArguments, wildcard]);
     expect(last.code, last.stdout + last.stderr).toBe(0);
     expect(parse(await readFile(file, 'utf8'))).not.toHaveProperty('ignore');
 });

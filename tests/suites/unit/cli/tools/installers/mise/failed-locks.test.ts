@@ -1,28 +1,20 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { listMisePins } from '#cli/tools/pins.ts';
-import { openSession } from '#cli/engine/session.ts';
+import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { MiseToolPin } from '#cli/types/tools.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { MiseProject } from '#tests/types/setup.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { prepareMiseLock } from '#tests/setup/cli/tools.ts';
+import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { installMiseTools } from '#cli/tools/installers/mise.ts';
-import { buildToolInstall } from '#cli/tools/installers/install.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PREVIOUS_MISE_LOCKFILE } from '#tests/config/tools/installers.ts';
-import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 
 test('mise lock that leaves a platform without a download URL is refused and keeps the previous lock', async () => {
-    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['spelling']),
-        [GSPOT_PATHS.miseLockfile]: PREVIOUS_MISE_LOCKFILE,
-    });
-    using session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
+    await using resources = new AsyncDisposableStack();
+    const install = await prepareMiseLock(resources, PREVIOUS_MISE_LOCKFILE);
     using _commands = fakeCommands('mise', async (command, options) => {
         if (command[1] === 'lock') {
             const project = parse(await readFile(join(options.cwd, 'mise.toml'), 'utf8')) as MiseProject;
@@ -41,25 +33,20 @@ test('mise lock that leaves a platform without a download URL is refused and kee
         };
     });
     const error = await captureRejection(installMiseTools(install));
-    const pins = listMisePins(session.toolConfigurations)
+    const pins = listMisePins(install.session.toolConfigurations)
         .map((pin) => `${pin.name} ${pin.version}`)
         .join(', ');
     expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
     for (const value of [pins, 'locked', 'WARN skipped tool after rate limit', 'GITHUB_TOKEN'])
         expect(error.message).toContain(value);
     expect(install.steps.filter((command) => command[1] === 'install')).toStrictEqual([]);
-    expect(await readFile(join(sandbox.path, GSPOT_PATHS.miseLockfile), 'utf8')).toBe(PREVIOUS_MISE_LOCKFILE);
+    expect(await readFile(join(install.session.root, GSPOT_PATHS.miseLockfile), 'utf8')).toBe(PREVIOUS_MISE_LOCKFILE);
 });
 
 test('mise refuses a platform with no audited checksum and keeps the previous lock', async () => {
-    using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['spelling']),
-        [GSPOT_PATHS.miseLockfile]: PREVIOUS_MISE_LOCKFILE,
-    });
-    using session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    const [pin] = listMisePins(session.toolConfigurations) as [MiseToolPin];
+    await using resources = new AsyncDisposableStack();
+    const install = await prepareMiseLock(resources, PREVIOUS_MISE_LOCKFILE);
+    const [pin] = listMisePins(install.session.toolConfigurations) as [MiseToolPin];
     const lockfile = stringify({
         tools: {
             [pin.name]: [
@@ -81,13 +68,12 @@ test('mise refuses a platform with no audited checksum and keeps the previous lo
     expect(error.message).toContain(pin.name);
     expect(error.message).toContain('linux-riscv64');
     expect(install.steps.filter((command) => command[1] === 'install')).toStrictEqual([]);
-    expect(await readFile(join(sandbox.path, GSPOT_PATHS.miseLockfile), 'utf8')).toBe(PREVIOUS_MISE_LOCKFILE);
+    expect(await readFile(join(install.session.root, GSPOT_PATHS.miseLockfile), 'utf8')).toBe(PREVIOUS_MISE_LOCKFILE);
 });
 
 test('a mise lock that a signal stops names the signal in place of an exit code', async () => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    using session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
+    await using resources = new AsyncDisposableStack();
+    const install = await prepareMiseLock(resources);
     using _commands = fakeCommands('mise', (command) =>
         Promise.resolve({
             code: 0,

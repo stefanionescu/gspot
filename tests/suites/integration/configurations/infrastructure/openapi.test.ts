@@ -1,14 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { copyFile } from 'node:fs/promises';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { OPENAPI_CASES, OPENAPI_SANDBOX } from '#tests/config/integration/infrastructure.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 const installedSandbox = createSharedSandbox(OPENAPI_SANDBOX);
 
@@ -29,17 +27,11 @@ test('openapi/stale-document reports a document that differs from what its comma
         { commit: true },
     );
     const stale = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'openapi/stale-document', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
+        await spawnGspot(sandbox.path, ['check', '--only', 'openapi/stale-document', '--json']),
     );
     expect(stale.code, stale.stdout + stale.stderr).toBe(1);
     expect(listFindingRows(stale.report)).toStrictEqual([{ file: 'openapi.json', line: 1, rule: 'stale' }]);
     await copyFile(join(sandbox.path, 'source.json'), join(sandbox.path, 'openapi.json'));
-    const fresh = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'openapi/stale-document', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const fresh = await spawnGspot(sandbox.path, ['check', '--only', 'openapi/stale-document', '--json']);
     expect(parsePassingReport(fresh).checks).toMatchObject([{ check: 'openapi/stale-document', scope: '' }]);
 });

@@ -3,13 +3,11 @@ import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { KATEX_ADVISORY, SYNCPACK_PACKAGE_FILES } from '#tests/config/integration/general.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 function writeKatexLockfile(root: string, version: string): void {
     const project = { name: 'katex-example', private: true, dependencies: { katex: version } };
@@ -40,11 +38,11 @@ test.each([
             scopes: [{ path: 'packages/app', configurations: ['javascript'] }],
         }),
     });
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'dependencies/syncpack', '--json'];
-    const mismatched = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'dependencies/syncpack', '--json'];
+    const mismatched = await spawnGspot(sandbox.path, commandArguments);
     expect(mismatched.code, mismatched.stdout + mismatched.stderr).toBe(1);
     const mismatchedRows = listFindingRows(parseRunResult(mismatched).report);
     expect(mismatchedRows).toStrictEqual(
@@ -58,7 +56,7 @@ test.each([
         join(sandbox.path, 'packages/app/package.json'),
         SYNCPACK_PACKAGE_FILES['package.json'].replace('"root"', '"app"'),
     );
-    const corrected = await spawnCommand(command, options);
+    const corrected = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'dependencies/syncpack', scope: '' }]);
 });
 
@@ -75,10 +73,7 @@ test('osv-scanner reports a katex advisory, and passes after the override', asyn
     for (const expected of cases) {
         writeKatexLockfile(root, expected.version);
         runGitStep(root, ['add', '-A']);
-        const checked = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'dependencies/osv-scanner', '--json'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
+        const checked = await spawnGspot(root, ['check', '--only', 'dependencies/osv-scanner', '--json']);
         expect(checked.code, checked.stdout + checked.stderr).toBe(expected.code);
         const findings = parseRunResult(checked).report.checks.flatMap((check) => check.findings);
         if (expected.code === 0) {
@@ -103,10 +98,7 @@ test('syncpack skips a project that selects JavaScript nowhere', async () => {
         ...SYNCPACK_PACKAGE_FILES,
         'gspot.toml': buildSandboxSettings(['dependencies'], { level: 'all' }),
     });
-    const output = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'dependencies/syncpack', '--json', '--verbose'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const output = await spawnGspot(sandbox.path, ['check', '--only', 'dependencies/syncpack', '--json', '--verbose']);
     expect(output.code, output.stdout + output.stderr).toBe(0);
     expect(parseRunResult(output).report.checks).toMatchObject([
         {

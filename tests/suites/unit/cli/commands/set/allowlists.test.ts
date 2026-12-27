@@ -77,10 +77,10 @@ test.each(['licenses.allowed', 'docker.allowed_registries'])(
     async (key) => {
         const name = key.split('.', 1)[0]!;
         await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([name]) });
-        const command = ['set', key, '[]'];
-        const failure = await assertRefusalWithoutWrites(sandbox.path, command, 'arguments');
+        const commandArguments = ['set', key, '[]'];
+        const failure = await assertRefusalWithoutWrites(sandbox.path, commandArguments, 'arguments');
         expect(failure.message).toContain('--reason');
-        const result = await runGspot(sandbox.path, [...command, '--reason', SETTING_REASON]);
+        const result = await runGspot(sandbox.path, [...commandArguments, '--reason', SETTING_REASON]);
         expect(result.code, result.stdout + result.stderr).toBe(0);
         const written = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
         expect(findValueAt(written, key.split('.'))).toStrictEqual({ value: [], reason: SETTING_REASON });

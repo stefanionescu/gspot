@@ -10,7 +10,6 @@ import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
@@ -18,7 +17,7 @@ import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
+import { runGspot, spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 
 import {
     UNQUOTED_SCRIPT,
@@ -40,10 +39,7 @@ async function assertCloneHooks(source: string, environment: Record<string, stri
         exitCode: 0,
     });
     for (let round = 0; round < 2; round++) {
-        const installation = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-            cwd: clone,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
+        const installation = await spawnGspot(clone, ['install']);
         expect(installation.code, installation.stdout + installation.stderr).toBe(0);
         expect(runGitStep(clone, ['status', '--porcelain'])).toBe('');
     }
@@ -86,15 +82,9 @@ test('a fresh clone checks before its install, keeps its tracked files through t
 
     await writeRuntimePins(sandbox.path);
     commitAll(sandbox.path);
-    const initialized = await spawnCommand([process.execPath, CLI_BIN, 'init', '--configurations', 'bash'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const initialized = await spawnGspot(sandbox.path, ['init', '--configurations', 'bash']);
     expect(initialized.code, initialized.stdout + initialized.stderr).toBe(0);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     await writeFile(join(sandbox.path, 'scripts/b.sh'), '#!/usr/bin/env bash\nprintf \'%s\\n\' "$1"\n');
     runGitStep(sandbox.path, ['add', '-A']);
@@ -132,19 +122,13 @@ test('a commit in a linked worktree runs staged checks and blocks a finding', as
     commitAll(main);
     const environment = { NO_COLOR: '1' };
     for (const step of [['install'], ['check', '--only', 'toml/taplo', '--fix']]) {
-        const output = await spawnCommand([process.execPath, CLI_BIN, ...step], {
-            cwd: main,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
+        const output = await spawnGspot(main, step);
         expect(output.code, output.stdout + output.stderr).toBe(0);
     }
     commitAll(main);
     runGitStep(main, ['worktree', 'add', '-q', '-b', 'topic', linked]);
     await writeRuntimePins(linked);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: linked,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(linked, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     await writeFile(join(linked, 'src/added.txt'), 'DEFECT\n');
     runGitStep(linked, ['add', 'src/added.txt']);
@@ -183,16 +167,10 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
     });
     await writeRuntimePins(sandbox.path);
     await writeSandboxFiles(project);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: project,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(project, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBe(GSPOT_PATHS.hooks);
-    const formatted = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'toml/taplo', '--fix'], {
-        cwd: project,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const formatted = await spawnGspot(project, ['check', '--only', 'toml/taplo', '--fix']);
     expect(formatted.code, formatted.stdout + formatted.stderr).toBe(0);
     runGitStep(sandbox.path, ['add', '-A']);
     await writeFile(join(sandbox.path, 'source.txt'), UNSTAGED_CORRECTION);

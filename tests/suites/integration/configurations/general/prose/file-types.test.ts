@@ -3,12 +3,10 @@ import { join, dirname } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { CLI_BIN, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { VALE_INI, PROSE_SANDBOX, CONCRETE_RULE, PROSE_COMMENT_CASES } from '#tests/config/integration/prose.ts';
 
 const EXAMPLE_STYLE_FOLDER = `${dirname(GSPOT_PATHS.valeConfig)}/styles/Example`;
@@ -24,21 +22,11 @@ test('prose/vale reports a finding in a .sh file and passes after the fix', asyn
             [path]: '# We delve into the records.\n',
         },
     });
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-            cwd: sandbox.root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'prose/vale', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(listFindingRows(failed.report)).toStrictEqual([{ file: path, line: 1, rule: 'Example.Concrete' }]);
     await writeFile(join(sandbox.root, path), '# We inspect the records.\n');
-    const corrected = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-            cwd: sandbox.root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const corrected = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'prose/vale', '--json']));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
@@ -58,12 +46,7 @@ test('Vale parses Markdown in ts comments without treating source strings as pro
             ].join('\n'),
         },
     });
-    const result = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-            cwd: sandbox.root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const result = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'prose/vale', '--json']));
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(listFindingRows(result.report).filter(({ rule }) => rule === 'gspot.conscious-language')).toStrictEqual([
         { file: path, line: 2, rule: 'gspot.conscious-language' },
@@ -87,12 +70,7 @@ test.each([...PROSE_COMMENT_CASES])(
                 [`british/${path}`]: source,
             },
         });
-        const result = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-                cwd: sandbox.root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const result = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'prose/vale', '--json']));
         expect(result.code, result.stdout + result.stderr).toBe(1);
         expect(result.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
             matchFields({
@@ -103,12 +81,7 @@ test.each([...PROSE_COMMENT_CASES])(
             }),
         ]);
         await writeFile(join(sandbox.root, path), `${prefix}${marker} We inspect records.\n${code}\n`);
-        const corrected = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-                cwd: sandbox.root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const corrected = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'prose/vale', '--json']));
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.report.checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
     },

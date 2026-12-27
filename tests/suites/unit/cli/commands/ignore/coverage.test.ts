@@ -76,14 +76,14 @@ test('an ignored folder covers its subfolders, and a negated file in it is still
         '!legacy scripts/required.sh',
     ]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
-    const command = ['check', '--only', 'project/bash-syntax', '--json'];
-    const checked = parseRunResult(await runGspot(sandbox.path, command));
+    const commandArguments = ['check', '--only', 'project/bash-syntax', '--json'];
+    const checked = parseRunResult(await runGspot(sandbox.path, commandArguments));
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(new Set(checked.report.checks[0]?.findings.map(({ file }) => file))).toStrictEqual(
         new Set(['legacy scripts/required.sh']),
     );
     await writeFile(join(sandbox.path, 'legacy scripts/required.sh'), 'echo corrected\n');
-    const corrected = await runGspot(sandbox.path, command);
+    const corrected = await runGspot(sandbox.path, commandArguments);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     const removed = await runGspot(sandbox.path, [
         'unignore',
@@ -94,7 +94,7 @@ test('an ignored folder covers its subfolders, and a negated file in it is still
         '!legacy scripts/required.sh',
     ]);
     expect(removed.code, removed.stdout + removed.stderr).toBe(0);
-    const restored = parseRunResult(await runGspot(sandbox.path, command));
+    const restored = parseRunResult(await runGspot(sandbox.path, commandArguments));
     expect(restored.code, restored.stdout + restored.stderr).toBe(1);
     expect(new Set(restored.report.checks[0]?.findings.map(({ file }) => file))).toStrictEqual(
         new Set(['legacy scripts/nested/example.sh']),

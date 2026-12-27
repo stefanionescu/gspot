@@ -4,13 +4,11 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 
 import {
     KEPT_DECLARATION_FILES,
@@ -35,12 +33,7 @@ test.each([...LEVELS])(
                 }),
             },
         });
-        const broken = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const broken = parseRunResult(await spawnGspot(root, ['check', '--only', 'typescript/tsc', '--json']));
         expect(broken.code, broken.stdout + broken.stderr).toBe(1);
         expect(broken.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
             { scope: '', status: 'passed' },
@@ -56,12 +49,7 @@ export const project = acceptedNumber;
 export function select(flag: boolean) { return flag ? 1 : 0; }
 `,
         );
-        const corrected = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const corrected = parseRunResult(await spawnGspot(root, ['check', '--only', 'typescript/tsc', '--json']));
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.report.checks).toStrictEqual([
             matchFields({ scope: '', status: 'passed', findings: [] }),

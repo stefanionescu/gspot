@@ -6,12 +6,11 @@ import { compareText } from '#cli/system/text/order.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { README, LICENSE } from '#tests/config/setup/configurations.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     GUIDE,
@@ -36,12 +35,7 @@ test("markdownlint at level all reports MD041 and a link text that gspot prohibi
             'gspot.toml': buildSandboxSettings(['markdown'], { level: 'all', tables: MARKDOWNLINT_TABLES }),
         },
     });
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'markdown/markdownlint', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(root, ['check', '--only', 'markdown/markdownlint', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(listFindingRows(failed.report)).toStrictEqual([
         { file: 'links.md', line: 3, rule: 'MD059' },
@@ -55,21 +49,20 @@ test("markdownlint at level all reports MD041 and a link text that gspot prohibi
         join(root, 'app/guide.md'),
         MARKDOWN_FILES['app/guide.md'].replace('Nested label.', 'nested label.'),
     );
-    const changed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'markdown/markdownlint', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const changed = parseRunResult(await spawnGspot(root, ['check', '--only', 'markdown/markdownlint', '--json']));
     expect(changed.code, changed.stdout + changed.stderr).toBe(1);
     expect(listFindingRows(changed.report)).toStrictEqual([
         { file: 'title.md', line: 1, rule: 'MD041' },
         { file: 'app/guide.md', line: 5, rule: 'MD044' },
     ]);
-    const fixed = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', 'app/guide.md', '--only', 'markdown/markdownlint', '--fix', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const fixed = await spawnGspot(root, [
+        'check',
+        'app/guide.md',
+        '--only',
+        'markdown/markdownlint',
+        '--fix',
+        '--json',
+    ]);
     expect(parsePassingReport(fixed).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: 'app' }]);
     expect(await readFile(join(root, 'app/guide.md'), 'utf8')).toBe(MARKDOWN_FILES['app/guide.md']);
 });
@@ -120,13 +113,8 @@ test('markdownlint reports line, column, and fixable for findings in files whose
             ...Object.fromEntries(paths.map((path) => [path, 'café <img src="example.png"> https://example.com\n'])),
         },
     });
-    const command = ['check', ...paths, '--only', 'markdown/markdownlint', '--json'];
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const commandArguments = ['check', ...paths, '--only', 'markdown/markdownlint', '--json'];
+    const failed = parseRunResult(await spawnGspot(root, commandArguments));
     expect(failed.code, failed.stderr).toBe(1);
     expect(
         failed.report.checks.flatMap(({ findings }) =>
@@ -140,10 +128,7 @@ test('markdownlint reports line, column, and fixable for findings in files whose
         ]),
     );
     for (const path of paths) await writeFile(join(root, path), '# Title\n');
-    const correctedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const correctedOutput = await spawnGspot(root, commandArguments);
     expect(parsePassingReport(correctedOutput).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: '' }]);
 });
 
@@ -152,21 +137,13 @@ test('markdownlint reads an MDX page from after its import and export blocks', a
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: { 'gspot.toml': buildSandboxSettings(['markdown'], { level: 'all' }), ...MDX_FILES },
     });
-    const command = ['check', ...Object.keys(MDX_FILES), '--only', 'markdown/markdownlint', '--json'];
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const commandArguments = ['check', ...Object.keys(MDX_FILES), '--only', 'markdown/markdownlint', '--json'];
+    const failed = parseRunResult(await spawnGspot(root, commandArguments));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap((check) => check.findings)).toStrictEqual([
         matchFields({ file: 'untitled.mdx', line: 3, rule: 'MD041' }),
     ]);
     await writeFile(join(root, 'untitled.mdx'), MDX_FILES['untitled.mdx'].replace('The page', '# Notice\n\nThe page'));
-    const corrected = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const corrected = await spawnGspot(root, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: '' }]);
 });

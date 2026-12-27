@@ -3,14 +3,12 @@ import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
@@ -30,12 +28,7 @@ const hasSwiftformatBuild = findMissingBuild(getTool(readConfigurations().values
 const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
 async function readFormatFindings(root: string, code: 0 | 1) {
-    const result = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const result = parseRunResult(await spawnGspot(root, ['check', '--only', 'swift/swiftformat', '--json']));
     expect(result.code, result.stdout + result.stderr).toBe(code);
     expect(result.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: code === 0 ? 'passed' : 'failed' },
@@ -53,10 +46,7 @@ test.skipIf(!hasSwiftformatBuild)('swiftformat keeps the source header when it f
             'Sources/App/Greeting.swift': SOURCE_HEADER + CLEAN_SWIFT.replace('func greeting', 'func   greeting'),
         },
     });
-    const fixed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--fix'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const fixed = await spawnGspot(root, ['check', '--only', 'swift/swiftformat', '--fix']);
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
     expect(await readFile(path, 'utf8')).toBe(SOURCE_HEADER + CLEAN_SWIFT);
 });
@@ -83,10 +73,7 @@ test.skipIf(!hasSwiftformatBuild)('at level all, SwiftFormat reports and fixes S
     expect(await readFormatFindings(root, 1)).toStrictEqual(
         BLOCK_COMMENT_FINDINGS.map(([line, column, rule]) => ['Value.swift', line, column, rule]),
     );
-    const corrected = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--json', '--fix'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const corrected = await spawnGspot(root, ['check', '--only', 'swift/swiftformat', '--json', '--fix']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(await readFormatFindings(root, 0)).toStrictEqual([]);
     expect(await readFile(join(root, 'Value.swift'), 'utf8')).toBe(FORMATTED_DOCS_SOURCE);
@@ -103,10 +90,7 @@ test.skipIf(!hasSwiftformatBuild)(
         await writeSandboxFiles(root);
         const found = await readFormatFindings(root, 1);
         expect(found).toStrictEqual(INLINE_COMMENT_FINDINGS.map(([line, rule]) => ['Value.swift', line, 1, rule]));
-        const corrected = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--json', '--fix'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        );
+        const corrected = await spawnGspot(root, ['check', '--only', 'swift/swiftformat', '--json', '--fix']);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(await readFormatFindings(root, 0)).toStrictEqual([]);
         expect(await readFile(join(root, 'Value.swift'), 'utf8')).toBe(FORMATTED_INLINE_DOCS);

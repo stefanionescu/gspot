@@ -8,14 +8,12 @@ import { compareText } from '#cli/system/text/order.ts';
 import { tsconfigSchema } from '#tests/schemas/setup.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import workspacePackage from '#root-package' with { type: 'json' };
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 
 import {
     NEXT_PACKAGE,
@@ -58,23 +56,13 @@ test('nextjs/tsc generates types and checks a referenced project without writing
     await using _sourceChange = await changeSandbox(installedSandbox(), {
         files: { ...REFERENCE_PROJECT_FILES, 'tsconfig.json': authored },
     });
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'nextjs/tsc', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(root, ['check', '--only', 'nextjs/tsc', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks).toMatchObject([
         { check: 'nextjs/tsc', status: 'failed', findings: [REFERENCED_PROJECT_FINDING] },
     ]);
     await writeFile(join(root, 'compiler-ref/source.ts'), 'export const value: number = 1;\n');
-    const corrected = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'nextjs/tsc', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const corrected = parseRunResult(await spawnGspot(root, ['check', '--only', 'nextjs/tsc', '--json']));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks).toMatchObject([{ check: 'nextjs/tsc', status: 'passed', findings: [] }]);
     expect(await readFile(join(root, 'tsconfig.json'), 'utf8')).toBe(authored);

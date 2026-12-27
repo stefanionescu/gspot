@@ -153,11 +153,11 @@ test.each(['*', '?'])('a literal %s and a matching sibling require an explicit s
         [name]: 'One.\n',
         'acb.txt': 'Two.\n',
     });
-    const command = ['ignore', 'structure/lone-files', '--reason', 'Test data', '--paths'];
-    const failure = await assertRefusalWithoutWrites(sandbox.path, [...command, name], 'arguments');
+    const commandArguments = ['ignore', 'structure/lone-files', '--reason', 'Test data', '--paths'];
+    const failure = await assertRefusalWithoutWrites(sandbox.path, [...commandArguments, name], 'arguments');
     expect(failure.message).toContain(literal);
     expect(failure.message).toContain('acb.txt');
-    const explicit = await runGspot(sandbox.path, [...command, literal]);
+    const explicit = await runGspot(sandbox.path, [...commandArguments, literal]);
     expect(explicit.code, explicit.stdout + explicit.stderr).toBe(0);
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
     expect(parse(written)).toMatchObject({

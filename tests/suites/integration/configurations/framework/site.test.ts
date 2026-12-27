@@ -7,13 +7,11 @@ import { pathOutputSchema } from '#tests/schemas/setup.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { SITE_BUILD } from '#tests/setup/system/programs.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SITE_SANDBOX,
@@ -42,12 +40,7 @@ test.each([...OUTPUT_CASES])(
         });
 
         const fileUrl = isWindows ? 'file:///' : 'file://';
-        const failed = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', check, '--json'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const failed = parseRunResult(await spawnGspot(root, ['check', '--only', check, '--json']));
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
         expect(
             failed.report.checks
@@ -55,10 +48,7 @@ test.each([...OUTPUT_CASES])(
                 .map((finding) => ({ ...finding, message: finding.message.replaceAll(fileUrl, '{file-url}') })),
         ).toMatchObject([...findings]);
         for (const [path, text] of Object.entries(corrected)) await writeFile(join(root, path), text);
-        const passedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', check, '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
+        const passedOutput = await spawnGspot(root, ['check', '--only', check, '--json']);
         expect(parsePassingReport(passedOutput).checks).toMatchObject([{ check, scope: '' }]);
     },
 );
@@ -81,12 +71,7 @@ test.each([...BUILT_HTML_SITES])(
             },
         });
 
-        const checked = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const checked = parseRunResult(await spawnGspot(root, ['check', '--json', '--only', 'site/html-validate']));
         expect(checked.code, checked.stdout + checked.stderr).toBe(1);
         expect(checked.report.checks).toMatchObject([
             { scope: 'app', status: 'passed', findings: [] },
@@ -97,12 +82,7 @@ test.each([...BUILT_HTML_SITES])(
             },
         ]);
         await writeFile(join(root, 'other/page.html'), ALT_TEXT_PAGE);
-        const corrected = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const corrected = parseRunResult(await spawnGspot(root, ['check', '--json', '--only', 'site/html-validate']));
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.report.checks).toMatchObject([
             { scope: 'app', status: 'passed', findings: [] },
@@ -124,12 +104,7 @@ test('HTML Validate reports all 400 missing alt attributes in a built page', asy
         },
     });
 
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'site/html-validate', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(root, ['check', '--only', 'site/html-validate', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     const findings = failed.report.checks.flatMap((result) => result.findings);
     expect({ count: findings.length, last: findings.at(-1) }).toMatchObject({
@@ -151,14 +126,14 @@ const siteFiles = {
     'child/src/index.html': '<p>Child</p>',
     'other/readme.txt': 'A separate project.',
 };
-const siteCheck = [process.execPath, CLI_BIN, 'check', '--only', 'site/build', '--verbose', '--json'];
+const SITE_CHECK_ARGUMENTS = ['check', '--only', 'site/build', '--verbose', '--json'];
 
 test.each(['', 'child/'])('site/build explains and runs for an HTML change under %s', async (prefix) => {
     const page = `${prefix}src/index.html`;
     const scope = prefix.slice(0, -1);
     await using sandbox = await createGitSandbox(siteFiles, { commit: true });
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const output = await spawnCommand([process.execPath, CLI_BIN, 'explain', page, '--json'], options);
+
+    const output = await spawnGspot(sandbox.path, ['explain', page, '--json']);
     expect(output.code, output.stdout + output.stderr).toBe(0);
     const explanation = pathOutputSchema.parse(JSON.parse(output.stdout));
     expect(explanation.scope).toBe(scope);
@@ -170,7 +145,7 @@ test.each(['', 'child/'])('site/build explains and runs for an HTML change under
     await writeFile(join(sandbox.path, page), marker);
     runGitStep(sandbox.path, ['add', page]);
     for (const paths of [[page], ['--staged'], []]) {
-        const result = await spawnCommand([...siteCheck, ...paths], options);
+        const result = await spawnGspot(sandbox.path, [...SITE_CHECK_ARGUMENTS, ...paths]);
         expect(result.code, result.stdout + result.stderr).toBe(1);
         const { checks } = parseRunResult(result).report;
         const row = checks.find((each) => each.scope === scope);
@@ -185,10 +160,7 @@ test.each(['', 'child/'])('site/build explains and runs for an HTML change under
 
 test('site/build skips files in a scope that removed the site configuration', async () => {
     await using sandbox = await createGitSandbox(siteFiles, { commit: true });
-    const unrelated = await spawnCommand([...siteCheck, 'other/readme.txt'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const unrelated = await spawnGspot(sandbox.path, [...SITE_CHECK_ARGUMENTS, 'other/readme.txt']);
     expect(unrelated.code, unrelated.stdout + unrelated.stderr).toBe(0);
     expect(parseRunResult(unrelated).report.checks.filter((row) => row.status !== 'skipped')).toStrictEqual([]);
 });
@@ -199,10 +171,7 @@ test.each(['', 'child/'])('site/build runs for a staged HTML deletion under %s',
     await using sandbox = await createGitSandbox(siteFiles, { commit: true });
     await unlink(join(sandbox.path, page));
     runGitStep(sandbox.path, ['add', '-u', page]);
-    const deleted = await spawnCommand([...siteCheck, '--staged'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const deleted = await spawnGspot(sandbox.path, [...SITE_CHECK_ARGUMENTS, '--staged']);
     expect(deleted.code, deleted.stdout + deleted.stderr).toBe(1);
     const report = parseRunResult(deleted).report;
     expect(report.checks.find((row) => row.scope === scope)).toMatchObject({

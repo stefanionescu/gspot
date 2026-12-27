@@ -19,8 +19,8 @@ test('Ruff alone reports an unused import, and basedpyright still reports the ty
         files: sourceFiles,
     });
 
-    const command = ['check', '--only', 'python/ruff,python/basedpyright', '--json'];
-    const checked = await run(root, command);
+    const commandArguments = ['check', '--only', 'python/ruff,python/basedpyright', '--json'];
+    const checked = await run(root, commandArguments);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(
         parseRunResult(checked).report.checks.flatMap(({ findings }) =>
@@ -37,7 +37,7 @@ test('Ruff alone reports an unused import, and basedpyright still reports the ty
 TOTAL: int = 1
 `,
     );
-    const corrected = await run(root, command);
+    const corrected = await run(root, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([
         { check: 'python/basedpyright', scope: '' },
         { check: 'python/ruff', scope: '' },

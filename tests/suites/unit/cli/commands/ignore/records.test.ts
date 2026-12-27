@@ -179,8 +179,8 @@ test('accepting the printed import ID leaves the second permission visible', asy
     await using sandbox = await createGitSandbox({ ...APP_RULE_FILES, 'gspot.toml': settings }, { commit: true });
     const changed = settings.replace('name = "core"', 'name = "core"\ncan_import = ["store", "app"]');
     await writeFile(join(sandbox.path, 'gspot.toml'), changed);
-    const command = ['check', '--only', check, '--json'];
-    const first = await runGspot(sandbox.path, command);
+    const commandArguments = ['check', '--only', check, '--json'];
+    const first = await runGspot(sandbox.path, commandArguments);
     expect(first.code, first.stdout + first.stderr).toBe(1);
     const report = parseRunResult(first).report;
     const id = report.checks[0]?.findings[0]?.fingerprint;
@@ -190,7 +190,7 @@ test('accepting the printed import ID leaves the second permission visible', asy
     expect(refusal.message).toContain('change ID');
     const accepted = await runGspot(sandbox.path, [...ignore, id!]);
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
-    const again = await runGspot(sandbox.path, command);
+    const again = await runGspot(sandbox.path, commandArguments);
     expect(again.code, again.stdout + again.stderr).toBe(1);
     expect(parseRunResult(again).report.checks).toMatchObject([
         { check, status: 'failed', findings: [{ fingerprint: 'import-rule:core->app' }] },

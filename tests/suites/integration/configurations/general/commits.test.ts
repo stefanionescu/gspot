@@ -3,8 +3,6 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
@@ -12,15 +10,12 @@ import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { test, expect, describe, beforeAll, beforeEach } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { COMMIT_MESSAGES, UNTYPED_MESSAGE_RULES } from '#tests/config/integration/general.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 async function assertDraftCheck(root: string, draft: string, rules: string[] = []): Promise<void> {
-    const command = ['check', '--only', 'commits/commitlint', '--json', '--hook', 'commit-msg', '--', draft];
-    const checked = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const commandArguments = ['check', '--only', 'commits/commitlint', '--json', '--hook', 'commit-msg', '--', draft];
+    const checked = await spawnGspot(root, commandArguments);
     expect(checked.code, checked.stdout + checked.stderr).toBe(rules.length === 0 ? 0 : 1);
     const report = parseRunResult(checked).report;
     expect(report.checks).toMatchObject([
@@ -65,10 +60,7 @@ test('commitlint accepts exact folder-name scopes or no scope and reports bad me
     const settingsPath = join(sandbox.path, 'gspot.toml');
     commitAll(sandbox.path);
 
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const draft = join(sandbox.path, 'draft.txt');
     for (const { message, rule } of COMMIT_MESSAGES) {
@@ -108,11 +100,11 @@ describe('a repository with the commit hooks installed', () => {
 
     test('commitlint-pushed names only the invalid middle commit of a range', async () => {
         const { root } = installedSandbox();
-        const command = ['check', '--only', 'commits/commitlint-pushed', '--json'];
-        const accepted = await installedSandbox().run(root, command);
+        const commandArguments = ['check', '--only', 'commits/commitlint-pushed', '--json'];
+        const accepted = await installedSandbox().run(root, commandArguments);
         expect(parsePassingReport(accepted).checks).toMatchObject([{ check: 'commits/commitlint-pushed', scope: '' }]);
         const { base, pushed } = await commitInvalidMessage(root);
-        const range = await installedSandbox().run(root, [...command, '--base', base]);
+        const range = await installedSandbox().run(root, [...commandArguments, '--base', base]);
         expect(range.code, range.stdout + range.stderr).toBe(1);
         const { checks } = parseRunResult(range).report;
         expect(checks).toMatchObject([{ check: 'commits/commitlint-pushed', status: 'failed' }]);
@@ -127,10 +119,8 @@ describe('a repository with the commit hooks installed', () => {
         const tree = runGitStep(root, ['rev-parse', 'HEAD^{tree}']);
         const good = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'docs: reviewed']);
         const bad = runGitStep(root, ['commit-tree', tree, '-p', base, '-m', 'Bad message.']);
-        const command = ['check', '--hook', 'pre-push', '--only', 'commits/commitlint-pushed', '--json'];
-        const rejected = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
+        const commandArguments = ['check', '--hook', 'pre-push', '--only', 'commits/commitlint-pushed', '--json'];
+        const rejected = await spawnGspot(root, commandArguments, {
             stdin: `refs/heads/good ${good} refs/heads/good ${base}\nrefs/heads/bad ${bad} refs/heads/bad ${base}\n`,
         });
         expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
@@ -143,9 +133,7 @@ describe('a repository with the commit hooks installed', () => {
         expect(findings.map(({ rule }) => rule)).toStrictEqual([...UNTYPED_MESSAGE_RULES]);
         expect(findings.filter(({ message }) => !message.startsWith(`${bad}: `))).toStrictEqual([]);
         expect(report.revisions[1]!.report.checks[0]!.note).toMatch(/\b1\b/u);
-        const corrected = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
+        const corrected = await spawnGspot(root, commandArguments, {
             stdin: `refs/heads/good ${good} refs/heads/good ${base}\n`,
         });
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);

@@ -1,12 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { USED_SOURCE, UNUSED_FUNCTION } from '#tests/config/integration/python.ts';
-import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 test('python/vulture reports an unused function at its line and passes once it goes', async () => {
     await using sandbox = await createGitSandbox({
@@ -14,15 +12,15 @@ test('python/vulture reports an unused function at its line and passes once it g
         'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = []\n',
         'totals.py': USED_SOURCE + UNUSED_FUNCTION,
     });
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'python/vulture', '--json'];
-    const failed = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'python/vulture', '--json'];
+    const failed = await spawnGspot(sandbox.path, commandArguments);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     const failedRows = listFindingRows(parseRunResult(failed).report);
     expect(failedRows).toStrictEqual([{ file: 'totals.py', line: 12, rule: 'unused-function' }]);
     await writeFile(join(sandbox.path, 'totals.py'), USED_SOURCE);
-    const corrected = await spawnCommand(command, options);
+    const corrected = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'python/vulture', scope: '' }]);
 });

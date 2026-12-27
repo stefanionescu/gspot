@@ -3,12 +3,10 @@ import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { changeSandbox, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SPELLING_SANDBOX,
@@ -23,12 +21,7 @@ async function runTyposCheck(files: Record<string, string>) {
     await using _sourceChange = await writeSandboxChanges(sandbox, {
         files,
     });
-    const checked = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'spelling/typos', '--json'], {
-            cwd: sandbox.root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const checked = parseRunResult(await spawnGspot(sandbox.root, ['check', '--only', 'spelling/typos', '--json']));
     return {
         ...checked,
         files: checked.report.checks
@@ -145,10 +138,7 @@ test('typos keeps its excluded paths for a file named on the command line', asyn
     });
 
     const excluded = parseRunResult(
-        await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'spelling/typos', '--json', '--', 'assets/mark.svg'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-        ),
+        await spawnGspot(root, ['check', '--only', 'spelling/typos', '--json', '--', 'assets/mark.svg']),
     );
     expect(excluded.code, excluded.stdout + excluded.stderr).toBe(0);
     expect(excluded.report.checks).toMatchObject([{ check: 'spelling/typos', status: 'passed', fileCount: 1 }]);

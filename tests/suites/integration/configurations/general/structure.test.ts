@@ -49,11 +49,11 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
             'metadata/second.json': DUPLICATED_METADATA,
         },
     });
-    const command = ['check', '--only', 'structure/jscpd', '--json'];
-    const jsonCopies = await run(root, command);
+    const commandArguments = ['check', '--only', 'structure/jscpd', '--json'];
+    const jsonCopies = await run(root, commandArguments);
     expect(jsonCopies.code, jsonCopies.stdout + jsonCopies.stderr).toBe(0);
     await writeFile(join(root, 'scripts/second.sh'), firstScript.replaceAll('count_first', 'count_second'));
-    const copiedScript = await run(root, command);
+    const copiedScript = await run(root, commandArguments);
     expect(copiedScript.code, copiedScript.stdout + copiedScript.stderr).toBe(1);
     expect(parseRunResult(copiedScript).report.checks).toMatchObject([
         {
@@ -71,7 +71,7 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
         },
     ]);
     await writeFile(join(root, 'scripts/second.sh'), '#!/usr/bin/env bash\nprintf "Independent task\\n"\n');
-    const corrected = await run(root, command);
+    const corrected = await run(root, commandArguments);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     const correctedChecks = parseRunResult(corrected).report.checks;
     expect(correctedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);

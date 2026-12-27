@@ -2,12 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { CLEAN_SVELTE, SVELTE_CASES, SVELTE_SANDBOX } from '#tests/config/integration/components.ts';
 
@@ -23,12 +21,7 @@ test('Prettier reports and fixes a Svelte component through the Svelte plugin', 
         files: { 'src/Greeting.svelte': CLEAN_SVELTE.replace('<p>', '<p     >') },
     });
 
-    const loose = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const loose = parseRunResult(await spawnGspot(root, ['check', '--only', 'format/prettier', '--json']));
     expect(loose.code, loose.stdout + loose.stderr).toBe(1);
     expect(loose.report.checks).toMatchObject([
         {
@@ -37,10 +30,7 @@ test('Prettier reports and fixes a Svelte component through the Svelte plugin', 
             findings: [matchFields({ file: 'src/Greeting.svelte' })],
         },
     ]);
-    const fixed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--fix', '--only', 'format/prettier'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const fixed = await spawnGspot(root, ['check', '--fix', '--only', 'format/prettier']);
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
     expect(await readFile(path, 'utf8')).toBe(CLEAN_SVELTE);
 });

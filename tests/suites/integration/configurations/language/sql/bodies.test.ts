@@ -1,11 +1,9 @@
 import { test, expect } from 'bun:test';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { SQL_SANDBOX } from '#tests/config/integration/sqlfluff.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { CLI_BIN, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 
 import {
     BODY_CONTROLS,
@@ -27,12 +25,7 @@ test('SQLFluff reads the SQL inside a Postgres function body, without a fix or a
             'items.sql': BODY_QUERY_SOURCE,
         },
     });
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', 'items.sql', '--only', 'sql/sqlfluff', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(root, ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 1, status: 'failed' }]);
     expect(
@@ -48,13 +41,8 @@ test('SQLFluff reports a bare JOIN in a function body only at level all, which r
             'items.sql': BODY_JOIN_SOURCE,
         },
     });
-    const command = ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json'];
-    const defaultLevel = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const commandArguments = ['check', 'items.sql', '--only', 'sql/sqlfluff', '--json'];
+    const defaultLevel = parseRunResult(await spawnGspot(root, commandArguments));
     expect(defaultLevel.code, defaultLevel.stdout + defaultLevel.stderr).toBe(1);
     expect(listFindingRows(defaultLevel.report)).toMatchObject(
         BODY_QUERY_FINDINGS.map(({ line, rule }) => ({ line, rule })),
@@ -64,12 +52,7 @@ test('SQLFluff reports a bare JOIN in a function body only at level all, which r
             'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
         },
     });
-    const allLevel = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const allLevel = parseRunResult(await spawnGspot(root, commandArguments));
     expect(allLevel.code, allLevel.stdout + allLevel.stderr).toBe(1);
     expect(allLevel.report.checks).toMatchObject([
         { check: 'sql/sqlfluff', scope: '', fileCount: 1, status: 'failed' },
@@ -113,12 +96,7 @@ test('SQLFluff lints the expressions of a PL/pgSQL body at their line and column
             'walk.sql': BODY_EXPRESSIONS_SQL,
         },
     });
-    const checked = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', 'walk.sql', '--only', 'sql/sqlfluff', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const checked = parseRunResult(await spawnGspot(root, ['check', 'walk.sql', '--only', 'sql/sqlfluff', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 1, status: 'failed' }]);
     expect(listFindingRows(checked.report)).toStrictEqual([...BODY_EXPRESSION_FINDINGS]);

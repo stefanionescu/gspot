@@ -5,7 +5,6 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
@@ -15,7 +14,7 @@ import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 import {
-    CLI_BIN,
+    spawnGspot,
     parseRunResult,
     listFindingRows,
     parsePassingReport,
@@ -80,8 +79,8 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
         files: sourceFiles,
     });
 
-    const command = ['--only', 'python/ruff', '--json'];
-    const failed = await run(root, ['check', 'app/tests/test_example.py', ...command]);
+    const commandArguments = ['--only', 'python/ruff', '--json'];
+    const failed = await run(root, ['check', 'app/tests/test_example.py', ...commandArguments]);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     const failedRows = listFindingRows(parseRunResult(failed).report);
     expect(failedRows).toStrictEqual([{ file: 'app/tests/test_example.py', line: 6, rule: 'PT001' }]);
@@ -89,11 +88,11 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
         join(root, 'app/tests/test_example.py'),
         PYTEST_SAMPLE.replace('@pytest.fixture()', '@pytest.fixture'),
     );
-    const corrected = await run(root, ['check', 'app/tests/test_example.py', ...command]);
+    const corrected = await run(root, ['check', 'app/tests/test_example.py', ...commandArguments]);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'python/ruff', scope: 'app' }]);
     for (const path of ['app/__init__.py', 'app/tests/test_example.py'])
         await writeFile(join(root, path), '"""An assertion example."""\n\nassert True\n');
-    const rootAssertion = await run(root, ['check', 'app/__init__.py', ...command]);
+    const rootAssertion = await run(root, ['check', 'app/__init__.py', ...commandArguments]);
     expect(rootAssertion.code, rootAssertion.stderr).toBe(1);
     const rootAssertionRows = listFindingRows(parseRunResult(rootAssertion).report);
     expect(rootAssertionRows).toStrictEqual([{ file: 'app/__init__.py', line: 3, rule: 'S101' }]);
@@ -165,14 +164,14 @@ requires-python = "${requires}"
         files: sourceFiles,
     });
 
-    const command = ['check', '--only', 'python/ruff', '--json'];
-    const checked = await run(root, command);
+    const commandArguments = ['check', '--only', 'python/ruff', '--json'];
+    const checked = await run(root, commandArguments);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     const checkedScopes = listScopeRules(parseRunResult(checked).report);
     expect(checkedScopes).toStrictEqual(
         Object.fromEntries(RUFF_VERSION_CASES.map(({ scope, rules }) => [scope, { status: 'failed', rules }])),
     );
-    const fixed = await run(root, [...command, '--fix']);
+    const fixed = await run(root, [...commandArguments, '--fix']);
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
     const fixedScopes = listScopeRules(parseRunResult(fixed).report);
     expect(fixedScopes).toStrictEqual({
@@ -189,15 +188,15 @@ requires-python = "${requires}"
 test('Ruff from the installed environment reports a staged Python finding while the working tree differs', async () => {
     await using sandbox = await createGitSandbox({});
     await using _project = await createPythonProject(sandbox.path, { indexFile: 'pyproject.toml' });
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'source.py'), 'import os\nimport sys\n');
     runGitStep(sandbox.path, ['add', 'source.py']);
     await writeFile(join(sandbox.path, 'source.py'), 'VALUE = 1\n');
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'python/ruff', '--json'];
-    const staged = await spawnCommand([...command, '--staged'], options);
+    const commandArguments = ['check', '--only', 'python/ruff', '--json'];
+    const staged = await spawnGspot(sandbox.path, [...commandArguments, '--staged']);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
     expect(parseRunResult(staged).report.checks).toMatchObject([
         {
@@ -209,7 +208,7 @@ test('Ruff from the installed environment reports a staged Python finding while 
             ],
         },
     ]);
-    const working = await spawnCommand(command, options);
+    const working = await spawnGspot(sandbox.path, commandArguments);
     expect(working.code, working.stdout + working.stderr).toBe(0);
     expect(parseRunResult(working).report.checks).toMatchObject([{ check: 'python/ruff', status: 'passed' }]);
 });

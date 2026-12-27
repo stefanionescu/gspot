@@ -29,11 +29,11 @@ test('a pre-push check in a shallow clone refuses commits/commitlint-pushed and 
     const selected = readHeadCommit(source)!;
     runGitStep(sandbox.path, ['clone', '--depth=1', pathToFileURL(source).href, 'checkout']);
     const checkout = join(sandbox.path, 'checkout');
-    const command = ['check', '--hook', 'pre-push', '--json', '--only', 'commits/commitlint-pushed'];
+    const commandArguments = ['check', '--hook', 'pre-push', '--json', '--only', 'commits/commitlint-pushed'];
     const remote = ['--', 'unseen', 'unused'];
     const input = { stdin: `refs/heads/main ${selected} refs/heads/main ${'0'.repeat(selected.length)}\n` };
     runGitStep(checkout, ['remote', 'add', 'unseen', pathToFileURL(source).href]);
-    const refused = await runGspot(checkout, [...command, ...remote], {}, input);
+    const refused = await runGspot(checkout, [...commandArguments, ...remote], {}, input);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     const { message } = JSON.parse(refused.stdout) as CommandFailureJson;
     expect(message).toContain('commits/commitlint-pushed');

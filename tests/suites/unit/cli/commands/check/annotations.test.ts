@@ -24,9 +24,9 @@ test('GitHub Actions fences untrusted report text with a unique token and leaves
         'gspot.toml': buildSandboxSettings([], { tables }),
         'source.txt': 'Input.\n',
     });
-    const command = ['check', '--only', 'project/output'];
-    const ordinary = await runGspot(sandbox.path, command, { GITHUB_ACTIONS: 'false' });
-    const guarded = await runGspot(sandbox.path, command, { GITHUB_ACTIONS: 'true' });
+    const commandArguments = ['check', '--only', 'project/output'];
+    const ordinary = await runGspot(sandbox.path, commandArguments, { GITHUB_ACTIONS: 'false' });
+    const guarded = await runGspot(sandbox.path, commandArguments, { GITHUB_ACTIONS: 'true' });
     const lines = guarded.stdout.trimEnd().split('\n');
     const token = lines[0]!.replace('::stop-commands::', '');
     expect(token).toMatch(/^[\da-f-]{36}$/u);
@@ -41,9 +41,9 @@ test('GitHub Actions fences untrusted report text with a unique token and leaves
             .join('\n')
             .replaceAll(/\b\d+\.\ds\b/gu, '0.0s'),
     ).toBe(ordinary.stdout.trimEnd().replaceAll(/\b\d+\.\ds\b/gu, '0.0s'));
-    const repeated = await runGspot(sandbox.path, command, { GITHUB_ACTIONS: 'true' });
+    const repeated = await runGspot(sandbox.path, commandArguments, { GITHUB_ACTIONS: 'true' });
     expect(repeated.stdout.split('\n', 1)[0]).not.toBe(lines[0]);
-    const json = await runGspot(sandbox.path, [...command, '--json'], { GITHUB_ACTIONS: 'true' });
+    const json = await runGspot(sandbox.path, [...commandArguments, '--json'], { GITHUB_ACTIONS: 'true' });
     expect(json.code).toBe(1);
     expect(parseRunResult(json).report.checks[0]?.findings.map(({ message }) => message)).toStrictEqual([
         '::error::forged',

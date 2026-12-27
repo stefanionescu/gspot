@@ -191,8 +191,8 @@ test('--only names the missing scope and runs after that folder is restored', as
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { scopes, level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
     });
-    const command = ['check', '--only', 'sql/keywords', '--json'];
-    const missing = await runGspot(sandbox.path, command);
+    const commandArguments = ['check', '--only', 'sql/keywords', '--json'];
+    const missing = await runGspot(sandbox.path, commandArguments);
     expect(missing.code).toBe(2);
     expect(JSON.parse(missing.stdout)).toMatchObject({
         error: 'arguments',
@@ -203,7 +203,7 @@ test('--only names the missing scope and runs after that folder is restored', as
     expect(help.stdout).toContain('sql/keywords');
     await mkdir(join(sandbox.path, 'db'));
     await writeFile(join(sandbox.path, 'db/example.sql'), 'SELECT 1;\n');
-    const restored = await runGspot(sandbox.path, command);
+    const restored = await runGspot(sandbox.path, commandArguments);
     expect(restored.code, restored.stdout + restored.stderr).toBe(0);
     expect(parseRunResult(restored).report.checks).toMatchObject([
         { check: 'sql/keywords', scope: 'db', status: 'passed' },

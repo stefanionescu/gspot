@@ -4,12 +4,10 @@ import { test, expect } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     UNTESTED_SOURCE,
@@ -41,12 +39,7 @@ test('vitest/tests reports coverage under its limit and passes after the fix, in
     await using sandbox = await createVitestProject('[coverage]\nmin_line_percent = 100\nmin_function_percent = 100\n');
     const source = join(sandbox.path, 'app/src/public.ts');
     await writeFile(source, UNTESTED_SOURCE);
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const failed = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(
         failed.report.checks.map(({ scope, status, findings }) => ({
@@ -66,12 +59,7 @@ test('vitest/tests reports coverage under its limit and passes after the fix, in
         },
     ]);
     await writeFile(source, VITEST_PROJECT_FILES['src/public.ts']);
-    const corrected = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const corrected = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'passed' },
@@ -91,12 +79,7 @@ test('vitest/tests at the root leaves out a nested scope with its own config tha
             "import { expect, test } from 'vitest';\ntest('fails', () => { expect(1).toBe(2); });\n",
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    const checked = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const checked = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']));
     expect(checked.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: 'passed' },
         { scope: 'packages/a', status: 'failed' },
@@ -120,10 +103,7 @@ test('writes a marker', () => { writeFileSync(${JSON.stringify(path)}, ''); });
 `,
         });
     }
-    const checked = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const checked = await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']);
     expect(parsePassingReport(checked).checks).toMatchObject([
         { check: 'vitest/tests', scope: '' },
         { check: 'vitest/tests', scope: 'app' },
@@ -140,17 +120,11 @@ test('vitest/tests runs when only a template that a test reads changes, and name
     });
     commitAll(sandbox.path);
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    const passed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'vitest/tests', '--json'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const passed = await spawnGspot(sandbox.path, ['check', '--only', 'vitest/tests', '--json']);
     expect(parsePassingReport(passed).checks).toMatchObject([{ check: 'vitest/tests', scope: '' }]);
     await writeFile(join(sandbox.path, 'src/template.html'), REMINDER_TEMPLATE_EDIT);
     const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--base', 'HEAD', '--only', 'vitest/tests', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
+        await spawnGspot(sandbox.path, ['check', '--base', 'HEAD', '--only', 'vitest/tests', '--json']),
     );
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file))).toStrictEqual([

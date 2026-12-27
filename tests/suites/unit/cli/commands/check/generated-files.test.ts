@@ -16,7 +16,7 @@ import { stat, chmod, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { runGspot, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { writeSandboxFiles, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
-const GENERATED_FILES_CHECK = ['check', '--only', 'gspot/generated-files', '--json'] as const;
+const GENERATED_FILES_CHECK_ARGUMENTS = ['check', '--only', 'gspot/generated-files', '--json'] as const;
 
 /**
 Build a sandbox with one import rule, its generated files, and fresh tool lockfiles, so that `gspot/generated-files`
@@ -74,9 +74,7 @@ test('generated-files adds repeatable diffs only under verbose and never execute
     const authored = 'throw new Error("The check executed authored configuration.");\n';
     await chmod(join(sandbox.path, path), 0o644);
     await writeFile(join(sandbox.path, path), authored);
-    const concise = parseRunResult(
-        await runGspot(sandbox.path, ['check', '--only', 'gspot/generated-files', '--json']),
-    );
+    const concise = parseRunResult(await runGspot(sandbox.path, GENERATED_FILES_CHECK_ARGUMENTS));
     expect(concise.code).toBe(1);
     const finding = concise.report.checks.flatMap(({ findings }) => findings).find(({ file }) => file === path);
     expect(finding).toMatchObject({ file: path, rule: 'changed' });
@@ -127,7 +125,7 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
     );
     const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
 
-    const fixed = parseRunResult(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK, '--fix']));
+    const fixed = parseRunResult(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK_ARGUMENTS, '--fix']));
 
     expect({ code: fixed.code, fixes: fixed.report.fixes, findings: listFindingRows(fixed.report) }).toStrictEqual({
         code: 0,
@@ -143,7 +141,7 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
     using session = await openSession(sandbox.path);
     const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     expect({ written, updated, deleted }).toStrictEqual({ written: [], updated: [], deleted: [] });
-    const checked = parseRunResult(await runGspot(sandbox.path, GENERATED_FILES_CHECK));
+    const checked = parseRunResult(await runGspot(sandbox.path, GENERATED_FILES_CHECK_ARGUMENTS));
     expect({ code: checked.code, findings: listFindingRows(checked.report) }).toStrictEqual({ code: 0, findings: [] });
 });
 
@@ -154,7 +152,7 @@ test('a plain check reports the stale generated file as fixable and leaves every
     const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const before = await readTree(sandbox.path);
 
-    const checked = parseRunResult(await runGspot(sandbox.path, GENERATED_FILES_CHECK));
+    const checked = parseRunResult(await runGspot(sandbox.path, GENERATED_FILES_CHECK_ARGUMENTS));
 
     expect(checked.code).toBe(1);
     expect(
@@ -172,7 +170,7 @@ test('check --fix leaves a stale tool lockfile to gspot install', async () => {
     await writeFile(join(sandbox.path, lockfile), '{}\n');
     const before = await readTree(sandbox.path);
 
-    const fixed = parseRunResult(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK, '--fix']));
+    const fixed = parseRunResult(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK_ARGUMENTS, '--fix']));
 
     expect(fixed.code).toBe(1);
     expect(

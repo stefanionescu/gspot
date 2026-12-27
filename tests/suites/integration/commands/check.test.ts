@@ -2,10 +2,8 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { JSON_FILE_OUTPUT } from '#tests/config/engine/run.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 for (const placeholder of ['{file}', '{files}']) {
@@ -43,10 +41,7 @@ for (const placeholder of ['{file}', '{files}']) {
                 'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
                 'input.sql': 'SELECT 1;\n',
             });
-            const result = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', id, '--json'], {
-                cwd: sandbox.path,
-                env: { ...GSPOT_ENVIRONMENT },
-            });
+            const result = await spawnGspot(sandbox.path, ['check', '--only', id, '--json']);
             expect(result.code, result.stdout + result.stderr).toBe(exit);
             const report = parseRunResult(result).report;
             expect(report.exitCode).toBe(exit);

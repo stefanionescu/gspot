@@ -6,17 +6,15 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { rm, chmod, readFile, writeFile } from 'node:fs/promises';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { installValePackages } from '#cli/tools/installers/vale.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PREVIOUS_BYTES, VALE_PACKAGES_INI } from '#tests/config/setup/configurations.ts';
 
@@ -32,25 +30,12 @@ const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 test('gspot install restores deleted Vale dictionaries, and prose/vale passes again', async () => {
     const { root } = installedSandbox();
     await rm(join(root, GSPOT_PATHS.valePackages, 'config', 'dictionaries'), { recursive: true });
-    const broken = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const broken = parseRunResult(await spawnGspot(root, ['check', '--only', 'prose/vale', '--json']));
     expect(broken.code, 'a Vale that cannot run is an error, never a pass').toBe(2);
     expect(broken.report.checks).toMatchObject([{ check: 'prose/vale', status: 'missing' }]);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const corrected = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const corrected = parseRunResult(await spawnGspot(root, ['check', '--only', 'prose/vale', '--json']));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks).toMatchObject([{ check: 'prose/vale', status: 'passed', findings: [] }]);
 });
@@ -60,10 +45,7 @@ test('a Vale reinstall for new package releases deletes a package gspot no longe
     await using _change = await changeSandbox(sandbox, AUTHORED_VALE_FILES);
     await writeFile(join(sandbox.root, GSPOT_PATHS.valeReleases), '{}\n');
     await createFileTree(sandbox.root, { [`${GSPOT_PATHS.valePackages}/Retired/terms.yml`]: 'old rule\n' });
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(existsSync(join(sandbox.root, `${GSPOT_PATHS.valePackages}/Retired`))).toBe(false);
     expect(existsSync(join(sandbox.root, GOOGLE_RULE_PATH))).toBe(true);
@@ -80,10 +62,7 @@ test('a Vale reinstall for new package releases replaces an edited package and k
     const previous = await readFile(join(sandbox.root, GOOGLE_RULE_PATH));
     await chmod(join(sandbox.root, GOOGLE_RULE_PATH), 0o644);
     await writeFile(join(sandbox.root, GOOGLE_RULE_PATH), 'edited\n');
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(await readFile(join(sandbox.root, GOOGLE_RULE_PATH))).toStrictEqual(previous);
 });

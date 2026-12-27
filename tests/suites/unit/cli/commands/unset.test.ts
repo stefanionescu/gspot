@@ -107,8 +107,8 @@ test('an unset value can repair missing files and the second run leaves all file
         'gspot.toml': buildSandboxSettings(['sql', 'typescript']),
         'a.sql': 'SELECT 1;\n',
     });
-    const command = ['unset', 'limits.max_file_lines', '--json'];
-    const first = await runGspot(sandbox.path, command);
+    const commandArguments = ['unset', 'limits.max_file_lines', '--json'];
+    const first = await runGspot(sandbox.path, commandArguments);
     expect(first.code, first.stdout + first.stderr).toBe(0);
     const repaired = settingsEditOutputSchema.parse(JSON.parse(first.stdout));
     expect(repaired.changed).toBe(false);
@@ -117,7 +117,7 @@ test('an unset value can repair missing files and the second run leaves all file
     expect(repaired.written).toContain('.editorconfig');
     const path = join(sandbox.path, 'gspot.toml');
     const before = await stat(path);
-    const repeat = await runGspot(sandbox.path, command);
+    const repeat = await runGspot(sandbox.path, commandArguments);
     expect(await stat(path)).toMatchObject({ ino: before.ino, mtimeMs: before.mtimeMs, mode: before.mode });
     expect(repeat.code, repeat.stdout + repeat.stderr).toBe(0);
     expect(settingsEditOutputSchema.parse(JSON.parse(repeat.stdout))).toMatchObject({

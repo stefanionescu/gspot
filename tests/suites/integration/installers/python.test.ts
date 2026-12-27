@@ -3,14 +3,13 @@ import { createHash } from 'node:crypto';
 import { strToU8, zipSync } from 'fflate';
 import { join, basename } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
+import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import { test, expect, afterAll, beforeAll } from 'bun:test';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { readToolProjectFiles } from '#tests/setup/cli/tools.ts';
 import { UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
@@ -39,10 +38,7 @@ afterAll(() => resources.disposeAsync());
 
 async function createPythonIndex(workFolder: string): Promise<Disposable & { url: string }> {
     await using _source = await createPythonProject(workFolder, { indexFile: UV_SETTINGS_FILE });
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: workFolder,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(workFolder, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const binary = join(
         workFolder,
@@ -129,10 +125,7 @@ async function createIndexedPythonProject(root: string): Promise<IndexedPythonPr
     const project = resources.use(
         await createPythonProject(root, { indexFile: UV_SETTINGS_FILE, indexUrl: index.url }),
     );
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const projectFiles = await readToolProjectFiles(root, 'uv');
     const owned = resources.move();
@@ -156,10 +149,7 @@ test('a fresh Python clone with uv.toml installs the locked tools twice without 
     await using sandbox = await createGitSandbox({});
     await using artifacts = await createGitSandbox({});
     await using project = await createPythonProject(sandbox.path, { indexFile: UV_SETTINGS_FILE });
-    const firstInstall = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const firstInstall = await spawnGspot(sandbox.path, ['install']);
     expect(firstInstall.code, firstInstall.stdout + firstInstall.stderr).toBe(0);
     const { projectFile, lockfile } = await readToolProjectFiles(sandbox.path, 'uv');
     const { rootConfiguration } = project;
@@ -168,10 +158,7 @@ test('a fresh Python clone with uv.toml installs the locked tools twice without 
     runGitStep(sandbox.path, ['clone', '--quiet', '--no-local', sandbox.path, clone]);
     expect(existsSync(join(clone, GSPOT_PATHS.pythonEnvironment))).toBe(false);
     for (let round = 0; round < 2; round++) {
-        const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-            cwd: clone,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
+        const installed = await spawnGspot(clone, ['install']);
         expect(installed.code, installed.stdout + installed.stderr).toBe(0);
         expect(runGitStep(clone, ['status', '--porcelain'])).toBe('');
         expect({
@@ -236,10 +223,7 @@ local-extra = { path = "wheels/local_extra-1.0.0-py3-none-any.whl" }
     }
     commitAll(root);
     await writeSandboxFiles(root);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(root, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const python = join(
         root,
@@ -261,10 +245,7 @@ test('apply keeps a conflicted Python lockfile and install repairs it', async ()
     await writeFile(lockfilePath, conflict);
     await writeSandboxFiles(sandbox.path);
     expect(await readFile(lockfilePath, 'utf8')).toBe(conflict);
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     const repaired = await readFile(lockfilePath, 'utf8');
     expect(repaired.replace(UV_RELEASE_CUTOFF_LINE, '')).toBe(
@@ -278,10 +259,7 @@ test('install after a changed release age relocks the Python tools', async () =>
     await using _project = await createIndexedPythonProject(sandbox.path);
     const relocked = [['set', 'dependencies.min_release_age_days', '14'], ['install']];
     for (const commandArguments of relocked) {
-        const output = await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
+        const output = await spawnGspot(sandbox.path, commandArguments);
         expect(output.code, output.stdout + output.stderr).toBe(0);
     }
     expect(await readFile(join(sandbox.path, GSPOT_PATHS.uvLockfile), 'utf8')).toContain('exclude-newer-span = "P14D"');
@@ -297,10 +275,10 @@ test('a repeated install reports No change while a uv-locked project matches its
     const locked = await spawnCommand(['uv', 'lock'], { cwd: sandbox.path });
     expect(locked.code, locked.stdout + locked.stderr).toBe(0);
     commitAll(sandbox.path);
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], options);
+
+    const installed = await spawnGspot(sandbox.path, ['install']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const repeated = await spawnCommand([process.execPath, CLI_BIN, 'install', '--json'], options);
+    const repeated = await spawnGspot(sandbox.path, ['install', '--json']);
     expect(repeated.code, repeated.stdout + repeated.stderr).toBe(0);
     expect(JSON.parse(repeated.stdout)).toMatchObject({ installed: [], written: [], deleted: [], updated: [] });
 });

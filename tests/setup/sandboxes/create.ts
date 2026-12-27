@@ -8,12 +8,11 @@ import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { linkPackages } from '#tests/setup/sandboxes/node-modules.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, runGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
+import { runGspot, spawnGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, markExecutable } from '#tests/setup/system/git.ts';
 import type { Sandbox, SandboxPlan, ProcessOutput, InstalledSandboxPlan } from '#tests/types/setup.ts';
 import { SANDBOX_GITIGNORE, SANDBOX_PACKAGE_JSON, SANDBOX_REMOVAL_REASON } from '#tests/config/setup/sandboxes.ts';
@@ -89,11 +88,7 @@ async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan)
     await runGspotInit(
         {
             root,
-            run: async (cwd, commandArguments) =>
-                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
-                    cwd,
-                    env: { ...GSPOT_ENVIRONMENT },
-                }),
+            run: spawnGspot,
         },
         {
             configurations: plan.configurations,
@@ -131,11 +126,7 @@ export function createSharedSandbox(plan: InstalledSandboxPlan): () => Sandbox {
         await prepareInstalledSandbox(root, plan);
         sandbox = {
             root,
-            run: async (cwd, commandArguments) =>
-                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
-                    cwd,
-                    env: { ...GSPOT_ENVIRONMENT },
-                }),
+            run: spawnGspot,
         };
     });
     afterAll(() => resources.disposeAsync());

@@ -1,9 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
+import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { ESLINT_SANDBOX, DEBUGGER_SAMPLE, JAVASCRIPT_MODULE } from '#tests/config/integration/javascript.ts';
@@ -45,10 +43,7 @@ test('check --fix removes an unused disable comment and leaves the doc comment a
         JAVASCRIPT_MODULE.replace('*/\nexport', '*/\n// eslint-disable-next-line no-console\nexport'),
     );
 
-    const fixed = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--fix', '--only', 'javascript/eslint', 'src/stale.js'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const fixed = await spawnGspot(root, ['check', '--fix', '--only', 'javascript/eslint', 'src/stale.js']);
 
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
     expect(await readFile(path, 'utf8'), fixed.stdout + fixed.stderr).toBe(JAVASCRIPT_MODULE);

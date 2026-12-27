@@ -7,12 +7,10 @@ import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { NGINX_SERVER, NGINX_SCOPE_TABLES, NGINX_INCLUDE_FILES } from '#tests/config/integration/infrastructure.ts';
 
@@ -28,9 +26,9 @@ test.skipIf(!hasLinuxDocker())(
         });
 
         commitAll(sandbox.path);
-        const command = [process.execPath, CLI_BIN, 'check', '--only', 'nginx/syntax', '--json', '--verbose'];
-        const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-        const failed = await spawnCommand(command, options);
+        const commandArguments = ['check', '--only', 'nginx/syntax', '--json', '--verbose'];
+
+        const failed = await spawnGspot(sandbox.path, commandArguments);
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
         const failedFindings = parseRunResult(failed).report.checks.flatMap((check) => check.findings);
         expect(failedFindings).toMatchObject([
@@ -42,7 +40,7 @@ test.skipIf(!hasLinuxDocker())(
             },
         ]);
         await writeFile(join(sandbox.path, 'proxy/conf.d/server.conf'), NGINX_SERVER);
-        const corrected = await spawnCommand(command, options);
+        const corrected = await spawnGspot(sandbox.path, commandArguments);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         const report = parseRunResult(corrected).report;
         expect(report.checks).toMatchObject([
@@ -61,7 +59,7 @@ test.skipIf(!hasLinuxDocker())(
                 '1.29.3-alpine@"',
             ),
         );
-        const unavailable = await spawnCommand(command, options);
+        const unavailable = await spawnGspot(sandbox.path, commandArguments);
         expect(unavailable.code, unavailable.stdout + unavailable.stderr).toBe(2);
         expect(parseRunResult(unavailable).report.checks).toMatchObject([
             { check: 'nginx/syntax', scope: '', status: 'skipped', fileCount: 0 },
@@ -71,7 +69,7 @@ test.skipIf(!hasLinuxDocker())(
             join(sandbox.path, 'gspot.toml'),
             buildSandboxSettings(['nginx'], { tables: NGINX_SCOPE_TABLES, level: 'all' }),
         );
-        const recovered = await spawnCommand(command, options);
+        const recovered = await spawnGspot(sandbox.path, commandArguments);
         expect(recovered.code, recovered.stdout + recovered.stderr).toBe(0);
     },
 );
@@ -96,11 +94,7 @@ http {
         commitAll(sandbox.path);
         const gspot: Sandbox = {
             root: sandbox.path,
-            run: async (cwd, commandArguments) =>
-                await spawnCommand([process.execPath, CLI_BIN, ...commandArguments], {
-                    cwd,
-                    env: { ...GSPOT_ENVIRONMENT },
-                }),
+            run: async (cwd, commandArguments) => await spawnGspot(cwd, commandArguments),
         };
         await runGspotInit(gspot, { configurations: ['nginx'], level: 'all' });
         const result = await runCheckOnChanges(gspot, {

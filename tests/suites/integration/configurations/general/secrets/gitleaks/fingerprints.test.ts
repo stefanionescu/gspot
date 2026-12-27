@@ -8,15 +8,13 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -64,9 +62,7 @@ test.each(['working tree', 'index', 'both'])(
         await createFileTree(sandbox.path, SECRET_FILES);
         if (source !== 'working tree') runGitStep(sandbox.path, ['add', '--', ...Object.keys(SECRET_FILES)]);
         if (source === 'index') await createFileTree(sandbox.path, FIXED_SECRET_FILES);
-        const command = [
-            process.execPath,
-            CLI_BIN,
+        const commandArguments = [
             'check',
             '--only',
             'secrets/gitleaks-staged,secrets/gitleaks-pushed',
@@ -75,8 +71,8 @@ test.each(['working tree', 'index', 'both'])(
             '--base',
             'HEAD',
         ];
-        const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-        const output = await spawnCommand(command, options);
+
+        const output = await spawnGspot(sandbox.path, commandArguments);
         expect(output.code).toBe(1);
         const report = parseRunResult(output).report;
         expect(report.comparison).toStrictEqual({ content: 'working-tree', reference: 'HEAD' });
@@ -90,7 +86,7 @@ test.each(['working tree', 'index', 'both'])(
             cause: 'condition',
             note: expect.stringContaining('commit') as string,
         });
-        const filtered = await spawnCommand([...command, 'identity.py'], options);
+        const filtered = await spawnGspot(sandbox.path, [...commandArguments, 'identity.py']);
         expect(filtered.code).toBe(1);
         const subset = parseRunResult(filtered).report;
         const stagedCheck = subset.checks.find((row) => row.check === 'secrets/gitleaks-staged');
@@ -106,10 +102,14 @@ test.each(['working tree', 'index', 'both'])(
 test('--base keeps findings from an earlier commit after the working copy removes the secret', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     const { base, leaked } = await prepareHistory(sandbox.path);
-    const output = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-pushed', '--base', base, '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const output = await spawnGspot(sandbox.path, [
+        'check',
+        '--only',
+        'secrets/gitleaks-pushed',
+        '--base',
+        base,
+        '--json',
+    ]);
     expect(output.code, output.stderr).toBe(1);
     const report = parseRunResult(output).report;
     assertSecretFindings(
@@ -126,33 +126,29 @@ test('gitleaks reports both staged secrets, hides the tokens, and passes after t
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, SECRET_FILES);
     runGitStep(sandbox.path, ['add', '-A']);
-    const command = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
-    const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
-    const staged = await spawnCommand(command, options);
+    const commandArguments = ['check', '--only', 'secrets/gitleaks-staged', '--json'];
+
+    const staged = await spawnGspot(sandbox.path, commandArguments);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
     const stagedChecks = parseRunResult(staged).report.checks;
     assertSecretFindings(stagedChecks[0], staged.stdout + staged.stderr, '');
     await createFileTree(sandbox.path, FIXED_SECRET_FILES);
     runGitStep(sandbox.path, ['add', '-A']);
-    const corrected = await spawnCommand(command, options);
+    const corrected = await spawnGspot(sandbox.path, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'secrets/gitleaks-staged', scope: '' }]);
 });
 
 test('secrets/gitleaks-pushed reports the secrets of the pushed commits only', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     const { base, leaked, removed } = await prepareHistory(sandbox.path);
-    const command = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
-    const history = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
+    const commandArguments = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
+    const history = await spawnGspot(sandbox.path, commandArguments, {
         stdin: `refs/heads/main ${removed} refs/heads/main ${base}\n`,
     });
     expect(history.code, history.stdout + history.stderr).toBe(1);
     const pushed = pushOutputSchema.parse(JSON.parse(history.stdout)).revisions[0]?.report.checks[0];
     assertSecretFindings(pushed, history.stdout + history.stderr, `${leaked}:`);
-    const corrected = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
+    const corrected = await spawnGspot(sandbox.path, commandArguments, {
         stdin: `refs/heads/main ${removed} refs/heads/main ${leaked}\n`,
     });
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
@@ -171,7 +167,7 @@ test('secrets/gitleaks-pushed reports the secrets of the pushed commits only', a
 test('secrets/gitleaks-pushed drops a finding only when an ignore names its exact fingerprint, and never prints a token', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     const { base, leaked } = await prepareHistory(sandbox.path);
-    const command = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
+    const commandArguments = ['check', '--hook', 'pre-push', '--only', 'secrets/gitleaks-pushed', '--json'];
     const settings = buildSandboxSettings(['secrets']);
     const identityIgnore = {
         check: 'secrets/gitleaks-pushed',
@@ -182,9 +178,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review historical token']);
     const reviewedRevision = readHeadCommit(sandbox.path)!;
-    const reviewed = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
+    const reviewed = await spawnGspot(sandbox.path, commandArguments, {
         stdin: `refs/heads/main ${reviewedRevision} refs/heads/main ${base}\n`,
     });
     expect(reviewed.code, reviewed.stdout + reviewed.stderr).toBe(1);
@@ -210,9 +204,7 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
     runGitStep(sandbox.path, ['add', 'gspot.toml']);
     runGitStep(sandbox.path, ['commit', '-qm', 'docs: review other historical token']);
     const acceptedRevision = readHeadCommit(sandbox.path)!;
-    const accepted = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
+    const accepted = await spawnGspot(sandbox.path, commandArguments, {
         stdin: `refs/heads/main ${acceptedRevision} refs/heads/main ${base}\n`,
     });
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);

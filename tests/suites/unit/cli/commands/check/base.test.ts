@@ -99,8 +99,8 @@ test('a committed import rule removal compares the same previous tip in a base c
     const tables = IMPORT_RULE_TABLE.slice(0, IMPORT_RULE_TABLE.indexOf('[[import_rule]]\nname = "app"'));
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { tables }));
     const head = commitAll(sandbox.path, 'remove app');
-    const command = ['check', '--only', check, '--json', '--verbose'];
-    const local = await runGspot(sandbox.path, command);
+    const commandArguments = ['check', '--only', check, '--json', '--verbose'];
+    const local = await runGspot(sandbox.path, commandArguments);
     expect(local.code, local.stdout + local.stderr).toBe(0);
     expect(parseRunResult(local).report.checks).toMatchObject([
         {
@@ -110,7 +110,7 @@ test('a committed import rule removal compares the same previous tip in a base c
             note: 'gspot.toml matches HEAD. To check the last commit, run gspot check --only gspot/weakenings --base HEAD^ --verbose.',
         },
     ]);
-    const compared = await runGspot(sandbox.path, [...command, '--base', 'HEAD^']);
+    const compared = await runGspot(sandbox.path, [...commandArguments, '--base', 'HEAD^']);
     expect(compared.code, compared.stdout + compared.stderr).toBe(1);
     const expected = [
         { check, status: 'failed', findings: [{ rule: 'import-rule', fingerprint: 'import-rule:app:removed' }] },
@@ -119,7 +119,7 @@ test('a committed import rule removal compares the same previous tip in a base c
     const stdin = `refs/heads/main ${head} refs/heads/main ${base}\n`;
     const result = await runGspot(
         sandbox.path,
-        [...command, '--hook', 'pre-push', '--', 'origin', 'unused'],
+        [...commandArguments, '--hook', 'pre-push', '--', 'origin', 'unused'],
         {},
         { stdin },
     );

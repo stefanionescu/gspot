@@ -3,12 +3,11 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 test('cloudflare/stale-types passes on the file that wrangler types writes, and reports it after a binding changes', async () => {
     using _environment = overrideEnvironment({ WRANGLER_SEND_METRICS: 'false' });
@@ -35,20 +34,14 @@ test('cloudflare/stale-types passes on the file that wrangler types writes, and 
     );
     expect(generated.code, generated.stdout + generated.stderr).toBe(0);
     commitAll(sandbox.path);
-    const fresh = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'cloudflare/stale-types', '--json'],
-        { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
-    );
+    const fresh = await spawnGspot(sandbox.path, ['check', '--only', 'cloudflare/stale-types', '--json']);
     expect(parsePassingReport(fresh).checks).toMatchObject([{ check: 'cloudflare/stale-types', scope: '' }]);
     await writeFile(
         join(sandbox.path, 'wrangler.jsonc'),
         '{"name":"offline-types","main":"worker.ts","compatibility_date":"2026-01-01","vars":{"GREETING":"hello","NEW_BINDING":"changed"}}',
     );
     const stale = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'cloudflare/stale-types', '--json'], {
-            cwd: sandbox.path,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
+        await spawnGspot(sandbox.path, ['check', '--only', 'cloudflare/stale-types', '--json']),
     );
     expect(stale.code, stale.stdout + stale.stderr).toBe(1);
     expect(stale.report.checks.flatMap(({ findings }) => findings)).toMatchObject([

@@ -1,10 +1,8 @@
 import { test, expect } from 'bun:test';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
+import { spawnGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('licenses/allowed reads the license of a locked package from osv-scanner', async () => {
@@ -30,13 +28,8 @@ test('licenses/allowed reads the license of a locked package from osv-scanner', 
     });
     const root = sandbox.path;
     await writeSandboxFiles(root);
-    const command = ['check', '--only', 'licenses/allowed', '--json'];
-    const failed = parseRunResult(
-        await spawnCommand([process.execPath, CLI_BIN, ...command], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        }),
-    );
+    const commandArguments = ['check', '--only', 'licenses/allowed', '--json'];
+    const failed = parseRunResult(await spawnGspot(root, commandArguments));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
         matchFields({

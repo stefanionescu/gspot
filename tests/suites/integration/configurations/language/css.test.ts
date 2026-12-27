@@ -17,7 +17,7 @@ import {
     ALL_LEVEL_STYLELINT_TABLES,
 } from '#tests/config/integration/languages.ts';
 
-const STYLELINT_COMMAND = ['check', '--only', 'css/stylelint', '--json'] as const;
+const STYLELINT_CHECK_ARGUMENTS = ['check', '--only', 'css/stylelint', '--json'] as const;
 
 const installedSandbox = createSharedSandbox({
     configurations: ['css'],
@@ -37,7 +37,7 @@ test("Stylelint at level all applies each scope's lint rule options and no other
             ...STYLESHEETS,
         },
     });
-    const failed = await run(root, STYLELINT_COMMAND);
+    const failed = await run(root, STYLELINT_CHECK_ARGUMENTS);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     const failedReport = parseRunResult(failed).report;
     expect(failedReport.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
@@ -53,7 +53,7 @@ test("Stylelint at level all applies each scope's lint rule options and no other
         ['build/site.css', 'app/site.css'].flatMap((file) => rows.map((row) => ({ file, ...row }))),
     );
     await createFileTree(root, CORRECTED_STYLESHEETS);
-    const corrected = await run(root, STYLELINT_COMMAND);
+    const corrected = await run(root, STYLELINT_CHECK_ARGUMENTS);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(parseRunResult(corrected).report.checks).toMatchObject([
         { check: 'css/stylelint', scope: '', status: 'passed', findings: [] },
@@ -113,12 +113,12 @@ export default { ruleName, rule };
         removed: Object.keys(STYLESHEETS),
     });
     const rows = [{ file: 'a.css', line: 2, rule: 'acme/no-red' }];
-    const workingTree = await run(root, STYLELINT_COMMAND);
+    const workingTree = await run(root, STYLELINT_CHECK_ARGUMENTS);
     expect(workingTree.code, workingTree.stdout + workingTree.stderr).toBe(1);
     const workingTreeRows = listFindingRows(parseRunResult(workingTree).report);
     expect(workingTreeRows).toStrictEqual(rows);
     runGitStep(root, ['add', '-A']);
-    const staged = await run(root, [...STYLELINT_COMMAND, '--staged']);
+    const staged = await run(root, [...STYLELINT_CHECK_ARGUMENTS, '--staged']);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
     const stagedRows = listFindingRows(parseRunResult(staged).report);
     expect(stagedRows).toStrictEqual(rows);
@@ -138,7 +138,7 @@ test('Stylelint accepts Tailwind syntax only in the scope that declares Tailwind
             ...TAILWIND_FILES,
         },
     });
-    const mixed = await run(root, STYLELINT_COMMAND);
+    const mixed = await run(root, STYLELINT_CHECK_ARGUMENTS);
     expect(mixed.code, mixed.stdout + mixed.stderr).toBe(1);
     const mixedReport = parseRunResult(mixed).report;
     expect(mixedReport.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
@@ -163,7 +163,7 @@ test('Stylelint accepts Tailwind syntax only in the scope that declares Tailwind
     await writeFile(join(root, 'app/site.css'), TAILWIND_FILES['app/site.css']);
     await writeFile(join(root, 'build/site.css'), 'a { color: red; }\n');
     await writeFile(join(root, 'other/site.css'), 'a { color: red; }\n');
-    const corrected = await run(root, STYLELINT_COMMAND);
+    const corrected = await run(root, STYLELINT_CHECK_ARGUMENTS);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(parseRunResult(corrected).report.checks).toMatchObject([
         { scope: '', status: 'passed', findings: [] },

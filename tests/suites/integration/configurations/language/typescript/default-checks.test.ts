@@ -1,14 +1,12 @@
 import { join } from 'node:path';
 import { writeFile, appendFile } from 'node:fs/promises';
 import { test, expect, describe, beforeAll } from 'bun:test';
-import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { CLI_BIN, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
+import { spawnGspot, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 
 import {
     SAMPLE_CHECKS,
@@ -39,12 +37,7 @@ describe('after the shared TypeScript sandbox installs its tools', () => {
 
     test('the sample TypeScript repository passes every check that init selects for it', async () => {
         const { root } = installedSandbox();
-        const checked = parseRunResult(
-            await spawnCommand([process.execPath, CLI_BIN, 'check', '--json'], {
-                cwd: root,
-                env: { ...GSPOT_ENVIRONMENT },
-            }),
-        );
+        const checked = parseRunResult(await spawnGspot(root, ['check', '--json']));
         expect(checked.code, checked.stdout + checked.stderr).toBe(0);
         const passed = new Set(
             checked.report.checks.filter(({ status }) => status === 'passed').map(({ check }) => check),
