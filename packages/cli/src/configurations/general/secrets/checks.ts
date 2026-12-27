@@ -15,11 +15,11 @@ import { readTrackedText } from '#cli/system/files/reads.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
 import { ROOT_FOLDER_NAME } from '#cli/config/tools/programs.ts';
 import type { EnvironmentReference } from '#cli/types/parsers.ts';
-import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { GIT_EMPTY_TREE_ARGUMENTS } from '#cli/config/repository/revisions.ts';
 import { mergeCheckResults, keepListedFindings } from '#cli/engine/results.ts';
+import { runCommandCheck, getRequiredCommand } from '#cli/engine/run/tool-runs/check.ts';
 import { readPushedRange, readSelectedCommits } from '#cli/repository/revisions/push.ts';
 import { listJavaScriptReferences, ENVIRONMENT_REFERENCE_LISTERS } from '#cli/parsers/code/environment.ts';
 
@@ -157,7 +157,7 @@ async function scanWorkingFiles(
     const [unreadable] = session.repository.unreadablePaths;
     if (unreadable !== undefined)
         throw new CheckStop('error', `Gitleaks cannot scan ${unreadable}. Rename the file with a UTF-8 name.`);
-    if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const plannedCommand = getRequiredCommand(planned);
     const fileSystem = openFileSystem(session.root);
     const paths = planned.files.map(({ path }) => {
         if (fileSystem.readStats(path)?.isFile() !== true)
@@ -165,7 +165,7 @@ async function scanWorkingFiles(
         return path;
     });
     const config = join(session.root, getConfigPath(session, planned, 'gitleaks'));
-    const command = planned.command
+    const command = plannedCommand
         .filter((argument) => argument !== GITLEAKS_STAGED_FLAG)
         .map((argument) => {
             if (argument === GITLEAKS_GIT_MODE) return GITLEAKS_FILES_MODE;
@@ -212,9 +212,9 @@ async function checkGitleaksPushed(session: CheckSession, planned: PlannedCheck)
     const commits = await readSelectedCommits(session.workTree, session.selection?.commits, session.cancelSignal);
     if (commits.length === 0) throw new CheckStop('skipped', 'No commits to scan.');
     const range = session.selection?.range ?? (await readPushedRange(session.workTree, session.cancelSignal));
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const manifestCommand = getRequiredCommand(planned.check);
     const result = await runGitleaksGitScan(session, planned, {
-        command: [...planned.check.command, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
+        command: [...manifestCommand, GITLEAKS_LOG_FLAG, `${GITLEAKS_LOG_OPTIONS} ${range.join(' ')} --`],
     });
     return addGitleaksIgnoreFinding(session, result);
 }

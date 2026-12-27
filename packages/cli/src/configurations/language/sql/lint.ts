@@ -9,7 +9,6 @@ import { listLineStarts } from '#cli/system/text/positions.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import { PRIVATE_FILE, NOT_LINE_BREAK } from '#cli/config/system.ts';
-import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
@@ -17,6 +16,7 @@ import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import type { BodyCopy, SqlfluffInput } from '#cli/types/configurations/language.ts';
+import { runCommandCheck, getRequiredCommand } from '#cli/engine/run/tool-runs/check.ts';
 import { mapSqlfluffFinding, buildSqlfluffInput } from '#cli/configurations/language/sql/sqlfluff-input.ts';
 
 import {
@@ -95,11 +95,11 @@ SQLFluff computes them. `--exclude-rules` replaces the list in sqlfluff.cfg, so 
 generator of sqlfluff.cfg turns off for the tool.
 */
 function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[] {
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const command = getRequiredCommand(planned.check);
     if (planned.configuration === undefined)
         throw new Error(`${planned.check.id} has check code but no configuration.`);
     const { configuration, scope, check } = planned;
-    const config = { tool: [check.tool ?? check.command?.[0] ?? []].flat() };
+    const config = { tool: [check.tool ?? command[0] ?? []].flat() };
     const { ignored, always, levelOff } = splitDisabledRules({
         config,
         configuration,
@@ -108,7 +108,6 @@ function buildBodyCommand(session: CheckSession, planned: PlannedCheck): string[
     });
     const disabled = [...new Set([...ignored, ...always, ...levelOff])];
     const rules = new Set([...disabled, ...SQLFLUFF_BODY_RULES_OFF]);
-    const { command } = planned.check;
     const files = command.findIndex((argument) => FILES_PLACEHOLDER.test(argument));
     return command.toSpliced(
         files,
@@ -177,8 +176,7 @@ async function lintCopies(
     if (config !== undefined) fileSystem.write(pathToConfig, config);
     for (const [path, input] of sources) fileSystem.write(path, { bytes: Buffer.from(input.text), mode: PRIVATE_FILE });
     const files = planned.files.filter(({ path }) => sources.has(path));
-    const command = bodies === undefined ? planned.command : buildBodyCommand(session, planned);
-    if (command === undefined) throw new Error('The SQLFluff command is absent.');
+    const command = bodies === undefined ? getRequiredCommand(planned) : buildBodyCommand(session, planned);
     let result = await runCommandCheck(session, planned, { root: folder.path, files, command });
     if (!RAN_STATUSES.has(result.status)) return result;
     const recheck = writeReferenceCopies(fileSystem, files, sources, result);

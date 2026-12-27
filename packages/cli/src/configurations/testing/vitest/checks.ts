@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { convertToPosixPath } from '#cli/system/paths.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
-import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
+import { runCommandCheck, getRequiredCommand } from '#cli/engine/run/tool-runs/check.ts';
 import { COPIES_EXCLUDE_GLOB, COVERAGE_ALL_OFF_FLAG } from '#cli/config/configurations/testing.ts';
 import type { CheckCode, CheckResult, CheckSession, CheckRunOptions, ShippedPlannedCheck } from '#cli/types/engine.ts';
 
@@ -16,7 +16,7 @@ async function checkVitest(
     planned: ShippedPlannedCheck,
     options: CheckRunOptions,
 ): Promise<CheckResult> {
-    if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
+    const plannedCommand = getRequiredCommand(planned);
     const nested = planned.children;
     const root = realpathSync(session.root);
     const excludes = nested.flatMap((path) => {
@@ -29,7 +29,7 @@ async function checkVitest(
         ];
     });
     const command = [
-        ...planned.command,
+        ...plannedCommand,
         EXCLUDE_FLAG,
         COPIES_EXCLUDE_GLOB,
         ...excludes,

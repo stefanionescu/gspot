@@ -1,4 +1,4 @@
-import type { Tool } from '#cli/types/manifests.ts';
+import type { Tool, Check } from '#cli/types/manifests.ts';
 import { countCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseGroupedRun } from '#cli/engine/outputs/formats.ts';
 import { RAN_STATUSES, PASSED_RESULT } from '#cli/config/engine.ts';
@@ -65,6 +65,15 @@ async function runCheckCommands(
         addCommandLine(planned, tool, { commandLine, result, findings: parsed.findings }, state);
     }
     return buildCheckResult(planned, { base, state, command, start });
+}
+
+/**
+Pass the manifest check for the original command or the planned check for the command after coverage selection.
+*/
+export function getRequiredCommand(source: Check | PlannedCheck): string[] {
+    if (source.command !== undefined) return source.command;
+    const check = 'check' in source ? source.check : source;
+    throw new Error(`${check.id} has check code but no command.`);
 }
 
 /**

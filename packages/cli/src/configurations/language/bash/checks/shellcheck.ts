@@ -1,5 +1,5 @@
 import { DEFAULT_DIALECT } from '#cli/config/repository/files.ts';
-import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
+import { runCommandBatches, getRequiredCommand } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 import {
@@ -20,8 +20,7 @@ async function checkShellcheck(session: CheckSession, planned: PlannedCheck): Pr
         if (file.path.endsWith(`.${DEFAULT_DIALECT}`) || file.tags.includes(SCRIPT_SHEBANG_TAG)) return undefined;
         return `${SHELLCHECK_DIALECT_FLAG}${DEFAULT_DIALECT}`;
     });
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
-    const { command } = planned.check;
+    const command = getRequiredCommand(planned.check);
     return runCommandBatches(
         session,
         planned,

@@ -8,8 +8,8 @@ import type { ComposeDeclaration } from '#cli/types/parsers.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
 import { parseComposeFile } from '#cli/parsers/formats/compose.ts';
-import { runCommandBatches } from '#cli/engine/run/tool-runs/check.ts';
 import { DOCKERIGNORE, DOCKERFILE_NAME } from '#cli/config/repository/files.ts';
+import { runCommandBatches, getRequiredCommand } from '#cli/engine/run/tool-runs/check.ts';
 import type { CheckCode, CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import type { ComposeFiles, ComposeDocuments } from '#cli/types/configurations/infrastructure.ts';
 import { COMPOSE_CHECK, COMPOSE_OVERRIDE, COMPOSE_FILE_FLAG } from '#cli/config/configurations/docker.ts';
@@ -60,14 +60,13 @@ function listBuildContexts(declarations: ComposeDeclaration[], folder: string): 
 }
 
 async function checkCompose(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    if (planned.check.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
-    const checkCommand = planned.check.command;
+    const manifestCommand = getRequiredCommand(planned.check);
     const groups = listComposeFiles(planned);
     return runCommandBatches(
         session,
         planned,
         groups.map(({ last, before }) => {
-            const command = checkCommand.flatMap((argument) =>
+            const command = manifestCommand.flatMap((argument) =>
                 argument === FILE_PLACEHOLDER
                     ? [
                           ...before.flatMap(({ path }) => [
