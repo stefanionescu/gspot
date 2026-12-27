@@ -30,6 +30,9 @@ name from its declaration to its last use. A function that receives a `PlannedCh
 | `scopePath`     | Path of a scope from the root. The root scope uses the empty string.                          |
 | `revision`      | A saved Git state. The index holds staged contents and the working tree includes local edits. |
 
+Use `convertToPosixPath` for native separators. A backslash in a POSIX name stays literal. Use `getParentFolder`
+for the folder of a repository path. Use `findLocalPath` when a path outside a folder needs a separate result.
+
 ## Settings and tools
 
 | Name                | Meaning                                                                                                      |
@@ -72,6 +75,8 @@ name from its declaration to its last use. A function that receives a `PlannedCh
 
 ## Names by subject
 
+- Keep `JavaScript` and `TypeScript` together in names such as `JavaScriptBlock` and `isTypeScriptFile`.
+  Use the lowercase names `javascript` and `typescript` for the configurations.
 - In PostgreSQL, use `routine` for a database function record. A `signature` distinguishes overloads.
   A `statement` belongs to a migration or a routine body.
 - In ESLint, use `node` for a syntax node, `call` for a call expression, and `context` for the rule context.
@@ -533,7 +538,7 @@ config/configurations/supabase.ts
     value SUPABASE_DATABASE_NOTE  SUPABASE_PROJECT_FILE  SUPABASE_RULES  VERIFY_JWT_KEY  VERIFY_JWT_MESSAGE
 config/configurations/swift/build.ts
     value BUILD_LEVELS  BUILD_LOCK  BUILD_LOCK_WAIT_MILLISECONDS  BUILD_LOG  BUILD_SOURCE_FOLDER  CODE_SIGNING_OFF
-    value COMPILER_RULE  DERIVED_DATA_FLAG  DERIVED_DATA_FOLDER  MACOS_PRIVATE_PATH  MESSAGE_LINE
+    value COMPILER_RULE  DERIVED_DATA_FLAG  DERIVED_DATA_FOLDER  MACOS_PRIVATE_PREFIX  MESSAGE_LINE
     value NO_SWIFT_PROJECT_NOTE  PACKAGE_INDEX_STORE  PACKAGE_SCRATCH_FOLDER  REPORTED_LEVELS  RESPONSE_FILE
     value ROOT_BUILD_FOLDER  RULE_SUFFIX  SCOPE_FOLDER_PREFIX  SCRATCH_PATH_FLAG  SWIFTC_CALL  SWIFT_BUILD_COMMANDS
     value SWIFT_BUILD_FOLDER  SWIFT_BUILD_NAME  SWIFT_PROGRAM  SWIFT_TEST_COMMAND  WARNING_LEVELS
@@ -944,7 +949,8 @@ configurations/database/postgres/checks/layout/grant-order.ts
     isColumnOrderBroken(statement, order)  isPrivilegeOrderBroken(statement, reached)
     listColumnFindings(migration, statements, columns)  listGrantLengthFindings(migration, statements)
     listGrantRunEdits(migration)  listGrantStatements(migration)  listGroupFindings(migration, statements)
-    listPrivilegeFindings(migration, statements)  listPrivilegeRanks(statement)  selectGroup(statement)
+    listPrivilegeFindings(migration, statements)  listPrivilegeRanks(statement)
+    selectFunctionGrantGroup(statement)  selectGroup(statement)
 configurations/database/postgres/checks/layout/list-layout.ts
     value POSTGRES_LIST_LAYOUT_CHECKS
     POSTGRES_LIST_LAYOUT_CHECKS['postgres/list-layout'].check(session, planned)
@@ -957,8 +963,9 @@ configurations/database/postgres/checks/layout/list-layout.ts
     listStatementLists(statement, searched)  selectBrokenLists(text, lists, format)
 configurations/database/postgres/checks/layout/masked-text.ts
     value COMMENTED_LINES
-    collapseOutsideBrackets(source)  hasCommentAbove(text, start, cache)  joinSqlText(source)
-    listTopParentheses(masked)  maskNestedText(source)  splitEntries(source, masked, open, close)
+    canChangeLayout(source)  collapseOutsideBrackets(source)  hasCommentAbove(text, start, cache)
+    joinSqlText(source)  listTopParentheses(masked)  maskNestedText(source)
+    splitEntries(source, masked, open, close)
 configurations/database/postgres/checks/layout/rewrite.ts
     findBodyNode(statement)  fixLayoutEdits(session, planned, passes, compare)
     hasSameStatements(before, after, compare)  listBodyTexts(statements)  parseLayoutText(text, cache)
@@ -1161,7 +1168,7 @@ configurations/general/format/generate.ts
     listScopeFormats(settings)
 configurations/general/gspot/checks/conflicting-configs.ts
     value GSPOT_CONFLICTING_CONFIGS_CHECKS
-    checkConflictingConfigs(session, _planned)
+    checkConflictingConfigs(session)
 configurations/general/gspot/checks/detected-configurations.ts
     value DETECTED_CONFIGURATIONS_CHECKS
     checkDetectedConfigurations(session, planned)  formatDetectedConfiguration({ name, checks })
@@ -1177,7 +1184,7 @@ configurations/general/gspot/checks/suppressions.ts
     parseSuppressionRules(syntax, text)  validateSuppressionComment(syntax, comment, preceding)
 configurations/general/gspot/checks/unmatched-paths.ts
     value GSPOT_UNMATCHED_PATHS_CHECKS
-    checkUnmatchedPaths(session, _planned)  checkUnmatchedPaths.isUnmatched({ selector, role, isRule })
+    checkUnmatchedPaths(session)  checkUnmatchedPaths.isUnmatched({ selector, role, isRule })
     formatScopeHelp(pattern, scopePath, repositoryPaths)  formatSettingKey({ table, keyPath }, names)
     listEmptyRuleFindings(session, syntax, trackedPaths)  listPathSources(entry, unselected)
     listPathSources.visit(pattern, location, role)
@@ -1227,7 +1234,7 @@ configurations/general/naming/checks/languages/swift.ts
 configurations/general/naming/checks/languages/typescript.ts
     addDeclarations(found, syntaxRoot)  addDeclarator(found, declarator)  addEnumCases(found, syntaxRoot)
     addParameter(found, parameter)  addParameters(found, node)  addPattern(found, node, category)
-    isModuleImport(node)  listTypescriptIdentifiers(syntaxRoot, file, language)
+    isModuleImport(node)  listTypeScriptIdentifiers(syntaxRoot, file, language)
 configurations/general/naming/checks/paths.ts
     value NAMING_PATHS_CHECKS
     buildFileIdentifier(path, language, containers)  buildFolderIdentifiers(path, language, containers)
@@ -1469,8 +1476,8 @@ configurations/language/javascript/biome.ts
 configurations/language/javascript/checks.ts
     value JAVASCRIPT_CHECKS
     JAVASCRIPT_CHECKS['javascript/knip'].run(session, planned)
-    buildScopeCompilerProject(session, scopePath, config)  checkJavascriptBiome(session, planned)
-    checkJavascriptTsc(session, planned)
+    buildScopeCompilerProject(session, scopePath, config)  checkJavaScriptBiome(session, planned)
+    checkJavaScriptTsc(session, planned)
 configurations/language/javascript/eslint/blocks/base.ts
     buildClosingBlocks(planned)  buildConsoleBlocks(planned)
     buildOpeningBlocks(planned, plugins, boundaryBlocks, ignoredGlobs)  buildProjectBlocks(planned, boundaryBlocks)
@@ -1541,7 +1548,7 @@ configurations/language/javascript/eslint/serialize.ts
     serializeBlockCall(writer, { name, args }, value)  serializeExtends(writer, block)
     serializeFields(writer, block)  serializeFilePattern(writer, value)
     serializeReference(writer, { package: name, path })  serializeRuntimes({ runtimes, constants, cache })
-    serializeValue(writer, value, constantList?)
+    serializeRuntimes.compileGlobs(globs)  serializeValue(writer, value, constantList?)
 configurations/language/javascript/files/eslint-fixes.ts
     changeReports(rule, change)  changeReports.create(context)  changeReports.create.get(target, key)
     changeReports.create.report(finding)  dropPrefixedRename(report, context)  limitUnicornFixes()
@@ -1660,7 +1667,8 @@ configurations/language/swift/checks/periphery.ts
 configurations/language/swift/checks/runners.ts
     value SWIFT_BUILD_OUTPUTS
     expandResponseFiles(line, folder, fileSystem)  parseOutputFindings(session, output, { levels, defaultRule })
-    runCopiedTool(session, planned, run)  runSwiftBuild(session, planned, plan, { clean })
+    restoreSourcePaths(output, source, root)  runCopiedTool(session, planned, run)
+    runSwiftBuild(session, planned, plan, { clean })
 configurations/language/swift/checks/security.ts
     value SWIFT_SECURITY_CHECKS
     checkSwiftSecurity(session, planned)  getMethodCall(call)  isExposed(interpolation)
@@ -1701,7 +1709,7 @@ configurations/language/typescript/checks.ts
     listTsconfigPaths(files, scopeTsconfig)  listUnreadableTsconfigFindings(session, scopePath, files)
 configurations/language/typescript/generate.ts
     value TYPESCRIPT_BLOCK_BUILDERS
-    buildTypescriptBlocks(scope)
+    buildTypeScriptBlocks(scope)
 configurations/language/yaml/checks.ts
     value YAML_CHECKS
     checkYaml(session, planned)  findAnchorOffset(node, anchors)  listAnchorFindings(document, tokens)
@@ -1794,8 +1802,8 @@ configurations/tsc/references.ts
     listCompilerFiles(session, projects)  writeReferenceProjects(copy)
 configurations/tsc/scope-tsconfig.ts
     buildStandaloneTsconfig(session, scope, folder, typeRoots)  buildTsconfig(session, scope, file, authored)
-    listTypeRoots(session, folder)  listTypeRoots.getCurrentDirectory()  readAuthoredTypes(authored, folder)
-    writeScopeTsconfig(session, scope, folder, project)
+    isTypeScriptFile(file)  listTypeRoots(session, folder)  listTypeRoots.getCurrentDirectory()
+    readAuthoredTypes(authored, folder)  writeScopeTsconfig(session, scope, folder, project)
 engine/copies/dependencies.ts
     copyDependencies(plan)  copyDependencies.filter()  hasInstalledDependencies(root, folder)
     isLinkedEntry(folder, entry)  linkEnvironments(root, target, scopes)  linkInstalledDependency(plan, child)
@@ -2168,10 +2176,11 @@ parsers/code/comments.ts
     buildComment(text, start, end, line)  buildMarkdownHtmlSource(text)  countCodeLines(piece, grammar, cache)
     countFileCodeLines(file, text, language, cache)  countLinesOutside(text, ranges)
     countNodeCodeLines(node, grammar)  dropOverlappingComments(comments)  listDocstrings(owner)
-    parseComments(path, text, tags, cache)  parseComponentComments(text, path, cache?)
-    parseGrammarComments(grammar, text, { source, cache })  parseMdxComments(text, cache?)  parseSqlComments(text)
-    parseSqlFileComments(text, _path, cache)  parseStyleComments({ grammar, source }, cache?)
-    parseTomlComments(text, path)  parseYamlComments(text)  stripCommentEnd(text)
+    listExpressionComments(text, source?)  parseComments(path, text, tags, cache)
+    parseComponentComments(text, path, cache?)  parseGrammarComments(grammar, text, { source, cache })
+    parseMdxComments(text, cache?)  parseSqlComments(text)  parseSqlFileComments(text, _path, cache)
+    parseStyleComments({ grammar, source }, cache?)  parseTomlComments(text, path)  parseYamlComments(text)
+    stripCommentEnd(text)
 parsers/code/components.ts
     parseComponentSources(path, text, cache?)  selectScriptGrammar(element)
 parsers/code/environment.ts
@@ -2181,17 +2190,16 @@ parsers/code/environment.ts
     findEnvironmentKeyNode(node)  findEnvironmentKind(node, name, scopeNames)  findReceiver(node)
     getCallKey(node, getters)  getMemberKey(node)  getPropertyKey(property)  hasLiteralDefault(node)
     hasPythonDefault(keyNode)  isPythonEnvironmentReference(node, names, accessIds)
-    listBashEnvironmentReferences(syntaxRoot, readerVariables)  listBoundNames(node)
-    listDeclarationReferences(node)  listEnvironmentImports(node)
-    listJavascriptEnvironmentReferences(path, text, environmentFunctions, cache?)
-    listPythonEnvironmentReferences(syntaxRoot, environmentFunctions)  listPythonNames(syntaxRoot)
-    listSwiftEnvironmentReferences(syntaxRoot)  listTreeReferences(syntaxRoot, getters)
+    listBashReferences(syntaxRoot, readerVariables)  listBoundNames(node)  listDeclarationReferences(node)
+    listEnvironmentImports(node)  listJavaScriptReferences(path, text, environmentFunctions, cache?)
+    listPythonNames(syntaxRoot)  listPythonReferences(syntaxRoot, environmentFunctions)
+    listSwiftReferences(syntaxRoot)  listTreeReferences(syntaxRoot, getters)
 parsers/code/grammars.ts
     value PARSED_TREES  grammars
     buildParser(grammar)  detectGrammar(file)  getParser(grammar)  parseSource(grammar, text, cache?)
     parseSource[Symbol.dispose]()  readGrammar(grammar)  readLanguage(grammar)  visitParsedSources(sources, visit)
 parsers/code/javascript.ts
-    getStringLiteral(node)  listJavascriptSources(path, text)
+    getStringLiteral(node)  listJavaScriptSources(path, text)
 parsers/code/placed-queries.ts
     findExpressionStart({ text, body, masked }, from, expression)
     findQueryStart({ text, body, masked }, from, search)  isQueryAt(text, start, query)
@@ -2466,8 +2474,7 @@ repository/setup/lint-commands.ts
     listMiseRunCommands(commandFile)  listMiseTasks(commandFiles)  listOtherFormatScripts(input)
     listPackageRows({ commandFile, manifest }, search)  listUnparsedCiFiles(input)
     parseCommandDocuments({ path: file, text })  parseDocumentRows(commandFile, search)
-    parseLineRows(commandFile, search)  parseMiseTaskRows(commandFile, search)
-    parsePreCommitRows(commandFile, search)  readDependencyRows({ root, pins })
+    parseLineRows(commandFile, search)  parsePreCommitRows(commandFile, search)  readDependencyRows({ root, pins })
     readOverlappingToolRows({ root, files, tools })  readRootPackage(root)
 repository/setup/mise-tasks.ts
     listFileTaskNames(path)
@@ -2610,7 +2617,8 @@ settings/tables.ts
     value NAMING_VARIANT_KEYS
     buildPathIgnores(scopeSettings, check)
     buildScopeSettings(availableSettings, settings, configurations, scopePath)  fillTableValues(tables, rows)
-    getLimit(scopeSettings, key, language?)  getTable(scopeSettings, name)  listIgnoredRules(scope, checkId)
+    getLimit(scopeSettings, key, language?)  getTable(scopeSettings, name)
+    listApplicableIgnores(scopeSettings, check)  listIgnoredRules(scope, checkId)
     listLimitVariantKeys(availableSettings)  selectFormat(format, files, scopePath)
 settings/toml/edit.ts
     addScopeTable(table, scopePath)  buildEditedSettings(root, edit)  deleteEmptyTables(tables, path)
@@ -2710,10 +2718,11 @@ system/package/runtime.ts
 system/package/typescript.ts
     value requireModule
 system/paths.ts
-    buildArgumentPath(root, cwd, subject, argument?)  findEnclosingFolder(path, folders)
-    findLocalPath(folder, path)  getBaseName(path)  getExtension(path)  includeParentFolders(paths)
-    isInFolder(path, folder, excluded?)  listEnclosingFolders(folder)  readCanonicalPath(path)
-    readUnlessMissing(read)  splitSystemPath(path)  stripTrailingSlashes(path)
+    buildArgumentPath(root, cwd, subject, argument?)  buildModuleSpecifier(path, targetPath)
+    convertToPosixPath(path)  findEnclosingFolder(path, folders)  findLocalPath(folder, path)  getBaseName(path)
+    getExtension(path)  getParentFolder(path)  includeParentFolders(paths)  isInFolder(path, folder, excluded?)
+    isOutsideRoot(path)  listEnclosingFolders(folder)  readCanonicalPath(path)  readUnlessMissing(read)
+    splitSystemPath(path)  stripTrailingSlashes(path)
 system/patterns.ts
     value matcherCache
     buildFilenameMatcher(names)  buildIgnoreMatcher(paths)  buildPathMatcher(patterns, { dot }?)
@@ -2880,7 +2889,7 @@ tools/rules/pages.ts
 tools/run.ts
     runTool(command, options)
 tools/typescript-pin.ts
-    pinProjectTypescript(configurations, session)  readLockedTypescript(session)  readProjectTypescript(session)
+    pinProjectTypeScript(configurations, session)  readLockedTypeScript(session)  readProjectTypeScript(session)
 types/commands.ts
     type AnyCommandDefinition  ArgumentDefinition  CheckCommandJson  CheckExplanation  CheckFlags  CheckHook
     type CheckIgnore  CheckOptions  CiState  CleanHead  CommandDefinition  ConfigurationChange
@@ -2906,7 +2915,7 @@ types/configurations/javascript.ts
     type EslintFileWriter  EslintFiles  EslintGlobals  EslintLanguageRules  EslintPlugins  EslintPresetSource
     type EslintReference  EslintRuleBlock  EslintRuleContext  EslintRuleModule  EslintRuleOptionBlock
     type EslintRuleOptions  EslintRuleReport  EslintRuntime  EslintScope  EslintSettings  EslintUnicornPlugin
-    type JavascriptBlock  ListCounts  ListedPlugins  PathExpressions  PlannedEslintBlock  PlannedEslintFile
+    type JavaScriptBlock  ListCounts  ListedPlugins  PathExpressions  PlannedEslintBlock  PlannedEslintFile
     type PluginRuleBlock  ScopeBoundaries  ScopeEslintSettings  ScopeOverride  SelectorBlock  SelectorPaths
     type SvelteAttribute  VueAttribute
 types/configurations/language.ts
@@ -4721,9 +4730,9 @@ config/integration/prose.ts
 config/integration/python.ts
     value ARITHMETIC_MODULE  ARITHMETIC_MODULE_PATH  ARITHMETIC_TESTS  BRACKET_SCOPE_FILES  COVERAGE_LIMIT_CASES
     value DOCSTRING_MODULES  EXCLUSION_IGNORE_SAMPLE  PRICING_TESTS  PYTEST_PYPROJECT  PYTEST_SAMPLE
-    value PYTEST_SANDBOX  PYTHON_INDEX_CREDENTIALS  PYTHON_SANDBOX  RUFF_PARAMETER_LIMIT_CASE  RUFF_SANDBOX
-    value RUFF_SUPPRESSIONS  RUFF_VERSION_CASES  UNUSED_FUNCTION  UNUSED_IMPORT_SOURCE  USED_SOURCE
-    value UV_RELEASE_CUTOFF_LINE  VERSION_SOURCE  ZIP_FILE_OPTIONS
+    value PYTEST_SANDBOX  PYTHON_INDEX_CREDENTIALS  PYTHON_SANDBOX  RUFF_FORMAT_CASES  RUFF_FORMAT_SETTINGS
+    value RUFF_PARAMETER_LIMIT_CASE  RUFF_SANDBOX  RUFF_SUPPRESSIONS  RUFF_VERSION_CASES  UNUSED_FUNCTION
+    value UNUSED_IMPORT_SOURCE  USED_SOURCE  UV_RELEASE_CUTOFF_LINE  VERSION_SOURCE  ZIP_FILE_OPTIONS
 config/integration/scripts.ts
     value CLI_REF  CLI_TAG  PLUGIN_REF  PREVIOUS_COMMIT  PUBLISHED_PLUGIN  PUBLISH_REQUEST  RELEASE_COMMANDS
     value RELEASE_READS  RELEASE_REQUEST  TEST_COMMIT  UNTAGGED
@@ -4992,7 +5001,7 @@ setup/sandboxes/create.ts
     runGspotInit(sandbox, options)  writeSandbox(root, plan)  writeUninstalledSandbox(root, plan)
 setup/sandboxes/node-modules.ts
     value FOLDER_LINK_TYPE  testModules  toolModules  workspaceModules
-    linkInstalledModules(modulesFolder)  linkPackages(modulesFolder, names)  linkTypescript(modulesFolder)
+    linkInstalledModules(modulesFolder)  linkPackages(modulesFolder, names)  linkTypeScript(modulesFolder)
     listPackageNames(modulesFolder)
 setup/sandboxes/projects/gspot.ts
     value isolatedEnvironment
