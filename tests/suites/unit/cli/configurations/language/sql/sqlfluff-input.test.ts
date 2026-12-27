@@ -1,6 +1,8 @@
 import { test, expect } from 'bun:test';
 import { openRunCache } from '#cli/system/cache.ts';
+import { isSqlfluffFindingKept } from '#cli/configurations/language/sql/misreads.ts';
 import { buildSqlfluffInput, mapSqlfluffFinding } from '#cli/configurations/language/sql/sqlfluff-input.ts';
+import { SQLFLUFF_OFFSETS, SQLFLUFF_PARAMETERS } from '#tests/config/configurations/language/sql/sqlfluff.ts';
 
 test.each([
     { name: 'LF', end: '\n' },
@@ -28,4 +30,32 @@ test.each([
         line: 3,
         column: 7,
     });
+});
+
+test.each(['RF02', 'RF03'])('%s excludes parameter references only inside their routine', async (rule) => {
+    const { source, positions } = SQLFLUFF_PARAMETERS;
+    const copy = await buildSqlfluffInput(source, openRunCache(process.cwd()), 'lint');
+    expect(copy.text).toBe(source);
+    expect(copy.references).toBe(source.replace('SELECT a, p_id, "Key"', 'SELECT 0, 0000, 00000'));
+    const finding = { check: 'sql/sqlfluff', file: 'file.sql', rule, message: 'Unqualified reference', fixable: false };
+    for (const { line, columns, keep } of positions) {
+        for (const column of columns) {
+            const placed = { ...finding, line, column };
+            expect(mapSqlfluffFinding(placed, copy)).toStrictEqual(placed);
+            expect(isSqlfluffFindingKept(placed, copy.source)).toBe(keep);
+        }
+    }
+});
+
+test('AM09 considers the row limit on the same SELECT as the zero offset', async () => {
+    const { source, planning, reported } = SQLFLUFF_OFFSETS;
+    const copy = await buildSqlfluffInput(source, openRunCache(process.cwd()), 'lint');
+    expect(copy.text).toBe(source);
+    const finding = { check: 'sql/sqlfluff', file: 'file.sql', rule: 'AM09', message: 'Missing order', fixable: false };
+    for (const [line, column] of planning) {
+        expect(isSqlfluffFindingKept({ ...finding, line, column }, copy.source)).toBe(false);
+    }
+    for (const [line, column] of reported) {
+        expect(isSqlfluffFindingKept({ ...finding, line, column }, copy.source)).toBe(true);
+    }
 });

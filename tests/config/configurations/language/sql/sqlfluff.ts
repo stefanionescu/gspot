@@ -241,6 +241,38 @@ CROSS JOIN (SELECT 1 AS n) AS c;`,
         kept: true,
     },
 ] as const;
+export const SQLFLUFF_OFFSETS = {
+    source: `SELECT id FROM (SELECT id FROM app.things OFFSET 0) AS t LIMIT 1 OFFSET 0;
+SELECT id FROM (SELECT id FROM app.things LIMIT 1 OFFSET 0) AS t OFFSET (0);
+SELECT id FROM app.things OFFSET $1;
+SELECT id FROM app.things OFFSET 0 FETCH FIRST 1 ROW ONLY;
+`,
+    planning: [
+        [1, 43],
+        [2, 66],
+    ],
+    reported: [
+        [1, 58],
+        [1, 66],
+        [2, 43],
+        [2, 51],
+        [3, 27],
+        [4, 27],
+    ],
+} as const;
+export const SQLFLUFF_PARAMETERS = {
+    source: `CREATE FUNCTION app.lookup(a INT, p_id INT, "Key" INT) RETURNS INT LANGUAGE sql
+BEGIN ATOMIC
+    SELECT a, p_id, "Key", t.a, t.p_id, t."Key", key, missing FROM app.things AS t;
+END;
+SELECT a, p_id, "Key" FROM app.things;
+`,
+    positions: [
+        { line: 3, columns: [12, 15, 21], keep: false },
+        { line: 3, columns: [30, 35, 43, 50, 55], keep: true },
+        { line: 5, columns: [8, 11, 17], keep: true },
+    ],
+} as const;
 export const SQLFLUFF_STYLE_SECTIONS = `[sqlfluff:rules:convention.not_equal]
 preferred_not_equal_style = ansi
 
