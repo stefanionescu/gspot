@@ -97,13 +97,6 @@ function parseCommandDocuments({ path: file, text }: LintCommandFile): unknown[]
     );
 }
 
-function parseDocumentRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
-    const documents = parseCommandDocuments(commandFile);
-    return listDocumentCommands(documents, COMMAND_KEYS).flatMap((command) =>
-        command.split(LINE_BREAK).flatMap((line) => buildRow(commandFile, line, search)),
-    );
-}
-
 function parsePreCommitRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
     const config = tryParseFile(() => parseYamlFile(commandFile.path, commandFile.text, preCommitConfigSchema));
     const lines = commandFile.text.split(LINE_BREAK);
@@ -156,11 +149,13 @@ function listMiseTasks(commandFiles: LintCommandFile[]): Map<string, string> {
     );
 }
 
-function parseMiseTaskRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
-    if (MISE_TASK_FOLDER.test(commandFile.path)) return parseLineRows(commandFile, search);
-    return listMiseRunCommands(commandFile)
-        .flatMap(([, commands]) => commands)
-        .flatMap((command) => command.split(LINE_BREAK).flatMap((line) => buildRow(commandFile, line, search)));
+function parseDocumentRows(commandFile: LintCommandFile, search: CommandSearch): LintCommand[] {
+    const commands =
+        commandFile.source === 'mise-task'
+            ? listMiseRunCommands(commandFile).flatMap(([, lines]) => lines)
+            : listDocumentCommands(parseCommandDocuments(commandFile), COMMAND_KEYS);
+    const lines = commands.flatMap((command) => command.split(LINE_BREAK));
+    return lines.flatMap((line) => buildRow(commandFile, line, search));
 }
 
 function readRootPackage(root: string): { text: string; manifest: LintCommandPackage['manifest'] } | undefined {
@@ -327,7 +322,11 @@ export function listLintCommands(input: LintCommandSearch): LintCommand[] {
             ),
         ...commandFiles
             .filter(({ source }) => source === 'mise-task')
-            .flatMap((commandFile) => parseMiseTaskRows(commandFile, wide)),
+            .flatMap((commandFile) =>
+                MISE_TASK_FOLDER.test(commandFile.path)
+                    ? parseLineRows(commandFile, wide)
+                    : parseDocumentRows(commandFile, wide),
+            ),
         ...readDependencyRows(input),
         ...readOverlappingToolRows(input),
     ];
