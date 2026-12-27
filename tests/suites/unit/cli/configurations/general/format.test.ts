@@ -6,14 +6,12 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GREETING_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
+import { writeSandboxFiles, getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 import { PRETTIER_OPTIONS_BY_FILE, FORMAT_OVERRIDES_SETTINGS } from '#tests/config/configurations/general/format.ts';
 
 test('a format override selector that EditorConfig cannot express is a settings error', async () => {
@@ -69,8 +67,7 @@ test('Prettier overrides agree in the root pointer file and editor lookup', asyn
         ...Object.fromEntries(PRETTIER_OPTIONS_BY_FILE.map(({ file }) => [file, GREETING_SOURCE])),
     });
     const root = sandbox.path;
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     for (const { file, ...expected } of PRETTIER_OPTIONS_BY_FILE) {
         const config = await prettier.resolveConfig(join(root, file), {
             config: join(root, 'prettier.config.mjs'),

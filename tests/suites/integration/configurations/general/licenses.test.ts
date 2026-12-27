@@ -1,13 +1,11 @@
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('licenses/allowed reads the license of a locked package from osv-scanner', async () => {
@@ -32,8 +30,7 @@ test('licenses/allowed reads the license of a locked package from osv-scanner', 
         'package-lock.json': lockfile,
     });
     const root = sandbox.path;
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const command = ['check', '--only', 'licenses/allowed', '--json'];
     const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
         cwd: root,

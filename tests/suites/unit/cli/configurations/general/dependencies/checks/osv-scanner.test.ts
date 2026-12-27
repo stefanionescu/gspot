@@ -1,13 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('osv-scanner reads each lockfile of the repository at any size, apart from ignored folders and the files of gspot', async () => {
@@ -20,8 +18,7 @@ test('osv-scanner reads each lockfile of the repository at any size, apart from 
         '.claude/worktrees/copy/.gspot/bun.lock': '',
     });
     await writeFile(join(sandbox.path, '.git/info/exclude'), '.claude/worktrees/\n');
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     using _pins = fakeToolExecutables(['osv-scanner']);
     using _spawn = fakeCommands('osv-scanner', (command, options) => {
         const results = command

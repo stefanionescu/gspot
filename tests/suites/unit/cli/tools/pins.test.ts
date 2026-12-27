@@ -64,7 +64,7 @@ test('Next ESLint plugin keeps its shipped pin when two folders declare differen
     });
 
     runGitStep(join(sandbox.path, 'project'), ['init', '--quiet']);
-    const session = await openSession(join(sandbox.path, 'project'));
+    using session = await openSession(join(sandbox.path, 'project'));
     expect(readToolDependencies(session)?.['@next/eslint-plugin-next']).toBe(
         getTool(readConfigurations().values(), '@next/eslint-plugin-next').version,
     );

@@ -75,7 +75,7 @@ test.each([
     { result: { stdout: 'taplo 99.0.0' }, state: 'newer', row: 'taplo 99.0.0 (pinned' },
 ])('doctor runs a program in its mise folder and reports $state', async ({ result, state, row }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     using resources = new DisposableStack();
     resources.use(fakeToolExecutables(listDistinctTools(session.toolConfigurations).map(({ name }) => name)));
     using _taplo = fakeCommands('taplo', () =>

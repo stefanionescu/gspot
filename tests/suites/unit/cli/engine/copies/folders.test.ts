@@ -43,7 +43,7 @@ test('a run with no check copy writes nothing to the repository', async () => {
         'gspot.toml': buildSandboxSettings(['bash']),
         'run.sh': '#!/usr/bin/env bash\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     using _refused = spyOn(fs, 'mkdirSync').mockImplementation(() => {
         throw Object.assign(new Error('Read-only file system'), { code: 'EROFS' });
     });

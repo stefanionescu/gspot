@@ -19,7 +19,7 @@ test('coverage stripping leaves your own checks unchanged', async () => {
         }),
         'sample.test.cjs': 'const authored = true;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'push', only: ['project/tests'] })[0]!;
     expect(selectCheckCommand(planned)).toStrictEqual(command);
 });

@@ -51,7 +51,7 @@ test.each([...XCTEST_LINK_FILE_CASES])(
 test('JavaScript pointer files import modules from folders with URI characters and Unicode', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['javascript']) });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const configuration = readConfigurations().get('javascript')!;
     const config = configuration.configs
         .filter((file): file is SourcedConfig => file.source !== undefined)

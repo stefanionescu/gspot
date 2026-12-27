@@ -31,7 +31,7 @@ test("a file named on the command line runs its scope's project check on every f
         'web/source.ts': 'export {};\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, paths: ['api/source.ts'] });
     const affected = plannedChecks.filter((planned) => planned.files.length > 0);
     expect(affected.map((planned) => planned.scope.path)).toStrictEqual(['api']);
@@ -56,7 +56,7 @@ test.each([...PROJECT_PATH_IGNORES])(
             'api/kept.ts': 'export {};\n',
             ...(present && { 'api/ignored.ts': 'export {};\n' }),
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, {
             ...TSC_PUSH_OPTIONS,
             selection: { content: 'working-tree', paths: [...changed] },
@@ -72,7 +72,7 @@ test('planning leaves out each file that one ignore covers, though another ignor
         'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables }),
         ...files,
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
     expect(
         plannedChecks.map((planned) => ({ files: planned.files.map(({ path }) => path), skip: planned.skip?.cause })),
@@ -92,7 +92,7 @@ test(`a scope's test check plans and selects every file of its scope, apart from
         'unrelated/private.txt': 'Sibling input\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { stage: 'all', only: ['jest/tests'] });
     const project = plannedChecks.find((planned) => planned.scope.path === 'apps/web')!;
     expect(project.files.map((file) => file.path).toSorted(compareText)).toStrictEqual([
@@ -111,7 +111,7 @@ test('a root vitest that runs the tests of a nested scope counts the files of th
     });
     using _pins = fakeToolExecutables(['vitest']);
     using _run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     // With no --only, a JavaScript check plans the root scope first, and it leaves out the nested scope.
     const { report } = await runSandboxChecks(session, { cwd: sandbox.path, stage: 'push' });
     expect(report.checks.find(({ check }) => check === 'vitest/tests')).toMatchObject({
@@ -207,7 +207,7 @@ test('a check with no files table that runs in scope api leaves out the root REA
         'README.md': '# Root\n',
         'api/generate.ts': '',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { stage: 'any', only: ['openapi/stale-document'] });
     const readme = session.repository.files.find(({ path }) => path === 'README.md')!;
     expect(plannedChecks.map(({ scope }) => scope.path)).toStrictEqual(['api']);

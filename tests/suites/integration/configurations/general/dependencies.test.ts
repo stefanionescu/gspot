@@ -2,14 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { KATEX_ADVISORY, SYNCPACK_PACKAGE_FILES } from '#tests/config/integration/general.ts';
@@ -70,8 +68,7 @@ test('osv-scanner reports a katex advisory, and passes after the override', asyn
     const root = sandbox.path;
     const { pulled, advisory, fixed } = KATEX_ADVISORY;
     writeKatexLockfile(root, pulled.version);
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const cases: Array<{ version: string; code: number; advisories: string[] }> = [
         { version: pulled.version, code: 1, advisories: [advisory] },
         { version: fixed.version, code: 0, advisories: [] },

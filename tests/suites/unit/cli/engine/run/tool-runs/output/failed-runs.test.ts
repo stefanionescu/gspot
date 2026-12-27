@@ -14,7 +14,7 @@ test('an unexplained failed invocation fails the run with one finding', async ()
         'gspot.toml': buildSandboxSettings([]),
         'source.js': 'export const ready = true;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'commit', only: ['format/prettier'] })[0]!;
     const tool = getTool(readConfigurations().values(), 'prettier');
     const state: CommandRun = { root: sandbox.path, cwd: sandbox.path, findings: [], failed: false };

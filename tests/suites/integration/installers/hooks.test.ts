@@ -2,24 +2,22 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { MISE_TRUST } from '#tests/config/setup/runner.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { CLI_BIN, runGspot } from '#tests/setup/cli/commands.ts';
 import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { GSPOT_MISE_TOOL } from '#cli/config/repository/projects.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -186,8 +184,7 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
         'source.txt': 'invalid\n',
     });
     await writeRuntimePins(sandbox.path);
-    using generationSession = await openSession(project);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(project));
+    await writeSandboxFiles(project);
     const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
         cwd: project,
         env: { ...GSPOT_ENVIRONMENT },

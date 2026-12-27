@@ -2,16 +2,14 @@ import { existsSync } from 'node:fs';
 import { sep, join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
-import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import type { SpawnResult, CancelableSpawnOptions } from '#cli/types/system.ts';
@@ -40,8 +38,7 @@ async function prepareNextjsBuild(root: string, scopePath: string): Promise<void
         [join(scopePath, '.next/types/routes.d.ts')]: ROUTE_TYPES_COMMENT,
         [join(scopePath, 'src/app/page.ts')]: 'bad input\n',
     });
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     commitAll(root);
 }
 

@@ -2,12 +2,21 @@ import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import type { GeneratedFilesReport } from '#cli/types/generation.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getConfigName, getConfigTarget } from '#cli/manifests/configs.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
+
+export async function writeSandboxFiles(root: string): Promise<GeneratedFilesReport> {
+    using session = await openSession(root);
+    const fileSystem = openFileSystem(session.root);
+    return await writeEveryGeneratedFile(session, fileSystem);
+}
 
 export function getSandboxConfigPath(session: Session, tool: string, scopePath = ''): string {
     const declaration = session.scopes

@@ -8,12 +8,11 @@ import * as mise from '#cli/tools/programs/mise.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runCheckPlan } from '#cli/engine/run/checks.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { waitForExit, waitForFile } from '#tests/setup/system/processes.ts';
 import { FAKE_TOOL, SEARCH_COMMAND, readCallRecords } from '#tests/setup/system/programs.ts';
@@ -69,8 +68,7 @@ test('a run canceled during its tool lookups reports the check canceled', async 
         'gspot.toml': buildSandboxSettings(['spelling']),
         'notes.md': 'Notes.\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const controller = new AbortController();
     using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;

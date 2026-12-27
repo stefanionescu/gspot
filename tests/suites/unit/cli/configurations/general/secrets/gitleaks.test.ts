@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { RunOptions, RunSelection } from '#cli/types/engine.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 import { GITLEAKS_IGNORE_FILE } from '#cli/config/configurations/secrets.ts';
@@ -100,8 +101,7 @@ test('both Gitleaks checks read a file over repository.max_file_kilobytes', asyn
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['secrets'], { tables: LARGE_NOTES_SAMPLE.tables }),
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, LARGE_NOTES_SAMPLE.files);
     commitAll(sandbox.path, 'docs: add notes');
@@ -120,8 +120,7 @@ test('both Gitleaks checks read a file over repository.max_file_kilobytes', asyn
 
 test('gitleaks-staged runs Gitleaks on a staged file whose name is not UTF-8', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     commitAll(sandbox.path);
     writeIndexEntries(sandbox.path, 'gspot.toml', String.raw`"notes-\377.md"`, [0]);
     using resources = new DisposableStack();
@@ -140,8 +139,7 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
         'gspot.toml': buildSandboxSettings(['secrets']),
         [GITLEAKS_IGNORE_FILE]: 'notes.md:generic-api-key:1\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);
     const pushed: RunSelection = { content: 'commit', commits: ['selected'], range: ['selected'] };
@@ -156,8 +154,7 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
 test.each(IGNORE_FILE_CASES)('gitleaks-staged reads a .gitleaksignore that is $name as Gitleaks does', async (kind) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']), ...kind.files });
     for (const [path, target] of Object.entries(kind.links)) await symlink(target, join(sandbox.path, path));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);
     const result = await runSandboxChecks(session, { stage: 'commit', only: ['secrets/gitleaks-staged'] });
@@ -170,8 +167,7 @@ test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a g
         'gspot.toml': buildSandboxSettings(['secrets'], { tables }),
         ...files,
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     commitAll(sandbox.path);
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);

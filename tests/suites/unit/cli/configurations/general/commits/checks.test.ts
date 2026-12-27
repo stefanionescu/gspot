@@ -16,7 +16,7 @@ async function checkMessage(
     if (commentChar !== undefined) runGitStep(sandbox.path, ['config', 'core.commentChar', commentChar]);
     const messageFile = join(sandbox.path, '.git', 'COMMIT_EDITMSG');
     await writeFile(messageFile, message);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'commits/references');
     const findings = await getBuiltInCheck('commits/references', { content: 'message', messageFile })(session, planned);
     return findings.map(({ rule, message: text }) => ({ rule, message: text }));
@@ -136,7 +136,7 @@ test('commitlint-pushed stops with an error when Git cannot read a pushed commit
 
 test('commits/references without a message file reports nothing', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'commits/references');
     expect(await getBuiltInCheck('commits/references')(session, planned)).toStrictEqual([]);
 });

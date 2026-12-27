@@ -2,14 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
-import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SITE_BUILD, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { PURGECSS_STYLE_CASES } from '#tests/config/configurations/framework/site.ts';
@@ -40,8 +38,7 @@ test.each([...PURGECSS_STYLE_CASES])('site/purgecss checks $name', async ({ sour
         '--line',
         version!,
     );
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const findings = await runSandboxCheck(sandbox.path, 'site/purgecss');
     expect(findings.map(({ file, rule, message }) => ({ file, rule, message }))).toStrictEqual(
         expected.map((selector) => ({

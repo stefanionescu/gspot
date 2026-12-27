@@ -32,7 +32,7 @@ test('a copy isolates workspace sources and links external dependencies and exec
     await symlink('../tool/bin/tool.js', join(sandbox.path, 'node_modules/.bin/tool'));
     await symlink('../packages/core', join(sandbox.path, 'node_modules/core'));
     await symlink(external.path, join(sandbox.path, 'node_modules/external'));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'gspot/generated-files', { paths: ['packages/core/value.js'] });
     using copy = await createCheckCopy(session, planned);
     const scratch = copy.path;
@@ -59,7 +59,7 @@ test('a workspace member that is no scope brings its own dependency store into t
     await mkdir(join(sandbox.path, 'tests/node_modules'));
     await symlink('../../node_modules/.bun/vue@3/node_modules/vue', join(sandbox.path, 'tests/node_modules/vue'));
     const paths = ['package.json', 'tests/package.json', 'tests/app.js', GSPOT_PATHS.npmProject];
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'gspot/generated-files', { paths });
     using copy = await createCheckCopy(session, planned, [GSPOT_PATHS.npmProject]);
     const scratch = copy.path;
@@ -80,7 +80,7 @@ test('a copy sits inside the repository, so linked store packages share its root
 
     const root = join(sandbox.path, 'project');
     await symlink('.bun/tool@1/node_modules/tool', join(root, 'node_modules/tool'), 'dir');
-    const session = await openSession(root);
+    using session = await openSession(root);
     const planned = planSandboxCheck(session, 'gspot/generated-files', { paths: ['package.json'] });
     using copy = await createCheckCopy(session, planned);
     const parent = await realpath(sandbox.path);
@@ -95,7 +95,7 @@ test('a dependency link that points at nothing is left out of the copy', async (
     });
 
     await symlink('../missing/bin/gspot', join(sandbox.path, 'node_modules/.bin/gspot'));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'gspot/generated-files', { paths: ['package.json'] });
     using copy = await createCheckCopy(session, planned);
     const error = await captureRejection(lstat(join(copy.path, 'node_modules/.bin/gspot')));
@@ -113,7 +113,7 @@ test("a check's copy holds its files, plus an extra file when asked", async () =
         'document.json': '{"value":3}',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'format/prettier', { paths: ['selected.js'] });
     using copy = await createCheckCopy(session, planned, ['document.json']);
     expect(await readFile(join(copy.path, 'selected.js'), 'utf8')).toBe('export const selected = 1;');
@@ -129,7 +129,7 @@ test('the copy of a check that runs once per scope holds the tracked files over 
     });
     await writeFile(join(sandbox.path, 'assets/legacy.txt'), Buffer.from([0x63, 0x61, 0x66, 0xe9]));
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'site/build');
     expect(planned.files.map((file) => file.path)).not.toContain('assets/demo.txt');
     using copy = await createCheckCopy(session, planned);
@@ -145,7 +145,7 @@ test('the copy of a check that runs per file leaves out a tracked file over the 
         'large.js': `export const large = '${'a'.repeat(2048)}';`,
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'format/prettier');
     using copy = await createCheckCopy(session, planned);
     expect(existsSync(join(copy.path, 'selected.js'))).toBe(true);
@@ -189,7 +189,7 @@ test('workspace dependency copies of a revision keep exactly the sources the che
     runGitStep(sandbox.path, ['add', '.']);
     await writeFile(join(sandbox.path, 'packages/core/value.js'), 'export const value = "unstaged";');
     using revision = await copyRevision(sandbox.path, { kind: 'index' });
-    const session = await openSession(revision.path);
+    using session = await openSession(revision.path);
     const planned = planSandboxCheck(session, 'javascript/eslint', {
         scope: 'apps/web',
         paths: ['apps/web/main.js'],
@@ -210,7 +210,7 @@ test('a canceled check copy removes its folder', async () => {
         'gspot.toml': buildSandboxSettings(['javascript']),
         'selected.js': 'export const selected = 1;',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'format/prettier');
     session.cancelSignal = AbortSignal.abort();
     await captureRejection(createCheckCopy(session, planned));

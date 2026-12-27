@@ -1,19 +1,17 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { openSession } from '#cli/engine/session.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
@@ -69,8 +67,7 @@ test.skipIf(!hasSwiftformatBuild)('at level basic, SwiftFormat leaves Swift bloc
         'Value.swift': SWIFT_DOCS_SOURCE,
     });
 
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     expect(await readFormatFindings(sandbox.path, 1)).toStrictEqual(
         SPACED_COMMENT_FINDINGS.map(([line, column, rule]) => ['Value.swift', line, column, rule]),
     );
@@ -82,8 +79,7 @@ test.skipIf(!hasSwiftformatBuild)('at level all, SwiftFormat reports and fixes S
         'Value.swift': SWIFT_DOCS_SOURCE,
     });
     const root = sandbox.path;
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     expect(await readFormatFindings(root, 1)).toStrictEqual(
         BLOCK_COMMENT_FINDINGS.map(([line, column, rule]) => ['Value.swift', line, column, rule]),
     );
@@ -104,8 +100,7 @@ test.skipIf(!hasSwiftformatBuild)(
             'Value.swift': SWIFT_INLINE_DOCS,
         });
         const root = sandbox.path;
-        using generationSession = await openSession(root);
-        await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+        await writeSandboxFiles(root);
         const found = await readFormatFindings(root, 1);
         expect(found).toStrictEqual(INLINE_COMMENT_FINDINGS.map(([line, rule]) => ['Value.swift', line, 1, rule]));
         const corrected = await spawnCommand(

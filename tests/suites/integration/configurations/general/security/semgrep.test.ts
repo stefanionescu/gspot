@@ -1,20 +1,18 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
 import type { Sandbox } from '#tests/types/setup.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 
 import {
     REPOSITORY_RULE,
@@ -28,8 +26,7 @@ async function applyStagedSandboxChanges(sandbox: Sandbox, files: Record<string,
     await using resources = new AsyncDisposableStack();
     resources.use(await changeSandbox(sandbox, { files }));
     runGitStep(sandbox.root, ['add', '--all']);
-    using generationSession = await openSession(sandbox.root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.root));
+    await writeSandboxFiles(sandbox.root);
     return resources.move();
 }
 

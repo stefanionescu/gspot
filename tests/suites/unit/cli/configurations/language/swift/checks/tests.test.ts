@@ -56,7 +56,7 @@ test.skipIf(!isMacos).each([
     expect(await runSandboxCheck(sandbox.path, 'swift/tests')).toMatchObject([
         { rule: 'failed-test', file: 'ExampleTests.swift', ...position, message: 'Expected true.' },
     ]);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const { folder } = planSwiftBuild(session, planSandboxCheck(session, 'swift/tests'));
     expect(existsSync(join(folder, 'source/viewed.txt'))).toBe(false);
 });
@@ -87,7 +87,7 @@ test.skipIf(!isMacos)(
             xcodebuild: ['--refuse-previous-bundle', '--mark-tested'],
             xcrun: ['--line', JSON.stringify({ targets: [{ name: 'Example', lineCoverage: 1 }] })],
         };
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const cache = planSwiftBuild(session, planSandboxCheck(session, 'swift/tests')).folder;
         await writeFile(join(outside.path, 'authored.txt'), 'preserved');
         await mkdir(cache, { recursive: true });

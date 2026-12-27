@@ -14,6 +14,7 @@ import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import type { GitleaksHistory } from '#tests/types/integration.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -27,8 +28,7 @@ import {
 } from '#tests/config/integration/general.ts';
 
 async function prepareHistory(root: string): Promise<GitleaksHistory> {
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     await createFileTree(root, FIXED_SECRET_FILES);
     const base = commitAll(root);
     await createFileTree(root, SECRET_FILES);
@@ -122,8 +122,7 @@ test('--base keeps findings from an earlier commit after the working copy remove
 
 test('gitleaks reports both staged secrets, hides the tokens, and passes after the fix', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     await createFileTree(sandbox.path, FIXED_SECRET_FILES);
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, SECRET_FILES);

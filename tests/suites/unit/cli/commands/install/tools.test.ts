@@ -100,7 +100,7 @@ test('install writes the generated files, exits 1, and names the tools that stay
         'entry.sh': 'echo example\n',
         'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
     using _commands = fakeCommands(undefined, () =>
@@ -120,7 +120,7 @@ test('one install of npm and Python tools looks for mise on PATH once', async ()
         'gspot.toml': buildSandboxSettings(['python']),
         'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
     using _commands = fakeCommands(undefined, () =>

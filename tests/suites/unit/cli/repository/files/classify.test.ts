@@ -171,7 +171,7 @@ test('generated Gradle and Maven launchers are classified generated and never se
         'gspot.toml': buildSandboxSettings([]),
     });
     runGitStep(sandbox.path, ['add', '.']);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(session.repository.files.filter(({ path }) => path !== 'gspot.toml').map(({ kind }) => kind)).toStrictEqual([
         'generated',
         'generated',
@@ -204,7 +204,7 @@ test('css in a scope below the root marks the root Stylelint pointer generated, 
         'web/.stylelintrc.yml': 'rules: {}\n',
         'web/style.css': 'a { color: red; }\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const kinds = session.repository.files
         .filter(({ path }) => path.endsWith('.stylelintrc.yml'))
         .map(({ path, kind, kindOrigin }) => ({ path, kind, kindOrigin }));
@@ -226,7 +226,7 @@ test.each([...GENERATED_PATH_CASES])(
             'app/worker-configuration.d.ts': '/// <reference types="@cloudflare/workers-types" />\n',
             'app/handwritten.d.ts': '/// <reference types="@cloudflare/workers-types" />\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const classified = session.repository.files.filter(({ path }) => path.endsWith('.d.ts'));
         expect(
             classified

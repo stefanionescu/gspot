@@ -18,7 +18,7 @@ test.each([...NODE_REQUIREMENTS])(
             ...files,
         });
 
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const names = new Set(
             session.toolConfigurations.flatMap((configuration) => configuration.tools.map((tool) => tool.name)),
         );
@@ -36,7 +36,7 @@ test.each([0, 80])(
             }),
             'test_math.py': '',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const planned = planChecks(session, { stage: 'push', only: ['pytest/tests'] })[0]!;
         expect(listCheckTools(planned)).toStrictEqual(['pytest', ...(lines === 0 ? [] : ['pytest-cov'])]);
         expect(listSecondaryTools(planned.scope, planned.check, planned.check.command)).toStrictEqual(['pytest-cov']);
@@ -57,9 +57,9 @@ test('a zero line limit at level all leaves pytest-cov out of the install plan',
 
 test('install adds dotenv-linter once an env file exists, and the mise project pins it either way', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const before = await openSession(sandbox.path);
+    using before = await openSession(sandbox.path);
     await writeFile(join(sandbox.path, '.env.example'), 'API_URL=https://example.com\n');
-    const after = await openSession(sandbox.path);
+    using after = await openSession(sandbox.path);
     expect([before, after].map((session) => listHostCheckTools(session).has('dotenv-linter'))).toStrictEqual([
         false,
         true,
@@ -75,7 +75,7 @@ test('Prettier plugins join the selected tools even though checks do not name th
         'page.astro': '<p>Page</p>\n',
         'Page.svelte': '<p>Page</p>\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         session.toolConfigurations
             .flatMap(({ tools }) => tools.filter(({ prettier }) => prettier !== undefined).map(({ name }) => name))

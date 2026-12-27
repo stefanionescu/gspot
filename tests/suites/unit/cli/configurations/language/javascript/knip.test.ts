@@ -102,7 +102,7 @@ test('Knip treats script configuration files as entries and ignores pointer file
         }),
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const generated = buildGeneratedFiles(session).files;
     const pointers = generated.filter(({ path }) =>
         ['eslint.config.mjs', 'prettier.config.mjs', '.markdownlint.jsonc'].includes(basename(path)),

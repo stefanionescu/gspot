@@ -51,7 +51,7 @@ test('install downloads the grammars of the repository once, and refuses other b
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]), 'entry.sh': 'echo a\n' });
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(new Response('other bytes')), { preconnect: fetch.preconnect }),
@@ -73,7 +73,7 @@ test('install downloads the css grammar for any component file, also one without
     });
     await using cache = await testdir();
     using _environment = overrideEnvironment({ XDG_CACHE_HOME: cache.path });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(serveGrammar, { preconnect: fetch.preconnect }),

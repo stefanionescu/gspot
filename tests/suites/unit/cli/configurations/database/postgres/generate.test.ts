@@ -33,7 +33,7 @@ test('the Squawk config file of a Postgres child scope excludes the frozen migra
         ...CHILD_MIGRATIONS,
         'gspot.toml': buildSandboxSettings([], { level: 'all', tables: CHILD_POSTGRES_SCOPE_TABLES }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const path = getSandboxConfigPath(session, 'squawk', 'app');
     const text = buildGeneratedFiles(session).files.find((file) => file.path === path)!.content;
     expect(findValueAt(parse(text), ['excluded_paths'])).toStrictEqual([

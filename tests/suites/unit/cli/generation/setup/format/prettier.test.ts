@@ -21,7 +21,7 @@ import {
 
 async function planScopeFormats(root: string): Promise<Array<{ path: string; format: FormatSettings }>> {
     const { settingsText } = await planSandboxInit(root, { configurations: ['format'] });
-    const session = await openSession(root, { settings: parseSettings(settingsText, root) });
+    using session = await openSession(root, { settings: parseSettings(settingsText, root) });
     return session.scopes.map(({ path, settings }) => ({ path, format: getTable(settings, 'format') }));
 }
 

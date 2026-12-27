@@ -7,12 +7,11 @@ import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
 import { tsconfigSchema } from '#tests/schemas/setup.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { stat, chmod, readFile, writeFile } from 'node:fs/promises';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeScopeTsconfig } from '#cli/configurations/tsc/scope-tsconfig.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
@@ -27,8 +26,7 @@ test('a project with its own tsconfig.json keeps its own compiler options', asyn
         'source.ts': 'export function echo(value) { return value; }\n',
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const result = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(result.report.checks.map(({ status, findings }) => ({ status, findings }))).toStrictEqual([
         { status: 'passed', findings: [] },
@@ -44,7 +42,7 @@ test('projects without tsconfig.json get required options and framework options 
         'source.ts': 'export const port = 8080;\n',
         'service/source.ts': 'export const port = 3000;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const options = await Promise.all(
         session.scopes.map(async (scope) => {
             const text = await readFile(
@@ -70,7 +68,7 @@ test('a tsconfig rule that a scope ignores is left out of its tsconfig', async (
         }),
         'source.ts': 'export const port = 8080;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const [scope] = session.scopes;
     const text = await readFile(
         writeScopeTsconfig(session, scope!, join(sandbox.path, GSPOT_FOLDER), undefined),
@@ -112,8 +110,7 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
     await chmod(join(sandbox.path, 'app/tsconfig.json'), 0o640);
     const { mode } = await stat(join(sandbox.path, 'app/tsconfig.json'));
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const failed = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(
         failed.report.checks.map(({ scope, status, findings }) => ({
@@ -149,8 +146,7 @@ test('a scope with a declaration file outside the parent tsconfig checks the par
         'packages/b/src/count.ts': 'export const count: number = "b";\n',
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(report.checks).toMatchObject([
         { scope: 'packages/a', status: 'failed' },
@@ -189,8 +185,7 @@ test('typescript/tsc notes that a missing module is a package of this repository
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
     commitAll(sandbox.path);
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const result = await runSandboxChecks(sandbox.path, { only: ['typescript/tsc'] });
     expect(result.report.checks.map(({ status, note }) => ({ status, note }))).toStrictEqual([
         { status: 'failed', note: expect.stringContaining('@example/shared') as string },
@@ -206,8 +201,7 @@ test('typescript/tsc excludes type roots inherited from folders above the reposi
     });
     const root = join(sandbox.path, 'project');
     await linkTypescript(join(root, 'node_modules'));
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const findings = await runSandboxCheck(root, 'typescript/tsc');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([{ file: 'source.ts', rule: 'TS2304' }]);
 });

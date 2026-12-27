@@ -38,7 +38,7 @@ test('options for a rule that the formatter owns are refused', async () => {
             tables: stringify({ tools: { markdownlint: { rules: { MD009: { br_spaces: 2 } } } } }),
         }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(() => buildGeneratedFiles(session)).toThrow(expect.objectContaining({ code: 'settings' }));
 });
 

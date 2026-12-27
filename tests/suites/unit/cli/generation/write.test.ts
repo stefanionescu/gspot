@@ -16,6 +16,7 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { HOOKS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
 import { writeGeneratedFiles, writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -38,7 +39,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
         ...project,
         'gspot.toml': buildSandboxSettings(['css'], { level: 'all', rules: true, scopes }),
     });
-    const selected = await openSession(sandbox.path);
+    using selected = await openSession(sandbox.path);
     const fields = buildGeneratedFiles(selected);
     expect(fields.managedKeys).toStrictEqual([
         { path: 'package.json', keys: [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }] },
@@ -62,7 +63,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
     await writeFile(join(sandbox.path, 'app/package.json'), EDITED_STYLELINT_PACKAGE);
     installed.set('app/package.json', EDITED_STYLELINT_PACKAGE);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { level: 'all', rules: true }));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const generated = buildGeneratedFiles(session);
     expect(generated.managedKeys).toStrictEqual([
         { path: 'package.json', keys: [{ key: ['stylelint'], value: undefined }] },
@@ -77,7 +78,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
             expect(JSON.parse(written) as unknown).toStrictEqual(expected);
         } else expect(written).toBe(source);
     }
-    const settled = await openSession(sandbox.path);
+    using settled = await openSession(sandbox.path);
     const { files } = buildGeneratedFiles(settled);
     expect(CHECK_GENERATION.listStaleFiles(settled, {})).toStrictEqual(listStaleLockfiles(settled, files));
 });
@@ -87,7 +88,7 @@ test('writing a mise project preserves its lockfile and asks for an install afte
         'gspot.toml': buildSandboxSettings([], { tables: '[hooks]\nenabled = true\n' }),
         '.gspot/mise.lock': PRESERVED_MISE_LOCKFILE,
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const fileSystem = openFileSystem(sandbox.path);
     const output = {
         files: [
@@ -102,7 +103,7 @@ test('writing a mise project preserves its lockfile and asks for an install afte
     expect(await listInstallNotes(session, output, report)).toContain(HOOKS_CHANGED_NOTE);
     runGitStep(sandbox.path, ['config', 'core.hooksPath', '.gspot/hooks']);
     output.files[1]!.content = '#!/bin/sh\nexit 1\n';
-    const configured = await openSession(sandbox.path);
+    using configured = await openSession(sandbox.path);
     const changed = await writeGeneratedFiles(configured, output, fileSystem);
     expect(changed.written).toContain('.gspot/hooks/pre-commit');
     expect(await listInstallNotes(configured, output, changed)).not.toContain(HOOKS_CHANGED_NOTE);
@@ -114,7 +115,7 @@ test('at level basic, gspot removes the Vale configuration and the installed sty
         'guide.md': '# Guide\n',
         '.gspot/vale/Google/Heading.yml': 'extends: existence\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const fileSystem = openFileSystem(sandbox.path);
     await writeGeneratedFiles(session, buildGeneratedFiles(session), fileSystem);
     expect(existsSync(join(sandbox.path, '.gspot/vale'))).toBe(false);
@@ -130,7 +131,7 @@ test('writing the generated files preserves a copied header example and removes 
     });
     commitAll(sandbox.path);
     const before = await readFile(join(sandbox.path, 'examples/.editorconfig'));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const fileSystem = openFileSystem(sandbox.path);
     const report = await writeGeneratedFiles(session, buildGeneratedFiles(session), fileSystem);
     expect(await readFile(join(sandbox.path, 'examples/.editorconfig'))).toStrictEqual(before);
@@ -141,8 +142,7 @@ test('writing the generated files preserves a copied header example and removes 
 test('turning hooks off removes .gspot/hooks and unsets core.hooksPath at once', async () => {
     const settings = buildSandboxSettings([], { tables: HOOKS_SETTINGS });
     await using sandbox = await createGitSandbox({ 'gspot.toml': settings });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     await writeFile(join(sandbox.path, 'gspot.toml'), settings.replace('enabled = true', 'enabled = false'));
     using hooksOffSession = await openSession(sandbox.path);
@@ -158,7 +158,7 @@ test('switching the level and back writes the same files', async () => {
     for (const level of ['basic', 'all', 'basic'] as const) {
         const settings = buildSandboxSettings(['javascript'], { rules: true, level });
         await writeFile(join(sandbox.path, 'gspot.toml'), settings);
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const output = buildGeneratedFiles(session);
         const fileSystem = openFileSystem(sandbox.path);
         await writeGeneratedFiles(session, output, fileSystem);

@@ -2,20 +2,18 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { strToU8, zipSync } from 'fflate';
 import { join, basename } from 'node:path';
-import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { test, expect, afterAll, beforeAll } from 'bun:test';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { readToolProjectFiles } from '#tests/setup/cli/tools.ts';
 import { UV_SETTINGS_FILE } from '#cli/config/tools/installers.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import type { IndexedPythonProject } from '#tests/types/integration.ts';
 import { PYTHON_PROJECT_IGNORES } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -237,8 +235,7 @@ local-extra = { path = "wheels/local_extra-1.0.0-py3-none-any.whl" }
         expect(step.code, step.stdout + step.stderr).toBe(0);
     }
     commitAll(root);
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
         cwd: root,
         env: { ...GSPOT_ENVIRONMENT },
@@ -262,8 +259,7 @@ test('apply keeps a conflicted Python lockfile and install repairs it', async ()
     const conflict = '<<<<<<< interrupted lockfile\n';
     await chmod(lockfilePath, 0o644);
     await writeFile(lockfilePath, conflict);
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     expect(await readFile(lockfilePath, 'utf8')).toBe(conflict);
     const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
         cwd: sandbox.path,

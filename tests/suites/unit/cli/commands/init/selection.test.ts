@@ -33,7 +33,7 @@ test.each([...CONFIGURATION_CHOICES])(
         commitAll(sandbox.path);
         const initialized = await runGspot(sandbox.path, ['init', ...flags]);
         expect(initialized.code, initialized.stdout + initialized.stderr).toBe(0);
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const { configurations: selected } = session.scopes[0]!;
         expect(
             selected
@@ -72,7 +72,7 @@ test('init leaves javascript out of a root package.json with only tool dependenc
 
     const accepted = await runGspot(sandbox.path, ['init']);
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(session.repository.scopeFolders.map(({ path }) => path)).toStrictEqual(['', 'app']);
     expect(
         session.scopes.map(({ path, settings }) => [

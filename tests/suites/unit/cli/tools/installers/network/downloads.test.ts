@@ -11,7 +11,7 @@ import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';
 
 async function captureDownloadRejection(response: Response): Promise<Error> {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(response), { preconnect: fetch.preconnect }),
@@ -45,7 +45,7 @@ test('an oversized archive cancels its response stream before reporting the size
 
 test('a failed download behind a proxy says how to turn the proxy on', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _environment = overrideEnvironment({ HTTPS_PROXY: 'https://proxy.example.com:8080' });
     const refuse = Object.assign(() => Promise.reject(new Error('The proxy refused the connection.')), {

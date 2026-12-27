@@ -176,7 +176,7 @@ test.each([...MALFORMED_TASK_FILES])(
             ...files,
         });
 
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         await writeFile(join(sandbox.path, path), text);
         const root = realpathSync(sandbox.path);
         session.cache = openRunCache(root);
@@ -211,7 +211,7 @@ test('missing-paths: a document in a child scope does not read unrelated or shad
         ),
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, { 'package.json': '{broken', 'sibling/package.json': '{broken' });
     const root = realpathSync(sandbox.path);
     session.cache = openRunCache(root);

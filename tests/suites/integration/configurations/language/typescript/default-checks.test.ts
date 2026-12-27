@@ -1,15 +1,13 @@
 import { join } from 'node:path';
-import { openSession } from '#cli/engine/session.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { writeFile, appendFile } from 'node:fs/promises';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { test, expect, describe, beforeAll } from 'bun:test';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { CLI_BIN, listFindingRows } from '#tests/setup/cli/commands.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
@@ -30,8 +28,7 @@ describe('after the shared TypeScript sandbox installs its tools', () => {
 
     beforeAll(async () => {
         await appendFile(join(installedSandbox().root, 'gspot.toml'), ARCHITECTURE_SETTINGS);
-        using generationSession = await openSession(installedSandbox().root);
-        await writeEveryGeneratedFile(generationSession, openFileSystem(installedSandbox().root));
+        await writeSandboxFiles(installedSandbox().root);
     });
 
     test.each([REFUSED_IMPORT_CASE, LATER_RULE_CASE, TEST_FILE_RULE_CASE, UNUSED_FILE_CASE])(

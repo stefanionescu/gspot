@@ -26,7 +26,7 @@ test.each([
             'app.py': 'count = 1\n',
         });
         await using environment = await testdir({ 'bin/python': '' });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const planned = planSandboxCheck(session, 'python/basedpyright');
         const path = active === undefined ? undefined : join(environment.path, active);
         using _variable = overrideEnvironment({ VIRTUAL_ENV: path });
@@ -50,7 +50,7 @@ test.skipIf(isWindows)(
         await using environment = await testdir({ 'bin/python': '' });
         const link = join(sandbox.path, PYTHON_ENVIRONMENT_FOLDER);
         await symlink(environment.path, link, 'dir');
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const planned = planSandboxCheck(session, 'python/basedpyright');
         using _variable = overrideEnvironment({ VIRTUAL_ENV: undefined });
         const copyRoots = { root: join(sandbox.path, 'copy'), workTree: sandbox.path };

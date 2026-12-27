@@ -29,7 +29,7 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
         'index.js': 'export const value = 1;\n',
     });
     const trace = join(sandbox.path, 'calls.log');
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'javascript/eslint');
     planned.check = {
         ...planned.check,

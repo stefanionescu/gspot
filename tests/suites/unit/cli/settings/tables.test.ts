@@ -25,7 +25,7 @@ async function readNestedScopes(): Promise<Scope[]> {
         'web/entry.sh': 'echo web\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     return session.scopes;
 }
 
@@ -44,7 +44,7 @@ test('a per-scope limit overrides a root language limit in the scope view', asyn
         'api/source.py': 'value = 1\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const scope = session.scopes.find((scope) => scope.path === 'api')!;
     expect(getLimit(scope.settings, 'max_file_lines', 'python')).toBe(100);
 });
@@ -54,7 +54,7 @@ test('a SQL function may have 100 code lines, and the other SQL function limits 
         'gspot.toml': buildSandboxSettings(['postgres'], { rules: true }),
         'migration.sql': 'CREATE TABLE public.entries (id int);\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const { settings } = session.scopes[0]!;
     expect({
         lines: getLimit(settings, 'max_function_lines', 'sql'),
@@ -69,7 +69,7 @@ test('a format override of a scope reaches the tool configs of that scope', asyn
         'gspot.toml': buildSandboxSettings(['format'], FORMAT_SCOPE_SETTINGS),
         'api/source.py': 'value = 1\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const scope = session.scopes.find((each) => each.path === 'api')!;
     expect(selectFormat(scope.settings.tables.format, ['**/*.py'], 'api').indent_width).toBe(2);
 });
@@ -82,7 +82,7 @@ test('Postgres client schemas come from Supabase or from gspot.toml', async () =
         'authored/migration.sql': 'CREATE TABLE client.entries (id int);\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         session.scopes.map(({ path, settings }) => [path, getTable(settings, 'postgres').client_schemas]),
     ).toStrictEqual([
@@ -110,7 +110,7 @@ test('a language limit overrides the shared limit in the root and in a child sco
         'source.py': 'value = 1\n',
         'api/source.py': 'value = 2\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         session.scopes.map(({ path, settings }) => ({
             path,

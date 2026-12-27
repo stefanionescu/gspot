@@ -28,7 +28,7 @@ test.each([
     },
 ])('$name gives its explanation', async ({ status, published, expected }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(Response.json({ time: published }, { status })), {
@@ -45,7 +45,7 @@ test.each([
     { name: 'a registry that does not answer in time', failure: new DOMException('Timed out.', 'TimeoutError') },
 ])('$name adds no explanation', async ({ failure }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(failure), { preconnect: fetch.preconnect }),
@@ -60,7 +60,7 @@ test.each([
     { name: 'an answer without a body', respond: () => new Response(null) },
 ])('a release lookup that gets $name adds no explanation', async ({ respond }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(respond()), { preconnect: fetch.preconnect }),
@@ -71,7 +71,7 @@ test.each([
 
 test('the release lookup turns on the proxy that the environment names', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _environment = overrideEnvironment({ HTTPS_PROXY: 'https://proxy.example.com:8080' });
     // The real call sets a proxy for every test that shares this process.
@@ -86,7 +86,7 @@ test('the release lookup turns on the proxy that the environment names', async (
 
 test('a release age of zero makes no registry lookup', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Unexpected lookup.')), { preconnect: fetch.preconnect }),
@@ -99,7 +99,7 @@ test('a release age of zero makes no registry lookup', async () => {
 test('a canceled install ends a release lookup that waits for the registry', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     const controller = new AbortController();
-    const session = await openSession(sandbox.path, { cancelSignal: controller.signal });
+    using session = await openSession(sandbox.path, { cancelSignal: controller.signal });
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const cancel = new Error('The install was canceled.');
     const cancelWhileWaiting = (_request: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {

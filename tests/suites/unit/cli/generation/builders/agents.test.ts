@@ -3,14 +3,12 @@ import { format } from 'prettier';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { COMMANDS_HEADING } from '#cli/config/generation/builders.ts';
 import { buildAgentsBlock } from '#cli/generation/builders/agents.ts';
-import { getRuleFilePath } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { getRuleFilePath, writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 
 async function buildAgentsBody(files: Record<string, string>): Promise<string> {
     await using sandbox = await createGitSandbox(files);
@@ -61,8 +59,7 @@ test('the AGENTS.md block moves its headings one level down in a file with its o
         'gspot.toml': buildSandboxSettings([], { rules: true }),
         'AGENTS.md': '# Shop\n\nHow agents work here.\n\n```bash\n# not a heading\n```\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const agents = await readFile(join(sandbox.path, 'AGENTS.md'), 'utf8');
     expect(agents.split('\n').filter((line) => /^#+ /u.test(line))).toStrictEqual([
         '# Shop',

@@ -16,7 +16,7 @@ import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts
 import { fakeNpmTool, buildToolLockfiles, fakeToolExecutables, prepareLockedSandbox } from '#tests/setup/cli/tools.ts';
 
 async function runBunInstall(root: string, installPackages: () => Promise<void>, damagedTool?: string) {
-    const session = await openSession(root);
+    using session = await openSession(root);
     await createFileTree(root, buildToolLockfiles(session.toolConfigurations));
     using _lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
     let installs = 0;
@@ -63,7 +63,7 @@ test('a tool that cannot start fails its inspection, though its package names th
         },
         'prettier',
     );
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const prettier = getTool(session.toolConfigurations, 'prettier');
     const named = result.missing.filter((line) => line.startsWith(`prettier ${String(prettier.version)} `));
     expect(named).toStrictEqual([expect.stringContaining('damaged') as string]);

@@ -14,8 +14,8 @@ import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { stat, chmod, readFile, writeFile, appendFile } from 'node:fs/promises';
+import { writeSandboxFiles, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 const GENERATED_FILES_CHECK = ['check', '--only', 'gspot/generated-files', '--json'] as const;
 
@@ -33,12 +33,10 @@ async function createRuledSandbox(record?: string) {
         'src/core/value.js': 'export const value = 1;\n',
         'src/features/total.js': 'export const total = 2;\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
-    const session = await openSession(sandbox.path);
+    await writeSandboxFiles(sandbox.path);
+    using session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
-    using regenerationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(regenerationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     if (record !== undefined) await appendFile(join(sandbox.path, 'gspot.toml'), record);
     return sandbox;
 }

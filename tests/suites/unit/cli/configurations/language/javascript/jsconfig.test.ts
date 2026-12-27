@@ -4,12 +4,10 @@ import { join, dirname, resolve } from 'node:path';
 import { findValueAt } from '#cli/system/tables.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 
 test.each([
     ['checks JavaScript', '"allowJs":true,"checkJs":true', ['lib/command.js']],
@@ -21,8 +19,7 @@ test.each([
         'lib/command.js': 'export const command = 1;\n',
         'tests/command.test.js': 'export const tested = 1;\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const jsconfig = join(sandbox.path, getManifestTarget('javascript', 'jsconfig.json'));
     const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => undefined };
     const fileNames = ts.getParsedCommandLineOfConfigFile(jsconfig, {}, host)?.fileNames ?? [];

@@ -6,16 +6,14 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { LINGUIST_GENERATED_PATTERN } from '#tests/config/configurations/shared.ts';
-import { getManifestTarget, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkTypescript, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
+import { writeSandboxFiles, getManifestTarget, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 import {
     JSCONFIG_CASES,
@@ -56,8 +54,7 @@ test.each([...JSCONFIG_CASES])('javascript/tsc checks $name and keeps the author
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', tables: row.tables }),
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const { scope } = row;
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope })).toStrictEqual(
         row.diagnostics.map((finding) => matchFields(finding)),
@@ -78,8 +75,7 @@ test('javascript/tsc at level all also checks the build and dist folders', async
     });
     commitAll(sandbox.path);
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const broken = await runSandboxCheck(sandbox.path, 'javascript/tsc');
     expect(broken.map(({ file }) => file)).toStrictEqual(paths.toSorted(compareText));
 });
@@ -91,8 +87,7 @@ test('javascript/tsc reads the file that the ! path of an ignore puts back, and 
         ...files,
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(report.checks.flatMap((result) => result.findings)).toMatchObject([...findings]);
 });
@@ -112,8 +107,7 @@ export const total = accepted;
         'authored/cache.tsbuildinfo': 'Preserve this authored metadata.\n',
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const target = getManifestTarget('javascript', 'jsconfig.json');
     const generated = await readFile(join(sandbox.path, target), 'utf8');
     await chmod(join(sandbox.path, target), 0o444);
@@ -136,8 +130,7 @@ test('javascript/tsc resolves a types entry from the folder of the tsconfig of a
         'site/entry.js': 'export const copy = fromTypes;\n',
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope: 'site' })).toStrictEqual([]);
 });
 
@@ -145,8 +138,7 @@ test("javascript/tsc reads each scope's own jsconfig options, and a broken one f
     await using sandbox = await createGitSandbox({});
     const { corrected } = await prepareJsconfigScopes(sandbox.path);
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const broken = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(
         broken.report.checks.flatMap(({ scope, findings }) => findings.map((finding) => ({ scope, finding }))),
@@ -179,8 +171,7 @@ test('javascript/tsc checks a library whose tsconfig emits only declarations', a
     const { files, findings } = DECLARATION_LIBRARY_SAMPLE;
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['javascript']), ...files });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc')).toStrictEqual(
         findings.map((finding) => matchFields(finding)),
     );
@@ -191,8 +182,7 @@ test('javascript/tsc stops with an error when its generated jsconfig is missing'
         'gspot.toml': buildSandboxSettings(['javascript']),
         'source.js': 'export const ready = true;\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     await fakeNpmTool(sandbox.path, 'tsc');
     const target = getSandboxConfigPath(await openSession(sandbox.path), 'jsconfig');
     await unlink(join(sandbox.path, target));
@@ -208,8 +198,7 @@ test('javascript/tsc excludes type roots inherited from folders above the reposi
     });
     const root = join(sandbox.path, 'project');
     await linkInstalledModules(join(root, 'node_modules'));
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const findings = await runSandboxCheck(root, 'javascript/tsc');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([{ file: 'source.js', rule: 'TS2304' }]);
 });
@@ -223,9 +212,8 @@ test('javascript/tsc of a copy reads the @types packages that the working tree i
         'source.js': 'export const total = accepted;\n',
     });
     await linkTypescript(join(working.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
-    const session = await openSession(sandbox.path, { workTree: working.path });
+    await writeSandboxFiles(sandbox.path);
+    using session = await openSession(sandbox.path, { workTree: working.path });
     const { report } = await runSandboxChecks(session, { only: ['javascript/tsc'] });
     expect(report.checks).toMatchObject([{ status: 'passed', findings: [] }]);
 });
@@ -240,8 +228,7 @@ test('a scope whose jsconfig lists no JavaScript file passes with nothing to com
         'site/tools/run.js': 'export const value = 1;\n',
     });
     await linkTypescript(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const { report } = await runSandboxChecks(sandbox.path, { only: ['javascript/tsc'] });
     expect(report.checks.find(({ scope }) => scope === 'site')).toMatchObject({
         status: 'passed',
@@ -256,8 +243,7 @@ test('javascript/tsc of one named file copies its imported declarations and leav
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all', scopes: [{ path: 'apps/web' }] }),
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     expect(
         await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope: 'apps/web', paths: ['apps/web/src/main.js'] }),
     ).toStrictEqual([]);

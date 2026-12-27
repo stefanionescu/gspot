@@ -89,7 +89,7 @@ test.each([...ACTIONLINT_EXITS])(
             String(code),
         );
         await chmod(join(sandbox.path, '.github/workflows/caller.yml'), 0o444);
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         using _pins = fakeToolExecutables(['shellcheck']);
         const plannedChecks = planChecks(session, { stage: 'commit', only: ['github-actions/actionlint'] });
         const planned = plannedChecks[0]!;

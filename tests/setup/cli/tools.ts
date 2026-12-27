@@ -8,10 +8,8 @@ import { openRunCache } from '#cli/system/cache.ts';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { SHARED_GRAMMARS } from '#tests/setup/runner/run-folder.ts';
@@ -21,6 +19,7 @@ import { PYTHON_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { UNPINNED_NPM_MESSAGE } from '#tests/config/setup/programs.ts';
 import { listExecutableNames } from '#cli/system/processes/programs.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { TOOL_TIMEOUT_SECONDS_DEFAULT } from '#cli/config/settings/file.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -216,8 +215,7 @@ export function buildNpmLockfile(packageManager: 'bun' | 'npm', pins: Record<str
 Write the generated files and the current tool lockfiles into a sandbox, and open a session that reads them.
 */
 export async function prepareLockedSandbox(root: string): Promise<Session> {
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const session = await openSession(root);
     const locks = buildToolLockfiles(session.toolConfigurations);
     const lockfiles: Record<string, string> = { [GSPOT_PATHS.miseLockfile]: locks[GSPOT_PATHS.miseLockfile]! };

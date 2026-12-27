@@ -26,7 +26,7 @@ test('an empty PurgeCSS safelist is inherited, and a scope value applies to its 
         'app/deep/index.html': '<!doctype html><title>Deep</title>',
         'sibling/index.html': '<!doctype html><title>Sibling</title>',
     });
-    const inherited = await openSession(sandbox.path);
+    using inherited = await openSession(sandbox.path);
     expect(
         inherited.scopes.map(({ path, configurations }) => [path, configurations.some(({ name }) => name === 'site')]),
     ).toStrictEqual([
@@ -47,7 +47,7 @@ test('an empty PurgeCSS safelist is inherited, and a scope value applies to its 
         join(sandbox.path, 'gspot.toml'),
         buildSandboxSettings(['site'], { level: 'all', tables: overridden }),
     );
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         session.scopes
             .filter(({ path }) => path !== 'sibling')
@@ -141,12 +141,12 @@ test.each([
 test("a written false overrides a configuration's true default", async () => {
     const source = buildSandboxSettings(['postgres'], { rules: true });
     await using sandbox = await createGitSandbox({ 'gspot.toml': source });
-    const initial = await openSession(sandbox.path);
+    using initial = await openSession(sandbox.path);
     expect(
         getSettingValue(initial.scopes[0]!.availableSettings, initial.settings, 'postgres.assume_in_transaction', ''),
     ).toMatchObject({ value: true, origin: POSTGRES_ORIGIN });
     await writeFile(join(sandbox.path, 'gspot.toml'), `${source}[postgres]\nassume_in_transaction = false\n`);
-    const corrected = await openSession(sandbox.path);
+    using corrected = await openSession(sandbox.path);
     expect(
         getSettingValue(
             corrected.scopes[0]!.availableSettings,
@@ -177,7 +177,7 @@ test.each([
         'gspot.toml': buildSandboxSettings(['bash'], { rules: true }),
         'run.sh': '',
     });
-    const defaults = await openSession(shipped.path);
+    using defaults = await openSession(shipped.path);
     const shippedLimit = getSettingValue(
         defaults.scopes[0]!.availableSettings,
         defaults.settings,
@@ -293,7 +293,7 @@ test.each([
         'app/index.md': 'App',
         'other/index.md': 'Other',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(session.scopes.map((scope) => getTable(scope.settings, 'site').allowed_unlisted_pages)).toStrictEqual([
         ['public/404.html'],
         ['app/out/404.html'],

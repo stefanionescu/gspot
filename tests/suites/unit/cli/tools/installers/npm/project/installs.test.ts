@@ -59,7 +59,7 @@ test('Bun keeps installed modules while it runs the frozen install', async () =>
         const stdout = command.at(-1) === '--version' ? '0.0.0-test\n' : '';
         return { code: 0, stdout, stderr: '', end: 'exited', duration: 1 };
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildNpmToolInstall(session);
     await installNpmTools(install);
     expect(await readFile(installed, 'utf8')).toBe('keep these bytes');
@@ -73,7 +73,7 @@ test('Bun installs the tools without running install scripts', async () => {
     using _bun = fakeCommands('mise', () =>
         Promise.resolve({ code: 0, stdout: '0.0.0-test\n', stderr: '', end: 'exited', duration: 1 }),
     );
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildNpmToolInstall(session);
     await installNpmTools(install);
     expect(install.steps.flat()).toContain('--ignore-scripts');
@@ -90,7 +90,7 @@ test.each(['.npmrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'bunfig.toml'])(
         using _bun = fakeCommands('mise', () =>
             Promise.resolve({ code: 0, stdout: '0.0.0-test\n', stderr: '', end: 'exited', duration: 1 }),
         );
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const install = await buildNpmToolInstall(session);
         const error = await captureRejection(installNpmTools(install));
         expect(error).toMatchObject({ name: 'GspotError', code: 'install' });

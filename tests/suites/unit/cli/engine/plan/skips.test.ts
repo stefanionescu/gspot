@@ -42,7 +42,7 @@ test.each([...NEXT_INTL_PROJECTS])(
             'app/deep/source.ts': 'export {};\n',
             'sibling/source.ts': 'export {};\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, { stage: 'push', only: ['translations/messages'] });
         const planned = plannedChecks.find((planned) => planned.scope.path === scope)!;
         expect(planned.skip).toStrictEqual(
@@ -72,7 +72,7 @@ test.skipIf(!isWindows)('a check whose tool has no Windows build is skipped on W
         'rules.yml': 'rules: []\n',
         'source.py': 'PORT = 8080\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(planChecks(session, { stage: 'all', only: ['security/semgrep'] }).map(({ skip }) => skip)).toStrictEqual([
         { cause: 'system', note: expect.stringContaining('semgrep') as string },
     ]);
@@ -88,7 +88,7 @@ test.skipIf(isWindows).each([false, true])(
             'rules.yml': 'rules: []\n',
             'source.py': 'PORT = 8080\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
         expect(plannedChecks[0]?.skip).toStrictEqual(
             hasRuleFiles
@@ -110,7 +110,7 @@ test.skipIf(isWindows)('shipped Semgrep rules select its tool', async () => {
         'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = ["fastapi"]\n',
         'source.py': 'PORT = 8080\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(planChecks(session, { stage: 'push', only: ['security/semgrep'] })[0]?.skip).toBeUndefined();
     expect(listPackagePins(session.toolConfigurations).python.some((pin) => pin.startsWith('semgrep=='))).toBe(true);
 });
@@ -123,7 +123,7 @@ test('generated and vendored test files do not satisfy a source-tag condition', 
         'Vendored.swift': 'import Testing\n',
         'Source.swift': 'let value = 1\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'push', only: ['swift/tests'] }).map(({ check, skip }) => ({
             check: check.id,
@@ -173,7 +173,7 @@ test('limit readers belong to the requested language', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'python', 'swift'], { level: 'all' }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(listSettingReaders(session.settings, session.scopes[0]!, 'limits.python.max_file_lines')).toStrictEqual([
         { check: 'structure/long-files', enabled: true },
     ]);

@@ -63,7 +63,7 @@ test.each(LAST_FILE_CHANGES)(
             operation === 'delete' ? ['rm', 'api/source.ts'] : ['mv', 'api/source.ts', 'web/source.ts'],
         );
         await mkdir(join(sandbox.path, 'api'), { recursive: true });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         await replaceChildScopeChecks(session);
         const selected =
             selection === 'staged' ? await readTreeStatus(sandbox.path) : await readChangedPaths(sandbox.path, 'HEAD');
@@ -92,7 +92,7 @@ test.each(LAST_FILE_CHANGES)(
 test('a deleted file from another language does not trigger a TypeScript project', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': TWO_SCOPES_SETTINGS, 'api/kept.ts': 'export {};\n' });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await replaceChildScopeChecks(session);
     const plannedChecks = planChecks(session, {
         ...TSC_PUSH_OPTIONS,
@@ -114,7 +114,7 @@ configurations = []
         'web/kept.ts': 'export {};\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await replaceChildScopeChecks(session);
     const plannedChecks = planChecks(session, {
         ...TSC_PUSH_OPTIONS,
@@ -137,7 +137,7 @@ test.each(['gspot.toml', getManifestTarget('docs', 'lychee.toml')])(
             'api/ignored/guide.md': '# Built pages\n',
         });
 
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, {
             stage: 'commit',
             selection: { content: 'working-tree', paths: [path] },
@@ -184,7 +184,7 @@ test('dependencies/osv-scanner reads every lockfile, and runs only when a trigge
         'app/package.json': '{"name":"child","private":true}\n',
         'app/source.txt': 'Child source.\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const options = { stage: 'push' as const, only: ['dependencies/osv-scanner'] };
     const [scopeCheck] = planChecks(session, options);
     expect(scopeCheck!.files.map(({ path }) => path)).toStrictEqual(['app/uv.lock', 'bun.lock', 'uv.lock']);
@@ -201,7 +201,7 @@ test('dependencies/osv-scanner reads every lockfile, and runs only when a trigge
         expect(isActive(unrelated!)).toBe(false);
     }
     await unlink(join(sandbox.path, 'app/uv.lock'));
-    const reopened = await openSession(sandbox.path);
+    using reopened = await openSession(sandbox.path);
     const [deleted] = planChecks(reopened, { ...options, selection: { content: 'index', paths: ['app/uv.lock'] } });
     expect(deleted!.triggerPaths).toStrictEqual(['app/uv.lock']);
     expect(deleted!.files.map(({ path }) => path)).toStrictEqual(['bun.lock', 'uv.lock']);
@@ -220,7 +220,7 @@ test.each([
     });
     commitAll(sandbox.path);
     runGitStep(sandbox.path, ['rm', 'docs/guide.md']);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const [links] = planChecks(session, {
         stage: 'commit',
         only: ['links'],
@@ -249,7 +249,7 @@ test.each([
         });
         commitAll(sandbox.path);
         runGitStep(sandbox.path, ['rm', '--quiet', 'app/fixtures/reminder.json']);
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const changes = ['app/templates/reminder.html', 'app/fixtures/reminder.json', 'site/index.html'];
         const [templatePlan, dataPlan, sitePlan] = changes.map((path) =>
             planChecks(session, {

@@ -52,7 +52,7 @@ test('a TypeScript-only scope gets the config files of its selected JavaScript c
         'src/main.ts': 'export const value = 1;\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const paths = buildGeneratedFiles(session).files.map((file) => file.path);
     const kept = [getManifestTarget('javascript', 'jsconfig.json'), getManifestTarget('javascript', 'knip.json')];
     expect(paths.filter((path) => kept.includes(path))).toStrictEqual(kept);

@@ -67,12 +67,12 @@ test('TypeScript declarations in .d.ts need a tsconfig.json to propose typescrip
         'types/library.d.ts': 'export declare const value: number;\n',
     });
 
-    const before = await openSession(sandbox.path);
+    using before = await openSession(sandbox.path);
     expect(detectConfigurations(before.repository).map(({ configuration }) => configuration.name)).not.toContain(
         'typescript',
     );
     await writeFile(join(sandbox.path, 'tsconfig.json'), '{"compilerOptions":{"strict":true}}\n');
-    const configured = await openSession(sandbox.path);
+    using configured = await openSession(sandbox.path);
     expect(
         detectConfigurations(configured.repository).find(({ configuration }) => configuration.name === 'typescript')
             ?.evidence,
@@ -137,7 +137,7 @@ test('Testing Library is detected only in the scope that declares it', async () 
         'neighbor/package.json': '{"private":true,"dependencies":{"testing-library-like":"1.0.0"}}\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         ['child', 'neighbor'].map((scope) =>
             detectConfigurations(session.repository, scope).find((row) => row.configuration.name === 'testing-library'),

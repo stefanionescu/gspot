@@ -27,7 +27,7 @@ test('a Python check that runs in a copy uses the environment that the working t
     await createFileTree(working.path, { ...files, '.venv/pyvenv.cfg': PYVENV_HOME });
     await fakeNpmTool(working.path, 'basedpyright');
     await createFileTree(sandbox.path, files);
-    const copy = await openSession(sandbox.path, { workTree: working.path });
+    using copy = await openSession(sandbox.path, { workTree: working.path });
     const calls: Array<{ pythonPath: string | undefined; environment: string | undefined }> = [];
     using _spawn = fakeCommands().mockImplementation((command, options) => {
         const flag = command.indexOf('--pythonpath');
@@ -73,7 +73,7 @@ test('a command check that runs in a copy reports repository paths', async () =>
         'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
         'source.txt': 'input\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'commit', only: ['project/copied'] })[0]!;
     planned.check = { ...planned.check, run_in_copy: true };
     const result = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);

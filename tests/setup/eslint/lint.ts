@@ -4,11 +4,9 @@ import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 import type { LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
+import { writeSandboxFiles, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 export async function listLintFindings(
     eslint: ESLint,
@@ -44,8 +42,7 @@ export async function listLintMessages(eslint: ESLint, file: string, rule: strin
 export async function prepareEslint(root: string, options?: Pick<ESLint.Options, 'fix'>): Promise<ESLint> {
     runGitStep(root, ['init', '--quiet']);
     await linkInstalledModules(join(root, 'node_modules'));
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     using session = await openSession(root);
     const scope = session.scopes.find((each) =>
         each.configurations.some((configuration) =>

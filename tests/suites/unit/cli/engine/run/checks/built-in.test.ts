@@ -11,7 +11,7 @@ test('the built-in dispatcher attaches the check ID and fixability to sparse fin
         'gspot.toml': buildSandboxSettings(['naming'], { level: 'all' }),
         'source.js': 'export const source = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'naming/identifiers');
     const result = await runCheckCode(
         { ...session, generation: CHECK_GENERATION },

@@ -50,7 +50,7 @@ test('a fatal command group stops before the next group runs', async () => {
         'gspot.toml': buildSandboxSettings([]),
         'source.js': 'export const value = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'all', only: ['format/prettier'] })[0]!;
     planned.tool = { name: process.execPath, kind: 'program', installers: {} };
     planned.check = { ...planned.check, output: { format: 'none' }, exit_codes: [1] };
@@ -113,7 +113,7 @@ test('a tool whose version command fails makes its command check an error', asyn
         'gspot.toml': stringify({ configurations: [], command_check: [fixer] }),
         'source.txt': 'original',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planChecks(session, { stage: 'all', only: ['sandbox/fixer'] })[0]!;
     planned.tool = {
         name: 'version-teller',
@@ -136,7 +136,7 @@ test('a command check whose generated config is missing stops without starting t
         'gspot.toml': buildSandboxSettings(['markdown']),
         'README.md': '# Example\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'markdown/markdownlint');
     using commands = fakeCommands();
     const result = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);

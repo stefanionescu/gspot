@@ -99,7 +99,7 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
             Object.fromEntries(Object.entries(files).map(([path, text]) => [join(folder, path), text])),
         );
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/migration-order', { scope });
     const { migrations } = await readMigrations(session, planned);
     expect(migrations.map(({ name }) => name)).toStrictEqual(['1_first.sql', '2_second.sql', '3_third.sql']);
@@ -114,7 +114,7 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
         `${settings}[postgres]\nmigrations_folder = "custom"\n[scope.postgres]\nmigrations_folder = "custom"\n`,
     );
 
-    const replacedSession = await openSession(sandbox.path);
+    using replacedSession = await openSession(sandbox.path);
     const replacedInput = planSandboxCheck(replacedSession, 'postgres/migration-order', { scope });
     const { migrations: replacedMigrations } = await readMigrations(replacedSession, replacedInput);
     expect(replacedMigrations.map(({ name }) => name)).toStrictEqual(['5_custom.sql']);
@@ -131,7 +131,7 @@ test('the Postgres checks plan a change to a migration and leave out a change to
         'migrations/1_teams.sql': 'CREATE TABLE teams (id int);\n',
         'queries/report.sql': 'SELECT 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const checks = (readConfigurations().get('postgres')?.checks ?? []).map(({ id }) => id);
     const listActiveChecks = (path: string) =>
         planChecks(session, { stage: 'any', only: checks, paths: [path] })
@@ -149,7 +149,7 @@ test.each(['prisma/migrations/20260101000000_init/migration.sql', 'drizzle/0001_
             'gspot.toml': buildSandboxSettings(['postgres']),
             [path]: 'GRANT ALL ON TABLE orders TO app_reader;\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const planned = planSandboxCheck(session, 'postgres/migration-order');
         const { migrations } = await readMigrations(session, planned);
         expect(migrations.map(({ version }) => version)).toStrictEqual([
@@ -167,7 +167,7 @@ test('Flyway component versions remain distinct and dollar-quoted down markers s
         'migrations/V1_10__later.sql': 'SELECT 1;',
         'migrations/V1_2__third.sql': 'SELECT 1;',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/migration-order');
     const { migrations, findings } = await readMigrations(session, planned);
     expect(findings).toStrictEqual([]);

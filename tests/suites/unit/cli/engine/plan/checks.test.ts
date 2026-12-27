@@ -17,7 +17,7 @@ test('a check takes no file of another selected language in its scope', async ()
         'source.sh': 'echo example\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'all', only: ['python/ruff'] }).map((planned) => ({
             check: planned.check.id,
@@ -51,7 +51,7 @@ test.each([...SCOPE_WIDE_IGNORE_CASES])(
             'web/app/page.tsx': 'export default function Page() { return null; }',
         });
 
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, { stage: 'all', only: ['nextjs/tsc', 'typescript/tsc'] });
         const scopes = plannedChecks.filter((planned) => ['api', 'web'].includes(planned.scope.path));
         const results = new Map(
@@ -87,7 +87,7 @@ test('all plans history checks once at the root and only for pushed commits', as
         'source.txt': 'Root source.\n',
         'app/source.txt': 'Child source.\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const names = ['commits/commitlint-pushed', 'secrets/gitleaks-pushed'];
     const pushed: RunSelection = { content: 'commit', paths: [], commits: ['selected'] };
     const plannedChecks = planChecks(session, { stage: 'push', only: [...names, 'sandbox/once'], selection: pushed });
@@ -117,7 +117,7 @@ test('vue/vue-tsc replaces typescript/tsc only while it runs', async () => {
         'source.ts': 'export const port = 8080;\n',
         'src/App.vue': '<template><p>App</p></template>',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const options = { stage: 'all' as const, only: ['typescript/tsc', check] };
     expect(planChecks(session, options).find(({ check }) => check.id === 'typescript/tsc')?.skip).toStrictEqual({
         cause: 'replaced',
@@ -129,7 +129,7 @@ test('vue/vue-tsc replaces typescript/tsc only while it runs', async () => {
             tables: stringify({ ignore: [{ check, reason: 'The separate compiler checks this source.' }] }),
         }),
     );
-    const ignored = await openSession(sandbox.path);
+    using ignored = await openSession(sandbox.path);
     expect(planChecks(ignored, options).find(({ check }) => check.id === 'typescript/tsc')?.skip).toBeUndefined();
     expect(
         planChecks(session, { ...options, only: ['typescript/tsc'] }).find(({ check }) => check.id === 'typescript/tsc')
@@ -139,7 +139,7 @@ test('vue/vue-tsc replaces typescript/tsc only while it runs', async () => {
 
 test('stage all leaves out message checks even when only names one', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['commits'], { level: 'all' }) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'all', only: ['commits/commitlint'] }).map(({ check }) => check.id),
     ).toStrictEqual([]);
@@ -160,7 +160,7 @@ test('a check selected in two scopes runs once at the root', async () => {
         Dockerfile: 'FROM scratch\n',
         'app/Dockerfile': 'FROM scratch\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'all', only: ['docker/dockerignore'] }).map(({ check, scope }) => [
             check.id,
@@ -174,7 +174,7 @@ test('a replacer with no matching files leaves the original check active', async
         'gspot.toml': buildSandboxSettings(['typescript', 'vue']),
         'source.ts': 'export const value = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'push', only: ['typescript/tsc', 'vue/vue-tsc'] }).map((planned) => ({
             check: planned.check.id,
@@ -217,7 +217,7 @@ test('explicit paths intersect the staged set', async () => {
         'second.js': 'export const second = 2;\n',
         'third.js': 'export const third = 3;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, {
             stage: 'commit',
@@ -233,7 +233,7 @@ test('a path-only ignore keeps a staged file from spelling/typos and leaves it t
         'gspot.toml': buildSandboxSettings([], { tables: NOTES_IGNORE_TABLES }),
         'notes.md': 'Notes.\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, {
             stage: 'commit',
@@ -255,7 +255,7 @@ test('a path-only ignore of every file turns no secret scan off', async () => {
         'gspot.toml': buildSandboxSettings([], { tables: EVERY_PATH_IGNORE_TABLES }),
         'notes.md': 'Notes.\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, { stage: 'commit', only: ['secrets/gitleaks-staged'] }).map(({ skip }) => skip),
     ).toStrictEqual([undefined]);
@@ -268,7 +268,7 @@ test('a skipped history check does not refuse a shallow push', async () => {
         }),
         'source.js': 'export const value = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         planChecks(session, {
             stage: 'push',

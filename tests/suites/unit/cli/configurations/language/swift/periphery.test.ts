@@ -16,7 +16,7 @@ test('periphery.yml names the Xcode project and scheme of its scope', async () =
         'app/App.xcodeproj/project.pbxproj': BUILD_SETTINGS_PBXPROJ,
         'app/source.swift': '',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
     expect(
         parse(outputs.find((file) => file.path === getSandboxConfigPath(session, 'periphery', 'app'))?.content ?? ''),

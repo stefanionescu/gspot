@@ -39,7 +39,7 @@ async function selectGuideContents(text: string, level: Level): Promise<string[]
         'gspot.toml': buildSandboxSettings(['bash'], { rules: true, level }),
         'rules/GUIDE.md': text,
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const configuration = { ...readConfigurations().get('bash')!, folder: '.', rules: {} };
     const scopes = [{ ...session.scopes[0]!, configurations: [configuration] }];
     await using _assets = await fakePackageFolder(sandbox.path);
@@ -54,7 +54,7 @@ test.each([...RUNTIME_RULE_CASES])('$name selects the runtime rules $rules', asy
             engines: { [runtime]: '>=1' },
         }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => /^DENO\.md$/u.test(path))).toStrictEqual([...rules]);
 });
@@ -64,7 +64,7 @@ test.each([...CI_RULE_CASES])('$name', async ({ files, rules }) => {
         'gspot.toml': buildSandboxSettings(['markdown'], { rules: true }),
         ...files,
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => path === 'CI.md')).toStrictEqual([...rules]);
 });
@@ -74,7 +74,7 @@ test.each([...PLAYWRIGHT_RULE_CASES])('$name', async ({ files, rules }) => {
         'gspot.toml': buildSandboxSettings(['javascript'], { rules: true }),
         ...files,
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const paths = readRuleFiles(session).map((file) => file.path);
     expect(paths.filter((path) => path === 'PLAYWRIGHT.md')).toStrictEqual([...rules]);
 });
@@ -87,7 +87,7 @@ test('a rule file shows the limit that gspot.toml sets', async () => {
             tables: '[prose]\nmax_sentence_words = 24\n',
         }),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const writing = readRuleFiles(session).find(({ path }) => path.endsWith('WRITING.md'));
     expect(writing?.content).toContain('Keep a sentence within 24 words');
     expect(writing?.content).not.toContain('{setting:');

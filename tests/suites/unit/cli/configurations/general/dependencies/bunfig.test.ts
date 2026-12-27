@@ -17,7 +17,7 @@ test('a scope that uses Bun gets the scanner that gspot.toml names in its bunfig
         'apps/api/source.js': 'export const value = 1;\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         buildGeneratedFiles(session).managedKeys.filter((output) => output.path.endsWith('bunfig.toml')),
     ).toStrictEqual([...BUN_SCANNER_KEYS]);

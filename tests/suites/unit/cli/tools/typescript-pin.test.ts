@@ -17,7 +17,7 @@ test.each([...TYPESCRIPT_PIN_CASES])(
             (path) => !(untracked as readonly string[]).includes(path),
         );
         runGitStep(sandbox.path, ['add', '--', ...tracked]);
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const expected = isProjectPin ? '6.0.3' : getTool(readConfigurations().values(), 'tsc').version;
         expect(listPackagePins(session.toolConfigurations).npm['typescript']).toBe(expected);
         const [planned] = planChecks(session, { stage: 'push', only: ['typescript/tsc'] });

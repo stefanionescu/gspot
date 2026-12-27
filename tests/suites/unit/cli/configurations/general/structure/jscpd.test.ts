@@ -2,16 +2,13 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { join, toNamespacedPath } from 'node:path';
-import { openSession } from '#cli/engine/session.ts';
 import { unlink, writeFile } from 'node:fs/promises';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { JSCPD_SCOPE_FINDINGS } from '#tests/config/configurations/general/structure/code.ts';
 
 async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promise<string> {
@@ -21,8 +18,7 @@ async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promi
         'gspot.toml': buildSandboxSettings(['bash', 'python'], { level: 'all' }),
         'sample.sh': 'echo example\n',
     });
-    using generationSession = await openSession(folder.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(folder.path));
+    await writeSandboxFiles(folder.path);
     return folder.path;
 }
 

@@ -5,13 +5,12 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { HOOK_REPOSITORIES } from '#tests/config/tools/installers.ts';
 import { chmod, symlink, readFile, writeFile } from 'node:fs/promises';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { installHooks, readHookStatus } from '#cli/tools/installers/hooks.ts';
 
@@ -35,11 +34,10 @@ test.each([...HOOK_REPOSITORIES])(
         const authored = await Promise.all(
             authoredPaths.map(async (path) => ({ path, content: await readFile(join(sandbox.path, path), 'utf8') })),
         );
-        using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+        await writeSandboxFiles(sandbox.path);
 
         const steps: Array<readonly string[]> = [];
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const { note: text } = await installHooks(session, steps);
         expect({ steps, text }).toStrictEqual({
             steps: [],
@@ -75,7 +73,7 @@ test('a .pre-commit-config.yaml with no hook for Git runs nothing, so install tu
         '.pre-commit-config.yaml': 'repos: []\n',
     });
     const steps: Array<readonly string[]> = [];
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     await installHooks(session, steps);
     expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBe(GSPOT_PATHS.hooks);
 });
@@ -90,7 +88,7 @@ test('simple-git-hooks counts each hook only after its command and its hook for 
     await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
     await writeFile(join(sandbox.path, '.git/hooks/pre-push'), '#!/bin/sh\nexit 0\n');
     await chmod(join(sandbox.path, '.git/hooks/pre-push'), 0o755);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
     await writeFile(
         join(sandbox.path, 'package.json'),
@@ -112,7 +110,7 @@ test('pre-commit gets a block for its file, and the push hook stays out because 
     });
     await writeFile(join(sandbox.path, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 0\n');
     await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const { note } = await installHooks(session, []);
     const start = 'repos of .pre-commit-config.yaml:\n';
     const block = note.slice(note.indexOf(start) + start.length, note.indexOf('\nThen run'));
@@ -160,7 +158,7 @@ test('Lefthook gets a block that passes the arguments and the push input on', as
     });
     await writeFile(join(sandbox.path, '.git/hooks/pre-commit'), '#!/bin/sh\nexit 0\n');
     await chmod(join(sandbox.path, '.git/hooks/pre-commit'), 0o755);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const { note } = await installHooks(session, []);
     const start = 'add this to lefthook.yml:\n';
     const block = note.slice(note.indexOf(start) + start.length);
@@ -177,7 +175,7 @@ test('hook status ignores commented commands and commands in the wrong hook file
         '.githooks/pre-commit': '# .gspot/hooks/pre-commit\n.gspot/hooks/pre-push\n',
     });
     runGitStep(sandbox.path, ['config', 'core.hooksPath', '.githooks']);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
     await writeFile(join(sandbox.path, '.githooks/pre-commit'), '.gspot/hooks/pre-commit\n.gspot/hooks/pre-push\n');
     expect(await readHookStatus(session, session.repository)).toMatchObject({ ready: false });
@@ -194,7 +192,7 @@ test('a linked executable Git hook is retained by install', async () => {
     });
     await chmod(join(sandbox.path, 'authored-hook'), 0o755);
     await symlink('../../authored-hook', join(sandbox.path, '.git/hooks/pre-commit'));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const steps: Array<readonly string[]> = [];
     expect(await installHooks(session, steps)).toHaveProperty(
         'note',

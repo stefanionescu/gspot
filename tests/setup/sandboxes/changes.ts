@@ -1,11 +1,9 @@
 import { lstatSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
-import { openSession } from '#cli/engine/session.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { rm, mkdir, rmdir, unlink, readFile, writeFile } from 'node:fs/promises';
 import type { Sandbox, SandboxWrite, SandboxChanges } from '#tests/types/setup.ts';
 import { runGitStep, markExecutable, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -89,7 +87,6 @@ export async function changeSandbox(sandbox: Pick<Sandbox, 'root'>, changes: San
 export async function writeSandboxChanges(sandbox: Sandbox, changes: SandboxChanges): Promise<AsyncDisposable> {
     await using resources = new AsyncDisposableStack();
     resources.use(await changeSandbox(sandbox, changes));
-    using generationSession = await openSession(sandbox.root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.root));
+    await writeSandboxFiles(sandbox.root);
     return resources.move();
 }

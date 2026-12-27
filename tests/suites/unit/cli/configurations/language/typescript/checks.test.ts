@@ -95,7 +95,7 @@ test('a covering ancestor tsconfig is checked once and a child-only project keep
         'root.ts': 'export const port = 8080;\n',
         'app/source.ts': 'export const port = 3000;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
 
     expect(
         await getBuiltInCheck('typescript/tsconfig')(
@@ -106,7 +106,7 @@ test('a covering ancestor tsconfig is checked once and a child-only project keep
     expect(() =>
         getBuiltInCheck('typescript/tsconfig')(session, planSandboxCheck(session, 'typescript/tsconfig')),
     ).toThrow(expect.objectContaining({ name: 'CheckStop', status: 'skipped' }));
-    const reopened = await openSession(sandbox.path);
+    using reopened = await openSession(sandbox.path);
     expect(
         await getBuiltInCheck('typescript/tsconfig')(reopened, planSandboxCheck(reopened, 'typescript/tsconfig')),
     ).toMatchObject([{ file: 'tsconfig.json', rule: 'strict' }]);

@@ -132,7 +132,7 @@ test('a staged outward link plans local-files, and a run that stages another fil
     });
     await symlink(relative(sandbox.path, outside.path), join(sandbox.path, 'outside'), 'dir');
     runGitStep(sandbox.path, ['add', '-A']);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const run = async (staged: string[]) => {
         const selection: RunSelection = { content: 'index', paths: staged };
         const planned = planChecks(session, { stage: 'commit', selection, only: ['repository/local-files'] })[0]!;

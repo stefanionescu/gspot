@@ -95,7 +95,7 @@ test('a failed Vale package install reports its error and keeps the installed pa
         'guide.md': 'Authored text.\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const tool = getTool(readConfigurations().values(), 'vale');
     const miseBin = join(sandbox.path, 'mise/bin');
     await writeProgramCommand(

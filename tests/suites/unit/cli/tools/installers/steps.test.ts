@@ -12,7 +12,7 @@ import { runInstallStep, runRequiredInstallStep } from '#cli/tools/installers/st
 
 test.skipIf(isWindows)('an install step that a signal stops names the signal in place of an exit code', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const command = [...FAKE_TOOL, '--signal', 'SIGKILL'];
     const error = await captureRejection(
@@ -28,7 +28,7 @@ test('an install step past tool_timeout_seconds stops and names the setting', as
         'gspot.toml': buildSandboxSettings([], { tables: 'tool_timeout_seconds = 1\n' }),
         'package.json': '{"private":true,"packageManager":"npm@11.10.1"}',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _slow = fakeCommands('slow-tool', () =>
         Promise.resolve({ code: 1, stdout: '', stderr: '', end: 'timed-out', duration: 1 }),

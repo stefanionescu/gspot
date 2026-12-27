@@ -9,12 +9,10 @@ import { join, extname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { LEVELS, GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { type ParseError, parse as parseJsonc } from 'jsonc-parser';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
@@ -23,8 +21,8 @@ import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { getRuleFilePath, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { PROJECT_FILES, CONFIG_FORMATS, UNPARSED_CONFIGS } from '#tests/config/generation/configs.ts';
+import { getRuleFilePath, writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 
 function parseJson(text: string, path: string): void {
     const errors: ParseError[] = [];
@@ -120,8 +118,7 @@ test('generated attributes keep LF through an autocrlf checkout', async () => {
         '.gitattributes': '*.txt text\n',
     });
 
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     const path = getRuleFilePath('agents', 'WORKING.md');
     const bytes = await readFile(join(sandbox.path, path));
     runGitStep(sandbox.path, ['add', '--', '.gitattributes', path]);
@@ -198,7 +195,7 @@ test('generated scope settings stay identical across process collations', async 
     using _collation = spyOn(String.prototype, 'localeCompare').mockImplementation(() => {
         throw new Error('Generated text must not depend on process collation.');
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(session.scopes.map(({ path }) => path)).toStrictEqual(['', 'jam', 'yam']);
     expect(buildGeneratedFiles(session)).toStrictEqual(expected);
 });
@@ -233,7 +230,7 @@ test('format.indent_width reaches EditorConfig, Prettier and each config file', 
         'Sample.swift': SWIFT_VALUE_SOURCE,
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const generated = new Map(buildGeneratedFiles(session).files.map((file) => [file.path, file.content]));
     await writeFile(join(sandbox.path, '.editorconfig'), generated.get('.editorconfig')!);
     const path = join(sandbox.path, 'sample.yaml');

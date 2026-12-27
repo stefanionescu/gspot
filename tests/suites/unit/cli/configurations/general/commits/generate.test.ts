@@ -18,7 +18,7 @@ test('commitlint refuses inactive scope-case options and keeps them when no scop
         'web/README.md': '# Web\n',
     });
     commitAll(sandbox.path);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(() => {
         buildGeneratedFiles(session);
     }).toThrow(matchFields<GspotError>({ name: 'GspotError', code: 'settings' }));

@@ -112,7 +112,7 @@ test.each([
     },
 ])('the generated path ignores name $name once', async ({ settings, files, patterns }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': settings, ...files });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const ignored = buildIgnoreSections(session, buildConfigs(session)).find(({ key }) => key === 'gspot')!.patterns;
     expect(ignored.filter((path) => path.endsWith('.markdownlint.jsonc'))).toStrictEqual([...patterns]);
 });
@@ -184,7 +184,7 @@ test.each([...LANGUAGE_IGNORES])(
             'web/source.js': 'const value = 1;\n',
             'web/readme.md': '# Example\n',
         });
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const files = new Map(buildGeneratedFiles(session).files.map(({ path, content }) => [path, content]));
         const prettierignore = files.get('.prettierignore')!;
         await writeFile(join(sandbox.path, '.prettierignore'), prettierignore);
@@ -212,7 +212,7 @@ test('the ignore lists name only the files that gspot writes, and Ruff gets only
         'source.js': 'export const other = 2;\n',
         'gspot.toml': buildSandboxSettings(['javascript', 'python', 'markdown'], IGNORE_LIST_SETTINGS),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const files = buildGeneratedFiles(session).files;
     const written = files
         .map(({ path }) => path)
@@ -232,7 +232,7 @@ test('the ignore lists name only the files that gspot writes, and Ruff gets only
 test('each submodule checkout gets an ignore pattern of its own', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['javascript']) });
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${'a'.repeat(40)},vendor/library`]);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(
         buildIgnoreSections(session, buildConfigs(session)).find(({ key }) => key === 'submodules')?.patterns,
     ).toStrictEqual(['/vendor/library/']);
@@ -246,7 +246,7 @@ test('a second write of the generated files gives the same files when .prettieri
     });
     const outputs: string[][] = [];
     for (const _pass of [1, 2]) {
-        const session = await openSession(sandbox.path);
+        using session = await openSession(sandbox.path);
         const output = buildGeneratedFiles(session);
         const fileSystem = openFileSystem(sandbox.path);
         const report = await writeGeneratedFiles(session, output, fileSystem);

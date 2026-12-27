@@ -56,7 +56,7 @@ test('a run of selected files reports a placeholder file only when it selects th
         'src/index.ts': 'export const index = 1;\n',
     });
     commitAll(sandbox.path);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const run = async (paths: string[]) => {
         const selection = { content: 'working-tree', paths } as const;
         const { report } = await runSandboxChecks(session, { only: ['structure/empty-folders'], selection });

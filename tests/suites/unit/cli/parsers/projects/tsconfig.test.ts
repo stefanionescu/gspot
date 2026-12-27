@@ -51,7 +51,7 @@ test('a TypeScript project comes from the nearest covering tsconfig.json and ref
         'app/excluded.ts': 'export const amount = 3;\n',
         'sibling/source.ts': 'export const amount = 4;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const covering = readTsconfigProject(session.root, 'app/deep', ['app/deep/source.ts'], session.cache);
     expect(covering?.path).toBe(join(session.root, 'tsconfig.json'));
     expect(
@@ -59,7 +59,7 @@ test('a TypeScript project comes from the nearest covering tsconfig.json and ref
     ).toBeUndefined();
     expect(readTsconfigProject(session.root, 'sibling', ['sibling/source.ts'], session.cache)).toBeUndefined();
     await writeFile(join(sandbox.path, 'app/tsconfig.json'), '{"files":["source.ts"]}');
-    const nearest = await openSession(sandbox.path);
+    using nearest = await openSession(sandbox.path);
     expect(readTsconfigProject(nearest.root, 'app', ['app/source.ts'], nearest.cache)?.path).toBe(
         join(nearest.root, 'app/tsconfig.json'),
     );

@@ -99,7 +99,7 @@ test('add cloudflare writes the OpenNext types', async () => {
     commitAll(sandbox.path);
     const result = await runGspot(sandbox.path, ['add', 'cloudflare']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(getTable(session.scopes[0]!.settings, 'cloudflare')).toMatchObject({
         types_file: 'cloudflare-env.d.ts',
         types_interface: 'CloudflareEnv',

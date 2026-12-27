@@ -1,14 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildPythonToolFiles } from '#tests/setup/cli/tools.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each([
@@ -29,8 +27,7 @@ test.each([
             [join(join(GSPOT_PATHS.pythonEnvironment, executableLayout.environmentFolder), 'semgrep')]: 'stub',
             ...buildPythonToolFiles('semgrep'),
         });
-        using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+        await writeSandboxFiles(sandbox.path);
         using spawn = fakeCommands().mockResolvedValue({
             code: 0,
             stdout: '{"results":[],"errors":[]}',

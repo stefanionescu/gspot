@@ -25,7 +25,7 @@ async function parseScopeShape(scopePath: string): Promise<string> {
         [`${scopePath}/source.js`]: 'export const value = 1;',
         [`${child}/source.js`]: 'export const value = 2;',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const output = buildGeneratedFiles(session);
     const file = output.files.find((each) => each.path === getManifestTarget('javascript', 'eslint/eslint.mjs'))!;
     using tree = await parseSource('javascript', file.content);

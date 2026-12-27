@@ -2,19 +2,16 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { openSession } from '#cli/engine/session.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 
 import {
     YAML_SCOPE_FILES,
@@ -103,8 +100,7 @@ test('check --staged formats with the staged Prettier config file after a later 
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(changed.code, changed.stdout + changed.stderr).toBe(0);
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     await writeFile(join(root, STAGED_FORMAT_PATHS.source), STAGED_FORMAT_SOURCE.working);
     expect(existsSync(join(root, STAGED_FORMAT_PATHS.scopeConfig))).toBe(false);
     const files = new Map<string, string>();

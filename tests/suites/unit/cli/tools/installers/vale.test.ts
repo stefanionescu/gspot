@@ -5,7 +5,6 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { readdir, readFile } from 'node:fs/promises';
-import type { ToolInstall } from '#cli/types/tools.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
@@ -26,15 +25,10 @@ import {
     VALE_PACKAGE_RELEASES,
 } from '#cli/config/tools/vale.ts';
 
-/**
-Write a Vale program at its pin into a mise bin folder of the sandbox, and build the tool install of the sandbox.
-*/
-async function buildValeInstall(root: string): Promise<{ install: ToolInstall; miseBin: string }> {
-    const tool = getTool(readConfigurations().values(), 'vale');
-    const miseBin = await writeProgramCommand(root, 'mise/bin/vale', 'fakes/tool', '--line', String(tool.version));
-    const session = await openSession(root);
-    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    return { install, miseBin };
+async function writeValeProgram(root: string): Promise<string> {
+    const configurations = readConfigurations();
+    const tool = getTool(configurations.values(), 'vale');
+    return writeProgramCommand(root, 'mise/bin/vale', 'fakes/tool', '--line', String(tool.version));
 }
 
 test('Vale packages are ready only with the generated vale.ini and the installed folders', async () => {
@@ -62,7 +56,7 @@ test('install reclaims interrupted Vale downloads while preserving live download
         if (pid === exited) throw Object.assign(new Error('The process exited.'), { code: 'ESRCH' });
         return kill(pid, signal);
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await installValePackages(install, []);
     expect(existsSync(join(sandbox.path, stale))).toBe(false);
@@ -76,7 +70,9 @@ test('a changed Vale archive is refused before sync and preserves installed pack
         [GSPOT_PATHS.valeConfig]: VALE_PACKAGES_INI,
         [`${GSPOT_PATHS.valePackages}/Google/terms.yml`]: PREVIOUS_BYTES,
     });
-    const { install, miseBin } = await buildValeInstall(sandbox.path);
+    const miseBin = await writeValeProgram(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using _request = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('replaced archive'));
     const steps = [...install.steps];
     const error = await captureRejection(installValePackages(install, [miseBin]));
@@ -101,7 +97,7 @@ test('the Vale release file skips downloads while it names the pinned releases a
         ),
     });
     using request = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected download'));
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     expect(await installValePackages(install, [])).toBe('');
     expect(request).not.toHaveBeenCalled();
@@ -119,7 +115,9 @@ test.each([
             folders.map((folder) => [`${GSPOT_PATHS.valePackages}/${folder}/terms.yml`, 'installed bytes']),
         ),
     });
-    const { install, miseBin } = await buildValeInstall(sandbox.path);
+    const miseBin = await writeValeProgram(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using request = spyOn(globalThis, 'fetch').mockRejectedValue(new Error('The download failed.'));
     const failure = await captureRejection(installValePackages(install, [miseBin]));
     expect(failure).toMatchObject({ name: 'GspotError', code: 'install' });
@@ -136,7 +134,9 @@ test.each([
         [GSPOT_PATHS.valeConfig]: VALE_PACKAGES_INI,
         [previous]: PREVIOUS_BYTES,
     });
-    const { install, miseBin } = await buildValeInstall(sandbox.path);
+    const miseBin = await writeValeProgram(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     using download = spyOn(downloads, 'downloadArchive').mockImplementation((_session, archive) =>
         Promise.resolve(Buffer.from(archive.url)),
     );

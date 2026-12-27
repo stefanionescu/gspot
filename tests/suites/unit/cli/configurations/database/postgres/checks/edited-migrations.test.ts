@@ -33,7 +33,7 @@ test.each([
     const base = commitAll(sandbox.path, 'members');
     await apply(join(sandbox.path, TEAMS_MIGRATION_PATH));
     commitAll(sandbox.path, 'change');
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/edited-migrations');
     expect(await getBuiltInCheck('postgres/edited-migrations')(session, planned)).toStrictEqual([]);
     const changed = await getBuiltInCheck('postgres/edited-migrations', { content: 'working-tree', base })(

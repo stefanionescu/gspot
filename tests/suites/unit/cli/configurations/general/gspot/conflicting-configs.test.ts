@@ -95,7 +95,7 @@ test('conflicting-configs on selected paths reports only those paths', async () 
         'knip.json': '{}\n',
         'main.js': 'export const value = 1;\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const check = getBuiltInCheck('gspot/conflicting-configs', { content: 'index', paths: ['package.json'] });
     const findings = await check(session, planSandboxCheck(session, 'gspot/conflicting-configs'));
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([

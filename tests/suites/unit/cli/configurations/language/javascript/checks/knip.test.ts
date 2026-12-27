@@ -1,11 +1,9 @@
 import { test, expect } from 'bun:test';
-import { openSession } from '#cli/engine/session.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('javascript/knip keeps only the findings of the files that Git lists', async () => {
@@ -16,8 +14,7 @@ test('javascript/knip keeps only the findings of the files that Git lists', asyn
         'source.js': 'export const value = 1;\n',
         'ignored/copy.js': 'export const value = 1;\n',
     });
-    using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
+    await writeSandboxFiles(sandbox.path);
     await fakeNpmTool(sandbox.path, 'knip');
     const exports = [{ name: 'value', line: 1, col: 14 }];
     const stdout = JSON.stringify({

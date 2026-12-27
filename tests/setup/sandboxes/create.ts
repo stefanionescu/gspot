@@ -3,17 +3,15 @@ import { format } from 'prettier';
 import { createFileTree } from 'testdirs';
 import { afterAll, beforeAll } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
-import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { openFileSystem } from '#cli/system/files/open.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { linkPackages } from '#tests/setup/sandboxes/node-modules.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { CLI_BIN, runGspot, runGspotStep } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, markExecutable } from '#tests/setup/system/git.ts';
@@ -61,8 +59,7 @@ async function writeUninstalledSandbox(root: string, plan: InstalledSandboxPlan)
         buildSandboxSettings([...plan.configurations], { level: plan.level ?? 'all', rules: true, tables }),
     );
     commitAll(root);
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
 }
 
 async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan): Promise<void> {

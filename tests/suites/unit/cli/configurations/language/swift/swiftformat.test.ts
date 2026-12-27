@@ -16,7 +16,7 @@ test("SwiftFormat reads each scope's Swift version from Package.swift", async ()
         'Package.swift': '// swift-tools-version:5.9\nimport PackageDescription\n',
         'nested/Package.swift': '// swift-tools-version:6.3.2\nimport PackageDescription\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
     expect(outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat'))?.content).toContain(
         '--swiftversion 5.9\n',
@@ -46,7 +46,7 @@ xcode_project = "Chosen.xcodeproj"
         ),
     };
     await using sandbox = await createGitSandbox(files);
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const outputs = buildGeneratedFiles(session).files;
     expect(outputs.find((file) => file.path === getSandboxConfigPath(session, 'swiftformat'))?.content).toContain(
         '--swiftversion 6.0\n',
@@ -61,7 +61,7 @@ test('SwiftFormat names no Swift version for a Package.swift that is not UTF-8',
         'gspot.toml': buildSandboxSettings(['swift']),
         'Package.swift': Buffer.from('// swift-tools-version:5.9\nlet name = "\u{E9}"\n', 'latin1'),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const swiftformat = buildGeneratedFiles(session).files.find(
         (file) => file.path === getSandboxConfigPath(session, 'swiftformat'),
     );

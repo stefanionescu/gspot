@@ -22,10 +22,10 @@ test.each([
     'configurations = ["supabase"]\n[[scope]]\npath = "app"\nsupabase.functions_folder = "supabase/functions"\n[[scope]]\npath = "app/child"\n',
 ])("dropping defaults keeps every scope's paths the same (%j)", async (source) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': source, 'apps/api/.keep': '', 'app/child/.keep': '' });
-    const before = await openSession(sandbox.path);
+    using before = await openSession(sandbox.path);
     const written = buildSettingsText(source, stripDefaults(parseTomlFile('gspot.toml', source)));
     await writeFile(join(sandbox.path, 'gspot.toml'), written);
-    const after = await openSession(sandbox.path);
+    using after = await openSession(sandbox.path);
     expect(after.scopes.map(({ path, settings }) => [path, getTable(settings, 'supabase')])).toStrictEqual(
         before.scopes.map(({ path, settings }) => [path, getTable(settings, 'supabase')]),
     );

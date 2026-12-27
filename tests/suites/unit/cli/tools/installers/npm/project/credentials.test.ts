@@ -28,9 +28,9 @@ async function captureLockfileRefusal(root: string, packageJson: string, lockfil
         [`${GSPOT_FOLDER}/bun.lock`]: lockfile,
         'gspot.toml': buildSandboxSettings([]),
     });
-    const session = await openSession(root);
+    using session = await openSession(root);
     const install = await buildNpmToolInstall(session);
-    return captureRejection(
+    return await captureRejection(
         planNpmLockfile(install, { path: GSPOT_PATHS.npmProject, content: CREDENTIAL_PACKAGE_JSON }),
     );
 }
@@ -64,7 +64,7 @@ test('a failed installation hides credentials', async () => {
         [`${GSPOT_FOLDER}/bun.lock`]: lockfile,
         'gspot.toml': buildSandboxSettings([]),
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const failure = {
         stdout: `Downloading ${registry}private-check-tool\n${password}\n${token}\n${encodedPassword}\n${authPair}`,
         stderr: `${refusal} from ${registry}private-check-tool`,

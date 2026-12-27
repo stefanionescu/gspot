@@ -13,7 +13,7 @@ test('the install notes name changed tools after the first write, and a missing 
         'gspot.toml': buildSandboxSettings([]),
         'package.json': '{"private":true}',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const fileSystem = openFileSystem(sandbox.path);
     const generated = buildGeneratedFiles(session);
     const first = await writeGeneratedFiles(session, generated, fileSystem);

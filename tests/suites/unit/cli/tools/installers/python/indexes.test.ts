@@ -31,7 +31,7 @@ async function readInstalledSettings(root: string, releaseAgeDays: number): Prom
         settings.push(parse(readFileSync(file, 'utf8')));
         return Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     });
-    const session = await openSession(root);
+    using session = await openSession(root);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     await installPythonTools({ ...install, releaseAgeDays }, 'settings-uv');
     expect(settings).toHaveLength(1);

@@ -18,6 +18,7 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
+import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import prettierPackage from 'prettier/package.json' with { type: 'json' };
 import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
@@ -90,8 +91,7 @@ async function createNpmProject(packageManager: ToolPackageManager['name']): Pro
     };
     const registry = resources.use(await startNpmRegistry(artifacts, installPlan));
     const rootPackage = await writeNpmProject({ root, artifacts, registry, packageManager });
-    using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+    await writeSandboxFiles(root);
     const owned = resources.move();
     return {
         root,
@@ -200,8 +200,7 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
         const generatedCheck = [process.execPath, CLI_BIN, 'check', '--only', 'gspot/generated-files', '--json'];
         const checked = await spawnCommand(generatedCheck, options);
         expect(parsePassingReport(checked).checks).toMatchObject([{ check: 'gspot/generated-files', scope: '' }]);
-        using generationSession = await openSession(root);
-        const second = await writeEveryGeneratedFile(generationSession, openFileSystem(root));
+        const second = await writeSandboxFiles(root);
         expect(second.written).toStrictEqual([]);
         expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
         await assertFreshClone(sandbox, toolProject);

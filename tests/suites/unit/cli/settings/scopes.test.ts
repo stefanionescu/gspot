@@ -12,7 +12,7 @@ test('OpenAPI stays off without a document and in a scope that removes it', asyn
         'api/swagger.yaml': 'openapi: 3.1.0\n',
     });
 
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     expect(getTable(session.scopes[0]!.settings, 'openapi').document).toBeUndefined();
     expect(session.scopes[1]!.configurations.map(({ name }) => name)).not.toContain('openapi');
 });

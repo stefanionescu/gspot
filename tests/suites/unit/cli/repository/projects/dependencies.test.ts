@@ -57,7 +57,7 @@ test('a broken package.json stops the next session and a fixed one changes the s
     await writeFile(join(sandbox.path, 'package.json'), '{');
     expect(await captureRejection(openSession(sandbox.path))).toMatchObject({ name: 'GspotError', code: 'parse' });
     await writeFile(join(sandbox.path, 'package.json'), ROOT_PACKAGE_WITHOUT_DEPENDENCIES);
-    const reopened = await openSession(sandbox.path);
+    using reopened = await openSession(sandbox.path);
     expect(
         reopened.scopes.map((scope) =>
             Object.keys(findNearestPackageJson(reopened.repository.dependencyFiles, scope.path)!.dependencies),

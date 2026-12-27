@@ -21,16 +21,11 @@ import { CHECKSUM_MISMATCH_LINES, CHECKSUM_MISMATCH_OUTPUT } from '#tests/config
 import { installMiseTools, reinstallMiseTools, isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_PROJECT_MESSAGE, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 
-/**
-Open a session on the sandbox, build its tool install, and write the mise project of the install into the sandbox, as
-an earlier install left it.
-*/
-async function prepareMiseInstall(root: string): Promise<{ session: Session; install: ToolInstall }> {
-    const session = await openSession(root);
+async function prepareMiseInstall(session: Session): Promise<ToolInstall> {
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
-    await createFileTree(root, { [project.path]: project.content });
-    return { session, install };
+    await createFileTree(session.root, { [project.path]: project.content });
+    return install;
 }
 
 test('mise installs tools of manual checks under a trust for that call, and not beside another mise config file', async () => {
@@ -41,7 +36,7 @@ test('mise installs tools of manual checks under a trust for that call, and not 
         'README.md': '# Example\n',
         'uv.lock': 'version = 1\n',
     });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     session.configuredChecks = session.configuredChecks.map((planned) => ({
         ...planned,
         check: { ...planned.check, stage: 'manual' },
@@ -92,7 +87,7 @@ test('mise installs tools of manual checks under a trust for that call, and not 
 test('the refusal of a stray mise file in .gspot names the command of its run', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_SCAN });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(sandbox.path, {
@@ -109,7 +104,7 @@ test('the refusal of a stray mise file in .gspot names the command of its run', 
 test('with no selected mise pin, the refusal of a stray mise file in .gspot names the command of its run', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const session = await openSession(sandbox.path);
+    using session = await openSession(sandbox.path);
     const install = await buildToolInstall({ ...session, listHostTools: () => new Set() }, { rerun: GSPOT_SCAN });
     const project = install.generated.files.find(({ path }) => path === GSPOT_PATHS.miseProject)!;
     await createFileTree(sandbox.path, {
@@ -125,7 +120,8 @@ test('with no selected mise pin, the refusal of a stray mise file in .gspot name
 test('mise fills missing release checksums from the audited pins without fetching archives', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const { session, install } = await prepareMiseInstall(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await prepareMiseInstall(session);
     const url = 'https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz';
     const respond = Object.assign(() => Promise.resolve(new Response('archive')), { preconnect: fetch.preconnect });
     using request = spyOn(globalThis, 'fetch').mockImplementation(respond);
@@ -152,7 +148,8 @@ test('mise fills missing release checksums from the audited pins without fetchin
 test('a GitHub limit named before the output is cut names the token, and not the network', async () => {
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const { session, install } = await prepareMiseInstall(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await prepareMiseInstall(session);
     const lockfile = buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!;
     using _commands = fakeCommands('mise', async (command, options) => {
         if (command[1] === 'lock') await writeFile(join(options.cwd, 'mise.lock'), lockfile);
@@ -177,7 +174,8 @@ test.each([
     async ({ userInfo, advised }) => {
         using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? '/tools/mise' : undefined));
         await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-        const { session, install } = await prepareMiseInstall(sandbox.path);
+        using session = await openSession(sandbox.path);
+        const install = await prepareMiseInstall(session);
         await createFileTree(sandbox.path, {
             [GSPOT_PATHS.miseLockfile]: buildToolLockfiles(session.toolConfigurations)[GSPOT_PATHS.miseLockfile]!,
         });
@@ -201,7 +199,8 @@ test('mise lock starts fresh from a broken lockfile', async () => {
         'gspot.toml': buildSandboxSettings(['spelling']),
         [GSPOT_PATHS.miseLockfile]: 'tools = [',
     });
-    const { session, install } = await prepareMiseInstall(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await prepareMiseInstall(session);
     const lockfiles = buildToolLockfiles(session.toolConfigurations);
     const copied: boolean[] = [];
     using _commands = fakeCommands('mise', async (command, options) => {
@@ -219,7 +218,8 @@ test('mise lock starts fresh from a broken lockfile', async () => {
 
 test('a failed mise tool installs again at its pin with the force flag', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['spelling']) });
-    const { session, install } = await prepareMiseInstall(sandbox.path);
+    using session = await openSession(sandbox.path);
+    const install = await prepareMiseInstall(session);
     const [pin] = listMisePins(session.toolConfigurations) as [MiseToolPin];
     using _commands = fakeCommands('mise', () =>
         Promise.resolve({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
