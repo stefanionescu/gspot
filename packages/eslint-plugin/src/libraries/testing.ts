@@ -139,6 +139,18 @@ export function getMarkedTestCall(node: TSESTree.Node, source: TSESLint.SourceCo
     return call?.modifiers.every((modifier) => MARKED_TEST_MODIFIERS.has(modifier)) === true ? call : undefined;
 }
 
+export function hasEnclosingTestCall(
+    node: TSESTree.Node,
+    source: TSESLint.SourceCode,
+    isMatch: (call: TestCall) => boolean,
+): boolean {
+    for (const ancestor of source.getAncestors(node)) {
+        const call = getMarkedTestCall(ancestor, source);
+        if (call !== undefined && isMatch(call)) return true;
+    }
+    return false;
+}
+
 export function readTestTable(node: TableCall, context: FileContext): TSESTree.Node | undefined {
     const [table] = node.callee.arguments;
     const isTable = isTableTest(getTestCall(node, context.sourceCode), context);

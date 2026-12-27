@@ -2,7 +2,7 @@ import { createRule } from '../../rule.ts';
 import { listBodyNodes } from '../../language/syntax.ts';
 import { MOCHA_CONSTRUCTS } from '../../config/testing.ts';
 import { getChaiChain } from '../../libraries/assertions.ts';
-import { getMarkedTestCall } from '../../libraries/testing.ts';
+import { hasEnclosingTestCall } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
@@ -39,10 +39,7 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
                 if (
                     isVague &&
                     isPositive &&
-                    source
-                        .getAncestors(node)
-                        .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
-                        .some(({ name }) => MOCHA_CONSTRUCTS.has(name))
+                    hasEnclosingTestCall(node, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
                 )
                     context.report({ node: node.callee.property, messageId: 'errorType' });
             },
@@ -59,10 +56,7 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
                 if (
                     isDoneCalled &&
                     error?.references.length === 0 &&
-                    source
-                        .getAncestors(node)
-                        .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
-                        .some(({ name }) => MOCHA_CONSTRUCTS.has(name))
+                    hasEnclosingTestCall(node, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
                 )
                     context.report({ node: node.param, messageId: 'ignoredError' });
             },

@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { getMemberRoot } from '../../language/syntax.ts';
-import { getMarkedTestCall } from '../../libraries/testing.ts';
 import { getReceivedValue } from '../../libraries/assertions.ts';
+import { hasEnclosingTestCall } from '../../libraries/testing.ts';
 import type { OrderedArguments } from '../../types/assertions.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { ORDERED_ASSERTIONS, ORDERED_EXPECT_METHODS } from '../../config/assertions/styles.ts';
@@ -56,11 +56,7 @@ export const noInvertedAssertions = createRule<[], 'swap' | 'swapArguments'>({
                 const ordered = getAssertArguments(node) ?? getExpectArguments(node);
                 const isInverted =
                     ordered?.first.type === AST_NODE_TYPES.Literal && ordered.second.type !== AST_NODE_TYPES.Literal;
-                const isInsideTest = source
-                    .getAncestors(node)
-                    .flatMap((ancestor) => getMarkedTestCall(ancestor, source) ?? [])
-                    .some(({ kind }) => kind === 'test');
-                if (!isInverted || !isInsideTest) return;
+                if (!isInverted || !hasEnclosingTestCall(node, source, ({ kind }) => kind === 'test')) return;
                 const { first, second, format } = ordered;
                 context.report({
                     node: second,
