@@ -4,13 +4,11 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
-import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import { parseOsvScannerPackages } from '#cli/engine/outputs/osv-scanner.ts';
+import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts';
 import type { LockedPackage, AllowedPackage } from '#cli/types/configurations/general.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { buildPathMatcher, buildIgnoreMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
@@ -110,7 +108,7 @@ async function checkAllowed(session: CheckSession, planned: PlannedCheck): Promi
             rule: LICENSE_RULES.disallowedLicense,
             message: `${name}@${version} uses ${licenses.join(' or ')}, which is not allowed.`,
         }));
-    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
+    const syntax = readSettingsSyntax(session.cache, session.settings.written);
     const unused = records.flatMap((record, index) =>
         packages.some((locked) => isPackageAllowed(record, locked))
             ? []

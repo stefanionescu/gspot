@@ -2,13 +2,11 @@ import type { Session } from '#cli/types/tools.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { readTrackedText } from '#cli/system/files/reads.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine.ts';
-import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
@@ -108,7 +106,7 @@ function formatSettingKey({ table, keyPath }: Pick<WrittenScopeTable, 'table' | 
 function checkUnmatchedPaths(session: Session): CheckFinding[] {
     const trackedPaths = session.repository.files.map((file) => file.path);
     const repositoryPaths = [...includeParentFolders(trackedPaths)];
-    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
+    const syntax = readSettingsSyntax(session.cache, session.settings.written);
     const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
     const unmatchedPathFindings = listWrittenScopes(session.settings).flatMap((entry) => {
         const { scopePath } = entry;

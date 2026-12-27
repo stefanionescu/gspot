@@ -5,12 +5,10 @@ import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathIgnores } from '#cli/settings/tables.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { findSettingLine } from '#cli/settings/toml/text.ts';
-import { readTrackedText } from '#cli/system/files/reads.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
+import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
 import { isInFolder, buildArgumentPath, convertToPosixPath } from '#cli/system/paths.ts';
 import type { Run, Finding, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
@@ -185,7 +183,7 @@ function listStaleIgnoreFindings(run: Run, planned: PlannedCheck, results: reado
         )
         .toArray();
     if (stale.length === 0) return [];
-    const syntax = parseTomlSyntax(readTrackedText(session.cache, SETTINGS_FILE), session.settings.written);
+    const syntax = readSettingsSyntax(session.cache, session.settings.written);
     return stale.map(({ index, rule }) => {
         const quotedRule = quoteArgument(rule);
         return {

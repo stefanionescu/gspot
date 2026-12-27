@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
+import { remember } from '#cli/system/cache.ts';
 import { stringify } from '@decimalturn/toml-patch';
+import type { RunCache } from '#cli/types/system.ts';
 import { selectFormat } from '#cli/settings/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { readTrackedText } from '#cli/system/files/reads.ts';
 import { settingsSchema } from '#cli/schemas/settings/file.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
@@ -12,6 +15,8 @@ import { TOML_KINDS, SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts
 import type { KeyPath, TomlBlock, TomlValue, TomlSyntax } from '#cli/types/parsers.ts';
 import { ROOT_KEYS, TOML_FILES, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
 import { getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
+
+const SETTINGS_SYNTAX = Symbol('settings syntax');
 
 function sortTable(table: TomlTable): TomlTable {
     const placed = new Set<string>([...ROOT_KEYS, ...FIRST_TABLES, ...LAST_TABLES]);
@@ -176,6 +181,13 @@ export function buildSettingsText(template: string, written: TomlTable): string 
     let text = buildPatchedToml(syntax, kept, SETTINGS_TOML_FORMAT);
     for (const key of added) text = addTopLevelSetting(text, { key, value: sorted[key] }, order);
     return formatTaploValues(text, syntax.value, getTaploLayout(written));
+}
+
+export function readSettingsSyntax(cache: RunCache, written: TomlTable): TomlSyntax {
+    return remember(cache, SETTINGS_SYNTAX, written, () => {
+        const text = readTrackedText(cache, SETTINGS_FILE);
+        return parseTomlSyntax(text, written);
+    });
 }
 
 /**
