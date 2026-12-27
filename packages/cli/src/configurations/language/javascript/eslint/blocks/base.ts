@@ -1,4 +1,5 @@
 import { basename } from 'node:path/posix';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { DENO_CONFIG_FILES } from '#cli/config/configurations/shared.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { readScopeAliases } from '#cli/configurations/language/javascript/aliases.ts';
@@ -56,10 +57,7 @@ function buildProjectBlocks(planned: PlannedEslintFile, boundaryBlocks: EslintBl
             new Set(
                 session.repository.files
                     .filter((file) => (DENO_CONFIG_FILES as readonly string[]).includes(basename(file.path)))
-                    .map((file) => {
-                        const slash = file.path.lastIndexOf('/');
-                        return slash === -1 ? '' : file.path.slice(0, slash);
-                    }),
+                    .map(({ path }) => getParentFolder(path)),
             ),
         ),
         ...buildScopeImportBlocks(planned),

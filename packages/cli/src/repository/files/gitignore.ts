@@ -1,12 +1,12 @@
 import ignore from 'ignore';
+import { posix } from 'node:path';
 import picomatch from 'picomatch';
-import { isInFolder } from '#cli/system/paths.ts';
-import { sep, posix, isAbsolute } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
 import type { GitignoreMatcher } from '#cli/types/repository.ts';
 import { runGit, buildGitError } from '#cli/repository/git/run.ts';
+import { isInFolder, isOutsideRoot, getParentFolder } from '#cli/system/paths.ts';
 
 import {
     LINE_BREAK,
@@ -89,17 +89,14 @@ A deeper .gitignore overrides the ones above it, so its matcher runs last.
 export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): (path: string) => boolean {
     const ignores: GitignoreMatcher[] = trackedPaths
         .filter((path) => posix.basename(path) === GITIGNORE_FILE)
-        .map((file) => {
-            const slash = file.lastIndexOf('/');
-            return slash === -1 ? '' : file.slice(0, slash);
-        })
+        .map((path) => getParentFolder(path))
         .toSorted(compareScopeDepth)
         .map((folder) => ({
             base: folder === '' ? '' : `${folder}/`,
             matcher: ignore().add(readTrackedText(cache, posix.join(folder, GITIGNORE_FILE))),
         }));
     return (path) => {
-        if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;
+        if (isOutsideRoot(path)) return false;
         const segments = path.split('/');
         const folders = segments.slice(0, -1).map((_, index) => `${segments.slice(0, index + 1).join('/')}/`);
         return [...folders, path, `${path}/`].some((checkedPath) => isIgnored(checkedPath, ignores));
@@ -116,14 +113,12 @@ export function listGitignorePatterns(cache: RunCache, trackedPaths: string[]): 
         ...new Set(
             trackedPaths
                 .filter((path) => posix.basename(path) === GITIGNORE_FILE && !isInFolder(path, GSPOT_FOLDER))
-                .flatMap((file) =>
-                    listIgnoreLines(readTrackedText(cache, file))
+                .flatMap((path) => {
+                    const folder = getParentFolder(path);
+                    return listIgnoreLines(readTrackedText(cache, path))
                         .filter((pattern) => !pattern.includes('\\') && !pattern.startsWith(IGNORE_NEGATION_START))
-                        .map((pattern) => {
-                            const slash = file.lastIndexOf('/');
-                            return anchorPattern(pattern, slash === -1 ? '' : file.slice(0, slash));
-                        }),
-                ),
+                        .map((pattern) => anchorPattern(pattern, folder));
+                }),
         ),
     ];
     const everyPattern = ignore().add(patterns);

@@ -2,9 +2,9 @@ import { join, posix } from 'node:path';
 import { statSync, lstatSync } from 'node:fs';
 import { compareText } from '#cli/system/text/order.ts';
 import { readContainedPath } from '#cli/system/files/reads.ts';
-import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
 import { GITLINK_MODE, GIT_FILE_MODES } from '#cli/config/repository/files.ts';
 import type { Repository, ListedFile, GitIndexFile } from '#cli/types/repository.ts';
+import { isInFolder, getParentFolder, readUnlessMissing } from '#cli/system/paths.ts';
 
 import {
     EXECUTABLE_BITS,
@@ -45,8 +45,7 @@ function readListedFile(
     if (stat === undefined) return undefined;
     if (stat.isSymbolicLink()) {
         if (INSTALLED_DEPENDENCY_FOLDERS.has(posix.basename(path))) return undefined;
-        const slash = path.lastIndexOf('/');
-        const folder = slash === -1 ? '' : path.slice(0, slash);
+        const folder = getParentFolder(path);
         return folder.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment))
             ? { path, size: stat.size, executable: false, isSymlink: true }
             : readSymlinkFile(root, path, { isTracked: tracked.has(path) });

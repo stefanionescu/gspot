@@ -5,12 +5,12 @@ import { INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
 import { listTaggedExtensions } from '#cli/repository/files/tags.ts';
 import { splitWords } from '#cli/configurations/general/naming/words.ts';
 import type { FolderChild } from '#cli/types/configurations/structure.ts';
-import { isInFolder, getBaseName, getExtension } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { JAVASCRIPT_TAG, TYPESCRIPT_TAG } from '#cli/config/configurations/shared.ts';
 import { readNamingSettings } from '#cli/configurations/general/naming/checks/settings.ts';
 import { listNamedFiles } from '#cli/configurations/general/naming/checks/source-names.ts';
 import { buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
+import { isInFolder, getBaseName, getExtension, getParentFolder } from '#cli/system/paths.ts';
 
 import {
     SPEC_SUFFIX,
@@ -63,8 +63,7 @@ function listComparedFiles(planned: PlannedCheck): Set<string> {
             .filter((file) => file.kind === 'source' && !file.tags.includes('markdown'))
             .map((file) => file.path)
             .filter((path) => {
-                const slash = path.lastIndexOf('/');
-                const folder = slash === -1 ? '' : path.slice(0, slash);
+                const folder = getParentFolder(path);
                 return (
                     HOOK_FOLDERS.every((hook) => {
                         const hookFolder = planned.scope.path === '' ? hook : `${planned.scope.path}/${hook}`;
@@ -88,12 +87,7 @@ function checkSharedPrefixes(session: Session, planned: PlannedCheck): CheckFind
     const tree = buildFolderTree(planned.files.filter(({ path }) => !GSPOT_FIXED_NAMES.has(path)));
     const typeNamed = listTypeNamedFiles(session, planned);
     const codeFiles = listComparedFiles(planned);
-    const folders = new Set(
-        codeFiles.values().map((path) => {
-            const slash = path.lastIndexOf('/');
-            return slash === -1 ? '' : path.slice(0, slash);
-        }),
-    );
+    const folders = new Set(codeFiles.values().map((path) => getParentFolder(path)));
     return [...folders].flatMap((folder) => {
         const groups = buildPrefixGroups(tree.get(folder) ?? [], (child) =>
             child.kind === 'folder'

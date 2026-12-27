@@ -1,7 +1,7 @@
 import { isUtf8 } from 'node:buffer';
-import { isInFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
+import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER, FOLDER_CONTENTS } from '#cli/config/system.ts';
 import { IGNORE_NEGATION_START } from '#cli/config/repository/files.ts';
 import type { CarryoverInput, CarryoverSection } from '#cli/types/generation.ts';
@@ -15,8 +15,7 @@ import {
 } from '#cli/config/generation/setup.ts';
 
 function convertIgnoreFile(path: string, text: string, tracked: string[]): { paths: string[]; dropped: string[] } {
-    const slash = path.lastIndexOf('/');
-    const folder = slash === -1 ? '' : path.slice(0, slash);
+    const folder = getParentFolder(path);
     const patterns = listIgnoreLines(text);
     const kept = patterns.filter((pattern) => !pattern.startsWith(IGNORE_NEGATION_START));
     const paths = kept.flatMap((pattern) => convertIgnorePattern(pattern, folder, tracked) ?? []);

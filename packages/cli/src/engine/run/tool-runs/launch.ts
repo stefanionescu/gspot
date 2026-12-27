@@ -1,6 +1,5 @@
 import { runTool } from '#cli/tools/run.ts';
 import { CheckStop } from '#cli/system/errors.ts';
-import { isInFolder } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
@@ -11,11 +10,12 @@ import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
 import type { RunCache, SpawnResult } from '#cli/types/system.ts';
 import { RAISE_TIMEOUT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { isInFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { readToolCommandPrefix } from '#cli/tools/programs/packages.ts';
 import { buildCommandLines } from '#cli/engine/run/tool-runs/batches.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
+import { join, dirname, basename, relative, delimiter } from 'node:path';
 import type { ProcessFailure, ToolRunOptions } from '#cli/types/tools.ts';
-import { sep, join, dirname, basename, relative, delimiter } from 'node:path';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { listCopyFiles, listCommandConfigs } from '#cli/engine/run/tool-runs/configs.ts';
 import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
@@ -51,10 +51,7 @@ function buildCommandSubstitutions(
 ): Substitutions {
     const substitutions: Substitutions = {
         files: planned.files
-            .map((file) => {
-                const relativePath = relative(cwd, join(root, file.path));
-                return sep === '/' ? relativePath : relativePath.split(sep).join('/');
-            })
+            .map((file) => convertToPosixPath(relative(cwd, join(root, file.path))))
             .map((path) => (path.startsWith('-') ? `./${path}` : path)),
         scopePath: planned.scope.path,
         root,

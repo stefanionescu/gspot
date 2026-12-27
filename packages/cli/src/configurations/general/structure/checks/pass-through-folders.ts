@@ -1,8 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { INSTALLED_DEPENDENCY_FOLDERS } from '#cli/config/system.ts';
+import { getParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { PASS_THROUGH_FOLDER_RULE } from '#cli/config/configurations/structure.ts';
 import { buildFolderTree } from '#cli/configurations/general/structure/checks/folder-tree.ts';
@@ -16,12 +16,7 @@ function checkPassThroughFolders(session: Session, planned: PlannedCheck): Check
         .filter((file) => extensions.some((extension) => file.path.endsWith(extension)));
     const tree = buildFolderTree(session.repository.files);
     const scopePath = planned.scope.path;
-    const folders = new Set(
-        code.flatMap((file) => {
-            const slash = file.path.lastIndexOf('/');
-            return listEnclosingFolders(slash === -1 ? '' : file.path.slice(0, slash));
-        }),
-    );
+    const folders = new Set(code.flatMap(({ path }) => listEnclosingFolders(getParentFolder(path))));
     return [...folders]
         .filter((folder) => folder !== scopePath && (scopePath === '' || folder.startsWith(`${scopePath}/`)))
         .filter((folder) => !folder.split('/').some((segment) => INSTALLED_DEPENDENCY_FOLDERS.has(segment)))

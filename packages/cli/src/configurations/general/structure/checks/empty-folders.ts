@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { listEmptyUntrackedFolders } from '#cli/repository/read.ts';
+import { getParentFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { EMPTY_FOLDER_RULE, PLACEHOLDER_FILES } from '#cli/config/configurations/structure.ts';
 
@@ -25,10 +25,7 @@ function listPlaceholderFolderFindings({ repository, selection }: CheckSession):
     const holding = new Set(
         paths
             .filter((path) => !PLACEHOLDER_FILES.has(posix.basename(path)))
-            .flatMap((path) => {
-                const slash = path.lastIndexOf('/');
-                return listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash));
-            }),
+            .flatMap((path) => listEnclosingFolders(getParentFolder(path))),
     );
     const placeholders = paths.filter(
         (path) =>
@@ -36,10 +33,7 @@ function listPlaceholderFolderFindings({ repository, selection }: CheckSession):
             (selection?.paths === undefined || selection.paths.includes(path)),
     );
     return placeholders.flatMap((path) => {
-        const slash = path.lastIndexOf('/');
-        const top = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).findLast(
-            (folder) => !holding.has(folder),
-        );
+        const top = listEnclosingFolders(getParentFolder(path)).findLast((folder) => !holding.has(folder));
         if (top === undefined) return [];
         return [
             {

@@ -1,7 +1,7 @@
-import { sep } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { Tool, Check } from '#cli/types/manifests.ts';
 import { formatOutputTail } from '#cli/system/processes/run.ts';
 import type { Finding, OutputCheck } from '#cli/types/engine.ts';
@@ -41,7 +41,7 @@ export function buildUnexplainedFailure(
         text = output.split('\n').find((line) => line.trim() !== '' && header?.test(line) !== true) ?? emptyOutputText;
     }
     let findingFile = '';
-    if (file !== undefined) findingFile = sep === '/' ? file : file.split(sep).join('/');
+    if (file !== undefined) findingFile = convertToPosixPath(file);
     return {
         check: check.id,
         file: findingFile,

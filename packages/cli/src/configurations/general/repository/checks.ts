@@ -6,9 +6,9 @@ import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { readBytes, UTF8_FILES } from '#cli/system/files/reads.ts';
 import { join, posix, dirname, resolve, isAbsolute } from 'node:path';
-import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { selectScope, selectScopePath } from '#cli/repository/scopes.ts';
 import { listConflictMarkerLines } from '#cli/repository/files/conflicts.ts';
+import { findLocalPath, getParentFolder, readUnlessMissing } from '#cli/system/paths.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { MISSING_PATH_CODES, BYTES_PER_KILOBYTE, FILE_ENCODING_MESSAGE } from '#cli/config/system.ts';
 import { TEXT_TAG, LFS_FILTER, SYMLINK_TAG, SYMLINK_MODE, FILTER_ATTRIBUTE } from '#cli/config/repository/files.ts';
@@ -103,8 +103,7 @@ function checkLocalFiles(session: CheckSession, planned: PlannedCheck): CheckFin
             return [
                 scopePath,
                 (path) => {
-                    const slash = path.lastIndexOf('/');
-                    const parent = slash === -1 ? '' : path.slice(0, slash);
+                    const parent = getParentFolder(path);
                     return (
                         isIgnored(path) &&
                         (!examples.has(posix.basename(path)) || isIgnored(parent === '' ? parent : `${parent}/`))

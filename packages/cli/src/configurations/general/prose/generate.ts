@@ -1,10 +1,11 @@
 import { stringify } from 'yaml';
-import { sep, relative } from 'node:path';
+import { relative } from 'node:path';
 import { dirname } from 'node:path/posix';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { VALE_PACKAGES, VALE_STYLES_PATH } from '#cli/config/tools/vale.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 
@@ -75,10 +76,9 @@ function buildValeIniFile(planned: PlannedConfig): string {
     );
     const lines = [
         STYLES_PATH_COMMENT,
-        ...[VALE_STYLES_PATH, GSPOT_PATHS.valePackages].map((path) => {
-            const stylesPath = relative(dirname(planned.targetPath), path);
-            return `StylesPath = ${sep === '/' ? stylesPath : stylesPath.split(sep).join('/')}`;
-        }),
+        ...[VALE_STYLES_PATH, GSPOT_PATHS.valePackages].map(
+            (path) => `StylesPath = ${convertToPosixPath(relative(dirname(planned.targetPath), path))}`,
+        ),
         MIN_ALERT_LINE,
         `SkippedScopes = ${VALE_SKIPPED_SCOPES}`,
         `Packages = ${VALE_PACKAGES.map(({ url }) => url).join(', ')}`,
@@ -151,7 +151,7 @@ export const PROSE_CONFIG_BUILDERS: Readonly<Record<string, ConfigBuilder>> = {
     'prose/commit-message.ini': (planned) => {
         const stylesPath = relative(dirname(planned.targetPath), VALE_STYLES_PATH);
         return [
-            `StylesPath = ${sep === '/' ? stylesPath : stylesPath.split(sep).join('/')}`,
+            `StylesPath = ${convertToPosixPath(stylesPath)}`,
             MIN_ALERT_LINE,
             VOCAB_LINE,
             '',

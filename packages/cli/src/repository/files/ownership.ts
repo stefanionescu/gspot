@@ -1,8 +1,7 @@
-import { sep, isAbsolute } from 'node:path';
-import { isInFolder } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import type { FileSystem } from '#cli/types/system.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
+import { isInFolder, isOutsideRoot } from '#cli/system/paths.ts';
 import { HEADER_LINES_CHECKED, GENERATED_HEADER_LINE } from '#cli/config/repository/files.ts';
 
 function hasGeneratedFileHeader(fileSystem: FileSystem, path: string): boolean {
@@ -17,7 +16,7 @@ export function hasGeneratedHeader(text: string): boolean {
 }
 
 export function isGspotOwned(path: string, fileSystem: FileSystem, generatedPatterns: string[]): boolean {
-    if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;
+    if (isOutsideRoot(path)) return false;
     if (isInFolder(path, GSPOT_FOLDER)) return true;
     return (
         hasGeneratedFileHeader(fileSystem, path) ||

@@ -1,4 +1,5 @@
 import type { Session } from '#cli/types/tools.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { listSourceConfigurations } from '#cli/manifests/select.ts';
 import { LONE_FILE_RULE } from '#cli/config/configurations/structure.ts';
@@ -15,12 +16,7 @@ function checkLoneFiles(_session: Session, planned: PlannedCheck): CheckFinding[
     const isRouteFile = buildPathMatcher(
         planned.scope.configurations.flatMap((configuration) => configuration.route_files),
     );
-    const checked = new Set(
-        files.map((file) => {
-            const slash = file.path.lastIndexOf('/');
-            return slash === -1 ? '' : file.path.slice(0, slash);
-        }),
-    );
+    const checked = new Set(files.map(({ path }) => getParentFolder(path)));
     return [...checked]
         .filter(
             (folder) =>

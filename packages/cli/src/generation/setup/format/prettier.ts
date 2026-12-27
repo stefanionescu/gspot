@@ -5,6 +5,7 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { findValueAt } from '#cli/system/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { muteOutput } from '#cli/system/terminal.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -233,8 +234,7 @@ ignore file, which holds no settings. A config in another folder is parsed here,
 */
 export function isUnreadablePrettierConfig(path: string, text: string, formatSources: FormatSources): boolean {
     if (IGNORE_FILE_NAME.test(path)) return false;
-    const slash = path.lastIndexOf('/');
-    const sources = formatSources.prettier.get(slash === -1 ? '' : path.slice(0, slash));
+    const sources = formatSources.prettier.get(getParentFolder(path));
     return sources === undefined
         ? parsePrettierFile(path, text, new Map<string, PrettierOptions>()) === undefined
         : sources.every((source) => source.path !== path);

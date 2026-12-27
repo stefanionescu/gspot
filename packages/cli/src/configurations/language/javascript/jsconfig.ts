@@ -1,12 +1,12 @@
 import { getTable } from '#cli/settings/tables.ts';
-import { getExtension } from '#cli/system/paths.ts';
 import { findValueAt } from '#cli/system/tables.ts';
-import { sep, join, dirname, relative } from 'node:path';
+import { join, dirname, relative } from 'node:path';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { convertIgnoreSections } from '#cli/configurations/ignores.ts';
+import { getExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
@@ -44,8 +44,7 @@ function buildExtendedExclude(
               const excludedPath = CONFIG_FOLDER_TEMPLATE.test(text)
                   ? join(dirname(paths.owner), text.replace(CONFIG_FOLDER_TEMPLATE, ''))
                   : join(dirname(declaring.file), text);
-              const relativePath = relative(generatedFolder, excludedPath);
-              return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+              return convertToPosixPath(relative(generatedFolder, excludedPath));
           })
         : [];
     return [...paths.ignoredGlobs, ...inherited];
@@ -58,14 +57,9 @@ function listTrackedDeclarationFiles(planned: PlannedConfig, authored: ParsedTsc
         .filter((path) => {
             if (!DECLARATION_EXTENSIONS.includes(getExtension(path))) return false;
             const repositoryPath = relative(root, path);
-            return planned.session.repository.paths.has(
-                sep === '/' ? repositoryPath : repositoryPath.split(sep).join('/'),
-            );
+            return planned.session.repository.paths.has(convertToPosixPath(repositoryPath));
         })
-        .map((path) => {
-            const relativePath = relative(generatedFolder, path);
-            return sep === '/' ? relativePath : relativePath.split(sep).join('/');
-        });
+        .map((path) => convertToPosixPath(relative(generatedFolder, path)));
 }
 
 function hasExtensionlessSources(planned: PlannedConfig, importStyle: string): boolean {
@@ -95,8 +89,8 @@ function findGeneratedPrefixes(target: string, scopePath: string): { rootPrefix:
     const rootRelativePath = relative(dirname(target), '.');
     const scopeRelativePath = relative(dirname(target), scopePath);
     return {
-        rootPrefix: `${sep === '/' ? rootRelativePath : rootRelativePath.split(sep).join('/')}/`,
-        scopePrefix: `${sep === '/' ? scopeRelativePath : scopeRelativePath.split(sep).join('/')}/`,
+        rootPrefix: `${convertToPosixPath(rootRelativePath)}/`,
+        scopePrefix: `${convertToPosixPath(scopeRelativePath)}/`,
     };
 }
 

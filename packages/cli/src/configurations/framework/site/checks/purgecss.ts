@@ -1,6 +1,7 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
@@ -11,7 +12,7 @@ import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { purgecssOutputSchema } from '#cli/schemas/configurations.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
-import { sep, join, extname, relative, normalize, isAbsolute } from 'node:path';
+import { join, extname, relative, normalize, isAbsolute } from 'node:path';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 import { readToolInspection, buildToolAvailability } from '#cli/tools/programs/inspect.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
@@ -103,7 +104,7 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
                 const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;
                 const sheetPath = normalize(isAbsolute(sheet.file) ? relative(build.folder, sheet.file) : sheet.file);
                 return {
-                    file: `${buildFolderPath}/${sep === '/' ? sheetPath : sheetPath.split(sep).join('/')}`,
+                    file: `${buildFolderPath}/${convertToPosixPath(sheetPath)}`,
                     line: 1,
                     rule: SITE_RULES.unusedSelector,
                     message: `No built page uses the selector ${selector.trim()}.`,

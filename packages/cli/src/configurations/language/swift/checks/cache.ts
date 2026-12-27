@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { join, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
-import { sep, join, posix, relative } from 'node:path';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { TrackedFile } from '#cli/types/repository.ts';
@@ -13,10 +13,10 @@ import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
 import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
-import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { MODE_BITS, PRIVATE_FILE, PRIVATE_FOLDER, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
+import { getParentFolder, readUnlessMissing, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     BUILD_LOG,
@@ -66,12 +66,7 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
 }
 
 function deleteStaleSources(folder: string, fileSystem: FileSystem, wantedFiles: Map<string, FileContents>): void {
-    const wantedFolders = new Set(
-        wantedFiles.keys().flatMap((path) => {
-            const slash = path.lastIndexOf('/');
-            return listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash));
-        }),
-    );
+    const wantedFolders = new Set(wantedFiles.keys().flatMap((path) => listEnclosingFolders(getParentFolder(path))));
     const empty: string[] = [];
     walkFiles(fileSystem, BUILD_SOURCE_FOLDER, (path) => {
         const stats = lstatSync(join(folder, path));
@@ -90,8 +85,7 @@ function deleteStaleSources(folder: string, fileSystem: FileSystem, wantedFiles:
 function openBuildCache(folder: string): FileSystem {
     const home = readCacheFolder();
     mkdirSync(home, { recursive: true, mode: PRIVATE_FOLDER });
-    const folderPath = relative(home, folder);
-    openFileSystem(home).createPrivateFolder(sep === '/' ? folderPath : folderPath.split(sep).join('/'));
+    openFileSystem(home).createPrivateFolder(convertToPosixPath(relative(home, folder)));
     return openFileSystem(folder);
 }
 

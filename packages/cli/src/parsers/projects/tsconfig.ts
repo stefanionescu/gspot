@@ -6,10 +6,10 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { tsconfigSchema } from '#cli/schemas/parsers.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
-import { sep, join, dirname, resolve, relative, isAbsolute } from 'node:path';
+import { join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
-import { findLocalPath, readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import { decodeCachedText, readOptionalBytes, readRequiredContainedPath } from '#cli/system/files/reads.ts';
+import { findLocalPath, readUnlessMissing, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 
 import {
     TSCONFIG_FILE,
@@ -32,10 +32,8 @@ function readReferencedProjects(root: string, path: string, cache: RunCache): Ma
         const parsed = readTsconfig(root, projectPath, cache);
         if (parsed === undefined) {
             const owner = owners.get(projectPath) ?? path;
-            const nativeOwnerPath = relative(root, owner);
-            const ownerPath = sep === '/' ? nativeOwnerPath : nativeOwnerPath.split(sep).join('/');
-            const nativeReferencePath = relative(root, projectPath);
-            const referencePath = sep === '/' ? nativeReferencePath : nativeReferencePath.split(sep).join('/');
+            const ownerPath = convertToPosixPath(relative(root, owner));
+            const referencePath = convertToPosixPath(relative(root, projectPath));
             throw new GspotError(
                 'configuration',
                 `${ownerPath} references ${referencePath}, which has no tsconfig.json. Fix the reference.`,
@@ -55,7 +53,7 @@ function readReferencedProjects(root: string, path: string, cache: RunCache): Ma
 
 function parseTsconfig(path: string, text: string, host: ts.ParseConfigHost): ParsedTsconfig {
     const ts = requireModule('typescript');
-    const posixPath = sep === '/' ? path : path.split(sep).join('/');
+    const posixPath = convertToPosixPath(path);
     const source = ts.parseConfigFileTextToJson(posixPath, text);
     if (source.error !== undefined) throw new Error(ts.flattenDiagnosticMessageText(source.error.messageText, '\n'));
     const json: unknown = source.config;
@@ -120,7 +118,7 @@ function buildCompilerHost(
             findLocalPath(root, path)?.split('/').includes(NODE_MODULES) === true ||
             [...libraries].some((library) => findLocalPath(library, path) !== undefined)
         ) {
-            const marker = (sep === '/' ? target : target.split(sep).join('/')).indexOf(`/${NODE_MODULES}/`);
+            const marker = convertToPosixPath(target).indexOf(`/${NODE_MODULES}/`);
             if (marker !== -1) libraries.add(target.slice(0, marker + `/${NODE_MODULES}`.length));
         }
         return target;
@@ -134,8 +132,7 @@ function buildCompilerHost(
 
 function readCompilerFile(root: string, path: string, cache: RunCache): string | undefined {
     return readUnlessMissing(() => {
-        const nativePath = relative(root, path);
-        const local = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        const local = convertToPosixPath(relative(root, path));
         const segments = local.split('/');
         const dependency = segments.indexOf(NODE_MODULES);
         if (dependency !== -1 && segments[0] !== GSPOT_FOLDER) {
@@ -176,8 +173,7 @@ export function readTsconfig(root: string, path: string, cache: RunCache): Parse
             },
         );
     } catch (error) {
-        const nativePath = relative(root, path);
-        throw buildTsconfigError(sep === '/' ? nativePath : nativePath.split(sep).join('/'), error);
+        throw buildTsconfigError(convertToPosixPath(relative(root, path)), error);
     }
 }
 
@@ -216,17 +212,9 @@ export function readTsconfigProject(
         if (config === undefined) continue;
         const projects = readReferencedProjects(root, path, cache);
         const members = new Set(
-            projects
-                .values()
-                .flatMap((project) =>
-                    project.fileNames.map((file) => (sep === '/' ? file : file.split(sep).join('/'))),
-                ),
+            projects.values().flatMap((project) => project.fileNames.map((path) => convertToPosixPath(path))),
         );
-        return folder !== scopePath &&
-            files.some((file) => {
-                const nativePath = join(root, file);
-                return !members.has(sep === '/' ? nativePath : nativePath.split(sep).join('/'));
-            })
+        return folder !== scopePath && files.some((file) => !members.has(convertToPosixPath(join(root, file))))
             ? undefined
             : { path, config, projects };
     }

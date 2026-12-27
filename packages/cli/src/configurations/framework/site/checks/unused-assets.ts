@@ -1,6 +1,7 @@
 import { join, posix } from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import type { Session } from '#cli/types/tools.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import type { ComponentBlock } from '#cli/types/parsers.ts';
@@ -61,10 +62,7 @@ function buildAssetPattern(pattern: string, importer: string, scopePath: string)
     const bare = isNegative ? pattern.slice(1) : pattern;
     let target: string;
     if (bare.startsWith('/')) target = posix.join(scopePath, bare.slice(1));
-    else {
-        const slash = importer.lastIndexOf('/');
-        target = posix.join(slash === -1 ? '' : importer.slice(0, slash), bare);
-    }
+    else target = posix.join(getParentFolder(importer), bare);
     return isNegative ? `!${target}` : target;
 }
 
@@ -127,8 +125,7 @@ async function checkSiteUnusedAssets(session: Session, planned: PlannedCheck): P
             const reference = new RegExp(`(?:${names.join('|')})${ASSET_REFERENCE_SUFFIX}`, 'u');
             return texts.every(({ path, text, matches }) => {
                 if (matches(file.path) || reference.test(text)) return false;
-                const slash = path.lastIndexOf('/');
-                return !text.includes(posix.relative(slash === -1 ? '' : path.slice(0, slash), file.path));
+                return !text.includes(posix.relative(getParentFolder(path), file.path));
             });
         })
         .map((file) => ({

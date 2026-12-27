@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
 import type { PbxElement, TargetFolder, XcodeProject, ProjectSources } from '#cli/types/parsers.ts';
 import { getElement, parsePbxproj, buildProjectParseError } from '#cli/parsers/projects/xcode/document.ts';
@@ -79,8 +80,7 @@ export function parseProjectSources(path: string, text: string, cache: RunCache)
     const parsed = parsePbxproj(path, text, cache);
     try {
         const projectPath = path.slice(0, path.indexOf(PBXPROJ_SUFFIX));
-        const slash = projectPath.lastIndexOf('/');
-        const folder = slash === -1 ? '' : projectPath.slice(0, slash);
+        const folder = getParentFolder(projectPath);
         const root = parsed.root;
         if (root.mainGroup === undefined) throw new Error(MISSING_MAIN_GROUP_MESSAGE);
         const project: XcodeProject = {

@@ -1,11 +1,12 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { findCheck } from '#cli/manifests/checks.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CommandResult } from '#cli/types/system.ts';
+import { resolve, relative, isAbsolute } from 'node:path';
 import { runPushCheck } from '#cli/commands/check/push.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { runStagedCheck } from '#cli/commands/check/staged.ts';
-import { sep, resolve, relative, isAbsolute } from 'node:path';
 import { runGit, readGitText } from '#cli/repository/git/run.ts';
 import { readPushInput } from '#cli/repository/revisions/push.ts';
 import { runCancelableCommand } from '#cli/system/processes/signals.ts';
@@ -103,8 +104,7 @@ function selectOnlyStage({ only, hook }: CheckFlags): CheckOptions['stage'] {
 // The commit-msg hook passes an absolute path, and its `$PWD` may reach the repository through a symlink.
 function formatMessageArgument(typed: string, cwd: string): string {
     if (!isAbsolute(typed) || !existsSync(typed)) return typed;
-    const relativePath = relative(realpathSync(cwd), realpathSync(typed));
-    return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+    return convertToPosixPath(relative(realpathSync(cwd), realpathSync(typed)));
 }
 
 async function runPushSelection(

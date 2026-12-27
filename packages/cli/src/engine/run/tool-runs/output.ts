@@ -2,11 +2,11 @@ import { statSync } from 'node:fs';
 import type { Tool } from '#cli/types/manifests.ts';
 import { measureSpan } from '#cli/engine/results.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import { join, relative, isAbsolute } from 'node:path';
 import type { SpawnResult } from '#cli/types/system.ts';
 import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
-import { readUnlessMissing } from '#cli/system/paths.ts';
-import { sep, join, relative, isAbsolute } from 'node:path';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
+import { readUnlessMissing, convertToPosixPath } from '#cli/system/paths.ts';
 import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 import {
@@ -151,8 +151,7 @@ export function addCommandLine(
     const { commandLine, result, findings } = output;
     let file: string | undefined;
     if (commandLine.file !== undefined) {
-        const relativePath = relative(commandRun.root, join(commandRun.cwd, commandLine.file));
-        file = sep === '/' ? relativePath : relativePath.split(sep).join('/');
+        file = convertToPosixPath(relative(commandRun.root, join(commandRun.cwd, commandLine.file)));
     }
     setFindingFiles(findings, file);
     if (result.code !== 0) {

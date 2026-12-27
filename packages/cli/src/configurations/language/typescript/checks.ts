@@ -1,5 +1,6 @@
+import { join, posix, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import { sep, join, posix, relative } from 'node:path';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
@@ -90,8 +91,7 @@ function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] 
     let scopeTsconfig: string;
     if (project === undefined) scopeTsconfig = posix.join(planned.scope.path, TSCONFIG_FILE);
     else {
-        const projectTsconfig = relative(session.root, project.path);
-        scopeTsconfig = sep === '/' ? projectTsconfig : projectTsconfig.split(sep).join('/');
+        scopeTsconfig = convertToPosixPath(relative(session.root, project.path));
     }
     if (project === undefined && sources.length > 0)
         return [

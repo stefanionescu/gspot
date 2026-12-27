@@ -1,11 +1,11 @@
 import { isUtf8 } from 'node:buffer';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { CONFIG_PLACEHOLDER } from '#cli/config/engine.ts';
-import { findEnclosingFolder } from '#cli/system/paths.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { readOptionalBytes } from '#cli/system/files/reads.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { getParentFolder, findEnclosingFolder } from '#cli/system/paths.ts';
 import type { RuleRead, PlannedInit, CarryoverRow } from '#cli/types/generation.ts';
 import { compareRules, readPrintedRules, findConfigTarget } from '#cli/generation/setup/carryover/rules.ts';
 
@@ -35,10 +35,7 @@ export async function readUserRules(planned: PlannedInit): Promise<RuleRead[]> {
         if (sample === undefined || !tools.has(definition.tool)) return [];
         const configs = detection.repositorySetup.conflictingConfigs
             .filter(({ tool, path }) => tool === definition.tool && !IGNORE_FILE_NAME.test(path))
-            .map(({ path }) => {
-                const slash = path.lastIndexOf('/');
-                return { path, folder: slash === -1 ? '' : path.slice(0, slash) };
-            });
+            .map(({ path }) => ({ path, folder: getParentFolder(path) }));
         const folder = findEnclosingFolder(sample, new Set(configs.map((each) => each.folder)));
         const [config, ...others] = configs.filter((each) => each.folder === folder);
         if (config === undefined) return [];

@@ -1,7 +1,6 @@
-import { sep, posix, relative } from 'node:path';
-import { isInFolder } from '#cli/system/paths.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
+import { isInFolder, buildModuleSpecifier } from '#cli/system/paths.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import type { ConfigBuilder, PlannedConfig } from '#cli/types/configurations/shared.ts';
 import { splitDisabledRules, assertRunningRuleOptions } from '#cli/configurations/rule-options.ts';
@@ -98,9 +97,7 @@ function buildStylelintFile(planned: PlannedConfig): string {
         : {};
     const plugins = options.plugins.map((plugin) => {
         if (plugin.package !== undefined) return plugin.package;
-        const nativePath = relative(posix.dirname(planned.targetPath), plugin.path as string);
-        const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-        return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+        return buildModuleSpecifier(planned.targetPath, plugin.path as string);
     });
     const document = {
         extends: 'stylelint-config-standard',

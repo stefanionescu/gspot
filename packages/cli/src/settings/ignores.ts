@@ -1,7 +1,8 @@
+import { posix, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { sep, posix, relative } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { findValueAt } from '#cli/system/tables.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { listUnselectedIgnores } from '#cli/settings/scopes.ts';
@@ -11,7 +12,7 @@ import type { TomlTable, IgnoreRecord, IgnoreRemoval, IgnoreSelector, Unselected
 
 function formatArgumentSelector(root: string, cwd: string, selector: string): string {
     const isNegative = GLOB_EXCLUSION.test(selector);
-    const folder = relative(root, cwd).split(sep).join('/');
+    const folder = convertToPosixPath(relative(root, cwd));
     const path = posix.relative(folder, selector.replace(GLOB_EXCLUSION, '')) || '.';
     return isNegative ? `${GLOB_EXCLUDE}${path}` : path;
 }

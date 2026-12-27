@@ -6,14 +6,14 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { YAML_EXTENSIONS } from '#cli/config/parsers/formats.ts';
 import { MARKDOWN_EXTENSION } from '#cli/config/repository/files.ts';
-import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
+import { join, dirname, resolve, basename, relative } from 'node:path';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readGitText, readGitSetting } from '#cli/repository/git/run.ts';
 import { statSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { listConflictingConfigs } from '#cli/repository/setup/conflicts.ts';
-import { sep, join, dirname, resolve, basename, relative } from 'node:path';
 import { LINE_BREAK, GSPOT_FOLDER, EXECUTABLE_BITS } from '#cli/config/system.ts';
 import { readOptionalBytes, readContainedPath } from '#cli/system/files/reads.ts';
+import { isInFolder, readUnlessMissing, convertToPosixPath } from '#cli/system/paths.ts';
 import { TRAILING_NEWLINE, GIT_PATH_ARGUMENTS, HOOKS_PATH_SETTING } from '#cli/config/repository/git.ts';
 
 import type {
@@ -145,8 +145,7 @@ function listGitFolderHooks(root: string, folder: string): RepositorySetup['hook
             !isLfsHookScript(folder, name)
         );
     });
-    const nativePath = relative(root, folder);
-    const path = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    const path = convertToPosixPath(relative(root, folder));
     return files.length === 0 ? [] : [{ kind: 'hooksPath', path, files }];
 }
 
@@ -158,8 +157,7 @@ only after its own install wrote a hook for Git, so a clone that never installed
 export async function readHooks(repository: Pick<Repository, 'root'>): Promise<RepositoryHooks> {
     const { root } = repository;
     const written = await readGitSetting(root, HOOKS_PATH_SETTING);
-    const nativeHooksPath = relative(root, resolve(root, written ?? ''));
-    const hooksPath = sep === '/' ? nativeHooksPath : nativeHooksPath.split(sep).join('/');
+    const hooksPath = convertToPosixPath(relative(root, resolve(root, written ?? '')));
     const isHusky = hooksPath === HUSKY_PATH || hooksPath.startsWith(`${HUSKY_PATH}/`);
     const isOwn = hooksPath === GSPOT_PATHS.hooks || isHusky;
     const folderLine = await readGitText(root, [...GIT_PATH_ARGUMENTS, 'hooks'], { cancelSignal: undefined });

@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
@@ -15,7 +16,7 @@ import { MISSING_GENERATED_FILE_MESSAGE } from '#cli/config/engine.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
-import { sep, join, relative, isAbsolute, toNamespacedPath } from 'node:path';
+import { join, relative, isAbsolute, toNamespacedPath } from 'node:path';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { readTrackedText, decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 
@@ -91,7 +92,7 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
             const clonePath = isAbsolute(name)
                 ? relative(toNamespacedPath(session.root), toNamespacedPath(name))
                 : name;
-            return sep === '/' ? clonePath : clonePath.split(sep).join('/');
+            return convertToPosixPath(clonePath);
         }) as [string, string];
         if (!owned.has(file)) return [];
         const other = `${first}:${String(clone.firstFile.start)}`;

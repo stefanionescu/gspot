@@ -1,18 +1,18 @@
 import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
-import { getExtension } from '#cli/system/paths.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
+import { join, dirname, extname, relative } from 'node:path';
 import { JSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { readTsconfig } from '#cli/parsers/projects/tsconfig.ts';
-import { sep, join, dirname, extname, relative } from 'node:path';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
+import { getExtension, convertToPosixPath } from '#cli/system/paths.ts';
 import { addTsbuildinfoFlag } from '#cli/configurations/tsc/compiler.ts';
 import { listCompilerFiles } from '#cli/configurations/tsc/references.ts';
 import { createCopy, createCheckCopy } from '#cli/engine/copies/files.ts';
@@ -39,10 +39,7 @@ function buildScopeCompilerProject(
     const files = new Set(
         sources
             .filter((file) => selectScopePath(file.path, scopes) === scopePath)
-            .map((file) => {
-                const absolutePath = join(root, file.path);
-                return sep === '/' ? absolutePath : absolutePath.split(sep).join('/');
-            }),
+            .map((file) => convertToPosixPath(join(root, file.path))),
     );
     return {
         fileNames: config.fileNames.filter(
@@ -93,8 +90,7 @@ async function checkJavaScriptTsc(session: CheckSession, planned: PlannedCheck):
             files: [
                 ...project.fileNames.map((path) => {
                     const copied = join(folder.path, relative(session.root, path));
-                    const relativePath = relative(dirname(generatedPath), copied);
-                    return sep === '/' ? relativePath : relativePath.split(sep).join('/');
+                    return convertToPosixPath(relative(dirname(generatedPath), copied));
                 }),
                 ...files,
             ],

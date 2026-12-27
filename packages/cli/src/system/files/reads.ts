@@ -1,8 +1,8 @@
+import { join } from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import { GspotError } from '#cli/system/errors.ts';
-import { sep, join, relative, isAbsolute } from 'node:path';
 import type { RunCache, PathBytes } from '#cli/types/system.ts';
-import { splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
+import { findLocalPath, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 import { openSync, readSync, closeSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { FILE_ENCODING_MESSAGE, UNREADABLE_FILE_CODES, MISSING_TRACKED_FILE_MESSAGE } from '#cli/config/system.ts';
 
@@ -88,10 +88,8 @@ export function readTrackedText(source: string | RunCache, path: string): string
 
 export function readContainedPath(root: string, path: string): string | undefined {
     const canonicalPath = realpathSync.native(join(root, path));
-    const local = relative(realpathSync.native(root), canonicalPath);
-    return local === '..' || isAbsolute(local) || local.startsWith('../') || local.startsWith(`..${sep}`)
-        ? undefined
-        : canonicalPath;
+    const local = findLocalPath(realpathSync.native(root), canonicalPath);
+    return local === undefined ? undefined : canonicalPath;
 }
 
 export function readRequiredContainedPath(root: string, path: string): string {

@@ -1,4 +1,5 @@
 import { remember } from '#cli/system/cache.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { CONFIG_BOUND_RUNNERS } from '#cli/config/engine.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
@@ -15,12 +16,7 @@ function listTestConfigFolders(session: SessionBase, configuration: Configuratio
     return remember(session.cache, TEST_CONFIG_FOLDERS, configuration.name, () => {
         const isConfig = buildPathMatcher(configuration.files.paths);
         return new Set(
-            session.repository.files
-                .filter(({ path }) => isConfig(path))
-                .map(({ path }) => {
-                    const slash = path.lastIndexOf('/');
-                    return slash === -1 ? '' : path.slice(0, slash);
-                }),
+            session.repository.files.filter(({ path }) => isConfig(path)).map(({ path }) => getParentFolder(path)),
         );
     });
 }

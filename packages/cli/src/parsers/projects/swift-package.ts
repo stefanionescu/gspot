@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import type { SwiftModule } from '#cli/types/parsers.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
@@ -16,8 +17,7 @@ function selectDefaultFolder(folders: readonly string[], packageFolder: string, 
 A target whose name or path is not a plain string is left out, because its folder is unknown.
 */
 export async function listPackageModules(cache: RunCache, path: string, swiftFiles: string[]): Promise<SwiftModule[]> {
-    const slash = path.lastIndexOf('/');
-    const packageFolder = slash === -1 ? '' : path.slice(0, slash);
+    const packageFolder = getParentFolder(path);
     const calls = await listSwiftMemberCalls(cache, readTrackedText(cache, path));
     return calls.flatMap((call) => {
         const folders = SWIFTPM_TARGET_FOLDERS[call.member];

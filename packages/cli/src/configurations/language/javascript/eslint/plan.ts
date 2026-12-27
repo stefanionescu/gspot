@@ -1,4 +1,3 @@
-import { sep } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { basename, relative } from 'node:path/posix';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
@@ -13,6 +12,7 @@ import { NODE_SHEBANG_TAG } from '#cli/config/configurations/shared.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import type { PlannedConfig } from '#cli/types/configurations/shared.ts';
 import type { ConfigFile, Configuration } from '#cli/types/manifests.ts';
+import { getParentFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { BASE_RULES } from '#cli/config/configurations/javascript/rules.ts';
 import { TYPESCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { CODE_LANGUAGES } from '#cli/config/configurations/javascript/projects.ts';
@@ -43,11 +43,10 @@ function listDefaultProjectFiles(session: Session, projects: string[]): string[]
     const isDefaultProjectFile = buildPathMatcher([...DEFAULT_PROJECT_FILES]);
     const covered = new Set(
         projects.flatMap((path) => {
-            const slash = path.lastIndexOf('/');
-            const projectFolder = slash === -1 ? '' : path.slice(0, slash);
+            const projectFolder = getParentFolder(path);
             const project = readTsconfigProject(session.root, projectFolder, [], session.cache);
             return [...(project?.projects.values() ?? [])].flatMap(({ fileNames }) =>
-                fileNames.map((file) => relative(sep === '/' ? session.root : session.root.split(sep).join('/'), file)),
+                fileNames.map((file) => relative(convertToPosixPath(session.root), file)),
             );
         }),
     );

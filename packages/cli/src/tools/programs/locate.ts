@@ -6,11 +6,11 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import type { RunCache, FileSystem } from '#cli/types/system.ts';
-import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
 import type { ProgramPaths, ExecutableSearch } from '#cli/types/tools.ts';
+import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
 import { MISE_PRESENCE, formatMiseFailure } from '#cli/tools/programs/mise.ts';
-import { sep, join, dirname, basename, relative, isAbsolute } from 'node:path';
+import { isInFolder, readUnlessMissing, convertToPosixPath } from '#cli/system/paths.ts';
 import { GSPOT_FOLDER, MISE_PROGRAM, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 import { executableLayout, listProgramPaths, listExecutableNames } from '#cli/system/processes/programs.ts';
 
@@ -26,8 +26,7 @@ function listSearchFolders(root: string, options: ExecutableSearch): string[] {
 }
 
 function isExecutablePresent(fileSystem: FileSystem, root: string, path: string): boolean {
-    const nativePath = relative(root, path);
-    const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+    const localPath = convertToPosixPath(relative(root, path));
     if (!isInFolder(localPath, GSPOT_FOLDER)) return readUnlessMissing(() => statSync(path)) !== undefined;
     return readUnlessMissing(() => fileSystem.readCanonicalPath(localPath)) !== undefined;
 }
@@ -41,8 +40,7 @@ async function listSystemExecutablePaths(
     // A tool folder of .gspot on the search path holds what gspot installs, so its programs count as well.
     const paths = (which.sync(name, { nothrow: true, all: true }) ?? []).filter((path) => {
         if (outside.has(path)) return true;
-        const nativePath = relative(root, path);
-        const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+        const localPath = convertToPosixPath(relative(root, path));
         return isInFolder(localPath, GSPOT_FOLDER);
     });
     const selected = await Promise.all(

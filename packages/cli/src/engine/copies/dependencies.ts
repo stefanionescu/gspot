@@ -3,14 +3,21 @@ import { openRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { GitFile } from '#cli/types/repository.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
+import { join, posix, dirname, basename, relative } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
-import { sep, join, posix, dirname, basename, relative } from 'node:path';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';
 import { JSCONFIG_FILE, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { listSourceFiles, readLoadableTsconfig } from '#cli/parsers/projects/tsconfig.ts';
 import { NODE_MODULES, DECLARATION_EXTENSIONS, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
-import { isInFolder, getExtension, findLocalPath, splitSystemPath, readUnlessMissing } from '#cli/system/paths.ts';
 
+import {
+    isInFolder,
+    getExtension,
+    findLocalPath,
+    splitSystemPath,
+    readUnlessMissing,
+    convertToPosixPath,
+} from '#cli/system/paths.ts';
 import {
     statSync,
     constants,
@@ -97,8 +104,7 @@ function readMatchingTsconfig(
     if (!unchangedPaths.has(path)) return undefined;
     const tsconfig = readLoadableTsconfig(cache.root, join(cache.root, path), cache);
     const changed = tsconfig?.tsconfigFiles.some((file) => {
-        const relativePath = relative(cache.root, file);
-        const local = sep === '/' ? relativePath : relativePath.split(sep).join('/');
+        const local = convertToPosixPath(relative(cache.root, file));
         return !splitSystemPath(local).includes(NODE_MODULES) && !unchangedPaths.has(local);
     });
     return changed === true ? undefined : tsconfig;

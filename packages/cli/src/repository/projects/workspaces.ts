@@ -12,12 +12,12 @@ import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { listMatchingPaths } from '#cli/system/files/folders.ts';
 import { workspaceGlobsSchema } from '#cli/schemas/repository.ts';
-import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
-import { sep, join, posix, dirname, resolve, relative } from 'node:path';
+import { join, posix, dirname, resolve, relative } from 'node:path';
 import { readOptionalBytes, readContainedPath } from '#cli/system/files/reads.ts';
 import { PnpmTool, RushTool, LernaTool, InvalidMonorepoError } from '@manypkg/tools';
 import { listSourceFiles, readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
 import { readPackageJson, listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import { isInFolder, getParentFolder, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 import { GLOB_EXCLUDE, DRIVE_LETTER, GLOB_EXCLUSION, PARENT_SEGMENT, FOLDER_CONTENTS } from '#cli/config/system.ts';
 
 import {
@@ -145,15 +145,13 @@ function listWorkspaceImportFolders(cache: RunCache, folder: string, ordered: st
         : listSourceFiles(root, folder, cache, {
               ...typescriptProject.config,
               fileNames: typescriptProject.config.fileNames.filter((file) => {
-                  const nativePath = relative(root, file);
-                  const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+                  const filePath = convertToPosixPath(relative(root, file));
                   return isInFolder(filePath, folder);
               }),
           }).flatMap(
               (file) =>
                   ordered.find((path) => {
-                      const nativePath = relative(root, file.fileName);
-                      const filePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
+                      const filePath = convertToPosixPath(relative(root, file.fileName));
                       return isInFolder(filePath, path);
                   }) ?? [],
           );
@@ -167,8 +165,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
         .find((path) => tracked.has(path));
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {
-        const slash = packageJsonPath.lastIndexOf('/');
-        const projectRoot = slash === -1 ? '' : packageJsonPath.slice(0, slash);
+        const projectRoot = getParentFolder(packageJsonPath);
         const ordered = [...new Set([projectRoot, ...listWorkspaceMembers(cache)])].toSorted(
             (left, right) => right.length - left.length,
         );
@@ -226,10 +223,7 @@ export function listWorkspaceMembers(cache: RunCache, workspaceFolder = ''): str
                 );
             }
         }
-        return entries.map((found) => {
-            const nativePath = join(workspaceFolder, found);
-            return sep === '/' ? nativePath : nativePath.split(sep).join('/');
-        });
+        return entries.map((found) => convertToPosixPath(join(workspaceFolder, found)));
     });
 }
 
@@ -255,9 +249,8 @@ export function listPackageFiles(root: string, packageJsonPaths: string[]): stri
                 );
             (isExcluded ? excluded : included).push(...patterns);
         }
-        return listMatchingPaths(join(root, folder), included, excluded).map((file) => {
-            const nativePath = join(folder, file);
-            return sep === '/' ? nativePath : nativePath.split(sep).join('/');
-        });
+        return listMatchingPaths(join(root, folder), included, excluded).map((file) =>
+            convertToPosixPath(join(folder, file)),
+        );
     });
 }

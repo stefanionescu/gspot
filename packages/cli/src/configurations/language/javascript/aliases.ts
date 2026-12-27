@@ -1,6 +1,7 @@
+import { join, resolve, relative } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
-import { sep, join, resolve, relative } from 'node:path';
 import { LOCAL_PATH_PREFIX } from '#cli/config/system.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { PACKAGE_JSON, TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { IMPORT_CONDITIONS } from '#cli/config/configurations/javascript/projects.ts';
@@ -45,8 +46,7 @@ export function readScopeAliases(root: string, scopePath: string, cache: RunCach
     for (const [pattern, targets] of Object.entries(config.options.paths)) {
         const target = targets[0];
         if (target === undefined) continue;
-        const relativePath = relative(root, resolve(base, target));
-        const alias = sep === '/' ? relativePath : relativePath.split(sep).join('/');
+        const alias = convertToPosixPath(relative(root, resolve(base, target)));
         aliases[pattern] = alias;
     }
     return aliases;

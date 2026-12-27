@@ -4,13 +4,14 @@ import { join, dirname } from 'node:path/posix';
 import { GspotError } from '#cli/system/errors.ts';
 import { joinTables } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { ConfigFile } from '#cli/types/manifests.ts';
 import { getConfigTarget } from '#cli/manifests/configs.ts';
 import type { ConfigGeneration } from '#cli/types/engine.ts';
+import { relative, join as joinSystemPath } from 'node:path';
 import { packageFolder } from '#cli/system/package/assets.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
-import { sep, relative, join as joinSystemPath } from 'node:path';
 import { listOwnedConfigs } from '#cli/generation/configs/owned.ts';
 import { buildIgnoreSections } from '#cli/generation/configs/ignores.ts';
 import { CSS_CONFIG_BUILDERS } from '#cli/configurations/language/css/generate.ts';
@@ -92,8 +93,7 @@ function replaceReferences(
         const mapped = targets?.get(join(dirname(config.path), reference));
         if (mapped !== undefined)
             text = text.replaceAll(`'${reference}'`, () => {
-                const relativePath = relative(dirname(targetPath), mapped);
-                return `'${sep === '/' ? relativePath : relativePath.split(sep).join('/')}'`;
+                return `'${convertToPosixPath(relative(dirname(targetPath), mapped))}'`;
             });
     }
     return text;

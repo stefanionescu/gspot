@@ -11,6 +11,31 @@ import {
 } from '#cli/config/system.ts';
 
 /**
+On POSIX a backslash belongs to the name. Only replace the native separator on Windows.
+*/
+export function convertToPosixPath(path: string): string {
+    if (sep === '/') return path;
+    return path.replaceAll(sep, '/');
+}
+
+/**
+A relative path to another drive stays absolute on Windows. Check paths after resolving inner parent segments.
+*/
+export function isOutsideRoot(path: string): boolean {
+    if (isAbsolute(path)) return true;
+    return path === '..' || path.startsWith('../') || path.startsWith(`..${sep}`);
+}
+
+/**
+A module next to a config file needs a leading `./` so the tool reads a file instead of looking for a package.
+*/
+export function buildModuleSpecifier(path: string, targetPath: string): string {
+    const relativePath = convertToPosixPath(relative(posix.dirname(path), targetPath));
+    if (relativePath.startsWith('../')) return relativePath;
+    return `./${relativePath}`;
+}
+
+/**
 Compare repository paths. Git uses slashes on every platform. The empty folder is the root.
 */
 export function isInFolder(path: string, folder: string, excluded?: readonly string[]): boolean {
@@ -24,9 +49,9 @@ the folder. The folder itself has the empty path. A path on another drive sits o
 folder is absolute.
 */
 export function findLocalPath(folder: string, path: string): string | undefined {
-    const nativePath = relative(folder, path);
-    const local = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-    return local === '..' || isAbsolute(local) || local.startsWith('../') ? undefined : local;
+    const local = relative(folder, path);
+    if (isOutsideRoot(local)) return undefined;
+    return convertToPosixPath(local);
 }
 
 /**
@@ -74,12 +99,20 @@ export function includeParentFolders(paths: readonly string[]): Set<string> {
     return covered;
 }
 
+/**
+Git paths use slashes on every platform. A file at the root belongs to the empty folder.
+*/
+export function getParentFolder(path: string): string {
+    const slash = path.lastIndexOf('/');
+    if (slash === -1) return '';
+    return path.slice(0, slash);
+}
+
 export function listEnclosingFolders(folder: string): string[] {
     let walked = folder === '.' ? '' : folder;
     const folders = [walked];
     while (walked !== '') {
-        const slash = walked.lastIndexOf('/');
-        walked = slash === -1 ? '' : walked.slice(0, slash);
+        walked = getParentFolder(walked);
         folders.push(walked);
     }
     return folders;
@@ -120,6 +153,6 @@ export function readUnlessMissing<T>(read: () => T): T | undefined {
 export function readCanonicalPath(path: string): string | undefined {
     return readUnlessMissing(() => {
         const canonical = realpathSync.native(path);
-        return sep === '/' ? canonical : canonical.split(sep).join('/');
+        return convertToPosixPath(canonical);
     });
 }

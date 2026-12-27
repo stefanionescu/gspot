@@ -3,8 +3,17 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
+import { isWindows } from '#tests/setup/system/platform.ts';
 import { statSync, lstatSync, readFileSync } from 'node:fs';
-import { isInFolder, findLocalPath, buildArgumentPath, readUnlessMissing } from '#cli/system/paths.ts';
+import { isInFolder, findLocalPath, getParentFolder, buildArgumentPath, readUnlessMissing } from '#cli/system/paths.ts';
+
+test.each([
+    { path: 'app.ts', folder: '' },
+    { path: 'apps/web/src/app.ts', folder: 'apps/web/src' },
+    { path: String.raw`src/a\b.ts`, folder: 'src' },
+])('the repository path "$path" belongs to "$folder"', ({ path, folder }) => {
+    expect(getParentFolder(path)).toBe(folder);
+});
 
 test('a path argument outside the repository reports an arguments error', () => {
     expect(() => buildArgumentPath('/repo', '/repo/app', '../../outside')).toThrow(
@@ -17,12 +26,13 @@ test('a path argument outside the repository reports an arguments error', () => 
 });
 
 test.each([
-    { folder: '', path: 'main.ts', held: true },
-    { folder: 'app', path: 'app', held: true },
-    { folder: 'app', path: 'app/src/main.ts', held: true },
-    { folder: 'app', path: 'apple/main.ts', held: false },
-])('the folder $folder holds $path: $held', ({ folder, path, held }) => {
-    expect(findLocalPath(folder, path) !== undefined).toBe(held);
+    { folder: '', path: 'main.ts', local: 'main.ts' },
+    { folder: 'app', path: 'app', local: '' },
+    { folder: 'app', path: 'app/src/main.ts', local: 'src/main.ts' },
+    { folder: 'app', path: 'apple/main.ts', local: undefined },
+    { folder: 'app', path: String.raw`app/src\main.ts`, local: isWindows ? 'src/main.ts' : String.raw`src\main.ts` },
+])('findLocalPath resolves "$path" relative to "$folder"', ({ folder, path, local }) => {
+    expect(findLocalPath(folder, path)).toBe(local);
 });
 
 test.each([

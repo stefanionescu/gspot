@@ -1,5 +1,4 @@
-import { sep, posix, relative } from 'node:path';
-import { isInFolder } from '#cli/system/paths.ts';
+import { posix, relative } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
 import type { Pyproject } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
@@ -9,6 +8,7 @@ import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
 import { DEFAULT_QUOTES } from '#cli/config/configurations/shared.ts';
+import { isInFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { FASTAPI_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { UV_LOCKFILE, PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -84,8 +84,7 @@ function buildRuntimeTypeOptions(planned: PlannedConfig): Record<string, unknown
 }
 
 function buildBasedpyrightFile(planned: PlannedConfig): string {
-    const relativeRoot = relative(posix.dirname(planned.targetPath), '.');
-    const root = sep === '/' ? relativeRoot : relativeRoot.split(sep).join('/');
+    const root = convertToPosixPath(relative(posix.dirname(planned.targetPath), '.'));
     const pythonScopePath = posix.join(root, planned.scope.path);
     const pythonVenv = planned.session.repository.paths.has(posix.join(planned.scope.path, UV_LOCKFILE))
         ? PYTHON_ENVIRONMENT_FOLDER
@@ -143,8 +142,7 @@ function buildPerFileIgnores(planned: PlannedConfig, root: string): Record<strin
 
 function buildRuffFile(planned: PlannedConfig): string {
     const format = selectFormat(planned.scope.settings.tables.format, PYTHON_FILES, planned.scope.path);
-    const relativeRoot = relative(posix.dirname(planned.targetPath), '.');
-    const root = sep === '/' ? relativeRoot : relativeRoot.split(sep).join('/');
+    const root = convertToPosixPath(relative(posix.dirname(planned.targetPath), '.'));
     const ruffRules = planned.scope.configurations.flatMap((configuration) => [
         ...configuration.ruff.basic,
         ...(planned.level === 'all' ? configuration.ruff.all : []),

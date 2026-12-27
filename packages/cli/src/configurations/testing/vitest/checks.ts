@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs';
-import { sep, join, posix } from 'node:path';
+import { join, posix } from 'node:path';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { EXCLUDE_FLAG } from '#cli/config/configurations/shared.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { COPIES_EXCLUDE_GLOB, COVERAGE_ALL_OFF_FLAG } from '#cli/config/configurations/testing.ts';
@@ -24,7 +25,7 @@ async function checkVitest(
             EXCLUDE_FLAG,
             `${posix.relative(planned.scope.path, path)}/**`,
             EXCLUDE_FLAG,
-            `${sep === '/' ? absolutePath : absolutePath.split(sep).join('/')}/**`,
+            `${convertToPosixPath(absolutePath)}/**`,
         ];
     });
     const command = [

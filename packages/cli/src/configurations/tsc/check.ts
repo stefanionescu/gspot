@@ -1,12 +1,12 @@
-import { isInFolder } from '#cli/system/paths.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openRunCache } from '#cli/system/cache.ts';
+import { join, posix, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
-import { sep, join, posix, dirname, relative } from 'node:path';
+import { isInFolder, convertToPosixPath } from '#cli/system/paths.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
@@ -70,10 +70,10 @@ async function checkTsc(session: CheckSession, planned: PlannedCheck): Promise<C
             ? []
             : listCompilerFiles(
                   session,
-                  [...references.projects].map(([path, config]) => {
-                      const projectFolder = relative(session.root, dirname(path));
-                      return [sep === '/' ? projectFolder : projectFolder.split(sep).join('/'), config];
-                  }),
+                  [...references.projects].map(([path, config]) => [
+                      convertToPosixPath(relative(session.root, dirname(path))),
+                      config,
+                  ]),
               );
     using scratch =
         references === undefined ? createTemporaryFolder() : await createCheckCopy(session, planned, prerequisites);

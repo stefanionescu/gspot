@@ -1,7 +1,7 @@
-import { sep } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import type { CheckOutput } from '#cli/types/manifests.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
 import { parseKnipFindings } from '#cli/engine/outputs/knip.ts';
@@ -51,7 +51,7 @@ export function buildToolOutput(check: ParsingCheck, stdout: string, stderr: str
 
 export function normalizeToolFindings(check: ParsingCheck, findings: Finding[], folders: ToolFolders): Finding[] {
     const { root, cwd } = folders;
-    const posixRoot = sep === '/' ? root : root.split(sep).join('/');
+    const posixRoot = convertToPosixPath(root);
     const prefixes = listRootPrefixes(posixRoot);
     return findings.map((finding) => {
         const message = stripRootPrefixes(finding.message, prefixes);

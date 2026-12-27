@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
-import { sep, join, relative } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
 import { buildPathIgnores } from '#cli/settings/tables.ts';
@@ -9,10 +9,10 @@ import { findSettingLine } from '#cli/settings/toml/text.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
-import { isInFolder, buildArgumentPath } from '#cli/system/paths.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { listConflictedPaths } from '#cli/repository/files/conflicts.ts';
 import { listRootPrefixes, stripRootPrefixes } from '#cli/engine/outputs/paths.ts';
+import { isInFolder, buildArgumentPath, convertToPosixPath } from '#cli/system/paths.ts';
 import type { Run, Finding, CheckResult, CheckSession, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
 
 import {
@@ -111,8 +111,7 @@ function findFixCommand(run: Run, result: CheckResult): Pick<CheckResult, 'fixCo
     const paths = [...files].map((file) => {
         // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the file
         // when the user runs it there.
-        const relativePath = relative(run.options.cwd, join(run.session.workTree, file));
-        const cwdRelativePath = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
+        const cwdRelativePath = convertToPosixPath(relative(run.options.cwd, join(run.session.workTree, file))) || '.';
         const dashSafePath = cwdRelativePath.startsWith('-') ? `./${cwdRelativePath}` : cwdRelativePath;
         return quoteArgument(dashSafePath);
     });
@@ -129,10 +128,7 @@ function normalizeResultPaths(session: Session, result: CheckResult): CheckResul
     if (note === undefined) return restored;
     return {
         ...restored,
-        note: stripRootPrefixes(
-            note,
-            listRootPrefixes(sep === '/' ? session.workTree : session.workTree.split(sep).join('/')),
-        ),
+        note: stripRootPrefixes(note, listRootPrefixes(convertToPosixPath(session.workTree))),
     };
 }
 
@@ -162,8 +158,7 @@ function buildRerunCommands(run: Run, result: CheckResult): Pick<CheckResult, 'f
     if (result.scope !== '') {
         // The path starts from the folder where gspot runs, and `.` names that folder, so the command finds the scope
         // when the user runs it there.
-        const relativePath = relative(run.options.cwd, join(run.session.workTree, result.scope));
-        scopeArgument = (sep === '/' ? relativePath : relativePath.split(sep).join('/')) || '.';
+        scopeArgument = convertToPosixPath(relative(run.options.cwd, join(run.session.workTree, result.scope))) || '.';
     }
     return { ...findFixCommand(run, result), rerun: formatRerunCommand(result.check, scopeArgument, run.options) };
 }

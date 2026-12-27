@@ -1,6 +1,7 @@
-import { sep, join } from 'node:path';
+import { join } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { osvScannerReportSchema } from '#cli/schemas/engine.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
@@ -49,7 +50,7 @@ lockfile. A lockfile is read through the source, and may link to any file inside
 */
 export function parseOsvScannerPackages(stdout: string, source: string | RunCache, folders: ToolFolders): OsvPackage[] {
     const { results } = parseToolOutput('OSV-Scanner', stdout, osvScannerReportSchema);
-    const posixRoot = sep === '/' ? folders.root : folders.root.split(sep).join('/');
+    const posixRoot = convertToPosixPath(folders.root);
     return results.flatMap(({ source: lockfile, packages }) => {
         const file = buildRootRelativePath(lockfile.path, folders.cwd, posixRoot);
         const bytes = readOptionalBytes(source, file, file);

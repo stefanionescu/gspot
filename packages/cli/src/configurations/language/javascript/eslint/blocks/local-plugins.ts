@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
-import { sep, posix, relative } from 'node:path';
 import { getTable } from '#cli/settings/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { buildModuleSpecifier } from '#cli/system/paths.ts';
 import { escapeGlobLiteral } from '#cli/system/patterns.ts';
 import { JAVASCRIPT_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
@@ -49,12 +49,7 @@ export function listLocalPlugins(
                     'settings',
                     `tools.eslint.plugins: ${name} is the rule prefix of a plugin that gspot loads. Choose another name.`,
                 );
-            let module = source;
-            if (!packages.has(source)) {
-                const nativePath = relative(posix.dirname(targetPath), source);
-                const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
-                module = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
-            }
+            const module = packages.has(source) ? source : buildModuleSpecifier(targetPath, source);
             return [name, [`localPlugin${String(index)}`, module] as const];
         }),
     );

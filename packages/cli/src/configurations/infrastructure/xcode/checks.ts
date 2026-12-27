@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 import { camelCase } from 'scule';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -37,8 +38,7 @@ import {
 } from '#cli/config/configurations/xcode.ts';
 
 function getAssetSetName(path: string): string {
-    const slash = path.lastIndexOf('/');
-    const folder = slash === -1 ? '' : path.slice(0, slash);
+    const folder = getParentFolder(path);
     const name = posix.basename(folder);
     return name.slice(0, name.lastIndexOf('.'));
 }
@@ -86,8 +86,7 @@ function checkAssets(session: Session, planned: PlannedCheck): CheckFinding[] {
                     message: EMPTY_SET_MESSAGE,
                 },
             ];
-        const slash = path.lastIndexOf('/');
-        const folder = slash === -1 ? '' : path.slice(0, slash);
+        const folder = getParentFolder(path);
         return names
             .filter((name) => !session.repository.paths.has(posix.join(folder, name)))
             .map((name) => ({

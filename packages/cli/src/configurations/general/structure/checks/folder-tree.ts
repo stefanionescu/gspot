@@ -1,3 +1,4 @@
+import { getParentFolder } from '#cli/system/paths.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { FolderChild } from '#cli/types/configurations/structure.ts';
 
@@ -14,8 +15,7 @@ export function buildFolderTree(files: ReadonlyArray<{ path: string }>): Map<str
         if (name === undefined) continue;
         for (const [depth, segment] of segments.entries())
             addChild(segments.slice(0, depth).join('/'), segment, 'folder');
-        const slash = file.path.lastIndexOf('/');
-        addChild(slash === -1 ? '' : file.path.slice(0, slash), name, 'file');
+        addChild(getParentFolder(file.path), name, 'file');
     }
     return new Map(
         [...tree].map(([folder, children]) => [

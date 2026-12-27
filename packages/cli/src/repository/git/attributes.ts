@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { getParentFolder } from '#cli/system/paths.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { AttributePattern } from '#cli/types/repository.ts';
 import type { RunCache, FileSystem } from '#cli/types/system.ts';
@@ -120,8 +121,7 @@ export function readAuthoredLinguistPatterns(cache: RunCache, paths: string[]): 
                     const text = readTrackedText(cache, path);
                     const span = findBlockSpan(path, text);
                     const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
-                    const slash = path.lastIndexOf('/');
-                    const folder = slash === -1 ? '' : path.slice(0, slash);
+                    const folder = getParentFolder(path);
                     return listSetPatterns(authored, folder, [GENERATED_ATTRIBUTE, VENDORED_ATTRIBUTE]);
                 }),
         ),

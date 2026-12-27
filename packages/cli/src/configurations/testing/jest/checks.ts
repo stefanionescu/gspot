@@ -1,5 +1,6 @@
+import { posix } from 'node:path';
 import { realpathSync } from 'node:fs';
-import { sep, posix } from 'node:path';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
@@ -24,8 +25,7 @@ async function checkJest(
     const paths = nested.map((path) =>
         posix.relative(planned.scope.path, path).replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`),
     );
-    const canonicalRoot = realpathSync(session.root);
-    const posixRoot = sep === '/' ? canonicalRoot : canonicalRoot.split(sep).join('/');
+    const posixRoot = convertToPosixPath(realpathSync(session.root));
     const root = posixRoot.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const copies = COPIES_FOLDER.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const lookaheads = [

@@ -1,5 +1,5 @@
+import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { sep, posix, relative } from 'node:path';
 import { getRequired } from '#cli/system/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
@@ -13,18 +13,16 @@ import { formatHeader } from '#cli/generation/builders/header.ts';
 import type { Session, GeneratedFile } from '#cli/types/tools.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import type { ConfigOwner } from '#cli/types/configurations/shared.ts';
-import { isInFolder, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { ConfigFile, ConfigTargets } from '#cli/types/manifests.ts';
 import { getPointerPath, getConfigTarget } from '#cli/manifests/configs.ts';
 import { buildPathMatcher, escapeGlobLiteral } from '#cli/system/patterns.ts';
 import type { OwnedConfig, PlannedPointerField } from '#cli/types/generation.ts';
 import { selectScopePath, listNestedScopePaths } from '#cli/repository/scopes.ts';
+import { isInFolder, getParentFolder, listEnclosingFolders, buildModuleSpecifier } from '#cli/system/paths.ts';
 import { TARGET_PLACEHOLDER, OVERRIDES_PLACEHOLDER, TARGET_MODULE_PLACEHOLDER } from '#cli/config/generation/files.ts';
 
 function fillTarget(body: string, pointerPath: string, targetPath: string): string {
-    const systemRelativePath = relative(posix.dirname(pointerPath), targetPath);
-    const relativePath = sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
-    const target = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+    const target = buildModuleSpecifier(pointerPath, targetPath);
     return body.replaceAll(TARGET_PLACEHOLDER, (placeholder) => {
         if (placeholder === TARGET_MODULE_PLACEHOLDER) {
             return JSON.stringify(
@@ -111,8 +109,7 @@ export function listPointerPaths(owner: ConfigOwner, config: ConfigFile): string
     );
     const folders = new Set(
         owned.flatMap(({ path }) => {
-            const slash = path.lastIndexOf('/');
-            const folder = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).findLast(
+            const folder = listEnclosingFolders(getParentFolder(path)).findLast(
                 (enclosing) => enclosing !== '' && isMatch(enclosing),
             );
             if (folder === undefined) return [];
@@ -158,11 +155,7 @@ export function buildPointerFieldEdits(
         if (document === undefined) continue;
         const keys = pointerFields
             .values()
-            .map((row) => {
-                const systemRelativePath = relative(posix.dirname(path), row.target);
-                const relativePath = sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
-                return { ...row, extends: relativePath.startsWith('../') ? relativePath : `./${relativePath}` };
-            })
+            .map((row) => ({ ...row, extends: buildModuleSpecifier(path, row.target) }))
             .filter(
                 (row) =>
                     Object.hasOwn(document, row.key) &&
@@ -198,10 +191,7 @@ export function buildPointerFiles(
                     [...targets]
                         .toSorted(([left], [right]) => compareText(left, right))
                         .map(([scopePath, target]) => {
-                            const systemRelativePath = relative(posix.dirname(path), target);
-                            const relativePath =
-                                sep === '/' ? systemRelativePath : systemRelativePath.split(sep).join('/');
-                            const moduleSpecifier = relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+                            const moduleSpecifier = buildModuleSpecifier(path, target);
                             if (scopePath === '') return { files: ['**'], extends: moduleSpecifier };
                             const escapedScope = escapeGlobLiteral(scopePath);
                             return { files: [`${escapedScope}/**`], extends: moduleSpecifier };

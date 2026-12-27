@@ -1,5 +1,5 @@
+import { join, relative } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
-import { sep, join, relative } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -9,10 +9,10 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { formatCommandLine } from '#cli/system/text/messages.ts';
 import { listProjectPaths } from '#cli/repository/files/tracked.ts';
 import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
-import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
 import { detectPackageManager } from '#cli/repository/projects/package-manager.ts';
+import { findLocalPath, readUnlessMissing, convertToPosixPath } from '#cli/system/paths.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import { BUILD_RULE, BUILD_SCRIPT, UNBUILT_SITE_NOTE } from '#cli/config/configurations/site.ts';
 
@@ -27,10 +27,7 @@ function hasBuildFolder(copyRoot: string, folder: string): boolean {
     const built = readUnlessMissing(() => lstatSync(folder));
     if (built?.isSymbolicLink() === true) {
         const linkPath = relative(copyRoot, folder);
-        throw new CheckStop(
-            'error',
-            `The build output folder is a link: ${sep === '/' ? linkPath : linkPath.split(sep).join('/')}`,
-        );
+        throw new CheckStop('error', `The build output folder is a link: ${convertToPosixPath(linkPath)}`);
     }
     return built?.isDirectory() === true;
 }

@@ -1,6 +1,7 @@
-import { sep, relative } from 'node:path';
+import { relative } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { GeneratedFile } from '#cli/types/tools.ts';
+import { convertToPosixPath } from '#cli/system/paths.ts';
 import { join, dirname, basename } from 'node:path/posix';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { escapeGlobLiteral } from '#cli/system/patterns.ts';
@@ -68,11 +69,10 @@ function buildConfigurationFiles(
         const [blockTexts = []] = buildBlockLists(fileWriter, [configurationBlocks]);
         const body = `export default [\n${blockTexts.join(',\n')},\n];\n`;
         const nativeModule = relative(folder, path);
-        const nativeShippedFolder = relative(dirname(path), folder);
-        const shippedFolder = sep === '/' ? nativeShippedFolder : nativeShippedFolder.split(sep).join('/');
+        const shippedFolder = convertToPosixPath(relative(dirname(path), folder));
         return {
             importName: buildImportName(configuration.name) + CONFIGURATION_BLOCKS_SUFFIX,
-            module: sep === '/' ? nativeModule : nativeModule.split(sep).join('/'),
+            module: convertToPosixPath(nativeModule),
             file: {
                 path,
                 content: serializeImports(fileWriter, shippedFolder) + body,

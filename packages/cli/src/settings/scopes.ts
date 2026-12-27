@@ -1,7 +1,7 @@
-import { isInFolder } from '#cli/system/paths.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { findCheck } from '#cli/manifests/checks.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import { isInFolder, getParentFolder } from '#cli/system/paths.ts';
 import { NO_ROOT_SCOPE_MESSAGE } from '#cli/config/settings/file.ts';
 import { selectScopePath, compareScopeDepth } from '#cli/repository/scopes.ts';
 import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
@@ -34,8 +34,7 @@ export function listWrittenScopes(settings: Settings): WrittenScopeTable[] {
 
 export function findParentScope(scopes: Scope[], path: string): Scope | undefined {
     if (path === '') return undefined;
-    const slash = path.lastIndexOf('/');
-    const parent = selectScopePath(slash === -1 ? '' : path.slice(0, slash), scopes);
+    const parent = selectScopePath(getParentFolder(path), scopes);
     return scopes.find((scope) => scope.path === parent);
 }
 
