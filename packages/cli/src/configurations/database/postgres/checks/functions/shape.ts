@@ -1,9 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
+import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { blankText, getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import { NOT_LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { SQL_UNUSED_INPUT, SQL_UNUSED_PREFIX } from '#cli/config/configurations/shared.ts';
 import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
@@ -35,8 +35,7 @@ function maskLiterals(text: string): string {
                 (kind === 'other' && STRING_LITERAL_START.test(text.slice(start, start + "E'".length))),
         )
         .toArray();
-    const blank = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
-    return replaceRanges(text, blank, ranges);
+    return blankText(text, ranges);
 }
 
 function countReads(texts: readonly string[], name: string): number {

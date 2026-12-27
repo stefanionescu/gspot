@@ -5,15 +5,15 @@ import { getExtension } from '#cli/system/paths.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { findDocstring } from '#cli/parsers/code/python.ts';
+import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import { NOT_LINE_BREAK, DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers.ts';
 
 import {
@@ -80,8 +80,7 @@ function parseSqlComments(text: string): SourceComment[] {
 }
 
 function buildMarkdownHtmlSource(text: string): string {
-    // The blanked text keeps its line breaks, so offsets and lines stay where the text has them.
-    const masked = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
+    const masked = blankText(text);
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), 'html', (node) => {
         ranges.push(getMarkdownRange(node));
@@ -150,18 +149,12 @@ async function parseComponentComments(text: string, path: string, cache?: ParseC
 }
 
 async function parseMdxComments(text: string, cache?: ParseCache): Promise<SourceComment[]> {
-    let masked = text;
     const ranges: TextRange[] = [];
     visit(fromMarkdown(text), (node) => {
         if (node.type !== 'code' && node.type !== 'inlineCode') return;
         ranges.push(getMarkdownRange(node));
     });
-    // Blanked code and ESM keep their line breaks, so offsets and lines stay where the text has them.
-    masked = replaceRanges(
-        masked,
-        text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)),
-        ranges,
-    ).replaceAll(MDX_ESM, (segment) => segment.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)));
+    const masked = blankText(text, ranges).replaceAll(MDX_ESM, (segment) => blankText(segment));
     const markup = await parseGrammarComments('html', text, { source: buildMarkdownHtmlSource(text), cache });
     return [...listExpressionComments(text, masked), ...markup];
 }
@@ -200,11 +193,7 @@ Count the lines that hold more than a blank once the ranges are blanked out. The
 */
 function countLinesOutside(text: string, ranges: readonly TextRange[]): number {
     const sorted = ranges.toSorted((left, right) => left.start - right.start);
-    return replaceRanges(
-        text,
-        text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)),
-        sorted,
-    )
+    return blankText(text, sorted)
         .split('\n')
         .filter((line) => line.trim() !== '').length;
 }

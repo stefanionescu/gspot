@@ -1,6 +1,5 @@
-import { NOT_LINE_BREAK } from '#cli/config/system.ts';
+import { blankText } from '#cli/system/text/positions.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import { replaceRanges } from '#cli/system/text/positions.ts';
 import { listScriptForms } from '#cli/parsers/code/bash/forms.ts';
 import { parseGrammarComments } from '#cli/parsers/code/comments.ts';
 import { parseBashFunctions } from '#cli/parsers/code/bash/functions.ts';
@@ -17,12 +16,7 @@ import {
 export async function parseBashScript(text: string, cache?: ParseCache): Promise<ScriptSyntax> {
     using tree = await parseSource('bash', text, cache);
     const comments = await parseGrammarComments('bash', text, { cache });
-    // Blanked comments keep their line breaks, so offsets and lines stay where the text has them.
-    const codeText = replaceRanges(
-        text,
-        text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)),
-        comments,
-    );
+    const codeText = blankText(text, comments);
     const commands = tree.rootNode
         .descendantsOfType(['command', 'declaration_command'])
         .filter((node) => node.type === 'command' || node.child(0)?.text === 'export');

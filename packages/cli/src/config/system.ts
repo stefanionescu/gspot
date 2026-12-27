@@ -184,5 +184,5 @@ export const UNQUOTED_ARGUMENT = /^[\w@:./-]+$/u;
 
 // whitespace
 export const LINE_BREAK = /\r?\n/u;
-export const NOT_LINE_BREAK = /[^\r\n]/gu;
+export const LINE_TEXT = /[^\r\n]+/gu;
 export const WHITESPACE_RUN = /\s+/gu;

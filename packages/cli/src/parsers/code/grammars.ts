@@ -4,7 +4,7 @@ import { setFlagsFromString } from 'node:v8';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { setImmediate } from 'node:timers/promises';
-import { NOT_LINE_BREAK } from '#cli/config/system.ts';
+import { blankText } from '#cli/system/text/positions.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
@@ -97,8 +97,7 @@ export async function parseSource(grammar: GrammarName, text: string, cache?: Pa
     const source =
         grammar === 'html'
             ? text.replaceAll(HTML_COMMENT, (comment: string, empty: string | undefined) => {
-                  if (empty !== undefined)
-                      return comment.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
+                  if (empty !== undefined) return blankText(comment);
                   if (!comment.endsWith(HTML_ALTERNATE_COMMENT_END)) return comment;
                   return `${comment.slice(0, -HTML_ALTERNATE_COMMENT_END.length)} -->`;
               })

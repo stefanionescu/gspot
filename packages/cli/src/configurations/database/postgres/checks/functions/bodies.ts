@@ -1,10 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
-import { NOT_LINE_BREAK } from '#cli/config/system.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
+import { blankText, getPosition } from '#cli/system/text/positions.ts';
 import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
-import { getPosition, replaceRanges } from '#cli/system/text/positions.ts';
 import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
 import type { Migration, FunctionBody } from '#cli/types/configurations/postgres.ts';
 import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
@@ -21,8 +20,7 @@ Count the lines of a PL/pgSQL body that only open, label, or close a block, such
 a comment that holds such a word counts as no such line.
 */
 function countFrameLines(body: string): number {
-    const blank = body.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length));
-    const code = replaceRanges(body, blank, listSqlTokens(body).toArray());
+    const code = blankText(body, listSqlTokens(body).toArray());
     return code.split('\n').filter((line) => BLOCK_FRAME_LINE.test(line.trim())).length;
 }
 

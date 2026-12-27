@@ -1,3 +1,4 @@
+import { LINE_TEXT } from '#cli/config/system.ts';
 import type { TextEdit, TextRange, TextPosition } from '#cli/types/system.ts';
 
 export function listLineStarts(text: string, start = 0, end = text.length): number[] {
@@ -22,6 +23,15 @@ export function replaceRanges(base: string, overlay: string, ranges: readonly Te
     }
     pieces.push(base.slice(offset));
     return pieces.join('');
+}
+
+/**
+Parsers need the same line breaks and UTF-16 offsets after hiding comments or code.
+*/
+export function blankText(text: string, ranges?: readonly TextRange[]): string {
+    if (ranges?.length === 0) return text;
+    const blank = text.replaceAll(LINE_TEXT, (run) => ' '.repeat(run.length));
+    return ranges === undefined ? blank : replaceRanges(text, blank, ranges);
 }
 
 /**

@@ -1,18 +1,18 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
+import { PRIVATE_FILE } from '#cli/config/system.ts';
 import type { FileSystem } from '#cli/types/system.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
-import { listLineStarts } from '#cli/system/text/positions.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
-import { PRIVATE_FILE, NOT_LINE_BREAK } from '#cli/config/system.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
 import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
+import { blankText, listLineStarts } from '#cli/system/text/positions.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import type { CheckResult, PlannedCheck, CheckSession } from '#cli/types/engine.ts';
 import type { BodyCopy, SqlfluffInput } from '#cli/types/configurations/language.ts';
@@ -37,7 +37,7 @@ Build a copy of a SQL file that holds only the SQL statements of its function bo
 the file. Every line break stays, and a semicolon that lands on one goes in front of it.
 */
 function buildBodyCopy(text: string, statements: readonly BodyStatement[]): string {
-    const characters = text.replaceAll(NOT_LINE_BREAK, (character) => ' '.repeat(character.length)).split('');
+    const characters = blankText(text).split('');
     for (const { start, text: query } of statements)
         for (const [index, character] of query.split('').entries()) {
             const at = start + index;

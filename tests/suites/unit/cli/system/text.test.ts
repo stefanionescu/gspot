@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import { blankText } from '#cli/system/text/positions.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
 
 test.each([
@@ -10,4 +11,11 @@ test.each([
     ['line\nbreak', "'line\nbreak'"],
 ])('the shell receives %j as one literal argument', (text, quoted) => {
     expect(quoteArgument(text)).toBe(quoted);
+});
+
+test('blanking a range keeps line breaks, UTF-16 offsets and the text on either side', () => {
+    const text = 'a😀\r\n\téb';
+    expect(blankText(text)).toBe('   \r\n   ');
+    expect(blankText(text, [{ start: 1, end: 6 }])).toBe('a  \r\n éb');
+    expect(blankText(text, [])).toBe(text);
 });
