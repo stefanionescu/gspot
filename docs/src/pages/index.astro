@@ -12,7 +12,7 @@ import Overview from '#docs/components/home/Overview.astro';
 import Divider from '#docs/components/sections/Divider.astro';
 import TomlEditor from '#docs/components/mocks/TomlEditor.astro';
 import SetupWindow from '#docs/components/mocks/SetupWindow.astro';
-import { IGNORE_FILE, SETUP_LANGUAGES } from '#docs/config/home/mocks.ts';
+import { IGNORE_FILE, SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 import { HERO, SETUP_SECTION, RECORD_SECTION, HOME_PAGE_TITLE } from '#docs/config/home/sections.ts';
 ---
 
@@ -32,8 +32,8 @@ import { HERO, SETUP_SECTION, RECORD_SECTION, HOME_PAGE_TITLE } from '#docs/conf
                 align="center"
             />
             <SetupWindow
-                languages={SETUP_LANGUAGES}
-                languagesLabel={SETUP_SECTION.languagesLabel}
+                groups={SETUP_GROUPS}
+                groupsLabel={SETUP_SECTION.groupsLabel}
                 copyLabel={SETUP_SECTION.copyLabel}
                 links={SETUP_SECTION.links}
             />

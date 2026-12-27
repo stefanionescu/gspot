@@ -5,9 +5,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { formatSettingsFile } from '#docs/mock-text.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
+import { SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 import type { SetupSettings } from '#docs/types/mocks.ts';
 import { INTEGRATIONS } from '#docs/config/integrations.ts';
-import { SETUP_LANGUAGES } from '#docs/config/home/mocks.ts';
 import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
@@ -74,7 +74,7 @@ Check the TOML readers can copy, including the file names and levels that decide
 */
 export async function checkExamples(): Promise<void> {
     const home = new Set<SetupSettings>(
-        SETUP_LANGUAGES.flatMap(({ frameworks }) => frameworks.map(({ settings }) => settings)),
+        SETUP_GROUPS.flatMap(({ examples }) => examples.map(({ settings }) => settings)),
     );
     for (const { slug } of INTEGRATIONS) {
         const page = INTEGRATION_PAGES[slug];

@@ -50,8 +50,8 @@ export const RECORD_SECTION = {
 // setup section
 export const SETUP_SECTION = {
     title: 'Configure gspot in gspot.toml',
-    lead: '`gspot init` detects your languages and frameworks. It imports supported settings and removes the tool configs it replaces. Commit those files before setup.',
-    languagesLabel: 'Language',
+    lead: 'Commit your tool configs before setup. `gspot init` detects languages, frameworks, and platforms, imports supported settings, and removes the configs it replaces.',
+    groupsLabel: 'Configuration examples',
     copyLabel: 'Copy gspot.toml',
     links: [
         { label: 'Quickstart', href: CLI_REFERENCE.routes.quickstart },

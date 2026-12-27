@@ -67,9 +67,9 @@ export type SetupSettings = {
     tables?: Readonly<Record<string, Readonly<Record<string, TomlValue>>>>;
 };
 
-type SetupFramework = { key: string; name: string; settings: SetupSettings };
+type SetupExample = { key: string; name: string; settings: SetupSettings };
 
-export type SetupLanguage = { key: string; name: string; logo: LogoName; frameworks: readonly SetupFramework[] };
+export type SetupGroup = { key: string; name: string; logo: LogoName; examples: readonly SetupExample[] };
 
 /**
 A check of a run and what it read. A row without a state shows a check that did not run.

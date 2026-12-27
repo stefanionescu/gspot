@@ -1,31 +1,28 @@
 ---
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import PageLink from '#docs/components/PageLink.astro';
+import type { SetupGroup } from '#docs/types/mocks.ts';
 import { formatSettingsFile } from '#docs/mock-text.ts';
 import Window from '#docs/components/mocks/Window.astro';
 import StackLogo from '#docs/components/StackLogo.astro';
-import type { SetupLanguage } from '#docs/types/mocks.ts';
 import FileView from '#docs/components/mocks/FileView.astro';
 import type { PageLink as Link } from '#docs/types/sections.ts';
 
 type Props = {
-    languages: readonly SetupLanguage[];
-    /**
-    The accessible name of the list of language tiles.
-    */
-    languagesLabel: string;
+    groups: readonly SetupGroup[];
+    groupsLabel: string;
     copyLabel: string;
     /**
     The links of the window footer.
     */
     links: readonly Link[];
 };
-const { languages, languagesLabel, copyLabel, links } = Astro.props;
+const { groups, groupsLabel, copyLabel, links } = Astro.props;
 // Each file names configurations and settings as the CLI ships them, so a renamed one fails the build.
 const configurations = new Set(CLI_REFERENCE.configurations.map(({ name }) => name));
 const settings = new Set(CLI_REFERENCE.settings.flatMap(({ children }) => children.map(({ key }) => key)));
-const unknown = languages
-    .flatMap(({ frameworks }) => frameworks)
+const unknown = groups
+    .flatMap(({ examples }) => examples)
     .flatMap(({ settings: { configurations: names, tables = {} } }) => [
         ...names.filter((name) => !configurations.has(name)),
         ...Object.entries(tables)
@@ -33,19 +30,15 @@ const unknown = languages
             .filter((key) => !settings.has(key)),
     ]);
 if (unknown.length > 0) throw new Error(`The setup window names ${unknown.join(', ')}, which the CLI does not ship.`);
-const stacks = languages.map((language) => ({
-    ...language,
-    frameworks: language.frameworks.map((framework) => ({ ...framework, code: formatSettingsFile(framework.settings) })),
-}));
 ---
 
 <div class="setup">
-    <div class="setup-languages" role="tablist" aria-label={languagesLabel} data-tabs>
+    <div class="setup-groups" role="tablist" aria-label={groupsLabel} data-tabs>
         {
-            stacks.map(({ key, name, logo }, index) => [
+            groups.map(({ key, name, logo }, index) => [
                 index > 0 && ' ',
                 <button
-                    class="setup-language"
+                    class="setup-group"
                     type="button"
                     role="tab"
                     id={`setup-${key}`}
@@ -62,7 +55,7 @@ const stacks = languages.map((language) => ({
         }
     </div>
     {
-        stacks.map(({ key, name, frameworks }, index) => (
+        groups.map(({ key, name, examples }, index) => (
             <div
                 class="setup-panel"
                 role="tabpanel"
@@ -72,29 +65,29 @@ const stacks = languages.map((language) => ({
             >
                 <Window copy={{ label: copyLabel }}>
                     <div slot="tabs" role="tablist" aria-label={name} data-tabs>
-                        {frameworks.map((framework, frameworkIndex) => [
-                            frameworkIndex > 0 && ' ',
+                        {examples.map((example, exampleIndex) => [
+                            exampleIndex > 0 && ' ',
                             <button
                                 type="button"
                                 role="tab"
-                                id={`setup-${key}-${framework.key}`}
-                                aria-controls={`setup-${key}-${framework.key}-panel`}
-                                aria-selected={frameworkIndex === 0 ? 'true' : 'false'}
-                                tabindex={frameworkIndex === 0 ? 0 : -1}
+                                id={`setup-${key}-${example.key}`}
+                                aria-controls={`setup-${key}-${example.key}-panel`}
+                                aria-selected={exampleIndex === 0 ? 'true' : 'false'}
+                                tabindex={exampleIndex === 0 ? 0 : -1}
                             >
-                                {framework.name}
+                                {example.name}
                             </button>,
                         ])}
                     </div>
-                    {frameworks.map((framework, frameworkIndex) => (
+                    {examples.map((example, exampleIndex) => (
                         <div
                             class="setup-file"
                             role="tabpanel"
-                            id={`setup-${key}-${framework.key}-panel`}
-                            aria-labelledby={`setup-${key}-${framework.key}`}
-                            hidden={frameworkIndex !== 0}
+                            id={`setup-${key}-${example.key}-panel`}
+                            aria-labelledby={`setup-${key}-${example.key}`}
+                            hidden={exampleIndex !== 0}
                         >
-                            <FileView code={framework.code} lang="toml" label={`gspot.toml for ${framework.name}`} />
+                            <FileView code={formatSettingsFile(example.settings)} lang="toml" label={`gspot.toml for ${example.name}`} />
                         </div>
                     ))}
                     <Fragment slot="footer">
@@ -110,14 +103,14 @@ const stacks = languages.map((language) => ({
 </div>
 
 <style>
-    .setup-languages {
+    .setup-groups {
         display: flex;
         flex-wrap: wrap;
         gap: 16px;
         justify-content: center;
     }
 
-    .setup-language {
+    .setup-group {
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -144,12 +137,12 @@ const stacks = languages.map((language) => ({
             background-color var(--duration-hover) ease;
     }
 
-    .setup-language:hover,
-    .setup-language[aria-selected='true'] {
+    .setup-group:hover,
+    .setup-group[aria-selected='true'] {
         color: var(--color-text);
     }
 
-    .setup-language[aria-selected='true'] .setup-glyph {
+    .setup-group[aria-selected='true'] .setup-glyph {
         border-color: rgb(255 255 255 / 28%);
         background: linear-gradient(to bottom, var(--color-fill), transparent);
     }
@@ -232,11 +225,11 @@ const stacks = languages.map((language) => ({
     }
 
     @media (width < 40rem) {
-        .setup-languages {
+        .setup-groups {
             gap: 12px 8px;
         }
 
-        .setup-language {
+        .setup-group {
             inline-size: 76px;
         }
 

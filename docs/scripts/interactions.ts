@@ -2,7 +2,7 @@ import { FAVICON } from '#docs/config/site.ts';
 import type { Page, Locator } from 'playwright';
 import { formatSettingsFile } from '#docs/mock-text.ts';
 import type { PageFailure } from '#docs/types/pages.ts';
-import { SETUP_LANGUAGES } from '#docs/config/home/mocks.ts';
+import { SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 
 const CONTENTS_LISTS = 2;
 const PREVIOUS_LINK = -2;
@@ -187,15 +187,15 @@ async function checkSetup(page: Page): Promise<PageFailure[]> {
             },
         });
     });
-    const languages = page.locator('.setup-languages [aria-selected="true"]');
+    const groups = page.locator('.setup-groups [aria-selected="true"]');
     const heights: number[] = [];
     const gaps: number[] = [];
-    for (const [index, language] of SETUP_LANGUAGES.entries()) {
-        await languages.press(index === 0 ? 'Home' : 'ArrowRight');
-        const group = page.locator(`#setup-${language.key}-panel`);
-        for (const [position, framework] of language.frameworks.entries()) {
-            await group.locator('[aria-selected="true"]').press(position === 0 ? 'Home' : 'ArrowRight');
-            const id = `setup-${language.key}-${framework.key}-panel`;
+    for (const [index, group] of SETUP_GROUPS.entries()) {
+        await groups.press(index === 0 ? 'Home' : 'ArrowRight');
+        const panel = page.locator(`#setup-${group.key}-panel`);
+        for (const [position, example] of group.examples.entries()) {
+            await panel.locator('[aria-selected="true"]').press(position === 0 ? 'Home' : 'ArrowRight');
+            const id = `setup-${group.key}-${example.key}-panel`;
             const { height, gap, fits } = await measureExample(page, id);
             heights.push(height);
             gaps.push(gap);
@@ -206,7 +206,7 @@ async function checkSetup(page: Page): Promise<PageFailure[]> {
                     text: 'The example does not fit.',
                     measure: String(gap),
                 });
-            failures.push(...(await checkCopy(group, id, formatSettingsFile(framework.settings))));
+            failures.push(...(await checkCopy(panel, id, formatSettingsFile(example.settings))));
         }
     }
     const variation = Math.max(...heights) - Math.min(...heights);

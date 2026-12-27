@@ -1,5 +1,5 @@
 import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
-import type { FixLine, AgentStep, TimelineRow, SetupLanguage } from '#docs/types/mocks.ts';
+import type { FixLine, AgentStep, SetupGroup, TimelineRow } from '#docs/types/mocks.ts';
 
 // agents mocks
 // The managed block that gspot writes into AGENTS.md for a TypeScript project, up to its list of rules. The page reads
@@ -118,12 +118,12 @@ reason = "No dependency passes an AbortSignal to glob."`,
 
 // setup mocks
 // An integration page and the home page show the same example file.
-export const SETUP_LANGUAGES = [
+export const SETUP_GROUPS = [
     {
         key: 'typescript',
         name: 'TypeScript',
         logo: 'typescript',
-        frameworks: [
+        examples: [
             {
                 key: 'node',
                 name: 'Node.js',
@@ -160,7 +160,7 @@ export const SETUP_LANGUAGES = [
         key: 'python',
         name: 'Python',
         logo: 'python',
-        frameworks: [
+        examples: [
             {
                 key: 'django',
                 name: 'Django',
@@ -182,13 +182,13 @@ export const SETUP_LANGUAGES = [
         key: 'swift',
         name: 'Swift',
         logo: 'swift',
-        frameworks: [{ key: 'swift', name: 'Swift', settings: INTEGRATION_PAGES.swift.settings }],
+        examples: [{ key: 'swift', name: 'Swift', settings: INTEGRATION_PAGES.swift.settings }],
     },
     {
         key: 'sql',
         name: 'SQL',
         logo: 'postgresql',
-        frameworks: [
+        examples: [
             {
                 key: 'postgres',
                 name: 'Postgres',
@@ -205,7 +205,7 @@ export const SETUP_LANGUAGES = [
         key: 'shell',
         name: 'Shell',
         logo: 'gnubash',
-        frameworks: [
+        examples: [
             {
                 key: 'bash',
                 name: 'Bash',
@@ -217,14 +217,14 @@ export const SETUP_LANGUAGES = [
         key: 'docker',
         name: 'Docker',
         logo: 'docker',
-        frameworks: [{ key: 'docker', name: 'Docker', settings: INTEGRATION_PAGES.docker.settings }],
+        examples: [{ key: 'docker', name: 'Docker', settings: INTEGRATION_PAGES.docker.settings }],
     },
     {
         key: 'yaml',
         name: 'YAML',
         logo: 'yaml',
-        frameworks: [
+        examples: [
             { key: 'github-actions', name: 'GitHub Actions', settings: INTEGRATION_PAGES['github-actions'].settings },
         ],
     },
-] as const satisfies readonly SetupLanguage[];
+] as const satisfies readonly SetupGroup[];
