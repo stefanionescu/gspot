@@ -1,12 +1,19 @@
 # Gspot review and change plan
 
-Use commit `74328a05a9` as the baseline. This file records findings and proposed changes. It does not authorize a
-release, a deploy, or edits to another repository.
+The baseline is `74328a05a9`. The numbered sections record the original failures, decisions, and acceptance
+criteria. Commands that reproduce a failure refer to that baseline. Use the current paths below to check the fix.
+
+The manifests target CLI `0.5.0` and ESLint plugin `0.3.5`. Use the installed CLI `0.4.9` for linting.
+
+Leave tags and publication for a separate decision. The site links to the latest published release.
+
+Use [the naming guide](NOMENCLATURE.md) for terms shared by the CLI, plugin, site, and tests. Check the index
+before adding another name for an operation or moving it to a separate file.
 
 ## How to use the review
 
 The 26 December review covers the CLI, the ESLint plugin, the site, automation, package contents, and tests.
-Git excludes the local `plan/` folder. Open `plan/index.html` offline.
+Git excludes the local `plan` folder. Open the `index.html` file in that folder offline.
 Search by path, function, parameter, command, check, rule, or change. Follow a result to the source.
 
 | Question                                                        | Folder under `plan`   | Start with                                                |
@@ -28,13 +35,12 @@ finding to its current assessment.
 The history covers 4,923 commits from 16 September to 21 December. The old implementation ledger stops before `2f6cc76f0d`.
 That commit counts stopped services and missing dependencies separately. Keep that behavior and its tests.
 
-The tag `v0.4.9` points to `cf9d7ed8ae`. The current source still prints 0.4.9 but includes eight later commits.
-Use the commit ID when reproducing these results. The published version alone cannot identify this build.
+The tag `v0.4.9` points to `cf9d7ed8ae`. The baseline included eight later commits. Use the commit ID when
+reproducing a baseline result.
 
-The 108 work items name the current owners and the result each change needs. The interface review follows 222
-functions to 2,212 direct calls. The 276 diagrams include 104 state machines with separate proposed
-versions of 79 machines. The local viewer includes callbacks and unresolvable calls. A reference from a
-registry, framework, or external caller can keep a function in use even if no direct call appears.
+The work items name each owner and the result each change needs. The local viewer includes callbacks and
+calls with no static target. A registry, framework, or external caller can use a function even if no direct
+call appears.
 
 The local review maps 178 earlier findings, 120 questions, 90 cleanup proposals, and 224 historical changes to
 current code or a decision. In the local `tests` folder, use `controls.md` for the small reproductions. Review the reasons for
@@ -105,8 +111,8 @@ at 1440 by 900 the strip covers 96 to 149 px.
 At the end of the page, `#next-steps` stops
 332 px from the top. The coding agent section stays selected, even after a click. Firefox stops at 329 px.
 
-The script in `docs/src/components/starlight/TableOfContents.astro` observes changes to `aria-current` and scrolls
-the link into view. It never chooses the heading. Changing that observer's margin cannot fix the selection.
+At the baseline, `docs/src/components/starlight/TableOfContents.astro` observed changes to `aria-current` and
+scrolled the link into view. Starlight chose the heading, so changing the observer's margin had no effect.
 
 The existing `docs:audit` task passed all 752 combinations of 188 routes and four widths. It checks layout,
 images, requests, and console errors. It does not scroll to the end or compare the active link to a heading.
@@ -140,18 +146,17 @@ and viewport combinations. The title became current at the top and stayed curren
 With the radius reset, the desktop links had no gaps or horizontal misalignment.
 
 All nine Quickstart navigation runs passed a direct link, keyboard activation, Back, Forward, and End. Both
-themes kept a straight indicator. The live site still needs the fix. Repeat these assertions against the real
-component and check focus, Escape, links without scripts, and mobile menu behavior.
+themes kept a straight indicator. Repeat these assertions against the real component and check focus, Escape,
+links without scripts, and mobile menu behavior.
 
-1. Extend `docs/scripts/audit.ts` and `docs/scripts/page-checks.ts` to test the visible list. Check keyboard
-   activation, a direct link, page end, return to the first heading, and browser history. Capture the initial
-   screenshot before changing the scroll position. Reset the page before the next check.
-2. From `docs/src/components/starlight/` run `touch PageSidebar.astro`. Use the new wrapper to control both lists.
-   Replace the `TableOfContents` override in `docs/astro.config.ts` with `PageSidebar`. When
-   `Astro.locals.starlightRoute.toc` exists, render both lists from its `items`.
-3. Import the local `TableOfContents.astro` from the wrapper for the nested links. Use a local element for the
-   shared controller. Keep the existing sidebar wrappers, breakpoints, scroll padding, menu label, summary, current
-   heading text, and heading links.
+1. Run `docs/scripts/interactions.ts` through `docs/scripts/audit.ts`. Check keyboard activation, a direct link,
+   page end, return to the first heading, and browser history. Capture the initial screenshot before scrolling.
+   Reset the page before the next check.
+2. Use `docs/src/components/starlight/OnThisPage.astro` for Starlight's `PageSidebar` slot in `docs/astro.config.ts`.
+   When `Astro.locals.starlightRoute.toc` exists, render both lists from its `items`.
+3. Import `TableOfContents.astro` for the nested links. Let `docs/src/scripts/contents.ts` control both lists.
+   Keep the existing sidebar wrappers, breakpoints, scroll padding, menu label, summary, current heading text,
+   and heading links.
 4. Replace the old element selectors in `docs.css` with the local ones. Remove the mutation observer.
 5. Choose the last listed heading at or above the header offset in document order. Measure the visible header and
    closed menu bar. Deduct neither the open menu nor a hidden bar. Keep the title state above the first heading.
@@ -389,7 +394,7 @@ from a second pass is wrong.
 The function count includes 781 functions and two procedures. The parser returned 783 definitions, 783 final
 signatures and no file errors. The 661 quoted bodies comprise 600 PL/pgSQL and 61 SQL bodies. No routine
 had zero body lines or a missing statement count. On this snapshot the direct parser also accepted all files.
-Keep the composite array fixture for older failing inputs in `packages/cli/src/parsers/code/composite-arrays.ts`.
+Keep the composite array regression cases for `packages/cli/src/parsers/code/plpgsql.ts`.
 
 `postgres/function-size` passed with the backend's configured limits and two specific size exceptions.
 `postgres/trivial-functions` reported exactly the 122 standard bodies. This is the effect of measuring them.
@@ -1118,13 +1123,12 @@ literal gives the correct result. This is an exception applied to the wrong file
 
 ### Make exceptions as narrow as their reasons
 
-1. **Risk.** The root `gspot.toml` contains 24 distinct ignore records. The `gspot/weakenings` record names the
-   entire `import-rule` category for a single plugin dependency.
-2. An unrelated future allowance matches the same rule. Add a test that accepts one edge and still reports a second
-   edge.
-3. In `packages/cli/src/configurations/general/gspot/checks/weakenings.ts` report the affected import rule and new
-   permission as the finding identity. Distinguish the category from the target in the ignore matcher. Keep the
-   record's reason tied to that target. Ask before changing the existing exception.
+1. The old `gspot/weakenings` exception covered every change to an import rule. The owner approved its removal.
+   Git already records the allowed dependency from `plugin-types` to `plugin-config`.
+2. Keep the test that accepts one edge and reports another. An allowance for one import must leave other changes
+   visible.
+3. `packages/cli/src/configurations/general/gspot/checks/weakenings.ts` identifies the import rule and permission.
+   The reason for an exception belongs to that permission.
 4. **Risk.** Removing invalid fields while reading previous settings can turn a restricted ignore into an
    unrestricted one.
 5. In `packages/cli/src/settings/parse.ts` drop an invalid comparison record as a unit or report why the comparison
@@ -1212,9 +1216,8 @@ literal gives the correct result. This is an exception applied to the wrong file
 3. Derive the host tool set in `packages/cli/src/tools/installers/install.ts`. Init, install, and scan all compute
    `listHostCheckTools(session)`. Remove the redundant input from the three commands and the install types. Use the
    same selected tools for `doctor` and missing tool reports.
-4. In `packages/cli/src/tools/host-builds.ts` every production caller passes `host` to `findMissingBuild`. Read the
-   platform there. Remove the unused architecture value and its type field after checking test fakes. Keep actual
-   platform exclusions and tests for unsupported builds.
+4. `findMissingBuild` in `packages/cli/src/manifests/tools.ts` checks the platform. Callers pass the tool.
+   Keep the platform exclusions and tests for unsupported builds.
 5. The package manager code reads `CI_NODE` for local installs too. Decide on the runtime contract once. If the tool
    project requires its own Node.js version, name it for that purpose.
 6. Never present that version as the project's runtime. Test the local and CI launchers with different valid project
@@ -1247,27 +1250,17 @@ literal gives the correct result. This is an exception applied to the wrong file
 
 ### Review the CLI scripts
 
-All three files in `packages/cli/scripts/` have a caller. Keep the separate build, release check, and changelog
-tasks. Each script needs a focused correction. These probes used local fixtures and invoked no release task.
+Each of the three files in `packages/cli/scripts/` owns work that needs a test.
 
-| Script and caller                       | Observed failure                                                                                                                                             | Change and test                                                                                                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pin-ages.ts` from the release task     | A fake npm returned a string with an invalid date for every version. The script returned zero. `Date.parse` produced `NaN` and the age comparison was false. | Reject a nonfinite timestamp before comparing. Name the package and version. Test missing, malformed, young, boundary, and old times. Keep the batch limit and package exclusions.                        |
-| `changelog.ts` from `release:changelog` | A failed `git describe` with exit 128 made the script treat an unrelated old fix as release material. `runGit` converts every numeric failure to absence.    | Distinguish a missing target tag from a failed lookup. List reachable release tags to detect a real first release. Surface the original Git error. Test first, tagged, upcoming, and broken history.      |
-| `notices.ts` from `build:cli`           | An empty `licenses` array and no license file yielded a successful output with a blank license field.                                                        | Trim and discard empty names and texts. Require a usable value or notice. Sort matching files and package keys. Test scoped and nested packages, multiple notices, and a package with no usable metadata. |
-
-1. For changelog material, keep the human written release notes. Derive the comparison location from package
-   metadata. Parse each subject once. Keep the breaking change section independent of the ordinary categories.
-   Reject malformed records instead of inventing empty hashes and subjects.
-2. For notices, distinguish equal duplicate package inputs from two different notice texts under one package key. Do
-   not silently overwrite a different notice in the map. Preserve attribution, verbatim license text, and the case
-   variants of license filenames.
-3. For publish dates, keep the registry response validation. A registry response is external input. Keep malformed
-   responses, registry failures, and a genuinely young release distinguishable in the error text.
-4. Put local doubles and fixtures under the test runner. In `tests/suites/integration/` run `mkdir -p scripts` and
-   `cd scripts`. Then run `touch changelog.test.ts notices.test.ts pin-ages.test.ts`.
-5. Exercise the scripts as programs. Use only a temporary Git history, a fixture metafile, and a local npm double.
-   Never tag, publish, or deploy.
+1. `release.ts` runs package tasks and reads the Git range. Verify that a failed tag lookup stops the task.
+   Both changelog sections must cover the same commits. The owner writes the notes by hand.
+2. `publication.ts` checks the two packages before the first write. A failed registry lookup, invalid date, invalid
+   version list, missing publish time, or release younger than the configured age must stop the operation.
+   Check the exact age boundary and the limit on simultaneous npm requests.
+3. `notices.ts` reads the bundle metadata and the licenses. Two copies of the same package and version with
+   the same terms produce one notice. Conflicting terms, missing licenses, and blank text must fail the build.
+4. Run `mise run test integration ./tests/suites/integration/scripts`. The tests use temporary Git histories,
+   local package inputs and command doubles. They neither create remote tags nor publish packages.
 
 ## 10. Replay migrations accurately
 
@@ -1522,7 +1515,7 @@ can miss dynamic registration.
 1. **Risk.** Eight production sites and `tests/setup/cli/checks.ts` each resolve check code. Each looks up the ID,
    then reconstructs the fallback for `generator_outputs`. A new kind of check can run in one command and disappear
    from another.
-2. Give `packages/cli/src/configurations/registry.ts` one resolver. Keep the duplicate key check in `joinTables`.
+2. Give `packages/cli/src/configurations/check-registry.ts` one resolver. Keep the duplicate key check in `joinTables`.
    Give registered checks precedence over the generator fallback. Build the fallback object once with its
    explanations. Preserve undefined for a command check without built in code.
 3. Replace the lookups in `packages/cli/src/commands/check/tree.ts`, `packages/cli/src/commands/scan/scan.ts`, and
@@ -1626,13 +1619,13 @@ can miss dynamic registration.
 
 ## 13. Protect the release and build tasks
 
-These probes used copies of individual shell functions with local stand ins for Git and npm. They ran no
-release, publish, or deployment task. The 38 controls in the local `scripts.md` include the three TypeScript
-scripts. Repeat them before any future release.
+The original review tested shell functions with local substitutes for Git and npm. The release logic now lives in
+TypeScript. The local `scripts.md` lists the cases in `tests/suites/integration/scripts/` and the results of the
+latest run. Repeat those tests before a release. The tests run no publication, tagging, or deployment against a
+live service.
 
-1. **Failure.** In `.mise/tasks/release/_default` a failed `npm view` lets `assert_version_raised` return success
-   without comparing code. In `.mise/tasks/release/publish` the same failure reaches the publish branch. The local
-   double recorded that request when the lookup returned three.
+1. The old release and publish tasks continued after `npm view` failed. In
+   `packages/cli/scripts/publication.ts` verify that either lookup can fail before any write.
 2. Distinguish an existing version, a confirmed absent version, and a failed lookup. Continue to publication only
    for confirmed absence.
 3. Refuse a timeout, denied access, invalid data, or registry failure. Keep the package and version in the message.
@@ -1645,8 +1638,8 @@ scripts. Repeat them before any future release.
    tag.
 7. Keep `release:check-ci` and the separate commit check in the publish task. Add a dirty source check before
    building a package for publication.
-8. In the new integration scripts folder from section 9 run `touch release.test.ts`. Run the extracted decision
-   functions with fixtures for version lookup, tag resolution, and workflow results.
+8. In `tests/suites/integration/scripts/publication.test.ts` verify version lookup, tag resolution, and
+   workflow results before the first write.
 9. Disable network access in the test. Record calls using doubles and assert that no write command follows a failed
    prerequisite.
 10. Keep the build tasks for the CLI bundle, selector process, notices, and ESLint plugin. Build the
@@ -1674,9 +1667,8 @@ scripts. Repeat them before any future release.
 5. The notice generator also accepted a whitespace-only license and an empty text file. Two directories for
    the same package and version with different terms produced only the second text. A duplicate with identical
    terms must appear once.
-6. Both offline package builds produced the same 187 CLI files and five plugin files. All 192 content hashes
-   and modes matched. The CLI executable kept mode `0755`. Keep the contents check separate from compression
-   metadata and from the malformed-input tests.
+6. Compare file names, modes and content hashes from two offline package builds. The CLI entry point must keep
+   mode `0755`. Compression metadata can vary across builds. The project keeps a single README at the root.
 
 ## 14. Strengthen the tests
 
@@ -1773,13 +1765,13 @@ all 203 registrations. Count a table invocation only when its callback reached t
    currently compares only columns.
 3. AM09 compares only lines. Check the extra AL03 and ST10 cases in section 4. Preserve the existing exact byte and
    second run checks.
-4. In `tests/suites/unit/cli/configurations/language/sql.test.ts` assert the prepared input and mapped finding for
+4. In `tests/suites/unit/cli/configurations/language/sql/sqlfluff-input.test.ts` assert the prepared input and mapped finding for
    one letter, quoted, and ordinary parameters. Assert the offset decision for nested selects. Keep actual SQLFluff
    behavior in integration. Repeat the two broken versions above.
 5. In `overrides.test.ts` compare the resolved settings, generated SQLFluff value, and unaffected language values as
    described in section 3. Repeat the value change to 57. The strengthened test must fail before changing the target
    to 120.
-6. In `tests/suites/unit/cli/configurations/language/swift/checks/cache.test.ts` the shared build case hands the
+6. In `tests/suites/unit/cli/configurations/language/swift/checks/cache/runs.test.ts` the shared build case hands the
    build plan to both checks. Plan `swift/periphery` separately on the same session. Require one build, one scan,
    and the same index store.
 7. In the concurrent Swift case assert the number of builds and scans as well as maximum concurrency. A missing
@@ -2057,8 +2049,8 @@ cover the earlier `v0.4.9` commit. Run that matrix again on the eventual release
 
 ## 15. Verify each change
 
-Run from the repository root in a disposable checkout. Use the project's pinned tools. The steps below are for
-the implementation. This review changes the plan and local review materials. No version bump, release, or deployment belongs here.
+Run from the repository root with the pinned tools. Use a disposable checkout for the probes that change
+source files. Verify the package versions locally and leave publication and tagging for a separate decision.
 
 ### Check the source and generated files
 
@@ -2127,7 +2119,9 @@ mise exec -- node plan/map/scripts/verify-view.cjs --all
 
 ### Check the patch
 
-1. Stage only the reviewed files. For this review stage `PLAN.md` with `git add`. Run `git diff --cached --check`
-   and expect no output. Use `git diff --cached --stat` to confirm the file list.
-2. Run `mise exec -- gspot check --staged --only commit`. Expect a passing summary and exit zero. Review the patch
-   and any skipped checks before any separately authorized commit.
+1. Stage only the files for one change. Run `git diff --cached --check` and expect no output.
+   Use `git diff --cached --stat` to confirm the file list.
+2. Run `mise exec -- gspot check --staged --only commit`. Expect a passing summary and exit zero.
+   Review the patch and skipped checks before committing.
+3. Push to `main`. Verify the lint and test workflows for that commit and run the full operating system matrix.
+   Check any skipped tests against the jobs that exercise those cases.
