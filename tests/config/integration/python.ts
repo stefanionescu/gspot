@@ -150,6 +150,19 @@ def example() -> int:
     """Provide a reusable value."""
     return 1
 `;
+export const RUFF_FORMAT_CASES = [
+    { scope: '', path: 'sample.py', source: 'VALUE = "example"\n', formatted: "VALUE = 'example'\n" },
+    { scope: 'app', path: 'app/sample.py', source: "VALUE = 'example'\n", formatted: 'VALUE = "example"\n' },
+] as const;
+export const RUFF_FORMAT_SETTINGS = {
+    scopes: [{ path: 'app' }],
+    tables: `[format]
+quotes = "single"
+
+[scope.format]
+quotes = "double"
+`,
+} as const;
 export const RUFF_PARAMETER_LIMIT_CASE = {
     language: 'python',
     file: 'example.py',

@@ -24,8 +24,10 @@ import {
     RUFF_SANDBOX,
     PYTEST_SAMPLE,
     VERSION_SOURCE,
+    RUFF_FORMAT_CASES,
     RUFF_SUPPRESSIONS,
     RUFF_VERSION_CASES,
+    RUFF_FORMAT_SETTINGS,
     RUFF_PARAMETER_LIMIT_CASE,
 } from '#tests/config/integration/python.ts';
 
@@ -98,48 +100,34 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
     expect(rootAssertionRows).toStrictEqual([{ file: 'app/__init__.py', line: 3, rule: 'S101' }]);
 });
 
-test('Ruff run by an editor and through gspot formats each scope the same way', async () => {
-    const { root, run } = installedSandbox();
-    const sourceFiles = {
-        'gspot.toml': buildSandboxSettings(['python'], {
-            scopes: [{ path: 'app' }],
-            tables: `[format]
-quotes = "single"
+test.each([...RUFF_FORMAT_CASES])(
+    'gspot formats $path with the same quotes as Ruff in an editor',
+    async ({ scope, path, source, formatted }) => {
+        const { root, run } = installedSandbox();
+        await using _change = await writeSandboxChanges(installedSandbox(), {
+            files: { 'gspot.toml': buildSandboxSettings(['python'], RUFF_FORMAT_SETTINGS), [path]: source },
+        });
+        const check = 'python/ruff-format';
+        const commandArguments = ['check', path, '--only', check, '--json'];
+        const failed = parseRunResult(await run(root, commandArguments));
+        expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+        expect(failed.report.checks).toMatchObject([
+            { check, scope, status: 'failed', findings: [matchFields({ file: path, fixable: true })] },
+        ]);
 
-[scope.format]
-quotes = "double"
-`,
-        }),
-        'sample.py': 'VALUE = "example"\n',
-        'app/sample.py': 'VALUE = "example"\n',
-    };
-    await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
-        files: sourceFiles,
-    });
-
-    const unformatted = await run(root, ['check', 'sample.py', '--only', 'python/ruff-format', '--json']);
-    const unformattedChecks = parseRunResult(unformatted).report.checks;
-    expect(
-        unformattedChecks.flatMap(({ findings }) => findings.map(({ file, fixable }) => ({ file, fixable }))),
-    ).toStrictEqual([{ file: 'sample.py', fixable: true }]);
-    const ruff = join(
-        root,
-        GSPOT_PATHS.pythonEnvironment,
-        executableLayout.environmentFolder,
-        `ruff${executableLayout.environmentSuffix}`,
-    );
-    const formats = [
-        { file: 'sample.py', formatted: "VALUE = 'example'\n" },
-        { file: 'app/sample.py', formatted: 'VALUE = "example"\n' },
-    ];
-    for (const { file, formatted } of formats) {
-        const fixed = await run(root, ['check', file, '--only', 'python/ruff-format', '--fix', '--json']);
-        expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
-        expect(await readFile(join(root, file), 'utf8')).toBe(formatted);
-        const editor = spawnBlockingCommand([ruff, 'format', '--check', '--no-cache', file], { cwd: root, env: {} });
+        const fixed = await run(root, [...commandArguments, '--fix']);
+        expect(parsePassingReport(fixed).checks).toMatchObject([{ check, scope, fileCount: 1 }]);
+        expect(await readFile(join(root, path), 'utf8')).toBe(formatted);
+        const ruff = join(
+            root,
+            GSPOT_PATHS.pythonEnvironment,
+            executableLayout.environmentFolder,
+            `ruff${executableLayout.environmentSuffix}`,
+        );
+        const editor = spawnBlockingCommand([ruff, 'format', '--check', '--no-cache', path], { cwd: root, env: {} });
         expect(editor.code, editor.stdout + editor.stderr).toBe(0);
-    }
-});
+    },
+);
 
 test("Ruff fixes follow each scope's minimum Python version", async () => {
     const { root, run } = installedSandbox();
