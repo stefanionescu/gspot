@@ -55,6 +55,8 @@ export const ESLINT_SANDBOX = {
 
 // jest
 export const COVERAGE_THRESHOLD_MESSAGE = 'coverage threshold for lines (80%) not met: ';
+// A Watchman query can wait a minute for a temporary project that disappears after one run.
+export const JEST_CONFIG = 'module.exports = { watchman: false };\n';
 export const JEST_COVERAGE_TABLES = `[coverage]
 min_line_percent = 80
 min_branch_percent = 80
@@ -66,6 +68,7 @@ function triple(value) { return value * 3; }
 module.exports = { total, triple };
 `;
 export const JEST_PROJECT_FILES = {
+    'jest.config.cjs': JEST_CONFIG,
     'package.json': `${JSON.stringify({ name: 'jest-acceptance', private: true, devDependencies: { jest: SANDBOX_PACKAGES.jest } })}\n`,
     'math.cjs': MATH_SOURCE,
     'authored.txt': 'preserved source\n',

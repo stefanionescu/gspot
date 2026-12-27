@@ -8,6 +8,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     MATH_SOURCE,
+    JEST_CONFIG,
     MATH_TEST_SOURCE,
     JEST_PROJECT_FILES,
     JEST_COVERAGE_TABLES,
@@ -29,6 +30,7 @@ test("jest/tests at level all uses the scope's coverage limits and runs only tha
             private: true,
             devDependencies: { jest: SANDBOX_PACKAGES.jest },
         })}\n`,
+        'app/jest.config.cjs': JEST_CONFIG,
         'app/math.cjs': MATH_SOURCE,
         'app/math.test.cjs': MATH_TEST_SOURCE,
     });
@@ -67,10 +69,10 @@ test("jest/tests leaves out a nested scope with its own config, and keeps the pr
                 { path: 'packages/a/b', configurations: ['jest'] },
             ],
         }),
-        'jest.config.cjs': 'module.exports = { testPathIgnorePatterns: ["/ignored/"] };\n',
+        'jest.config.cjs': 'module.exports = { watchman: false, testPathIgnorePatterns: ["/ignored/"] };\n',
         'ignored/ignored.test.cjs': failing,
-        'packages/a/jest.config.cjs': 'module.exports = {};\n',
-        'packages/a/b/jest.config.cjs': 'module.exports = {};\n',
+        'packages/a/jest.config.cjs': JEST_CONFIG,
+        'packages/a/b/jest.config.cjs': JEST_CONFIG,
         'packages/a/b/b.test.cjs': failing,
     });
     const result = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'jest/tests', '--json']));
