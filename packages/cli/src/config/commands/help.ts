@@ -113,7 +113,7 @@ export const COMMAND_HELP = {
         example: 'gspot check --staged',
     },
     add: {
-        summary: 'Turn on the checks of a language, framework, or tool',
+        summary: 'Turn on checks for the selected configurations',
         group: 'Change gspot.toml:',
         description:
             'Select configurations in gspot.toml, then write the generated files again. gspot also turns on the configurations that these need. gspot.toml lists only the names you typed.\n\nTo find the configurations that new code needs, run `gspot check --only gspot/detected-configurations`. It prints the `gspot add` line to run for each scope.\n\nRun `gspot install` next when the configurations need new tools.',
@@ -130,7 +130,7 @@ export const COMMAND_HELP = {
         example: 'gspot add pytest --scope services/api',
     },
     remove: {
-        summary: 'Turn off the checks of a language, framework, or tool, with a reason',
+        summary: 'Turn off checks for the selected configurations and record why',
         group: 'Change gspot.toml:',
         description: `Remove configurations and update the generated files. gspot.toml keeps your reason so gspot stops suggesting them. ${REMOVED_SETTINGS_NOTE}\n\nWhen no scope uses a configuration, gspot removes its settings and ignores. Remove any configurations that require it first.`,
         arguments: {

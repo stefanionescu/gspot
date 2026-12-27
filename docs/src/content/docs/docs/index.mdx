@@ -1,10 +1,10 @@
 ---
 title: What gspot does
-description: "See which tools gspot runs for your language and how to try them on a copy of your project."
+description: "See which tools gspot runs for your project and how to try them on a copy."
 ---
 
-import StackLogo from '#docs/components/StackLogo.astro';
-import { INTEGRATIONS } from '#docs/config/integrations.ts';
+import Integrations from '#docs/components/Integrations.astro';
+import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
 
 gspot runs checks on your code and writes instructions for your coding agent.
 
@@ -27,15 +27,6 @@ or [run them in CI](/docs/ci/). The [check reference](/docs/reference/checks/) l
 
 ## Integrations
 
-Choose a guide to see the checks, settings, and agent rules for your project.
+<Integrations groups={INTEGRATION_GROUPS} />
 
-<ul class="integration-list">
-    {INTEGRATIONS.map(({ slug, name, logo }) => (
-        <li>
-            <a href={`/${slug}/`}>
-                <StackLogo name={logo} size={16} />
-                {name}
-            </a>
-        </li>
-    ))}
-</ul>
+[See all configurations](/docs/reference/configurations/).

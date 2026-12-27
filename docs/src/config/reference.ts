@@ -106,7 +106,12 @@ export const EXIT_CODE_HEADING = 'Exit code';
 export const GLOBAL_OPTIONS_HEADING = 'Global options';
 
 // configuration pages
-export const CONFIGURATIONS_DESCRIPTION = 'Choose a language or tool to see its checks and settings.';
+export const CONFIGURATION_GROUPS = Object.entries(CLI_REFERENCE.groups).map(([group, title]) => ({
+    group,
+    title,
+    configurations: CLI_REFERENCE.configurations.filter((configuration) => configuration.group === group),
+}));
+export const CONFIGURATIONS_DESCRIPTION = 'Find the checks, tools, and settings for each configuration.';
 export const ALL_FILES_LABEL = 'All files in the scope';
 export const ALWAYS_SELECTED_MESSAGE = 'Always.';
 export const CONDITION_SEPARATOR = ', or ';

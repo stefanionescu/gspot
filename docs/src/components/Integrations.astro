@@ -1,0 +1,121 @@
+---
+import StackLogo from '#docs/components/StackLogo.astro';
+import type { IntegrationLink } from '#docs/types/sections.ts';
+
+type Props = { groups: ReadonlyArray<{ title: string; links: readonly IntegrationLink[] }> };
+const { groups } = Astro.props;
+---
+
+<div class="integrations">
+    {
+        groups.map(({ title, links }) => (
+            <div class="integration-group">
+                <h3>{title}</h3>
+                <ul class="integration-links">
+                    {links.map(({ href, label, logo }) => (
+                        <li>
+                            <a class="integration-link" href={href}>
+                                {logo !== undefined && <StackLogo name={logo} size={22} />}
+                                {label}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        ))
+    }
+</div>
+
+<style>
+    :global(.site) .integrations {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 36px 52px;
+        justify-content: center;
+        max-inline-size: 1000px;
+        margin-inline: auto;
+    }
+
+    :global(.site) .integration-group {
+        text-align: center;
+    }
+
+    :global(.site) .integration-group h3 {
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-ui);
+        font-weight: 400;
+    }
+
+    :global(.site) .integration-links {
+        margin-block-start: 10px;
+        text-wrap: balance;
+    }
+
+    :global(.site) .integration-links li {
+        display: inline-block;
+        margin-inline: 8px;
+        vertical-align: middle;
+    }
+
+    .integration-link {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: var(--target-size);
+        min-block-size: var(--target-size);
+    }
+
+    :global(.site) .integration-link {
+        padding-inline: 10px;
+        border-radius: var(--radius-button-small);
+        color: var(--color-text);
+        font-size: var(--font-size-h3);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        transition:
+            color var(--duration-hover) ease,
+            background-color var(--duration-hover) ease;
+    }
+
+    :global(.site) .integration-link:is(:hover, :focus-visible) {
+        background: var(--color-fill);
+        color: var(--color-text-strong);
+    }
+
+    @media (width < 64rem) {
+        :global(.site) .integrations {
+            gap: 28px 16px;
+        }
+
+        :global(.site) .integration-links li {
+            margin-inline: 2px;
+        }
+
+        :global(.site) .integration-link {
+            font-size: var(--font-size-body);
+        }
+    }
+
+    @media (width < 40rem) {
+        :global(.site) .integrations {
+            row-gap: 24px;
+        }
+
+        :global(.site) .integration-links {
+            margin-block-start: 4px;
+        }
+
+        :global(.site) .integration-link {
+            gap: 6px;
+            padding-inline: 8px;
+            font-size: var(--font-size-ui);
+        }
+
+        :global(.site) .integration-link :global(svg) {
+            inline-size: 18px;
+            block-size: 18px;
+        }
+    }
+</style>

@@ -617,34 +617,33 @@ breaks only when it fills a line alone. */
     }
 }
 
-/* The introduction lists the integration pages in columns, each with its logo. */
-.sl-markdown-content .integration-list {
+.sl-markdown-content .integration-group h3 {
+    margin-block: 24px 4px;
+    font-size: var(--font-size-body);
+}
+
+.sl-markdown-content .integration-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin-block-start: 0;
     padding: 0;
     list-style: none;
-    columns: 3;
 }
 
-.sl-markdown-content .integration-list li {
-    margin: 0 0 8px;
-    break-inside: avoid;
+.sl-markdown-content .integration-links li {
+    margin: 0;
 }
 
-.integration-list a {
+.sl-markdown-content .integration-link {
     display: inline-flex;
-    gap: 10px;
-    align-items: center;
+    margin-block: 0;
+    padding-block: 0;
 }
 
-@media (width < 64rem) {
-    .sl-markdown-content .integration-list li {
-        margin-block-end: 20px;
-    }
-}
-
-@media (width < 40rem) {
-    .sl-markdown-content .integration-list {
-        columns: 2;
-    }
+.integration-link svg {
+    inline-size: 16px;
+    block-size: 16px;
 }
 
 /* Lists of lint rules fill two columns. */

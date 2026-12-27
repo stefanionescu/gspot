@@ -23,6 +23,7 @@ import {
     siSupabase,
     siVuedotjs,
     siNextdotjs,
+    siCloudflare,
     siJavascript,
     siPostgresql,
     siTypescript,
@@ -40,6 +41,7 @@ export const LOGO_TEXT_COLOR = 'var(--color-text-strong)';
 export const LOGOS = {
     astro: siAstro,
     biome: siBiome,
+    cloudflare: siCloudflare,
     css: siCss,
     django: siDjango,
     docker: siDocker,

@@ -2,7 +2,7 @@
 
 gspot is a command-line tool that lints AI-generated code and installs rules for AI coding agents.
 
-gspot detects your languages and frameworks, installs the tools and writes their settings from `gspot.toml`.
+gspot detects languages, frameworks, and platforms. It installs the tools and writes their settings from `gspot.toml`.
 Git hooks check changes before you commit and push.
 
 ## Try gspot

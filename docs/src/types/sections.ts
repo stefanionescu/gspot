@@ -23,9 +23,9 @@ export type GuideColumn = {
 };
 
 /**
-A tool of the tools row. A tool without a Simple Icons logo shows its name alone.
+A tool without a logo links to its check by name.
 */
-export type ToolMark = { name: string; logo?: LogoName };
+export type IntegrationLink = PageLink & { logo?: LogoName };
 
 /**
 The copy of a feature page: its hero, three sections, and three columns.

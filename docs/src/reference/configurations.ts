@@ -24,6 +24,7 @@ import {
     CONDITION_SEPARATOR,
     LOCAL_FILES_MESSAGE,
     CONFIG_FILES_HEADING,
+    CONFIGURATION_GROUPS,
     IGNORED_PATHS_HEADING,
     CONFIGURATIONS_OPENING,
     TOOLS_VERSIONS_HEADING,
@@ -177,10 +178,8 @@ export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>)
     const alwaysSelected = CLI_REFERENCE.configurations
         .filter(({ always_selected }) => always_selected)
         .map(({ name }) => formatConfigurationLink(name));
-    const groupSections = Object.entries(CLI_REFERENCE.groups).map(([group, title]) => {
-        const rows = CLI_REFERENCE.configurations
-            .filter((configuration) => configuration.group === group)
-            .map((configuration) => [formatConfigurationLink(configuration.name), configuration.description]);
+    const groupSections = CONFIGURATION_GROUPS.map(({ title, configurations }) => {
+        const rows = configurations.map(({ name, description }) => [formatConfigurationLink(name), description]);
         // The tables of the page share their column widths.
         return formatSection(
             title,

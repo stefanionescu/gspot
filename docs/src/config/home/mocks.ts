@@ -191,7 +191,7 @@ export const SETUP_GROUPS = [
         examples: [
             {
                 key: 'postgres',
-                name: 'Postgres',
+                name: 'PostgreSQL',
                 settings: INTEGRATION_PAGES.postgres.settings,
             },
             {

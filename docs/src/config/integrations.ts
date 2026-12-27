@@ -1,6 +1,8 @@
 import { z } from 'astro/zod';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { Integration } from '#docs/types/frame.ts';
+import type { IntegrationLink } from '#docs/types/sections.ts';
+import { CONFIGURATION_GROUPS } from '#docs/config/reference.ts';
 
 // integration page schema
 // Each page names configurations, checks, and package managers by the names that the CLI ships, so a renamed one fails
@@ -134,7 +136,7 @@ export const INTEGRATIONS = [
     { slug: 'javascript', name: 'JavaScript', logo: 'javascript' },
     { slug: 'python', name: 'Python', logo: 'python' },
     { slug: 'swift', name: 'Swift', logo: 'swift' },
-    { slug: 'postgres', name: 'Postgres', logo: 'postgresql' },
+    { slug: 'postgres', name: 'PostgreSQL', logo: 'postgresql' },
     { slug: 'supabase', name: 'Supabase', logo: 'supabase' },
     { slug: 'nextjs', name: 'Next.js', logo: 'nextdotjs' },
     { slug: 'react', name: 'React', logo: 'react' },
@@ -146,6 +148,17 @@ export const INTEGRATIONS = [
     { slug: 'docker', name: 'Docker', logo: 'docker' },
     { slug: 'github-actions', name: 'GitHub Actions', logo: 'githubactions' },
 ] as const satisfies readonly Integration[];
+const INTEGRATION_LINKS = new Map<string, IntegrationLink>([
+    ...INTEGRATIONS.map(({ slug, name, logo }) => [slug, { label: name, logo, href: `/${slug}/` }] as const),
+    [
+        'cloudflare',
+        { label: 'Cloudflare', logo: 'cloudflare', href: `${CLI_REFERENCE.routes.configurations}cloudflare/` },
+    ],
+]);
+export const INTEGRATION_GROUPS = CONFIGURATION_GROUPS.map(({ group, title, configurations }) => ({
+    title: group === 'framework' ? 'Frameworks and libraries' : title,
+    links: configurations.flatMap(({ name }) => INTEGRATION_LINKS.get(name) ?? []),
+})).filter(({ links }) => links.length > 0);
 // No integrations page exists, so the Integrations panel points to the list of the docs introduction.
 export const INTEGRATIONS_INDEX = { label: 'All integrations', href: '/docs/#integrations' } as const;
 

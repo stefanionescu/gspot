@@ -2,8 +2,8 @@ import { SITE_TITLE } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { SITE_VERSION } from '#docs/config/changelog.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { LEVEL_SUGGESTION } from '#docs/config/reference.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
+import { LEVEL_SUGGESTION, CONFIGURATION_GROUPS } from '#docs/config/reference.ts';
 
 // setup runbook
 const GSPOT_PACKAGES = [cliPackage.name, eslintPluginPackage.name];
@@ -65,14 +65,19 @@ const EVALUATION = `${EVALUATION_START}
 
 For a scan alone, stop here. Continue only when the user requests setup.`;
 export const EVALUATION_PROMPT = `Read ${CLI_REFERENCE.urls.setup}. Follow "Before you start" and "${EVALUATION_HEADING}". Show me the report and stop before setup.`;
-const LANGUAGE_CONFIGURATIONS = CLI_REFERENCE.configurations.filter(({ group }) => group === 'language');
-const LANGUAGE_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).format(
-    LANGUAGE_CONFIGURATIONS.map(({ title }) => title),
-);
-const LANGUAGE_PROGRAMS = LANGUAGE_CONFIGURATIONS.map(({ title, tools }) => ({
-    title,
-    programs: tools.filter(({ kind }) => kind === 'program').map(({ name }) => name),
-})).filter(({ programs }) => programs.length > 0);
+const SUPPORTED_CONFIGURATIONS = CONFIGURATION_GROUPS.filter(({ group }) => group !== 'general')
+    .map(({ title, configurations }) => {
+        const names = configurations.map((configuration) => configuration.title);
+        return `- ${title}: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(names)}.`;
+    })
+    .join('\n');
+const LANGUAGE_PROGRAMS = CLI_REFERENCE.configurations
+    .filter(({ group }) => group === 'language')
+    .map(({ title, tools }) => ({
+        title,
+        programs: tools.filter(({ kind }) => kind === 'program').map(({ name }) => name),
+    }))
+    .filter(({ programs }) => programs.length > 0);
 // A GitHub release download answers with a redirect to release-assets.githubusercontent.com, so a firewall that allows
 // only the release hosts blocks it.
 export const MISE_HOST_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).format(
@@ -174,19 +179,18 @@ ${ADD_COMMANDS}
 7. Show the commit, level, configurations, remaining findings and exceptions with their reasons.
    Tell the user how to review the diff with \`git show HEAD\`.
    Leave the push and [CI setup](${CLI_REFERENCE.urls.ci}) to the user.`;
-const SUPPORT = `## Supported languages and frameworks
+const SUPPORT = `## Supported configurations
 
-- Languages: ${LANGUAGE_LIST}. Files in other
-  languages, such as Go, Rust, or Java, get only the checks that run on every repository, such as the secret scan and
-  the spell check.
-- Frameworks and tools: ${new Intl.ListFormat('en', { type: 'conjunction' }).format(
-    CLI_REFERENCE.configurations
-        .filter(({ group }) => group !== 'language' && group !== 'general')
-        .map(({ title }) => title),
-)}.
-- The tools that gspot runs for each language:
-${LANGUAGE_PROGRAMS.map(({ title, programs }) => `  - ${title}: ${programs.join(', ')}`).join('\n')}
-- gspot does not detect or replace other linters and formatters, such as oxlint and oxfmt. Those keep running as before.`;
+${SUPPORTED_CONFIGURATIONS}
+
+Files in other languages, such as Go, Rust, or Java, get only the checks that run on every repository, such as the
+secret scan and the spell check.
+
+### Tools by language
+
+${LANGUAGE_PROGRAMS.map(({ title, programs }) => `- ${title}: ${programs.join(', ')}`).join('\n')}
+
+gspot does not detect or replace other linters and formatters, such as oxlint and oxfmt. Those keep running as before.`;
 export const SETUP_RUNBOOK = `${[OVERVIEW, BEFORE_YOU_START, EVALUATION, SETUP, RELEASE_AGE, SUPPORT, DOCUMENTATION].join('\n\n')}\n`;
 
 // llms.txt

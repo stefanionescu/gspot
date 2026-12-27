@@ -1,7 +1,8 @@
 import { FEATURES } from '#docs/config/frame.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
+import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
 import { SITE_TITLE, REPOSITORY_URL } from '#docs/config/site.ts';
-import type { ToolMark, FeatureCell } from '#docs/types/sections.ts';
+import type { FeatureCell, IntegrationLink } from '#docs/types/sections.ts';
 
 // features
 const [HOOKS_FEATURE, AGENTS_FEATURE, CHECKS_FEATURE] = FEATURES;
@@ -120,24 +121,23 @@ export const OVERVIEW = {
     ],
 } as const satisfies { title: string; cells: readonly FeatureCell[] };
 
-// tools section
-export const TOOLS_SECTION = {
-    line: 'Choose a language to see which tools gspot runs.',
-    more: { label: 'Tools by language', href: CLI_REFERENCE.routes.configurations },
-    // Simple Icons holds no logo for SQLFluff, ShellCheck, Hadolint, Gitleaks, Semgrep, or Vale, and SwiftLint shows
-    // the Swift logo.
-    tools: [
-        { name: 'ESLint', logo: 'eslint' },
-        { name: 'Prettier', logo: 'prettier' },
-        { name: 'TypeScript', logo: 'typescript' },
-        { name: 'Ruff', logo: 'ruff' },
-        { name: 'Biome', logo: 'biome' },
-        { name: 'SQLFluff' },
-        { name: 'ShellCheck' },
-        { name: 'Hadolint' },
-        { name: 'Gitleaks' },
-        { name: 'Semgrep' },
-        { name: 'SwiftLint', logo: 'swift' },
-        { name: 'Vale' },
-    ],
-} as const satisfies { line: string; more: { label: string; href: string }; tools: readonly ToolMark[] };
+// integrations
+const CONFIGURATIONS = CLI_REFERENCE.routes.configurations;
+const TOOL_LINKS: readonly IntegrationLink[] = [
+    { label: 'ESLint', logo: 'eslint', href: `${CONFIGURATIONS}javascript/#eslint` },
+    { label: 'Prettier', logo: 'prettier', href: `${CONFIGURATIONS}format/#prettier` },
+    { label: 'Ruff', logo: 'ruff', href: `${CONFIGURATIONS}python/#ruff` },
+    { label: 'Biome', logo: 'biome', href: `${CONFIGURATIONS}javascript/#biome` },
+    { label: 'SQLFluff', href: `${CONFIGURATIONS}sql/#sqlfluff` },
+    { label: 'ShellCheck', href: `${CONFIGURATIONS}bash/#shellcheck` },
+    { label: 'Hadolint', href: `${CONFIGURATIONS}docker/#hadolint` },
+    { label: 'Gitleaks', href: `${CONFIGURATIONS}secrets/#gitleaks-staged` },
+    { label: 'Semgrep', href: `${CONFIGURATIONS}security/#semgrep` },
+    { label: 'SwiftLint', logo: 'swift', href: `${CONFIGURATIONS}swift/#swiftlint` },
+    { label: 'Vale', href: `${CONFIGURATIONS}prose/#vale` },
+];
+export const INTEGRATIONS_SECTION = {
+    title: 'Integrations and tools',
+    groups: [...INTEGRATION_GROUPS, { title: 'Tools', links: TOOL_LINKS }],
+    more: { label: 'All configurations', href: CONFIGURATIONS },
+} as const;

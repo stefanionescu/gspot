@@ -219,7 +219,7 @@ export const SIDEBAR = [
         ],
     },
     {
-        label: 'Languages',
+        label: 'Languages and frameworks',
         items: [
             {
                 label: 'JavaScript and TypeScript',
