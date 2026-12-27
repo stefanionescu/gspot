@@ -1,15 +1,30 @@
 import { z } from 'zod';
-import { join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { sep, join, posix } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import { GspotError } from '#cli/system/errors.ts';
-import { buildArgumentPath } from '#cli/system/paths.ts';
 import { findSchemaAt, unwrapSchemaPipes } from '#cli/settings/lookup.ts';
 import { scopeSchema, settingsSchema } from '#cli/schemas/settings/file.ts';
+import { buildArgumentPath, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { escapeGlobLiteral, buildIgnoreMatcher } from '#cli/system/patterns.ts';
 import { GLOB_EXCLUDE, GLOB_EXCLUSION, LOCAL_PATH_PREFIX } from '#cli/config/system.ts';
+import { ESCAPED_GLOB_CHARACTERS, WINDOWS_SELECTOR_SEPARATOR } from '#cli/config/settings/file.ts';
 import type { Setting, PathVisitor, SettingLocation, WrittenScopeTable } from '#cli/types/settings.ts';
 import { GLOB_WILDCARD, GLOB_EXPRESSION, RECORD_PATHS_KEY, REASONED_VALUE_KEY } from '#cli/config/settings/values.ts';
+
+// Windows treats glob escapes as folder separators. Resolve the drive and folders before the first escape natively.
+function buildSelectorPath(root: string, cwd: string, path: string): string {
+    const firstEscape = path.search(ESCAPED_GLOB_CHARACTERS);
+    if (sep === '/' || firstEscape === -1) return buildArgumentPath(root, cwd, path, '--paths');
+    const selector = path.replaceAll(WINDOWS_SELECTOR_SEPARATOR, '/');
+    const prefix = selector.slice(0, selector.lastIndexOf('/', firstEscape) + 1);
+    const pattern = posix.normalize(selector.slice(prefix.length));
+    const escapeIndex = pattern.search(ESCAPED_GLOB_CHARACTERS);
+    if (escapeIndex === -1) return buildArgumentPath(root, cwd, prefix + pattern, '--paths');
+    const start = pattern.lastIndexOf('/', escapeIndex) + 1;
+    const folder = buildArgumentPath(root, cwd, prefix + pattern.slice(0, start), '--paths');
+    return stripTrailingSlashes(posix.join(folder, pattern.slice(start)));
+}
 
 function escapeLiteralPath(root: string, path: string, files: ReadonlyArray<{ path: string }>): string {
     const segments = path.split('/');
@@ -150,7 +165,7 @@ export function buildArgumentPaths(
 ): string[] | undefined {
     return paths?.map((path) => {
         const isNegative = GLOB_EXCLUSION.test(path);
-        const relative = buildArgumentPath(root, cwd, path.replace(GLOB_EXCLUSION, ''), '--paths');
+        const relative = buildSelectorPath(root, cwd, path.replace(GLOB_EXCLUSION, ''));
         const selector = options.stored === true ? relative : escapeLiteralPath(root, relative, options.files ?? []);
         return isNegative ? `${GLOB_EXCLUDE}${selector}` : selector;
     });

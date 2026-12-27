@@ -131,6 +131,14 @@ reason = "The script splits words on purpose."
 `,
         undo: "gspot unignore bash/shellcheck --paths '../!(generated)/**'",
     },
+    {
+        tables: String.raw`[[ignore]]
+check = "bash/shellcheck"
+paths = ['scripts/a\?b.sh', 'tools/\[id\]/**']
+reason = "The scripts split words on purpose."
+`,
+        undo: String.raw`gspot unignore bash/shellcheck --paths 'a\?b.sh' --paths '../tools/\[id\]/**'`,
+    },
 ];
 export const SYNTAX_CHECK_TABLES = `[[command_check]]
 id = "project/syntax"

@@ -64,7 +64,8 @@ Stage `gspot.toml` and any generated changes with your code. The commit hook rea
 `--paths` accepts a file, folder or pattern relative to the current folder. gspot saves paths relative to
 the Git root. Each new path must match a file. A matching folder includes its descendants.
 
-Quote patterns so your shell leaves them alone. Repeat `--paths` to select more paths. A comma is part of the path.
+Quote patterns so your shell leaves them alone. Use `/` between folders in a pattern, including on Windows.
+A backslash before a wildcard makes it literal. Repeat `--paths` to select more paths. A comma is part of the path.
 
 - If a folder named `{a,b}` exists, `--paths '{a,b}/*.sql'` matches its SQL files. Otherwise, it matches
   SQL files under `a` and `b`.

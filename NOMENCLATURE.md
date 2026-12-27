@@ -773,7 +773,7 @@ config/settings/file.ts
     value SCHEMA_DESCRIPTION  SCOPE_PATH_MESSAGES  SETTINGS_ENCODING_MESSAGE  SETTINGS_EXAMPLES
     value SETTINGS_PAGE_SENTENCE  SETTINGS_PREFACE  SETTINGS_PREFACE_LINES  SETTING_NAME_PLACEHOLDER
     value TABLE_DESCRIPTIONS  TOML_FILES  TOOL_TIMEOUT_SECONDS_DEFAULT  UNSAFE_CHARACTERS  UNSAFE_PATH_END
-    value WEAKENINGS_CHECK  WEAKENINGS_IGNORE_MESSAGE
+    value WEAKENINGS_CHECK  WEAKENINGS_IGNORE_MESSAGE  WINDOWS_SELECTOR_SEPARATOR
 config/settings/tables.ts
     value ALLOWED_WORD  BIOME_COMPLEXITY_MAX  COMMITS_DEFINITIONS  COVERAGE_DEFINITIONS  DEPENDENCIES_DEFINITIONS
     value DOCKER_DEFINITIONS  DOCSTRING_CONVENTIONS  DOCS_DEFINITIONS  DOTTED_VERSION  ESLINT_PLUGIN_MODULE
@@ -2664,10 +2664,10 @@ settings/values/inherit.ts
     mergeTable(inherited, table, { setting, key, possibleKeys, folder })  mergeValue(setting, inherited, found)
 settings/values/paths.ts
     buildArgumentPaths(root, cwd, paths, options?)  buildScopePattern(pattern, scopePath)
-    escapeLiteralPath(root, path, files)  joinScopeSelector(path, scopePath, role)
-    joinSettingPaths(key, value, scopePath)  mapNestedPaths(schema, value, visit, location)
-    mapSettingPaths(schema, value, visit, location)  mapTablePaths(schema, value, visit, location)
-    visitWrittenPaths({ table, scopePath }, visit)
+    buildSelectorPath(root, cwd, path)  escapeLiteralPath(root, path, files)
+    joinScopeSelector(path, scopePath, role)  joinSettingPaths(key, value, scopePath)
+    mapNestedPaths(schema, value, visit, location)  mapSettingPaths(schema, value, visit, location)
+    mapTablePaths(schema, value, visit, location)  visitWrittenPaths({ table, scopePath }, visit)
 settings/values/written.ts
     findWrittenSetting(settings, key)  isKeyGroup(availableSettings, key, value)  isSettingEmpty(value)
     listApplicableTables(settings, scopePath)  listWrittenKeys(settings, availableSettings)

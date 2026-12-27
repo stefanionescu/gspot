@@ -1,5 +1,5 @@
-import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { DOCS_PATHS } from '#cli/config/manifests.ts';
+import { GSPOT_FOLDER, GLOB_SPECIAL_CHARACTERS } from '#cli/config/system.ts';
 
 // command checks
 export const COMMAND_CHECK_HELP = 'Read the command output; this repository declares the check.';
@@ -40,7 +40,8 @@ export const NO_SETTINGS_MESSAGE = 'There is no gspot.toml here. Run gspot init 
 export const SETTINGS_ENCODING_MESSAGE = 'gspot.toml must contain valid UTF-8 text.';
 
 // ignore paths
-export const ESCAPED_GLOB_CHARACTERS = /\\([()[\]{}*?!+@,|])/gu;
+export const ESCAPED_GLOB_CHARACTERS = new RegExp(String.raw`\\(${GLOB_SPECIAL_CHARACTERS.source})`, 'gu');
+export const WINDOWS_SELECTOR_SEPARATOR = new RegExp(String.raw`\\(?!${GLOB_SPECIAL_CHARACTERS.source})`, 'gu');
 
 // levels
 export const ALL_LEVEL_SUMMARY =

@@ -150,6 +150,27 @@ test('unignore deletes an ignore of a check that no scope selects', async () => 
     expect(parse(written)).not.toHaveProperty('ignore');
 });
 
+test.each([String.raw`../a\?b.txt`, join('..', 'other', String.raw`a\?b.txt`)])(
+    'unignore refuses %s outside the repository without editing the settings',
+    async (path) => {
+        await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
+        const failure = await assertRefusalWithoutWrites(sandbox.path, ['unignore', '--paths', path], 'arguments');
+        expect(failure.message).toContain('outside this repository');
+    },
+);
+
+test('unignore resolves native folders before an escaped filename', async () => {
+    const name = String.raw`a\?b.txt`;
+    const paths = [`app/${name}`];
+    const tables = stringify({ ignore: [{ paths, reason: 'Example fixtures' }] });
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { tables }) });
+    const path = join(sandbox.path, 'app', name);
+    const result = await runGspot(sandbox.path, ['unignore', '--paths', path]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+    expect(parse(written)).not.toHaveProperty('ignore');
+});
+
 test('unignore refuses two spellings then removes just the explicit literal from a subfolder', async () => {
     const wildcard = 'a?b.txt';
     const literal = String.raw`a\?b.txt`;
