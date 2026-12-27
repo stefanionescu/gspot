@@ -3,12 +3,11 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { settingsEditOutputSchema } from '#tests/schemas/setup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each([
@@ -40,11 +39,11 @@ test('check --staged prints the same keys with nothing staged, with a staged fil
     });
     commitAll(sandbox.path);
     const empty = await runGspot(sandbox.path, ['check', '--staged', '--only', 'gspot/generated-files', '--json']);
-    expect(runReportSchema.parse(JSON.parse(empty.stdout))).toMatchObject({ comparison: null, fixes: null });
+    expect(parseRunResult(empty).report).toMatchObject({ comparison: null, fixes: null });
     await writeFile(join(sandbox.path, 'README.md'), '# Changed\n');
     runGitStep(sandbox.path, ['add', 'README.md']);
     const staged = await runGspot(sandbox.path, ['check', '--staged', '--only', 'gspot/generated-files', '--json']);
-    expect(runReportSchema.parse(JSON.parse(staged.stdout)).comparison?.content).toBe('index');
+    expect(parseRunResult(staged).report.comparison?.content).toBe('index');
     const working = await runGspot(sandbox.path, ['check', '--only', 'gspot/generated-files', '--json']);
     expect(Object.keys(JSON.parse(working.stdout) as object).toSorted(compareText)).toStrictEqual(
         Object.keys(JSON.parse(empty.stdout) as object).toSorted(compareText),

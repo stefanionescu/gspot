@@ -1,7 +1,7 @@
 import { expect } from 'bun:test';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { parseRunResult } from '#tests/setup/cli/commands.ts';
 import type { Finding, CheckResult } from '#cli/types/engine.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -31,7 +31,8 @@ export async function runCheckOnChanges(
     const change = changes.apply === true ? writeSandboxChanges : changeSandbox;
     resources.use(await change(sandbox, changes));
     const result = await sandbox.run(sandbox.root, ['check', '--only', changes.check, '--json', '--verbose']);
-    return { code: result.code, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const { code, report } = parseRunResult(result);
+    return { code, report };
 }
 
 /**
@@ -50,7 +51,7 @@ export async function assertCheckSample(
                 : Object.fromEntries(Object.keys(sample.files).map((path) => [path, cleanSource])),
     };
     const failed = await listChecks(sandbox, sample);
-    const passed = await listChecks(sandbox, {
+    const corrected = await listChecks(sandbox, {
         check: sample.check,
         apply: sample.apply,
         files: sampleFix.files,
@@ -63,12 +64,14 @@ export async function assertCheckSample(
         matchFields<CheckResult>({ check, scope: name, status: 'skipped', cause: 'no-files', findings: [] }),
     );
     const findings = (sample.findings ?? [sample.expected]).map((finding) => ({ check, ...finding }));
-    expect([failed.code, failed.report.exitCode, passed.code, passed.report.exitCode]).toStrictEqual([1, 1, 0, 0]);
+    expect([failed.code, failed.report.exitCode, corrected.code, corrected.report.exitCode]).toStrictEqual([
+        1, 1, 0, 0,
+    ]);
     expect(failed.report.checks).toStrictEqual([
         ...skipped,
         matchFields<CheckResult>({ check, scope, status: 'failed', findings: matchFields<Finding[]>(findings) }),
     ]);
-    expect(passed.report.checks).toStrictEqual([
+    expect(corrected.report.checks).toStrictEqual([
         ...skipped,
         matchFields<CheckResult>({ check, scope, status: 'passed', findings: [] }),
     ]);

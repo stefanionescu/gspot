@@ -4,8 +4,6 @@ import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -16,6 +14,7 @@ import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { PUSH_INPUT_REFUSALS } from '#tests/config/commands/check.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
@@ -158,7 +157,7 @@ test('a staged check reports a file name that is not UTF-8 and leaves no copy be
     using _temporaryFolder = spyOn(os, 'tmpdir').mockReturnValue(temporary.path);
     const refused = await runGspot(sandbox.path, ['check', '--staged', '--only', 'repository/encoding', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(refused.stdout));
+    const report = parseRunResult(refused).report;
     const encoding = report.checks.find(({ check }) => check === 'repository/encoding');
     expect(encoding?.findings).toStrictEqual([
         {
@@ -206,7 +205,7 @@ test('--only names the missing scope and runs after that folder is restored', as
     await writeFile(join(sandbox.path, 'db/example.sql'), 'SELECT 1;\n');
     const restored = await runGspot(sandbox.path, command);
     expect(restored.code, restored.stdout + restored.stderr).toBe(0);
-    expect(runReportSchema.parse(JSON.parse(restored.stdout)).checks).toMatchObject([
+    expect(parseRunResult(restored).report.checks).toMatchObject([
         { check: 'sql/keywords', scope: 'db', status: 'passed' },
     ]);
 });

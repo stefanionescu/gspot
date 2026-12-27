@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { unlink, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pathOutputSchema } from '#tests/schemas/setup.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
@@ -14,7 +13,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SITE_SANDBOX,
@@ -43,11 +42,12 @@ test.each([...OUTPUT_CASES])(
         });
 
         const fileUrl = isWindows ? 'file:///' : 'file://';
-        const failedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', check, '--json'], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
-        const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
+        const failed = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', check, '--json'], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
+        );
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
         expect(
             failed.report.checks
@@ -81,11 +81,12 @@ test.each([...BUILT_HTML_SITES])(
             },
         });
 
-        const checkedOutput = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+        const checked = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
         );
-        const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
         expect(checked.code, checked.stdout + checked.stderr).toBe(1);
         expect(checked.report.checks).toMatchObject([
             { scope: 'app', status: 'passed', findings: [] },
@@ -96,11 +97,12 @@ test.each([...BUILT_HTML_SITES])(
             },
         ]);
         await writeFile(join(root, 'other/page.html'), ALT_TEXT_PAGE);
-        const correctedOutput = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+        const corrected = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--json', '--only', 'site/html-validate'], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
         );
-        const corrected = { ...correctedOutput, report: runReportSchema.parse(JSON.parse(correctedOutput.stdout)) };
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.report.checks).toMatchObject([
             { scope: 'app', status: 'passed', findings: [] },
@@ -122,11 +124,12 @@ test('HTML Validate reports all 400 missing alt attributes in a built page', asy
         },
     });
 
-    const failedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'site/html-validate', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const failed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'site/html-validate', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
     );
-    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     const findings = failed.report.checks.flatMap((result) => result.findings);
     expect({ count: findings.length, last: findings.at(-1) }).toMatchObject({
@@ -169,7 +172,7 @@ test.each(['', 'child/'])('site/build explains and runs for an HTML change under
     for (const paths of [[page], ['--staged'], []]) {
         const result = await spawnCommand([...siteCheck, ...paths], options);
         expect(result.code, result.stdout + result.stderr).toBe(1);
-        const { checks } = runReportSchema.parse(JSON.parse(result.stdout));
+        const { checks } = parseRunResult(result).report;
         const row = checks.find((each) => each.scope === scope);
         expect(row).toMatchObject({
             status: 'failed',
@@ -187,9 +190,7 @@ test('site/build skips files in a scope that removed the site configuration', as
         env: { ...GSPOT_ENVIRONMENT },
     });
     expect(unrelated.code, unrelated.stdout + unrelated.stderr).toBe(0);
-    expect(
-        runReportSchema.parse(JSON.parse(unrelated.stdout)).checks.filter((row) => row.status !== 'skipped'),
-    ).toStrictEqual([]);
+    expect(parseRunResult(unrelated).report.checks.filter((row) => row.status !== 'skipped')).toStrictEqual([]);
 });
 
 test.each(['', 'child/'])('site/build runs for a staged HTML deletion under %s', async (prefix) => {
@@ -203,7 +204,7 @@ test.each(['', 'child/'])('site/build runs for a staged HTML deletion under %s',
         env: { ...GSPOT_ENVIRONMENT },
     });
     expect(deleted.code, deleted.stdout + deleted.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(deleted.stdout));
+    const report = parseRunResult(deleted).report;
     expect(report.checks.find((row) => row.scope === scope)).toMatchObject({
         status: 'failed',
         fileCount: 1,

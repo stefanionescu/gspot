@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { parseRunResult } from '#tests/setup/cli/commands.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
@@ -73,7 +73,7 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         await writeFile(join(root, getManifestTarget('fastapi', 'semgrep.yml')), 'rules: [');
         const invalid = await run(root, ['check', '--only', 'security/semgrep', '--json']);
         expect(invalid.code, invalid.stdout + invalid.stderr).toBe(2);
-        const { checks } = runReportSchema.parse(JSON.parse(invalid.stdout));
+        const { checks } = parseRunResult(invalid).report;
         const errorScopes = checks.filter(({ status }) => status === 'error').map(({ scope }) => scope);
         expect(errorScopes).toStrictEqual(['app', 'app/child']);
     });

@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -9,7 +8,7 @@ import { SQLFLUFF_CONTROLS } from '#tests/config/integration/sql.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SQL_SANDBOX,
@@ -46,7 +45,7 @@ test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL defau
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(wrong.code, wrong.stdout + wrong.stderr).toBe(1);
-    const wrongRows = listFindingRows(runReportSchema.parse(JSON.parse(wrong.stdout)));
+    const wrongRows = listFindingRows(parseRunResult(wrong).report);
     expect(wrongRows).toStrictEqual([{ file: 'query.sql', line: 1, rule: 'PRS' }]);
     const selected = await spawnCommand([process.execPath, CLI_BIN, 'set', 'sql.dialect', 'sqlite'], {
         cwd: root,
@@ -73,7 +72,7 @@ test("SQLFluff uses each scope's dialect setting instead of the PostgreSQL defau
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(wrongChild.code, wrongChild.stdout + wrongChild.stderr).toBe(1);
-    const wrongChildRows = listFindingRows(runReportSchema.parse(JSON.parse(wrongChild.stdout)));
+    const wrongChildRows = listFindingRows(parseRunResult(wrongChild).report);
     expect(wrongChildRows).toStrictEqual([{ file: 'warehouse/child/query.sql', line: 1, rule: 'PRS' }]);
 });
 
@@ -95,11 +94,12 @@ test('SQLFluff reports uppercase function names', async () => {
     });
     expect(parsePassingReport(clean).checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '' }]);
     await writeFile(join(root, 'functions.sql'), SQL_FUNCTION_SOURCE.replaceAll('get_user_name', 'GET_USER_NAME'));
-    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
+    const failed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, ...command], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks[0]!.findings.map(({ line, column, rule }) => ({ line, column, rule }))).toStrictEqual([
         { line: 1, column: 17, rule: 'CP03' },
@@ -116,11 +116,12 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
             'wildcard.sql': WILDCARD_SELECT_SQL,
         },
     });
-    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
+    const failed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(
         failed.report.checks[0]!.findings.map(({ file, column, rule, fixable }) => ({ file, column, rule, fixable })),
@@ -129,11 +130,12 @@ test('SQLFluff marks only the findings that its fixer corrects, and --fix rewrit
         { file: 'keywords.sql', column: 11, rule: 'CP01', fixable: true },
         { file: 'wildcard.sql', column: 8, rule: 'AM04', fixable: false },
     ]);
-    const fixedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--fix', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const fixed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'sql/sqlfluff', '--fix', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
     );
-    const fixed = { ...fixedOutput, report: runReportSchema.parse(JSON.parse(fixedOutput.stdout)) };
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
     expect(listFindingRows(fixed.report)).toStrictEqual([{ file: 'wildcard.sql', line: 1, rule: 'AM04' }]);
     expect(await readFile(join(root, 'keywords.sql'), 'utf8')).toBe('SELECT id FROM user_accounts;\n');
@@ -157,7 +159,7 @@ test.each([...SQLFLUFF_CONTROLS])(
         await writeFile(join(root, path), control);
         const failed = await sandbox.run(root, command);
         expect(failed.code, failed.stderr + failed.stdout).toBe(1);
-        const report = runReportSchema.parse(JSON.parse(failed.stdout));
+        const report = parseRunResult(failed).report;
         expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed', fileCount: 1 }]);
         expect(listFindingRows(report).filter((row) => row.rule === rule)).toMatchObject([{ file: path, rule }]);
     },
@@ -176,7 +178,7 @@ test.each([100, 120, 160])('SQLFluff allows exactly %i columns and reports the n
     });
     const result = await sandbox.run(sandbox.root, ['check', '--only', 'sql/sqlfluff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', fileCount: 3, status: 'failed' }]);
     expect(listFindingRows(report)).toStrictEqual([{ file: 'over.sql', rule: 'LT05', line: 1 }]);
 });

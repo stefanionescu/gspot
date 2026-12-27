@@ -1,12 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     LAYOUT_FIXED_SQL,
@@ -30,7 +29,7 @@ test("Squawk uses each scope's assume_in_transaction setting", async () => {
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'postgres/squawk', '--json'];
     const failed = await spawnCommand(command, options);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(failed.stdout));
+    const report = parseRunResult(failed).report;
     expect(report.checks).toMatchObject([
         { check: 'postgres/squawk', scope: '', status: 'failed' },
         { check: 'postgres/squawk', scope: 'transactional/child', status: 'passed', findings: [] },

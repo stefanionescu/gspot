@@ -1,9 +1,8 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('doctor and gspot check both report the missing program of a command check', async () => {
@@ -26,8 +25,7 @@ test('doctor and gspot check both report the missing program of a command check'
     });
     const text = await runGspot(sandbox.path, ['doctor']);
     expect(text.stdout).toMatch(/^ {2}missing +node_modules\/\.bin\/link-checker +Install /mu);
-    const result = await runGspot(sandbox.path, ['check', '--only', 'docs/dead-links', '--json']);
-    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const checked = parseRunResult(await runGspot(sandbox.path, ['check', '--only', 'docs/dead-links', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(2);
     expect(checked.report.checks).toMatchObject([{ check: 'docs/dead-links', status: 'missing' }]);
 });

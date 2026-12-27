@@ -16,18 +16,27 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import type { ErrorCode, CommandFailureJson } from '#cli/types/system.ts';
-import type { Sandbox, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
+import type { Sandbox, SampleRun, FindingRow, StdinOptions, ProcessOutput } from '#tests/types/setup.ts';
 
 export const CLI_BIN = join(REPOSITORY_ROOT, 'packages/cli/src/bin.ts');
+
+/**
+A syntactically valid report can disagree with the exit status of the CLI.
+*/
+export function parseRunResult(result: ProcessOutput): ProcessOutput & SampleRun {
+    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    if (result.code !== report.exitCode)
+        throw new Error(`Check exited ${String(result.code)} but reported ${String(report.exitCode)}.`);
+    return { ...result, report };
+}
 
 /**
 Reject empty reports and skipped checks before testing the selected checks and scopes.
 */
 export function parsePassingReport(result: ProcessOutput): RunReport {
     if (result.code !== 0) throw new Error(`Check exited ${String(result.code)}. ${result.stderr}${result.stdout}`);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const { report } = parseRunResult(result);
     if (
-        report.exitCode !== 0 ||
         report.failed.length > 0 ||
         report.checks.length === 0 ||
         report.checks.some(({ status, findings }) => status !== 'passed' || findings.length > 0)
@@ -82,7 +91,7 @@ export async function readSuppressionResults(
         cwd: root,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const { report } = parseRunResult(output);
     const findings = report.checks.flatMap((check) => check.findings);
     return paths.map((path) => ({
         path,

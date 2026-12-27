@@ -8,9 +8,7 @@ import type { Tool } from '#cli/types/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import * as locate from '#cli/tools/programs/locate.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
@@ -20,6 +18,7 @@ import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables, prepareLockedSandbox } from '#tests/setup/cli/tools.ts';
@@ -140,8 +139,9 @@ test('doctor and gspot check report a missing xmllint with its install command',
         state: 'missing',
         help,
     });
-    const result = await runGspot(root, ['check', 'document.xml', '--only', 'xml/xmllint', '--json'], environment);
-    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const checked = parseRunResult(
+        await runGspot(root, ['check', 'document.xml', '--only', 'xml/xmllint', '--json'], environment),
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(2);
     expect(checked.report.checks).toMatchObject([
         { check: 'xml/xmllint', status: 'missing', findings: [], note: expect.stringContaining(help) as string },

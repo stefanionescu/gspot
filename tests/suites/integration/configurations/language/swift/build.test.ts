@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { test, expect, describe } from 'bun:test';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { stat, readFile, writeFile } from 'node:fs/promises';
@@ -9,8 +8,8 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runGspot, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { runGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { XCODE_TOOL_PROJECT, SWIFT_PACKAGE_CASES, SWIFT_PACKAGE_SANDBOX } from '#tests/config/integration/swift.ts';
 
 test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports a changed source', async () => {
@@ -31,8 +30,7 @@ test.skipIf(!isMacos)('swift/build reuses its compiled objects and still reports
     expect(parsePassingReport(again).checks).toMatchObject([{ check: 'swift/build', scope: '' }]);
     expect(await stat(compiledFile)).toMatchObject({ mtimeMs: modified });
     await writeFile(join(sandbox.path, 'Sources/Example/Value.swift'), 'public let value: Int = "wrong"\n');
-    const failedBuildOutput = await runGspot(sandbox.path, command);
-    const failedBuild = { ...failedBuildOutput, report: runReportSchema.parse(JSON.parse(failedBuildOutput.stdout)) };
+    const failedBuild = parseRunResult(await runGspot(sandbox.path, command));
     expect(failedBuild.code, failedBuild.stdout + failedBuild.stderr).toBe(1);
     expect(failedBuild.report.checks.flatMap(({ findings }) => findings)).toMatchObject([
         { file: 'Sources/Example/Value.swift', line: 1, rule: 'compiler' },
@@ -69,11 +67,7 @@ xcode_destination = "platform=macOS"
             XCODE_TOOL_PROJECT,
         );
         await writeFile(join(sandbox.path, 'main.swift'), 'let value: Int = "wrong"\nprint(value)\n');
-        const changedBuildOutput = await runGspot(sandbox.path, command);
-        const changedBuild = {
-            ...changedBuildOutput,
-            report: runReportSchema.parse(JSON.parse(changedBuildOutput.stdout)),
-        };
+        const changedBuild = parseRunResult(await runGspot(sandbox.path, command));
         expect(changedBuild.code, changedBuild.stdout + changedBuild.stderr).toBe(1);
         expect(changedBuild.report.checks.flatMap(({ findings }) => findings)).toMatchObject([
             { file: 'main.swift', line: 1, column: 18, rule: 'compiler' },

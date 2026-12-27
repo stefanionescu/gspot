@@ -4,7 +4,7 @@ import { createFileTree } from 'testdirs';
 import { SWIFT_CHECK } from '#tests/config/e2e.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
+import { parseRunResult } from '#tests/setup/cli/commands.ts';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
 import { createGspotProject } from '#tests/setup/sandboxes/projects/gspot.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
@@ -44,7 +44,7 @@ Run the tests.
     }).toStrictEqual({ claude: files['CLAUDE.md'], authored: files['authored.txt'] });
     const checked = await sandbox.offline.run(root, ['check', '--only', 'bash/shellcheck,format/prettier', '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
-    const { checks } = runReportSchema.parse(JSON.parse(checked.stdout));
+    const { checks } = parseRunResult(checked).report;
     expect(checks.map(({ check, status }) => ({ check, status }))).toStrictEqual(
         ['bash/shellcheck', 'format/prettier'].map((check) => ({ check, status: 'failed' })),
     );
@@ -52,7 +52,7 @@ Run the tests.
     await writeFile(join(root, 'broken.sh'), 'echo example\n');
     const corrected = await sandbox.offline.run(root, ['check', '--only', 'bash/shellcheck', '--json']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    expect(runReportSchema.parse(JSON.parse(corrected.stdout)).checks).toMatchObject([
+    expect(parseRunResult(corrected).report.checks).toMatchObject([
         { check: 'bash/shellcheck', status: 'passed', fileCount: 1, findings: [] },
     ]);
     const level = await sandbox.online.run(root, ['set', 'level', 'all']);

@@ -2,8 +2,6 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { join, delimiter } from 'node:path';
 import { testdir, createFileTree } from 'testdirs';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { MILLISECONDS_PER_SECOND } from '#cli/config/system.ts';
@@ -12,6 +10,7 @@ import { buildSpawnEnvironment } from '#cli/system/environment.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import type { PausedGit, ProcessOutput } from '#tests/types/setup.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SIGNAL_EXITS, AUTHORED_SCRIPT } from '#tests/config/commands/check.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
@@ -95,8 +94,9 @@ test.skipIf(isWindows).each([...SIGNAL_EXITS])(
         expect(await readdir(scratch)).toStrictEqual([]);
         expect(runGitStep(root, ['ls-files', '--stage', '-z'])).toBe(indexed);
         expect(await readFile(join(root, 'source.sh'), 'utf8')).toBe(AUTHORED_SCRIPT);
-        const output = await runGspot(root, ['check', '--staged', '--only', 'project/bash-syntax', '--json']);
-        const retry = { ...output, report: runReportSchema.parse(JSON.parse(output.stdout)) };
+        const retry = parseRunResult(
+            await runGspot(root, ['check', '--staged', '--only', 'project/bash-syntax', '--json']),
+        );
         expect(retry.code, retry.stdout + retry.stderr).toBe(0);
         expect(retry.report.checks[0]!.status).toBe('passed');
     },

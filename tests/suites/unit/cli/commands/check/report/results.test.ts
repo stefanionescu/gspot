@@ -5,8 +5,6 @@ import type { TestdirResult } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { stripVTControlCharacters } from 'node:util';
 import type { RunReport } from '#cli/types/engine.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { FINDINGS_SHOWN } from '#cli/config/commands/check.ts';
 import { formatRunReport } from '#cli/commands/check/report.ts';
@@ -14,6 +12,7 @@ import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -55,8 +54,7 @@ async function createVerbositySandbox(
 }
 
 async function assertJsonFindings(root: string, commandArguments: readonly string[]): Promise<void> {
-    const result = await runGspot(root, [...commandArguments, '--json']);
-    const json = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const json = parseRunResult(await runGspot(root, [...commandArguments, '--json']));
     expect(json.code, json.stdout + json.stderr).toBe(1);
     expect(
         json.report.checks.map(({ check, status, findings }) => ({ check, status, count: findings.length })),

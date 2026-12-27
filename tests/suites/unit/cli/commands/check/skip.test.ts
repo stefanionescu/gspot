@@ -1,9 +1,8 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 const TYPESCRIPT_CHECK = {
@@ -30,7 +29,7 @@ test('--skip repeats, takes commas, and leaves the paths after it as paths', asy
         'sandbox/three',
         '--json',
     ]);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     const kept = report.checks.filter(({ check }) => ids.includes(check));
     expect(kept.map(({ check }) => check)).toStrictEqual(['sandbox/kept']);
     expect(kept[0]?.findings.map(({ message }) => message)).toStrictEqual(['selected.ts']);

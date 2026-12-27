@@ -3,7 +3,6 @@ import { join, basename } from 'node:path';
 import type { RunReport } from '#cli/types/engine.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -14,8 +13,14 @@ import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport, readSuppressionResults } from '#tests/setup/cli/commands.ts';
 
+import {
+    CLI_BIN,
+    parseRunResult,
+    listFindingRows,
+    parsePassingReport,
+    readSuppressionResults,
+} from '#tests/setup/cli/commands.ts';
 import {
     RUFF_SANDBOX,
     PYTEST_SAMPLE,
@@ -48,7 +53,7 @@ test.each(['basic', 'all'] as const)('Ruff reports a hardcoded secret only at le
         files: sourceFiles,
     });
     const checked = await run(root, ['check', 'settings.py', '--only', 'python/ruff', '--json']);
-    const report = runReportSchema.parse(JSON.parse(checked.stdout));
+    const report = parseRunResult(checked).report;
     const code = level === 'all' ? 1 : 0;
     expect([checked.code, report.exitCode]).toStrictEqual([code, code]);
     expect(report.checks).toMatchObject([
@@ -78,7 +83,7 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
     const command = ['--only', 'python/ruff', '--json'];
     const failed = await run(root, ['check', 'app/tests/test_example.py', ...command]);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    const failedRows = listFindingRows(runReportSchema.parse(JSON.parse(failed.stdout)));
+    const failedRows = listFindingRows(parseRunResult(failed).report);
     expect(failedRows).toStrictEqual([{ file: 'app/tests/test_example.py', line: 6, rule: 'PT001' }]);
     await writeFile(
         join(root, 'app/tests/test_example.py'),
@@ -90,7 +95,7 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
         await writeFile(join(root, path), '"""An assertion example."""\n\nassert True\n');
     const rootAssertion = await run(root, ['check', 'app/__init__.py', ...command]);
     expect(rootAssertion.code, rootAssertion.stderr).toBe(1);
-    const rootAssertionRows = listFindingRows(runReportSchema.parse(JSON.parse(rootAssertion.stdout)));
+    const rootAssertionRows = listFindingRows(parseRunResult(rootAssertion).report);
     expect(rootAssertionRows).toStrictEqual([{ file: 'app/__init__.py', line: 3, rule: 'S101' }]);
 });
 
@@ -114,7 +119,7 @@ quotes = "double"
     });
 
     const unformatted = await run(root, ['check', 'sample.py', '--only', 'python/ruff-format', '--json']);
-    const unformattedChecks = runReportSchema.parse(JSON.parse(unformatted.stdout)).checks;
+    const unformattedChecks = parseRunResult(unformatted).report.checks;
     expect(
         unformattedChecks.flatMap(({ findings }) => findings.map(({ file, fixable }) => ({ file, fixable }))),
     ).toStrictEqual([{ file: 'sample.py', fixable: true }]);
@@ -163,13 +168,13 @@ requires-python = "${requires}"
     const command = ['check', '--only', 'python/ruff', '--json'];
     const checked = await run(root, command);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
-    const checkedScopes = listScopeRules(runReportSchema.parse(JSON.parse(checked.stdout)));
+    const checkedScopes = listScopeRules(parseRunResult(checked).report);
     expect(checkedScopes).toStrictEqual(
         Object.fromEntries(RUFF_VERSION_CASES.map(({ scope, rules }) => [scope, { status: 'failed', rules }])),
     );
     const fixed = await run(root, [...command, '--fix']);
     expect(fixed.code, fixed.stdout + fixed.stderr).toBe(1);
-    const fixedScopes = listScopeRules(runReportSchema.parse(JSON.parse(fixed.stdout)));
+    const fixedScopes = listScopeRules(parseRunResult(fixed).report);
     expect(fixedScopes).toStrictEqual({
         '': { status: 'failed', rules: ['FA100', 'FA100', 'FA100', 'FA100'] },
         legacy: { status: 'failed', rules: ['UP035', 'FA100', 'UP006', 'FA100', 'UP006'] },
@@ -194,7 +199,7 @@ test('Ruff from the installed environment reports a staged Python finding while 
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'python/ruff', '--json'];
     const staged = await spawnCommand([...command, '--staged'], options);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(staged.stdout)).checks).toMatchObject([
+    expect(parseRunResult(staged).report.checks).toMatchObject([
         {
             check: 'python/ruff',
             status: 'failed',
@@ -206,9 +211,7 @@ test('Ruff from the installed environment reports a staged Python finding while 
     ]);
     const working = await spawnCommand(command, options);
     expect(working.code, working.stdout + working.stderr).toBe(0);
-    expect(runReportSchema.parse(JSON.parse(working.stdout)).checks).toMatchObject([
-        { check: 'python/ruff', status: 'passed' },
-    ]);
+    expect(parseRunResult(working).report.checks).toMatchObject([{ check: 'python/ruff', status: 'passed' }]);
 });
 
 test('Ruff reports a function past the default parameter limit', async () => {
@@ -223,7 +226,7 @@ test('Ruff reports a function past the default parameter limit', async () => {
     });
     const result = await run(root, ['check', file, '--only', 'python/ruff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const resultRows = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
+    const resultRows = listFindingRows(parseRunResult(result).report);
     expect(resultRows.filter(({ rule }) => rule === finding.rule)).toStrictEqual([{ file, ...finding }]);
 });
 
@@ -273,7 +276,7 @@ test('--fix keeps a side-effect import, and a suppression at level basic', async
     });
     const fixed = await run(root, ['check', 'sample.py', '--only', 'python/ruff', '--fix', '--json']);
     expect(await readFile(join(root, 'sample.py'), 'utf8')).toBe(source);
-    const fixedChecks = runReportSchema.parse(JSON.parse(fixed.stdout)).checks;
+    const fixedChecks = parseRunResult(fixed).report.checks;
     expect(fixedChecks.flatMap(({ findings }) => findings.map(({ rule }) => rule))).toStrictEqual(['F401']);
 });
 
@@ -293,7 +296,7 @@ test('Ruff accepts assert in custom test files and reports it on paths that test
     const check = 'python/ruff';
     const result = await run(root, ['check', '--only', check, '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const { checks } = runReportSchema.parse(JSON.parse(result.stdout));
+    const { checks } = parseRunResult(result).report;
     expect(checks).toMatchObject([{ check, scope: '', status: 'failed', fileCount: 3 }]);
     expect(
         checks

@@ -5,13 +5,12 @@ import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { rm, writeFile, appendFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { UNREAD_ARGUMENT_SCRIPTS, ARGUMENT_READING_LIBRARY } from '#tests/config/commands/check.ts';
@@ -20,8 +19,7 @@ const CHECKS = 'docs/missing-paths,bash/unread-arguments';
 
 async function listStagedFindings(root: string, paths: string[]): Promise<string[]> {
     runGitStep(root, ['add', ...paths]);
-    const result = await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']);
-    const run = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const run = parseRunResult(await runGspot(root, ['check', '--staged', '--only', CHECKS, '--json']));
     return run.report.checks.flatMap(({ findings }) => findings.map(({ file }) => file)).toSorted(compareText);
 }
 

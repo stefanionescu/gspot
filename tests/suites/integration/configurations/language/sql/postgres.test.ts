@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
-import { parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     OFFSET_SQL,
@@ -33,7 +32,7 @@ async function lintPostgres(source: string) {
     });
     const result = await run(root, ['check', 'query.sql', '--only', 'sql/sqlfluff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed', fileCount: 1 }]);
     return report.checks.flatMap(({ findings }) =>
         findings.map(({ file, rule, line, column }) => [file, rule, line, column]),
@@ -85,7 +84,7 @@ test('only the undeclared name in the same join triggers RF02', async () => {
     });
     const result = await run(root, ['check', '--only', 'sql/sqlfluff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed' }]);
     const refs = report.checks.flatMap((check) => check.findings.filter((f) => f.rule === 'RF02'));
     expect(refs.map((f) => f.column)).toStrictEqual([
@@ -103,7 +102,7 @@ test('only zero offsets without a row limit pass AM09, including nested queries'
     });
     const result = await run(root, ['check', '--only', 'sql/sqlfluff', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed' }]);
     const offsets = report.checks.flatMap((check) => check.findings.filter((f) => f.rule === 'AM09'));
     expect(offsets.map((f) => f.line)).toStrictEqual([2, 3, 4, 5, 6]);
@@ -120,7 +119,7 @@ test('SQLFluff fixes SQL between savepoints and still reports malformed savepoin
     });
     const result = await run(root, ['check', '--only', 'sql/sqlfluff', '--fix', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([{ check: 'sql/sqlfluff', scope: '', status: 'failed' }]);
     expect(report.checks.flatMap((check) => check.findings.map((f) => [f.file, f.rule]))).toStrictEqual([
         ['bad.sql', 'PRS'],

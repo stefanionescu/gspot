@@ -1,7 +1,6 @@
 import { test, expect } from 'bun:test';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each([
@@ -17,7 +16,7 @@ test.each([
     });
     const result = await runGspot(sandbox.path, ['check', ...commandArguments, '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     const syntax = report.checks.flatMap(({ check, scope, status, findings }) =>
         findings
             .filter(({ rule }) => rule === 'syntax' && check.startsWith('postgres/'))

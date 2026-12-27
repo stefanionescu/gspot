@@ -3,7 +3,6 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import type { LinkFailure } from '#tests/types/integration.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -11,15 +10,16 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { LINK_PAGE, ROOT_LINK_FILES, LINK_SCOPE_TABLES } from '#tests/config/integration/general.ts';
 
 async function assertLinkFailures(root: string, checkId: string, failures: readonly LinkFailure[]): Promise<void> {
-    const checkedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', checkId, '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
+    const checked = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', checkId, '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(failures.length === 0 ? 0 : 1);
     expect(checked.report.checks).toMatchObject(
         ['', 'app'].map((scope) => {
@@ -108,11 +108,12 @@ test('docs/lychee reads a root-relative link from the repository root, and leave
         { check: 'docs/lychee', scope: 'web' },
     ]);
     await writeFile(join(sandbox.path, 'root.md'), '# Links\n\nRead [the setup guide](/guides/missing.md).\n');
-    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
+    const failed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, ...command], {
+            cwd: sandbox.path,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
         matchFields({ file: 'root.md', line: 3, column: 6 }),
@@ -132,10 +133,11 @@ test('docs/lychee passes a link that leaves the repository root, and still repor
         join(sandbox.path, 'root.md'),
         '# Links\n\nRead [gone](gone.md) and [old](../../../v0.1.0/README.md).\n',
     );
-    const checkedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'docs/lychee', '--json'], {
-        cwd: sandbox.path,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
+    const checked = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'docs/lychee', '--json'], {
+            cwd: sandbox.path,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(checked.report.checks.flatMap(({ findings }) => findings)).toMatchObject([{ file: 'root.md', line: 3 }]);
 });

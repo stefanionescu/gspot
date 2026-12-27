@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
+import { parseRunResult } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
@@ -55,7 +55,7 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
     await writeFile(join(root, 'scripts/second.sh'), firstScript.replaceAll('count_first', 'count_second'));
     const copiedScript = await run(root, command);
     expect(copiedScript.code, copiedScript.stdout + copiedScript.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(copiedScript.stdout)).checks).toMatchObject([
+    expect(parseRunResult(copiedScript).report.checks).toMatchObject([
         {
             check: 'structure/jscpd',
             status: 'failed',
@@ -73,7 +73,7 @@ test('structure/jscpd reports a copied Bash function on the second file and igno
     await writeFile(join(root, 'scripts/second.sh'), '#!/usr/bin/env bash\nprintf "Independent task\\n"\n');
     const corrected = await run(root, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    const correctedChecks = parseRunResult(corrected).report.checks;
     expect(correctedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
 });
 
@@ -88,7 +88,7 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
     });
     const imports = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(imports.code, imports.stdout + imports.stderr).toBe(0);
-    const importChecks = runReportSchema.parse(JSON.parse(imports.stdout)).checks;
+    const importChecks = parseRunResult(imports).report.checks;
     expect(importChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     const logic = Array.from(
         { length: 20 },
@@ -101,7 +101,7 @@ test('structure/jscpd skips an import list that two TypeScript files share and r
         );
     const copied = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(copied.code, copied.stdout + copied.stderr).toBe(1);
-    const copiedChecks = runReportSchema.parse(JSON.parse(copied.stdout)).checks;
+    const copiedChecks = parseRunResult(copied).report.checks;
     expect(copiedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] }]);
 });
 
@@ -116,7 +116,7 @@ test('structure/jscpd skips shared Python imports and reports duplicated executa
     });
     const imports = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(imports.code, imports.stdout + imports.stderr).toBe(0);
-    const importChecks = runReportSchema.parse(JSON.parse(imports.stdout)).checks;
+    const importChecks = parseRunResult(imports).report.checks;
     expect(importChecks).toMatchObject([{ check: 'structure/jscpd', status: 'passed', findings: [] }]);
     for (const name of ['first', 'second']) {
         await writeFile(
@@ -126,7 +126,7 @@ test('structure/jscpd skips shared Python imports and reports duplicated executa
     }
     const copied = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(copied.code, copied.stdout + copied.stderr).toBe(1);
-    const copiedChecks = runReportSchema.parse(JSON.parse(copied.stdout)).checks;
+    const copiedChecks = parseRunResult(copied).report.checks;
     expect(copiedChecks).toMatchObject([{ check: 'structure/jscpd', status: 'failed', findings: [{ rule: 'clone' }] }]);
 });
 
@@ -138,6 +138,6 @@ test('structure/jscpd reads the file that the ! path of an ignore puts back, and
     });
     const result = await run(root, ['check', '--only', 'structure/jscpd', '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const resultChecks = runReportSchema.parse(JSON.parse(result.stdout)).checks;
+    const resultChecks = parseRunResult(result).report.checks;
     expect(resultChecks.flatMap((check) => check.findings)).toMatchObject([...findings]);
 });

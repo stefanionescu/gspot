@@ -1,14 +1,13 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { COMMAND_PLAYBOOK } from '#tests/config/setup/configurations.ts';
-import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { ANSIBLE_CONFIG, ANSIBLE_SANDBOX, ANSIBLE_PLAYBOOK } from '#tests/config/integration/infrastructure.ts';
 
 const hasAnsibleLintBuild = findMissingBuild(getTool(readConfigurations().values(), 'ansible-lint')) === undefined;
@@ -41,7 +40,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         });
 
         const failedOutput = await run(root, ANSIBLE_LINT_CHECK);
-        const failed = runReportSchema.parse(JSON.parse(failedOutput.stdout));
+        const failed = parseRunResult(failedOutput).report;
         expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
         expect(failed.checks.map(({ scope }) => scope)).toStrictEqual(['', 'app']);
         expect(listFindingRows(failed)).toStrictEqual([
@@ -67,7 +66,7 @@ describe.skipIf(!hasAnsibleLintBuild)('ansible-lint', () => {
         });
 
         const checkedOutput = await run(root, ANSIBLE_LINT_CHECK);
-        const checked = runReportSchema.parse(JSON.parse(checkedOutput.stdout));
+        const checked = parseRunResult(checkedOutput).report;
         expect(checked.exitCode, JSON.stringify(checked)).toBe(1);
         expect(listFindingRows(checked)).toStrictEqual([
             { file: 'deploy/site.yml', line: 6, rule: 'fqcn[action-core]' },

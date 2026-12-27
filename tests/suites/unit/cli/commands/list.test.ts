@@ -2,14 +2,13 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { compareText } from '#cli/system/text/order.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { refuseDownloads } from '#tests/setup/system/fakes.ts';
 import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { LIST_SCOPE_SETTINGS } from '#tests/config/commands/lookup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
+import { runGspot, parseRunResult, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { settingOutputSchema, settingsListOutputSchema, configurationsListOutputSchema } from '#tests/schemas/setup.ts';
 
 test('list shows selected and available configurations', async () => {
@@ -217,7 +216,7 @@ test('list, explain and a check agree on a stricter SQL cap and inherited test p
     const check = 'structure/long-files';
     const checked = await runGspot(sandbox.path, ['check', '--only', check, '--json']);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
-    const rows = runReportSchema.parse(JSON.parse(checked.stdout)).checks;
+    const rows = parseRunResult(checked).report.checks;
     expect(rows).toMatchObject([
         { check, status: 'failed', fileCount: 2, findings: [{ file: 'pkg/over.sql', line: 1 }] },
     ]);

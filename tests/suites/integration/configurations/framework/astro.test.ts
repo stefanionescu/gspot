@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { doctorOutputSchema } from '#tests/schemas/setup.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -9,9 +8,9 @@ import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { ASTRO_PAGE, ASTRO_PAGE_PATH } from '#tests/config/integration/components.ts';
 import { ANSWER_MODULE, COMPONENT_TSCONFIG } from '#tests/config/integration/general.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 const installedSandbox = createSharedSandbox({
     configurations: ['typescript', 'astro', 'format'],
@@ -47,11 +46,12 @@ test('ESLint, astro check, and Prettier each report a finding in one Astro proje
         { status: 'failed', findings: [{ file: ASTRO_PAGE_PATH, line: 2, column: 7, rule: 'ts(2322)' }] },
     ]);
     await writeFile(join(root, ASTRO_PAGE_PATH), ASTRO_PAGE.replace('<h1>{title}</h1>', '<h1>{title}</h1   >'));
-    const looseOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const loose = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
     );
-    const loose = { ...looseOutput, report: runReportSchema.parse(JSON.parse(looseOutput.stdout)) };
     expect(loose.code, loose.stdout + loose.stderr).toBe(1);
     expect(loose.report.checks[0]!.findings.map(({ file }) => file)).toStrictEqual([ASTRO_PAGE_PATH]);
     const fixed = await spawnCommand([process.execPath, CLI_BIN, 'check', '--fix', '--only', 'format/prettier'], {

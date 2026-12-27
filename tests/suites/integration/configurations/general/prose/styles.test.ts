@@ -2,14 +2,13 @@ import { join, posix } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import type { FindingRow } from '#tests/types/setup.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { TYPO } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { test, expect, afterAll, describe, beforeAll } from 'bun:test';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
-import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     STYLE_CASES,
@@ -35,12 +34,12 @@ test('at level all, Vale skips ESLint and Stylelint directives and checks ordina
     });
     const failed = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    const failedRows = listFindingRows(runReportSchema.parse(JSON.parse(failed.stdout)));
+    const failedRows = listFindingRows(parseRunResult(failed).report);
     expect(failedRows).toStrictEqual([{ file: 'source.ts', line: 5, rule: 'gspot.em-dashes' }]);
     await writeFile(join(root, 'source.ts'), '// Punctuation stays checked.\n');
     const corrected = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    const correctedChecks = parseRunResult(corrected).report.checks;
     expect(correctedChecks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
 
@@ -55,7 +54,7 @@ test("Vale's version-range rule accepts a minimum version and reports vague rang
 
     const ranges = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(ranges.code, ranges.stdout + ranges.stderr).toBe(1);
-    const rangeRows = listFindingRows(runReportSchema.parse(JSON.parse(ranges.stdout)));
+    const rangeRows = listFindingRows(parseRunResult(ranges).report);
     expect(rangeRows.filter(({ rule }) => rule === 'gspot.version-range')).toStrictEqual(
         [4, 5, 6].map((line) => ({ file: 'versions.md', line, rule: 'gspot.version-range' })),
     );
@@ -74,7 +73,7 @@ test("Vale's heading-case rule accepts a reviewed product name and reports title
     });
     const headings = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(headings.code, headings.stdout + headings.stderr).toBe(1);
-    const headingRows = listFindingRows(runReportSchema.parse(JSON.parse(headings.stdout)));
+    const headingRows = listFindingRows(parseRunResult(headings).report);
     expect(headingRows).toStrictEqual(
         [2, 5, 11].map((line) => ({ file: 'guide.md', line, rule: 'gspot.heading-case' })),
     );
@@ -92,7 +91,7 @@ describe('with every style sample in one Vale run', () => {
         };
         resources.use(await writeSandboxChanges(sandbox, { files }));
         const result = await sandbox.run(sandbox.root, ['check', '--only', 'prose/vale', '--json']);
-        findings = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
+        findings = listFindingRows(parseRunResult(result).report);
     });
 
     afterAll(() => resources.disposeAsync());
@@ -121,12 +120,12 @@ test('prose/vale at level all runs the gspot package rules without the Microsoft
     const expected = PACKAGE_STYLE_CASES.flatMap(({ findings }) =>
         findings.map(([line, rule]) => ({ file: path, line, rule })),
     );
-    const checkedRows = listFindingRows(runReportSchema.parse(JSON.parse(checked.stdout)));
+    const checkedRows = listFindingRows(parseRunResult(checked).report);
     expect(checkedRows).toStrictEqual(expected);
     await writeFile(join(root, path), '# Guide\n\nRead the guide.\n');
     const corrected = await run(root, ['check', path, '--only', 'prose/vale', '--json']);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const { checks } = runReportSchema.parse(JSON.parse(corrected.stdout));
+    const { checks } = parseRunResult(corrected).report;
     expect(checks).toMatchObject([{ scope: '', status: 'passed', findings: [] }]);
 });
 
@@ -145,11 +144,9 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
     const result = await run(root, command);
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(
-        runReportSchema
-            .parse(JSON.parse(result.stdout))
-            .checks.flatMap(({ check, findings }) =>
-                findings.map(({ file, line, rule }) => ({ check, file, line, rule })),
-            ),
+        parseRunResult(result).report.checks.flatMap(({ check, findings }) =>
+            findings.map(({ file, line, rule }) => ({ check, file, line, rule })),
+        ),
     ).toStrictEqual([{ check: 'spelling/typos', file: posix.join(scope, 'guide.md'), line: 5, rule: undefined }]);
     await writeFile(
         join(root, scope, 'guide.md'),
@@ -164,7 +161,7 @@ test('Vale accepts the words listed in gspot.toml, and typos reports the misspel
     await writeFile(join(root, scope, 'guide.md'), '# Guide\n\nWe shipped this change last week.\n');
     const report = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(report.code, report.stdout + report.stderr).toBe(1);
-    const parsed = runReportSchema.parse(JSON.parse(report.stdout));
+    const parsed = parseRunResult(report).report;
     expect(listFindingRows(parsed)).toContainEqual({
         file: posix.join(scope, 'guide.md'),
         line: 3,
@@ -183,7 +180,7 @@ test('Vale accepts passive code comments and reports passive prose in Markdown',
     });
     const passive = await run(root, ['check', '--only', 'prose/vale', '--json']);
     expect(passive.code, passive.stdout + passive.stderr).toBe(1);
-    const passiveRows = listFindingRows(runReportSchema.parse(JSON.parse(passive.stdout)));
+    const passiveRows = listFindingRows(parseRunResult(passive).report);
     expect(passiveRows.filter(({ file }) => file === 'source.ts')).toStrictEqual([]);
     expect(passiveRows.filter(({ rule }) => rule === 'Google.Passive')).toStrictEqual([
         { file: 'guide.md', line: 3, rule: 'Google.Passive' },
@@ -198,7 +195,7 @@ test('prose/commit-message reports the word rules in a new commit message, and s
     const command = ['check', '--hook', 'commit-msg', '--json', '--', message];
     const result = await run(root, command);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     const findings = report.checks.find(({ check }) => check === 'prose/commit-message')?.findings ?? [];
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['gspot.modals', 'gspot.marketing']);
     expect(findings.every(({ message: text }) => text.startsWith('Line 3:'))).toBe(true);

@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -12,8 +11,8 @@ import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { test, expect, describe, beforeAll, beforeEach } from 'bun:test';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { COMMIT_MESSAGES, UNTYPED_MESSAGE_RULES } from '#tests/config/integration/general.ts';
 
 async function assertDraftCheck(root: string, draft: string, rules: string[] = []): Promise<void> {
@@ -23,7 +22,7 @@ async function assertDraftCheck(root: string, draft: string, rules: string[] = [
         env: { ...GSPOT_ENVIRONMENT },
     });
     expect(checked.code, checked.stdout + checked.stderr).toBe(rules.length === 0 ? 0 : 1);
-    const report = runReportSchema.parse(JSON.parse(checked.stdout));
+    const report = parseRunResult(checked).report;
     expect(report.checks).toMatchObject([
         { check: 'commits/commitlint', status: rules.length === 0 ? 'passed' : 'failed' },
     ]);
@@ -115,7 +114,7 @@ describe('a repository with the commit hooks installed', () => {
         const { base, pushed } = await commitInvalidMessage(root);
         const range = await installedSandbox().run(root, [...command, '--base', base]);
         expect(range.code, range.stdout + range.stderr).toBe(1);
-        const { checks } = runReportSchema.parse(JSON.parse(range.stdout));
+        const { checks } = parseRunResult(range).report;
         expect(checks).toMatchObject([{ check: 'commits/commitlint-pushed', status: 'failed' }]);
         const { findings } = checks[0]!;
         expect(findings.map(({ rule }) => rule)).toStrictEqual([...UNTYPED_MESSAGE_RULES]);

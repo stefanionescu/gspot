@@ -2,13 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {
@@ -146,9 +145,9 @@ test('ignore takes the fingerprint of one finding of a command check whose findi
     const ignored = await runGspot(sandbox.path, ['ignore', 'project/tokens', '--rule', 'accepted', ...reason]);
     expect(ignored.code, ignored.stdout + ignored.stderr).toBe(0);
     const result = await runGspot(sandbox.path, ['check', '--only', 'project/tokens', '--json']);
-    const fingerprints = runReportSchema
-        .parse(JSON.parse(result.stdout))
-        .checks.flatMap(({ findings }) => findings.map(({ fingerprint }) => fingerprint));
+    const fingerprints = parseRunResult(result).report.checks.flatMap(({ findings }) =>
+        findings.map(({ fingerprint }) => fingerprint),
+    );
     expect(fingerprints).toStrictEqual(['kept']);
 });
 
@@ -183,7 +182,7 @@ test('accepting the printed import ID leaves the second permission visible', asy
     const command = ['check', '--only', check, '--json'];
     const first = await runGspot(sandbox.path, command);
     expect(first.code, first.stdout + first.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(first.stdout));
+    const report = parseRunResult(first).report;
     const id = report.checks[0]?.findings[0]?.fingerprint;
     expect(id).toBe('import-rule:core->store');
     const ignore = ['ignore', check, '--reason', 'Store calls only', '--rule'];
@@ -193,7 +192,7 @@ test('accepting the printed import ID leaves the second permission visible', asy
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
     const again = await runGspot(sandbox.path, command);
     expect(again.code, again.stdout + again.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(again.stdout)).checks).toMatchObject([
+    expect(parseRunResult(again).report.checks).toMatchObject([
         { check, status: 'failed', findings: [{ fingerprint: 'import-rule:core->app' }] },
     ]);
 });

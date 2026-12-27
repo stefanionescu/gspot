@@ -6,7 +6,6 @@ import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -16,8 +15,8 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -79,7 +78,7 @@ test.each(['working tree', 'index', 'both'])(
         const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
         const output = await spawnCommand(command, options);
         expect(output.code).toBe(1);
-        const report = runReportSchema.parse(JSON.parse(output.stdout));
+        const report = parseRunResult(output).report;
         expect(report.comparison).toStrictEqual({ content: 'working-tree', reference: 'HEAD' });
         assertSecretFindings(
             report.checks.find((row) => row.check === 'secrets/gitleaks-staged'),
@@ -93,7 +92,7 @@ test.each(['working tree', 'index', 'both'])(
         });
         const filtered = await spawnCommand([...command, 'identity.py'], options);
         expect(filtered.code).toBe(1);
-        const subset = runReportSchema.parse(JSON.parse(filtered.stdout));
+        const subset = parseRunResult(filtered).report;
         const stagedCheck = subset.checks.find((row) => row.check === 'secrets/gitleaks-staged');
         expect(stagedCheck).toMatchObject({
             status: 'failed',
@@ -112,7 +111,7 @@ test('--base keeps findings from an earlier commit after the working copy remove
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(output.code, output.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const report = parseRunResult(output).report;
     assertSecretFindings(
         report.checks.find((row) => row.check === 'secrets/gitleaks-pushed'),
         output.stdout + output.stderr,
@@ -131,7 +130,7 @@ test('gitleaks reports both staged secrets, hides the tokens, and passes after t
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const staged = await spawnCommand(command, options);
     expect(staged.code, staged.stdout + staged.stderr).toBe(1);
-    const stagedChecks = runReportSchema.parse(JSON.parse(staged.stdout)).checks;
+    const stagedChecks = parseRunResult(staged).report.checks;
     assertSecretFindings(stagedChecks[0], staged.stdout + staged.stderr, '');
     await createFileTree(sandbox.path, FIXED_SECRET_FILES);
     runGitStep(sandbox.path, ['add', '-A']);

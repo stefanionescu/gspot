@@ -5,7 +5,6 @@ import { openSession } from '#cli/engine/session.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
@@ -15,8 +14,8 @@ import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { expandCommand } from '#cli/engine/run/tool-runs/placeholders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { parseCommandFindings } from '#cli/engine/run/tool-runs/output.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     SYNTAX_FILES,
@@ -37,7 +36,7 @@ test('ShellCheck reports a finding in a filename that starts with a dash', async
         env: { ...GSPOT_ENVIRONMENT },
     });
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(result.stdout)).checks).toMatchObject([
+    expect(parseRunResult(result).report.checks).toMatchObject([
         { status: 'failed', fileCount: 2, findings: [{ file: '-f.sh', line: 2, rule: 'SC2086' }] },
     ]);
 });
@@ -72,7 +71,7 @@ load_helper() { :; }
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
     });
-    const report = runReportSchema.parse(JSON.parse(checked.stdout));
+    const report = parseRunResult(checked).report;
     const code = row.findings.length === 0 ? 0 : 1;
     expect([checked.code, report.exitCode]).toStrictEqual([code, code]);
     expect(report.checks).toMatchObject([
@@ -93,18 +92,16 @@ test('ShellCheck reports dialect findings by shebang', async () => {
     const dialects = await spawnCommand(command, options);
     expect(dialects.code, dialects.stdout + dialects.stderr).toBe(1);
     expect(
-        runReportSchema
-            .parse(JSON.parse(dialects.stdout))
-            .checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule })))
+        parseRunResult(dialects)
+            .report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule })))
             .toSorted((left, right) => compareText(left.file, right.file)),
     ).toStrictEqual([...SHELLCHECK_DIALECT_FINDINGS]);
     await createFileTree(sandbox.path, DIALECT_FIXES);
     const corrected = await spawnCommand(command, options);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(
-        runReportSchema
-            .parse(JSON.parse(corrected.stdout))
-            .checks.filter(({ check }) => check === 'bash/shellcheck')
+        parseRunResult(corrected)
+            .report.checks.filter(({ check }) => check === 'bash/shellcheck')
             .map(({ scope, status, fileCount, findings }) => ({ scope, status, fileCount, findings })),
     ).toStrictEqual([
         { scope: '', status: 'passed', fileCount: 2, findings: [] },
@@ -144,12 +141,12 @@ test.skipIf(isWindows)('bash/zsh-syntax accepts clean files and reports a syntax
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const clean = await spawnCommand(command, options);
     expect(clean.code, clean.stdout + clean.stderr).toBe(0);
-    const cleanChecks = runReportSchema.parse(JSON.parse(clean.stdout)).checks;
+    const cleanChecks = parseRunResult(clean).report.checks;
     expect(cleanChecks).toMatchObject([{ status: 'passed', fileCount: 2, findings: [] }]);
     await writeFile(join(sandbox.path, 'script.zsh'), 'if then\n');
     const broken = await spawnCommand(command, options);
     expect(broken.code, broken.stdout + broken.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(broken.stdout)).checks).toMatchObject([
+    expect(parseRunResult(broken).report.checks).toMatchObject([
         {
             check: 'bash/zsh-syntax',
             status: 'failed',
@@ -167,14 +164,14 @@ test('shfmt reports a syntax error as a finding and passes after the script is r
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shfmt', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const failedOutput = await spawnCommand(command, options);
-    const failed = runReportSchema.parse(JSON.parse(failedOutput.stdout));
+    const failed = parseRunResult(failedOutput).report;
     expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
     expect(failed.checks).toMatchObject([
         { status: 'failed', findings: [{ file: 'broken script.sh', line: 1, column: 1, fixable: false }] },
     ]);
     await writeFile(join(sandbox.path, 'broken script.sh'), 'echo example\n');
     const correctionOutput = await spawnCommand(command, options);
-    const correction = runReportSchema.parse(JSON.parse(correctionOutput.stdout));
+    const correction = parseRunResult(correctionOutput).report;
     expect(correction.exitCode, JSON.stringify(correction)).toBe(0);
     expect(correction.checks).toMatchObject([{ status: 'passed', findings: [] }]);
 });
@@ -211,10 +208,10 @@ test.each([
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shfmt', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const brokenOutput = await spawnCommand(command, options);
-    const broken = runReportSchema.parse(JSON.parse(brokenOutput.stdout));
+    const broken = parseRunResult(brokenOutput).report;
     expect(broken.exitCode, JSON.stringify(broken)).toBe(1);
     const correctionOutput = await spawnCommand([...command, '--fix'], options);
-    const correction = runReportSchema.parse(JSON.parse(correctionOutput.stdout));
+    const correction = parseRunResult(correctionOutput).report;
     expect(correction.exitCode, JSON.stringify(correction)).toBe(0);
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(fixed);
     const verifiedOutput = await spawnCommand(command, options);

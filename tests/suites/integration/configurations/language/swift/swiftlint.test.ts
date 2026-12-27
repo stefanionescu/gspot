@@ -4,7 +4,6 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
@@ -17,7 +16,7 @@ import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     CAST_SWIFT,
@@ -66,7 +65,7 @@ test.skipIf(!hasSwiftlintBuild).each([...XCTEST_SCOPES])(
         const options = { cwd: root, env: { ...GSPOT_ENVIRONMENT } };
         const broken = await spawnCommand(command, options);
         expect(broken.code, broken.stdout + broken.stderr).toBe(1);
-        const brokenRows = listFindingRows(runReportSchema.parse(JSON.parse(broken.stdout)));
+        const brokenRows = listFindingRows(parseRunResult(broken).report);
         expect(brokenRows).toStrictEqual([
             { file: `${prefix}Sources/Value.swift`, line: 2, rule: 'force_unwrapping' },
             { file: `${prefix}Sources/Value.swift`, line: 2, rule: 'no_magic_numbers' },
@@ -168,7 +167,7 @@ test.skipIf(!hasSwiftlintBuild)(
             { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
         );
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        expect(runReportSchema.parse(JSON.parse(corrected.stdout)).checks).toMatchObject([
+        expect(parseRunResult(corrected).report.checks).toMatchObject([
             { check: 'swift/swiftlint', scope: 'ios', status: 'passed', findings: [] },
         ]);
     },
@@ -219,11 +218,12 @@ test.skipIf(!hasSwiftlintBuild).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
             [SWIFTLINT_FILE_LENGTH_CASE.file]: SWIFTLINT_FILE_LENGTH_CASE.source,
         });
         await writeSandboxFiles(sandbox.path);
-        const resultOutput = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftlint', '--json'],
-            { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
+        const result = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftlint', '--json'], {
+                cwd: sandbox.path,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
         );
-        const result = { ...resultOutput, report: runReportSchema.parse(JSON.parse(resultOutput.stdout)) };
         expect(result.code, result.stdout + result.stderr).toBe(code);
         if (code === 0)
             expect(parsePassingReport(result).checks).toMatchObject([{ check: 'swift/swiftlint', scope: '' }]);

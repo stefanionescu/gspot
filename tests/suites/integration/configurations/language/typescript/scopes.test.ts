@@ -2,15 +2,14 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 
 import {
@@ -36,11 +35,12 @@ test.each([...LEVELS])(
                 }),
             },
         });
-        const brokenOutput = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+        const broken = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
         );
-        const broken = { ...brokenOutput, report: runReportSchema.parse(JSON.parse(brokenOutput.stdout)) };
         expect(broken.code, broken.stdout + broken.stderr).toBe(1);
         expect(broken.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
             { scope: '', status: 'passed' },
@@ -56,11 +56,12 @@ export const project = acceptedNumber;
 export function select(flag: boolean) { return flag ? 1 : 0; }
 `,
         );
-        const correctedOutput = await spawnCommand(
-            [process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'],
-            { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+        const corrected = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'typescript/tsc', '--json'], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
         );
-        const corrected = { ...correctedOutput, report: runReportSchema.parse(JSON.parse(correctedOutput.stdout)) };
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.report.checks).toStrictEqual([
             matchFields({ scope: '', status: 'passed', findings: [] }),

@@ -1,11 +1,10 @@
 import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
-import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
@@ -35,8 +34,9 @@ test('a staged Astro build resolves linked packages and builds HTML inside its d
         }
         remove(path, options);
     });
-    const resultOutput = await runGspot(sandbox.path, ['check', '--staged', '--only', 'site/build', '--json']);
-    const result = { ...resultOutput, report: runReportSchema.parse(JSON.parse(resultOutput.stdout)) };
+    const result = parseRunResult(
+        await runGspot(sandbox.path, ['check', '--staged', '--only', 'site/build', '--json']),
+    );
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(result.report.checks).toMatchObject([{ check: 'site/build', status: 'passed' }]);
     expect(built).toHaveLength(1);

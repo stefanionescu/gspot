@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildJsonSchema } from '#cli/settings/reference.ts';
+import { parseRunResult } from '#tests/setup/cli/commands.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
@@ -46,13 +46,13 @@ test('Taplo never downloads a schema named in a #:schema comment', async () => {
     const command = ['check', 'settings/schema.toml', '--only', 'toml/taplo', '--json'];
     const failed = await run(root, command);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    expect(runReportSchema.parse(JSON.parse(failed.stdout)).checks).toMatchObject([
+    expect(parseRunResult(failed).report.checks).toMatchObject([
         { check: 'toml/taplo', status: 'failed', findings: [{ file: 'settings/schema.toml', line: 2 }] },
     ]);
     await writeFile(join(root, 'settings/schema.toml'), `${directive}value = 1\n`);
     const corrected = await run(root, command);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    const correctedChecks = parseRunResult(corrected).report.checks;
     expect(correctedChecks).toMatchObject([{ check: 'toml/taplo', status: 'passed', findings: [] }]);
     expect(requests).toBe(0);
 });

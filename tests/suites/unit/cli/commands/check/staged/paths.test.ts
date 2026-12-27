@@ -2,8 +2,6 @@ import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import * as revision from '#cli/engine/copies/revision.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
@@ -12,6 +10,7 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('a staged check with nothing staged prints that and exits 0 without copying the index', async () => {
@@ -23,8 +22,7 @@ test('a staged check with nothing staged prints that and exits 0 without copying
     await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     using copies = spyOn(revision, 'copyRevision');
-    const result = await runGspot(sandbox.path, ['check', '--staged', '--json']);
-    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const checked = parseRunResult(await runGspot(sandbox.path, ['check', '--staged', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     expect(checked.report.checks).toStrictEqual([]);
     expect(checked.report.notes).toStrictEqual(['Nothing is staged.']);
@@ -65,7 +63,7 @@ test.each(['local.txt', 'tsconfig.json'])(
             for (const [file, value] of changes) await writeFile(join(sandbox.path, file), value);
             const result = await runGspot(sandbox.path, ['check', '--staged', '--only', id, '--json']);
             expect(result.code, result.stdout + result.stderr).toBe(0);
-            const report = runReportSchema.parse(JSON.parse(result.stdout));
+            const report = parseRunResult(result).report;
             expect(report.checks).toMatchObject([{ check: id, status: 'passed', fileCount: 1, findings: [] }]);
             expect(runGitStep(sandbox.path, ['write-tree'])).toBe(tree);
         }

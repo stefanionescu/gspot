@@ -1,13 +1,12 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { isMacos } from '#tests/setup/system/platform.ts';
 import { redirectCacheFolder } from '#tests/setup/cli/swift.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
@@ -33,7 +32,7 @@ test.skipIf(!isMacos)(
         const command = [process.execPath, CLI_BIN, 'check', '--only', 'swift/tests', '--json'];
         const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
         const failedOutput = await spawnCommand(command, options);
-        const failed = runReportSchema.parse(JSON.parse(failedOutput.stdout));
+        const failed = parseRunResult(failedOutput).report;
         expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
         expect(failed.checks).toMatchObject([
             {
@@ -57,7 +56,7 @@ test.skipIf(!isMacos)(
             ),
         );
         const correctedOutput = await spawnCommand(command, options);
-        const corrected = runReportSchema.parse(JSON.parse(correctedOutput.stdout));
+        const corrected = parseRunResult(correctedOutput).report;
         expect(corrected.exitCode, JSON.stringify(corrected)).toBe(0);
         expect(corrected.checks).toMatchObject([{ check: 'swift/tests', status: 'passed', findings: [] }]);
     },

@@ -3,13 +3,11 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { MISE_TRUST } from '#tests/config/setup/runner.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
-import { CLI_BIN, runGspot } from '#tests/setup/cli/commands.ts';
 import { SEARCH_COMMAND } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -20,6 +18,7 @@ import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { GSPOT_PATHS, MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CLI_BIN, runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 
 import {
     UNQUOTED_SCRIPT,
@@ -33,8 +32,7 @@ async function assertCloneHooks(source: string, environment: Record<string, stri
     const clone = join(cloneRoot.path, 'clone');
     runGitStep(source, ['clone', '--quiet', '--no-local', source, clone]);
     await writeRuntimePins(clone);
-    const uninstalledOutput = await runGspot(clone, ['check', '--only', 'bash/shellcheck', '--json']);
-    const uninstalled = { ...uninstalledOutput, report: runReportSchema.parse(JSON.parse(uninstalledOutput.stdout)) };
+    const uninstalled = parseRunResult(await runGspot(clone, ['check', '--only', 'bash/shellcheck', '--json']));
     expect(uninstalled.code, uninstalled.stdout + uninstalled.stderr).toBe(0);
     expect(uninstalled.report).toMatchObject({
         stages: ['commit', 'push'],

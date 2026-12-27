@@ -7,7 +7,6 @@ import { join, dirname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import type { ToolPackageManager } from '#cli/types/tools.ts';
 import type { NpmProject } from '#tests/types/integration.ts';
@@ -21,7 +20,6 @@ import { startNpmRegistry } from '#tests/setup/runner/npm-registry.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import prettierPackage from 'prettier/package.json' with { type: 'json' };
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import type { NpmRegistry, ToolProjectFiles } from '#tests/types/setup.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
 import { readRegistryEnvironment } from '#cli/tools/installers/npm/registry.ts';
@@ -29,6 +27,7 @@ import { chmod, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises'
 import { doctorOutputSchema, installOutputSchema } from '#tests/schemas/setup.ts';
 import { PNPM_WORKSPACE, SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
 import {
@@ -147,9 +146,7 @@ test.concurrent('a write of the generated files keeps a stale npm lockfile and i
     await writeEveryGeneratedFile(staleSession, openFileSystem(root));
     expect(await readFile(lockfilePath, 'utf8')).toBe(stale);
     const preview = await spawnCommand(generatedCheck, options);
-    const previewFindings = runReportSchema
-        .parse(JSON.parse(preview.stdout))
-        .checks.flatMap(({ findings }) => findings);
+    const previewFindings = parseRunResult(preview).report.checks.flatMap(({ findings }) => findings);
     expect(previewFindings.map(({ file, rule }) => ({ file, rule }))).toContainEqual({
         file: `${GSPOT_FOLDER}/${selectLockfileName('npm')}`,
         rule: 'changed',

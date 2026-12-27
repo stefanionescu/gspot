@@ -1,12 +1,11 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { PYPROJECT, GOOGLE_PYPROJECT } from '#tests/config/setup/languages.ts';
-import { listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     PYTHON_SANDBOX,
@@ -37,7 +36,7 @@ test('pydoclint finds the docstring style of each file and does not ask for type
     });
     const failed = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-    const failedReport = runReportSchema.parse(JSON.parse(failed.stdout));
+    const failedReport = parseRunResult(failed).report;
     expect(failedReport.checks.map(({ scope, status }) => [scope, status])).toStrictEqual([
         ['', 'failed'],
         ['app', 'failed'],
@@ -52,7 +51,7 @@ test('pydoclint finds the docstring style of each file and does not ask for type
         await writeFile(join(root, file), text.replace('amount', 'value'));
     const corrected = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-    const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+    const correctedChecks = parseRunResult(corrected).report.checks;
     expect(correctedChecks.map((check) => [check.scope, check.status, check.findings])).toStrictEqual([
         ['', 'passed', []],
         ['app', 'passed', []],
@@ -75,7 +74,7 @@ check-yield-types = true
     });
     const untyped = await run(root, PYDOCLINT_CHECK_ARGUMENTS);
     expect(untyped.code, untyped.stdout + untyped.stderr).toBe(1);
-    const untypedRows = listFindingRows(runReportSchema.parse(JSON.parse(untyped.stdout)));
+    const untypedRows = listFindingRows(parseRunResult(untyped).report);
     expect(untypedRows).toStrictEqual(
         [3, 15].flatMap((line) =>
             ['DOC109', 'DOC110', 'DOC105', 'DOC203'].map((rule) => ({ file: ARITHMETIC_MODULE_PATH, line, rule })),

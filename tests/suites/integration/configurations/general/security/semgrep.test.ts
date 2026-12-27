@@ -3,9 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
 import type { Sandbox } from '#tests/types/setup.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { BROKEN_IF_SCRIPT } from '#tests/config/setup/languages.ts';
@@ -13,6 +11,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
+import { parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 
 import {
     REPOSITORY_RULE,
@@ -45,13 +44,11 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         await using _sourceChange = await applyStagedSandboxChanges(sandbox, sourceFiles);
         const malformed = await sandbox.run(sandbox.root, ['check', '--only', 'security/semgrep', '--json']);
         expect(malformed.code, malformed.stdout + malformed.stderr).toBe(1);
-        expect(runReportSchema.parse(JSON.parse(malformed.stdout)).checks).toMatchObject([
-            ...MALFORMED_SEMGREP_RESULTS,
-        ]);
+        expect(parseRunResult(malformed).report.checks).toMatchObject([...MALFORMED_SEMGREP_RESULTS]);
         await writeFile(join(sandbox.root, 'scripts/café build.sh'), 'printf "%s\\n" ready\n');
         const corrected = await sandbox.run(sandbox.root, ['check', '--only', 'security/semgrep', '--json']);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+        const correctedChecks = parseRunResult(corrected).report.checks;
         expect(correctedChecks).toMatchObject([{ check: 'security/semgrep', status: 'passed', findings: [] }]);
     });
 
@@ -71,13 +68,13 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         await using _sourceChange = await applyStagedSandboxChanges(sandbox, sourceFiles);
         const own = await sandbox.run(sandbox.root, ['check', '--only', 'security/semgrep', '--json']);
         expect(own.code, own.stdout + own.stderr).toBe(1);
-        const ownReport = runReportSchema.parse(JSON.parse(own.stdout));
+        const ownReport = parseRunResult(own).report;
         expect(ownReport.checks).toMatchObject([{ check: 'security/semgrep', status: 'failed' }]);
         expect(listFindingRows(ownReport)).toStrictEqual([{ file: 'src/use.ts', line: 3, rule: 'test-no-double' }]);
         await writeFile(join(sandbox.root, 'src/use.ts'), 'export const four = 4;\n');
         const corrected = await sandbox.run(sandbox.root, ['check', '--only', 'security/semgrep', '--json']);
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
-        const correctedChecks = runReportSchema.parse(JSON.parse(corrected.stdout)).checks;
+        const correctedChecks = parseRunResult(corrected).report.checks;
         expect(correctedChecks).toMatchObject([{ check: 'security/semgrep', status: 'passed', findings: [] }]);
     });
 });

@@ -4,7 +4,6 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { randomUUID, generateKeyPair } from 'node:crypto';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -15,7 +14,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     DOCKER_SANDBOX,
@@ -59,7 +58,7 @@ test('Trivy checks each Dockerfile in its deepest scope and honors an ignore lim
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/trivy-config', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const failedOutput = await spawnCommand(command, options);
-    const failed = runReportSchema.parse(JSON.parse(failedOutput.stdout));
+    const failed = parseRunResult(failedOutput).report;
     expect(failed.exitCode, JSON.stringify(failed)).toBe(1);
     expect(
         failed.checks.map((check) => ({
@@ -71,7 +70,7 @@ test('Trivy checks each Dockerfile in its deepest scope and honors an ignore lim
     for (const path of ['Dockerfile', 'sibling/Dockerfile'])
         await writeFile(join(sandbox.path, path), ROOT_USER_DOCKERFILE.replace('USER root', 'USER node'));
     const correctedOutput = await spawnCommand(command, options);
-    const corrected = runReportSchema.parse(JSON.parse(correctedOutput.stdout));
+    const corrected = parseRunResult(correctedOutput).report;
     expect(corrected.exitCode, JSON.stringify(corrected)).toBe(0);
 });
 
@@ -97,14 +96,14 @@ test.each([...LEVELS])(
             expect(result.code, result.stdout + result.stderr).toBe(pins.length === 0 ? 0 : 1);
             if (pins.length === 0)
                 expect(parsePassingReport(result).checks).toMatchObject([{ check: 'docker/hadolint', scope }]);
-            const resultRows = listFindingRows(runReportSchema.parse(JSON.parse(result.stdout)));
+            const resultRows = listFindingRows(parseRunResult(result).report);
             expect(resultRows).toStrictEqual(
                 pins.map(([file, rule]) => ({ file: posix.join(scope, file), line: 2, rule })),
             );
             await writeFile(join(sandbox.path, dockerfile), DEBIAN_DOCKERFILE.replace('debian:12', 'debian:latest'));
             const unpinned = await spawnCommand(command, options);
             expect(unpinned.code, unpinned.stdout + unpinned.stderr).toBe(1);
-            const unpinnedRows = listFindingRows(runReportSchema.parse(JSON.parse(unpinned.stdout)));
+            const unpinnedRows = listFindingRows(parseRunResult(unpinned).report);
             expect(unpinnedRows).toStrictEqual([
                 { file: dockerfile, line: 1, rule: 'DL3007' },
                 ...pins.map(([, rule]) => ({ file: dockerfile, line: 2, rule })),
@@ -126,7 +125,7 @@ test('hadolint refuses a registry outside allowed_registries', async () => {
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const refused = await spawnCommand(command, options);
     expect(refused.code, refused.stdout + refused.stderr).toBe(1);
-    const refusedRows = listFindingRows(runReportSchema.parse(JSON.parse(refused.stdout)));
+    const refusedRows = listFindingRows(parseRunResult(refused).report);
     expect(refusedRows).toStrictEqual([{ file: 'Dockerfile', line: 1, rule: 'DL3026' }]);
     await writeFile(join(sandbox.path, 'Dockerfile'), source.replace('docker.io/library', 'registry.example.com'));
     const allowed = await spawnCommand(command, options);
@@ -158,7 +157,7 @@ describe('docker/trivy-image', () => {
     test.skipIf(!isAvailable)('reports a private key without printing it and passes the corrected image', async () => {
         const failed = await checkImage(tags[0]);
         expect(failed.code, failed.stdout + failed.stderr).toBe(1);
-        const findings = runReportSchema.parse(JSON.parse(failed.stdout)).checks.flatMap(({ findings }) => findings);
+        const findings = parseRunResult(failed).report.checks.flatMap(({ findings }) => findings);
         expect(findings[0]!.message).not.toContain('BEGIN RSA PRIVATE KEY');
         expect(findings).toMatchObject([
             {
@@ -175,7 +174,7 @@ describe('docker/trivy-image', () => {
     test.skipIf(!isAvailable)('reports a tool error for a broken Trivy configuration', async () => {
         const broken = await checkImage(tags[1], TRIVY_INVALID_CONFIG);
         expect(broken.code, broken.stdout + broken.stderr).toBe(2);
-        expect(runReportSchema.parse(JSON.parse(broken.stdout)).checks).toMatchObject([
+        expect(parseRunResult(broken).report.checks).toMatchObject([
             { status: 'error', note: expect.stringContaining('trivy failed (exit ') as string },
         ]);
     });

@@ -3,17 +3,16 @@ import { join, dirname } from 'node:path';
 import { parse } from '@decimalturn/toml-patch';
 import { UV_PROGRAM } from '#cli/config/system.ts';
 import { testdir, createFileTree } from 'testdirs';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
+import { parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 
 const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint')) === undefined;
@@ -65,7 +64,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     const command = [...gspotCommand, 'check', '--only', tutorial.check, '--json'];
     const rejected = await spawnCommand(command, { cwd: root, env: environment });
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
-    const rejectedRows = listFindingRows(runReportSchema.parse(JSON.parse(rejected.stdout)));
+    const rejectedRows = listFindingRows(parseRunResult(rejected).report);
     expect(rejectedRows).toStrictEqual([{ file: tutorial.sourcePath, line: tutorial.line, rule: tutorial.rule }]);
     assertCommitRejected(root, tutorial.rule, environment);
     runGitStep(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', tutorial.sourcePath]);

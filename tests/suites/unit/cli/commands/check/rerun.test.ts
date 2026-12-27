@@ -2,12 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
-import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { FIXED_TEXT, UNREPORTED_TEXT } from '#tests/config/commands/check.ts';
 
@@ -40,15 +39,9 @@ test('a rerun line quotes a check name and protects a path beginning with a dash
         'gspot.toml': buildSandboxSettings([], { tables }),
         '-entry.txt': 'input',
     });
-    const result = await runGspot(sandbox.path, [
-        'check',
-        '--only',
-        'project/check$literal',
-        '--json',
-        '--',
-        '-entry.txt',
-    ]);
-    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const checked = parseRunResult(
+        await runGspot(sandbox.path, ['check', '--only', 'project/check$literal', '--json', '--', '-entry.txt']),
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]?.rerun).toBe("gspot check ./-entry.txt --only 'project/check$literal'");
 });
@@ -74,8 +67,7 @@ test('a fixable finding in a file with merge-conflict markers prints no fix comm
         'gspot.toml': buildSandboxSettings([], { tables: FIXABLE_CHECK }),
         'broken.txt': 'one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n',
     });
-    const result = await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']);
-    const checked = { ...result, report: runReportSchema.parse(JSON.parse(result.stdout)) };
+    const checked = parseRunResult(await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(checked.report.checks[0]).not.toHaveProperty('fixCommand');
 });

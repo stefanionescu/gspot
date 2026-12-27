@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { writeFile, appendFile } from 'node:fs/promises';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -11,8 +10,8 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
+import { CLI_BIN, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     API_TOKEN,
@@ -33,7 +32,7 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const everyFileOutput = await spawnCommand(command, options);
-    const everyFile = runReportSchema.parse(JSON.parse(everyFileOutput.stdout)).checks;
+    const everyFile = parseRunResult(everyFileOutput).report.checks;
     expect(everyFile).toMatchObject([
         { check: 'secrets/gitleaks-staged', status: 'failed', findings: [{ file: 'src/config.js' }] },
     ]);
@@ -41,7 +40,7 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
     await createFileTree(sandbox.path, { 'src/staged.js': `const token = "${API_TOKEN}";\n` });
     runGitStep(sandbox.path, ['add', 'src/staged.js']);
     const stagedOutput = await spawnCommand([...command, '--staged'], options);
-    const staged = runReportSchema.parse(JSON.parse(stagedOutput.stdout)).checks;
+    const staged = parseRunResult(stagedOutput).report.checks;
     expect(staged).toMatchObject([
         { check: 'secrets/gitleaks-staged', status: 'failed', findings: [{ file: 'src/staged.js' }] },
     ]);
@@ -63,7 +62,7 @@ test('a full secrets scan follows what Git lists: a forced file reports, and an 
         [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'],
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
-    const report = runReportSchema.parse(JSON.parse(output.stdout));
+    const report = parseRunResult(output).report;
     expect(report.checks).toMatchObject([{ status: 'failed', findings: [{ file: 'dist/forced.js' }] }]);
 });
 
@@ -77,7 +76,7 @@ test('secrets/gitleaks-staged reports a token placed by hand in a rule file that
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(reported.code, reported.stdout + reported.stderr).toBe(1);
-    const { checks } = runReportSchema.parse(JSON.parse(reported.stdout));
+    const { checks } = parseRunResult(reported).report;
     expect(checks).toMatchObject([{ findings: [{ file: '.gspot/rules/SECRETS.md' }] }]);
 });
 
@@ -95,7 +94,7 @@ test('a path-only ignore leaves secrets/gitleaks-staged on, and an ignore that n
     for (const command of runs) {
         const reported = await spawnCommand(command, options);
         expect(reported.code, reported.stdout + reported.stderr).toBe(1);
-        const { checks } = runReportSchema.parse(JSON.parse(reported.stdout));
+        const { checks } = parseRunResult(reported).report;
         expect(checks).toMatchObject([{ findings: [...NOTES_FINDINGS] }]);
     }
     const named = { ...NOTES_IGNORE, check: 'secrets/gitleaks-staged' };
@@ -144,7 +143,7 @@ test('both Gitleaks checks report a token behind gitleaks:allow in a file marked
     for (const { command, findings } of runs) {
         const reported = await spawnCommand(command, options);
         expect(reported.code, reported.stdout + reported.stderr).toBe(1);
-        const { checks } = runReportSchema.parse(JSON.parse(reported.stdout));
+        const { checks } = parseRunResult(reported).report;
         expect(checks.flatMap((result) => result.findings)).toMatchObject([...findings]);
     }
     commitAll(sandbox.path, 'docs: add notes');
@@ -153,6 +152,6 @@ test('both Gitleaks checks report a token behind gitleaks:allow in a file marked
         options,
     );
     expect(pushed.code, pushed.stdout + pushed.stderr).toBe(1);
-    const pushedChecks = runReportSchema.parse(JSON.parse(pushed.stdout)).checks;
+    const pushedChecks = parseRunResult(pushed).report.checks;
     expect(pushedChecks.flatMap((result) => result.findings)).toMatchObject([...HIDDEN_NOTES_FINDINGS]);
 });

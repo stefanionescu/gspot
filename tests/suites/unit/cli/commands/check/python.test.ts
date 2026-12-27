@@ -1,10 +1,9 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { unlink, writeFile } from 'node:fs/promises';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each(
@@ -25,7 +24,7 @@ test.each(
     const check = 'python/pip-installs';
     const result = await runGspot(sandbox.path, ['check', '--only', check, '--json', ...selection]);
     expect(result.code, result.stdout + result.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(report.checks).toMatchObject([
         {
             check,
@@ -53,7 +52,7 @@ test.each(['requirements.txt', 'uv.lock'])('a staged deletion of %s reevaluates 
     const check = 'python/pip-installs';
     const result = await runGspot(sandbox.path, ['check', '--only', check, '--staged', '--json', '--verbose']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    const { checks } = runReportSchema.parse(JSON.parse(result.stdout));
+    const { checks } = parseRunResult(result).report;
     const row = { check, scope: '', fileCount: 1, findings: [] };
     if (path === 'uv.lock')
         expect(checks).toMatchObject([{ ...row, status: 'skipped', note: expect.stringContaining('lock') as string }]);

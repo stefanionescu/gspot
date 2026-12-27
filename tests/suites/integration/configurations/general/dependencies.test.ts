@@ -3,14 +3,13 @@ import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { KATEX_ADVISORY, SYNCPACK_PACKAGE_FILES } from '#tests/config/integration/general.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 function writeKatexLockfile(root: string, version: string): void {
     const project = { name: 'katex-example', private: true, dependencies: { katex: version } };
@@ -47,7 +46,7 @@ test.each([
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'dependencies/syncpack', '--json'];
     const mismatched = await spawnCommand(command, options);
     expect(mismatched.code, mismatched.stdout + mismatched.stderr).toBe(1);
-    const mismatchedRows = listFindingRows(runReportSchema.parse(JSON.parse(mismatched.stdout)));
+    const mismatchedRows = listFindingRows(parseRunResult(mismatched).report);
     expect(mismatchedRows).toStrictEqual(
         ['packages/app/package.json', 'package.json'].map((file) => ({
             file,
@@ -81,7 +80,7 @@ test('osv-scanner reports a katex advisory, and passes after the override', asyn
             { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
         );
         expect(checked.code, checked.stdout + checked.stderr).toBe(expected.code);
-        const findings = runReportSchema.parse(JSON.parse(checked.stdout)).checks.flatMap((check) => check.findings);
+        const findings = parseRunResult(checked).report.checks.flatMap((check) => check.findings);
         if (expected.code === 0) {
             expect(parsePassingReport(checked).checks).toMatchObject([
                 { check: 'dependencies/osv-scanner', scope: '' },
@@ -109,7 +108,7 @@ test('syncpack skips a project that selects JavaScript nowhere', async () => {
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(output.code, output.stdout + output.stderr).toBe(0);
-    expect(runReportSchema.parse(JSON.parse(output.stdout)).checks).toMatchObject([
+    expect(parseRunResult(output).report.checks).toMatchObject([
         {
             check: 'dependencies/syncpack',
             status: 'skipped',

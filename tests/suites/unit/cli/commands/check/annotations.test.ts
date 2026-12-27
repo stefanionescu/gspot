@@ -1,11 +1,10 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
 import { formatAnnotations } from '#cli/commands/check/annotations.ts';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -46,9 +45,10 @@ test('GitHub Actions fences untrusted report text with a unique token and leaves
     expect(repeated.stdout.split('\n', 1)[0]).not.toBe(lines[0]);
     const json = await runGspot(sandbox.path, [...command, '--json'], { GITHUB_ACTIONS: 'true' });
     expect(json.code).toBe(1);
-    expect(
-        runReportSchema.parse(JSON.parse(json.stdout)).checks[0]?.findings.map(({ message }) => message),
-    ).toStrictEqual(['::error::forged', '::add-mask::hidden']);
+    expect(parseRunResult(json).report.checks[0]?.findings.map(({ message }) => message)).toStrictEqual([
+        '::error::forged',
+        '::add-mask::hidden',
+    ]);
 });
 
 test('GitHub Actions gets an escaped error annotation for each finding, up to ten for the step', async () => {

@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
-import { parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
+import { parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { RUFF_SANDBOX, UNUSED_IMPORT_SOURCE, EXCLUSION_IGNORE_SAMPLE } from '#tests/config/integration/python.ts';
 
 const installedSandbox = createSharedSandbox(RUFF_SANDBOX);
@@ -24,11 +23,9 @@ test('Ruff alone reports an unused import, and basedpyright still reports the ty
     const checked = await run(root, command);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
     expect(
-        runReportSchema
-            .parse(JSON.parse(checked.stdout))
-            .checks.flatMap(({ findings }) =>
-                findings.map(({ check, file, line, rule }) => ({ check, file, line, rule })),
-            ),
+        parseRunResult(checked).report.checks.flatMap(({ findings }) =>
+            findings.map(({ check, file, line, rule }) => ({ check, file, line, rule })),
+        ),
     ).toStrictEqual([
         { check: 'python/ruff', file: 'sample.py', line: 3, rule: 'F401' },
         { check: 'python/basedpyright', file: 'sample.py', line: 5, rule: 'reportAssignmentType' },
@@ -59,6 +56,6 @@ test('Ruff and basedpyright read the file that the ! path of an ignore puts back
     });
     const excluded = await run(root, ['check', '--only', 'python/ruff,python/basedpyright', '--json']);
     expect(excluded.code, excluded.stdout + excluded.stderr).toBe(1);
-    const excludedChecks = runReportSchema.parse(JSON.parse(excluded.stdout)).checks;
+    const excludedChecks = parseRunResult(excluded).report.checks;
     expect(excludedChecks.flatMap((result) => result.findings)).toMatchObject([...findings]);
 });

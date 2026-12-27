@@ -4,8 +4,6 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -17,6 +15,7 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { PREVIOUS_BYTES, VALE_PACKAGES_INI } from '#tests/config/setup/configurations.ts';
@@ -33,11 +32,12 @@ const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
 test('gspot install restores deleted Vale dictionaries, and prose/vale passes again', async () => {
     const { root } = installedSandbox();
     await rm(join(root, GSPOT_PATHS.valePackages, 'config', 'dictionaries'), { recursive: true });
-    const brokenOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const broken = { ...brokenOutput, report: runReportSchema.parse(JSON.parse(brokenOutput.stdout)) };
+    const broken = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(broken.code, 'a Vale that cannot run is an error, never a pass').toBe(2);
     expect(broken.report.checks).toMatchObject([{ check: 'prose/vale', status: 'missing' }]);
     const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
@@ -45,11 +45,12 @@ test('gspot install restores deleted Vale dictionaries, and prose/vale passes ag
         env: { ...GSPOT_ENVIRONMENT },
     });
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
-    const correctedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const corrected = { ...correctedOutput, report: runReportSchema.parse(JSON.parse(correctedOutput.stdout)) };
+    const corrected = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'prose/vale', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks).toMatchObject([{ check: 'prose/vale', status: 'passed', findings: [] }]);
 });

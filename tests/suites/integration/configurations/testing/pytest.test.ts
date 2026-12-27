@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 
@@ -41,11 +40,12 @@ test.each([...COVERAGE_LIMIT_CASES])(
             const installed = await spawnCommand(['uv', 'sync'], { cwd: root });
             expect(installed.code, installed.stdout + installed.stderr).toBe(0);
             const lockfile = await readFile(join(root, 'uv.lock'), 'utf8');
-            const checkedOutput = await spawnCommand(
-                [process.execPath, CLI_BIN, 'check', '--only', 'pytest/tests', '--json', '--verbose'],
-                { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+            const checked = parseRunResult(
+                await spawnCommand(
+                    [process.execPath, CLI_BIN, 'check', '--only', 'pytest/tests', '--json', '--verbose'],
+                    { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+                ),
             );
-            const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
             expect(checked.code, checked.stdout + checked.stderr).toBe(code);
             expect(
                 checked.report.checks.map(({ scope, status, command }) => ({
@@ -78,11 +78,12 @@ test('pytest/tests with pytest-cov and a limit of 100 reports an untested functi
         },
     });
     const command = ['check', '--only', 'pytest/tests', '--json'];
-    const failedOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const failed = { ...failedOutput, report: runReportSchema.parse(JSON.parse(failedOutput.stdout)) };
+    const failed = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, ...command], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(
         failed.report.checks.map(({ scope, status, findings }) => ({
@@ -102,11 +103,12 @@ test('pytest/tests with pytest-cov and a limit of 100 reports an untested functi
         join(root, 'app/test_pricing.py'),
         `${PRICING_TESTS}\n\ndef test_gross():\n    assert gross(2) == 4\n`,
     );
-    const coveredOutput = await spawnCommand([process.execPath, CLI_BIN, ...command], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const covered = { ...coveredOutput, report: runReportSchema.parse(JSON.parse(coveredOutput.stdout)) };
+    const covered = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, ...command], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(covered.code, covered.stdout + covered.stderr).toBe(0);
     expect(covered.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual(
         ['', 'app'].map((scope) => ({ scope, status: 'passed' })),
@@ -130,11 +132,12 @@ configurations = ["python", "pytest"]
             }),
         },
     });
-    const checkedOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'pytest/tests', '--json'], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };
+    const checked = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'pytest/tests', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(checked.code, checked.stdout + checked.stderr).toBe(0);
     expect(checked.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual(
         ['', 'sites/[brand]'].map((scope) => ({ scope, status: 'passed' })),

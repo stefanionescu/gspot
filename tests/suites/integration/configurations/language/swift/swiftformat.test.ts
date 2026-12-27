@@ -1,8 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -10,6 +8,7 @@ import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -31,11 +30,12 @@ const hasSwiftformatBuild = findMissingBuild(getTool(readConfigurations().values
 const installedSandbox = createSharedSandbox(SWIFT_SANDBOX);
 
 async function readFormatFindings(root: string, code: 0 | 1) {
-    const resultOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const result = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftformat', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
     );
-    const result = { ...resultOutput, report: runReportSchema.parse(JSON.parse(resultOutput.stdout)) };
     expect(result.code, result.stdout + result.stderr).toBe(code);
     expect(result.report.checks.map(({ scope, status }) => ({ scope, status }))).toStrictEqual([
         { scope: '', status: code === 0 ? 'passed' : 'failed' },

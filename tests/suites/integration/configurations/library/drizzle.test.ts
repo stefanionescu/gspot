@@ -2,13 +2,12 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { commitAll } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { CLI_BIN, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
+import { CLI_BIN, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
     DRIZZLE_META_FILES,
@@ -35,7 +34,7 @@ test('drizzle/stale-migrations passes on the migrations that drizzle-kit generat
     await createFileTree(sandbox.path, DRIZZLE_COLUMN_FILES);
     const stale = await spawnCommand(command, options);
     expect(stale.code, stale.stdout + stale.stderr).toBe(1);
-    const report = runReportSchema.parse(JSON.parse(stale.stdout));
+    const report = parseRunResult(stale).report;
     expect(listFindingRows(report)).toStrictEqual([
         { file: expect.stringMatching(DRIZZLE_MIGRATION_FILE) as string, line: 1, rule: 'stale' },
         ...DRIZZLE_META_FILES.map((file) => ({ file, line: 1, rule: 'stale' })),

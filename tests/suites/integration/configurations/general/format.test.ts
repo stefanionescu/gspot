@@ -2,13 +2,12 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { CLI_BIN, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
@@ -54,22 +53,24 @@ test('editorconfig-checker leaves indentation to the formatter and checks line e
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
     for (const { file, broken, corrected, lines } of EDITORCONFIG_SAMPLES) {
         await createFileTree(root, { [file]: broken });
-        const rejectedOutput = await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
-        const rejected = { ...rejectedOutput, report: runReportSchema.parse(JSON.parse(rejectedOutput.stdout)) };
+        const rejected = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
+        );
         expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
         expect(rejected.report.checks).toMatchObject([{ check: 'format/editorconfig-checker', status: 'failed' }]);
         expect(rejected.report.checks[0]!.findings.map(({ file: path, line }) => ({ file: path, line }))).toStrictEqual(
             lines.map((line) => ({ file, line })),
         );
         await createFileTree(root, { [file]: corrected });
-        const fixedOutput = await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
-            cwd: root,
-            env: { ...GSPOT_ENVIRONMENT },
-        });
-        const fixed = { ...fixedOutput, report: runReportSchema.parse(JSON.parse(fixedOutput.stdout)) };
+        const fixed = parseRunResult(
+            await spawnCommand([process.execPath, CLI_BIN, ...commandArguments, file], {
+                cwd: root,
+                env: { ...GSPOT_ENVIRONMENT },
+            }),
+        );
         expect(fixed.code, fixed.stdout + fixed.stderr).toBe(0);
         expect(fixed.report.checks).toMatchObject([
             { check: 'format/editorconfig-checker', status: 'passed', findings: [] },
@@ -112,11 +113,12 @@ test('check --staged formats with the staged Prettier config file after a later 
         { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
     );
     expect(working.code, working.stdout + working.stderr).toBe(0);
-    const stagedOutput = await spawnCommand([process.execPath, CLI_BIN, ...STAGED_FORMAT_CHECK_ARGUMENTS], {
-        cwd: root,
-        env: { ...GSPOT_ENVIRONMENT },
-    });
-    const staged = { ...stagedOutput, report: runReportSchema.parse(JSON.parse(stagedOutput.stdout)) };
+    const staged = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, ...STAGED_FORMAT_CHECK_ARGUMENTS], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
+    );
     expect(staged.code, staged.stdout + staged.stderr).toBe(0);
     expect(staged.report.checks).toMatchObject([
         { check: 'format/prettier', scope: '', status: 'passed', fileCount: 1, findings: [] },
@@ -134,11 +136,12 @@ test('Prettier keeps two-space YAML under a format override', async () => {
             ...YAML_SCOPE_FILES,
         },
     });
-    const formattedOutput = await spawnCommand(
-        [process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'],
-        { cwd: root, env: { ...GSPOT_ENVIRONMENT } },
+    const formatted = parseRunResult(
+        await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'format/prettier', '--json'], {
+            cwd: root,
+            env: { ...GSPOT_ENVIRONMENT },
+        }),
     );
-    const formatted = { ...formattedOutput, report: runReportSchema.parse(JSON.parse(formattedOutput.stdout)) };
     expect(formatted.code, formatted.stdout + formatted.stderr).toBe(0);
     expect(formatted.report.checks).toMatchObject([
         { check: 'format/prettier', scope: '', status: 'passed', findings: [] },

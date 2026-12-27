@@ -5,13 +5,12 @@ import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
-import { runGspot } from '#tests/setup/cli/commands.ts';
-import { runReportSchema } from '#cli/schemas/engine.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON } from 'testdirs';
+import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
@@ -50,7 +49,7 @@ test.each([
         'web/source.txt': 'before',
     });
     const result = await runGspot(sandbox.path, ['check', '--only', 'sandbox/paths', '--base', reference, '--json']);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(report.comparison).toBeNull();
     expect(
@@ -74,7 +73,7 @@ test('an absent full base hash in a shallow clone checks every file, names the b
         base,
         '--json',
     ]);
-    const report = runReportSchema.parse(JSON.parse(result.stdout));
+    const report = parseRunResult(result).report;
     expect(result.code, result.stdout + result.stderr).toBe(1);
     const note = report.notes.find((text) => text.includes(base));
     expect(note).toContain(SHALLOW_CLONE_HELP);
@@ -103,7 +102,7 @@ test('a committed import rule removal compares the same previous tip in a base c
     const command = ['check', '--only', check, '--json', '--verbose'];
     const local = await runGspot(sandbox.path, command);
     expect(local.code, local.stdout + local.stderr).toBe(0);
-    expect(runReportSchema.parse(JSON.parse(local.stdout)).checks).toMatchObject([
+    expect(parseRunResult(local).report.checks).toMatchObject([
         {
             check,
             status: 'skipped',
@@ -116,7 +115,7 @@ test('a committed import rule removal compares the same previous tip in a base c
     const expected = [
         { check, status: 'failed', findings: [{ rule: 'import-rule', fingerprint: 'import-rule:app:removed' }] },
     ];
-    expect(runReportSchema.parse(JSON.parse(compared.stdout)).checks).toMatchObject(expected);
+    expect(parseRunResult(compared).report.checks).toMatchObject(expected);
     const stdin = `refs/heads/main ${head} refs/heads/main ${base}\n`;
     const result = await runGspot(
         sandbox.path,
