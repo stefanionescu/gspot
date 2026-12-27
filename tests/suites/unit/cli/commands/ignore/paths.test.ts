@@ -3,6 +3,7 @@ import { test, expect } from 'bun:test';
 import { unlink, readFile } from 'node:fs/promises';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { isWindows } from '#tests/setup/system/platform.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runGspot, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
@@ -108,12 +109,15 @@ test.each([
     expect(failure.message).toBe(message);
 });
 
-test.each([
-    { folder: '{a,b}', sibling: 'b', selector: String.raw`\{a\,b\}` },
-    { folder: '[ab]', sibling: 'b', selector: String.raw`\[ab\]` },
-    { folder: 'a|b', sibling: 'b', selector: String.raw`a\|b` },
-    { folder: '@(a|b)', sibling: 'b', selector: String.raw`\@\(a\|b\)` },
-])(
+test.each(
+    [
+        { folder: '{a,b}', sibling: 'b', selector: String.raw`\{a\,b\}` },
+        { folder: '[ab]', sibling: 'b', selector: String.raw`\[ab\]` },
+        { folder: '@(b)', sibling: 'b', selector: String.raw`\@\(b\)` },
+        { folder: 'a|b', sibling: 'b', selector: String.raw`a\|b` },
+        { folder: '@(a|b)', sibling: 'b', selector: String.raw`\@\(a\|b\)` },
+    ].filter(({ folder }) => !isWindows || !folder.includes('|')),
+)(
     'ignore keeps only the sibling finding next to $folder and unignore works after deletion',
     async ({ folder, sibling, selector }) => {
         const target = `${folder}/example.sql`;
@@ -145,22 +149,45 @@ test.each([
     },
 );
 
-test.each(['*', '?'])('a literal %s and a matching sibling require an explicit selector', async (token) => {
-    const name = `a${token}b.txt`;
-    const literal = `a\\${token}b.txt`;
+test.each(['*', '?'])('ignore preserves %s as a wildcard when only ordinary files match', async (token) => {
+    const pattern = `a${token}b.txt`;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        [name]: 'One.\n',
-        'acb.txt': 'Two.\n',
+        'acb.txt': 'One.\n',
+        'adb.txt': 'Two.\n',
     });
-    const commandArguments = ['ignore', 'structure/lone-files', '--reason', 'Test data', '--paths'];
-    const failure = await assertRefusalWithoutWrites(sandbox.path, [...commandArguments, name], 'arguments');
-    expect(failure.message).toContain(literal);
-    expect(failure.message).toContain('acb.txt');
-    const explicit = await runGspot(sandbox.path, [...commandArguments, literal]);
-    expect(explicit.code, explicit.stdout + explicit.stderr).toBe(0);
+    const result = await runGspot(sandbox.path, [
+        'ignore',
+        'structure/lone-files',
+        '--reason',
+        'Test data',
+        '--paths',
+        pattern,
+    ]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
-    expect(parse(written)).toMatchObject({
-        ignore: [{ paths: [literal] }],
-    });
+    expect(parse(written)).toMatchObject({ ignore: [{ paths: [pattern] }] });
 });
+
+test.skipIf(isWindows).each(['*', '?'])(
+    'a literal %s and a matching sibling require an explicit selector',
+    async (token) => {
+        const name = `a${token}b.txt`;
+        const literal = `a\\${token}b.txt`;
+        await using sandbox = await createGitSandbox({
+            'gspot.toml': buildSandboxSettings([]),
+            [name]: 'One.\n',
+            'acb.txt': 'Two.\n',
+        });
+        const commandArguments = ['ignore', 'structure/lone-files', '--reason', 'Test data', '--paths'];
+        const failure = await assertRefusalWithoutWrites(sandbox.path, [...commandArguments, name], 'arguments');
+        expect(failure.message).toContain(literal);
+        expect(failure.message).toContain('acb.txt');
+        const explicit = await runGspot(sandbox.path, [...commandArguments, literal]);
+        expect(explicit.code, explicit.stdout + explicit.stderr).toBe(0);
+        const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
+        expect(parse(written)).toMatchObject({
+            ignore: [{ paths: [literal] }],
+        });
+    },
+);

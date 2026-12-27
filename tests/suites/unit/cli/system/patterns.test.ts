@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { buildPathMatcher, escapeGlobLiteral, buildFilenameMatcher } from '#cli/system/patterns.ts';
+import { buildPathMatcher, escapeGlobLiteral, buildIgnoreMatcher, buildFilenameMatcher } from '#cli/system/patterns.ts';
 
 test('a path selector crosses folders with ** and negates with !', () => {
     const isSelected = buildPathMatcher(['scripts/**', '!scripts/vendor/**']);
@@ -37,4 +37,15 @@ test.each([
     expect(isMatch(`${literal}/source/main.ts`)).toBe(true);
     expect(isMatch(`${neighbor}/source/main.ts`)).toBe(false);
     expect(isMatch(`${literal}/source/style.css`)).toBe(false);
+});
+
+test.each([
+    ['a|b', 'b'],
+    ['@(a|b)', 'b'],
+    ['a*b', 'acb'],
+    ['a?b', 'acb'],
+])('a literal ignore for %s leaves %s visible', (literal, sibling) => {
+    const isIgnored = buildIgnoreMatcher([`app/${escapeGlobLiteral(literal)}`]);
+    expect(isIgnored(`app/${literal}/example.sql`)).toBe(true);
+    expect(isIgnored(`app/${sibling}/example.sql`)).toBe(false);
 });
