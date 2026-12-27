@@ -35,7 +35,7 @@ function detectImportExtension(
     scopePath: string,
     cache: RunCache,
 ): ImportExtensionStyle | undefined {
-    const path = join(repository.root, scopePath === '' ? TSCONFIG_FILE : `${scopePath}/${TSCONFIG_FILE}`);
+    const path = join(repository.root, scopePath, TSCONFIG_FILE);
     const options = readLoadableTsconfig(repository.root, path, cache)?.options;
     const compilerStyle = options === undefined ? undefined : detectCompilerStyle(options);
     if (compilerStyle !== undefined) return compilerStyle;

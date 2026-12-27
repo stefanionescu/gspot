@@ -68,24 +68,24 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
     const root = join(sandbox.path, 'repository');
     runGitStep(root, ['init', '--quiet']);
     commitAll(root);
-    const worktree = join(sandbox.path, 'linked');
-    runGitStep(root, ['worktree', 'add', '-qb', 'hook-probe', worktree]);
-    const folder = runGitStep(worktree, ['rev-parse', '--absolute-git-dir']);
+    const workTree = join(sandbox.path, 'linked');
+    runGitStep(root, ['worktree', 'add', '-qb', 'hook-probe', workTree]);
+    const folder = runGitStep(workTree, ['rev-parse', '--absolute-git-dir']);
     const index = join(folder, 'custom-index');
     const standard = await readFile(join(folder, 'index'));
     await copyFile(join(folder, 'index'), index);
-    await writeFile(join(worktree, 'nested/source.txt'), 'selected\n');
+    await writeFile(join(workTree, 'nested/source.txt'), 'selected\n');
     const staged = spawnBlockingCommand(['git', 'add', 'nested/source.txt'], {
-        cwd: worktree,
+        cwd: workTree,
         env: { GIT_INDEX_FILE: index },
     });
     expect(staged.code, staged.stderr).toBe(0);
-    await writeFile(join(worktree, 'nested/source.txt'), 'working\n');
+    await writeFile(join(workTree, 'nested/source.txt'), 'working\n');
     const report = join(sandbox.path, 'report.json');
     const timeout = String(rootSettingSchemas.tool_timeout_seconds.parse(undefined));
     const hooks = await writeProgramCommand(sandbox.path, 'hook/pre-commit', 'processes/revisions', timeout, report);
     const result = spawnBlockingCommand(['git', '-c', `core.hooksPath=${hooks}`, 'commit', '-qm', 'hook'], {
-        cwd: worktree,
+        cwd: workTree,
         env: {
             GIT_INDEX_FILE: index,
             GIT_CONFIG_COUNT: '1',
@@ -95,8 +95,8 @@ test('a Git hook in a linked worktree copies the index and the commit, and keeps
     });
     expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(JSON.parse(await readFile(report, 'utf8'))).toStrictEqual(GIT_HOOK_REPORT);
-    expect(runGitStep(worktree, ['symbolic-ref', 'HEAD'])).toBe('refs/heads/hook-probe');
-    expect(await readFile(join(worktree, 'nested/source.txt'), 'utf8')).toBe('working\n');
+    expect(runGitStep(workTree, ['symbolic-ref', 'HEAD'])).toBe('refs/heads/hook-probe');
+    expect(await readFile(join(workTree, 'nested/source.txt'), 'utf8')).toBe('working\n');
     expect(await readFile(join(folder, 'index'))).toStrictEqual(standard);
 });
 

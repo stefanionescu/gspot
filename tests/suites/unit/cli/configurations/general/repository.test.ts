@@ -34,13 +34,13 @@ test('local files in different scopes and the index alone are reported once each
     const indexOnly = ['.env.'];
     await using sandbox = await createLocalFileProject([...refused, ...allowed]);
     using session = await openSession(sandbox.path);
-    const input = planSandboxCheck(session, 'repository/local-files', { paths: [] });
+    const planned = planSandboxCheck(session, 'repository/local-files', { paths: [] });
     session.repository.index = [
         ...session.repository.index,
         ...session.repository.index,
         ...indexOnly.map((path) => ({ ...session.repository.index[0]!, path })),
     ];
-    const found = await getBuiltInCheck('repository/local-files')(session, input);
+    const found = await getBuiltInCheck('repository/local-files')(session, planned);
     expect(found.map(({ file }) => file).toSorted(compareText)).toStrictEqual(
         [...refused, ...indexOnly].toSorted(compareText),
     );

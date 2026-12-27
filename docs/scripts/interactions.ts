@@ -121,7 +121,7 @@ async function checkNavigation(page: Page): Promise<PageFailure[]> {
     return failures;
 }
 
-async function readExample(page: Page, id: string): Promise<{ height: number; gap: number; fits: boolean }> {
+async function measureExample(page: Page, id: string): Promise<{ height: number; gap: number; fits: boolean }> {
     return page.locator(`#${id}`).evaluate((panel) => {
         const frame = panel.closest('[data-window]');
         if (!frame) throw new Error(`Missing window around ${panel.id}`);
@@ -181,7 +181,7 @@ async function checkSetup(page: Page): Promise<PageFailure[]> {
         for (const [position, framework] of language.frameworks.entries()) {
             await group.locator('[aria-selected="true"]').press(position === 0 ? 'Home' : 'ArrowRight');
             const id = `setup-${language.key}-${framework.key}-panel`;
-            const { height, gap, fits } = await readExample(page, id);
+            const { height, gap, fits } = await measureExample(page, id);
             heights.push(height);
             gaps.push(gap);
             if (!fits)

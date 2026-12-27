@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { CheckStop } from '#cli/system/errors.ts';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CONFIG_FLAG } from '#cli/config/tools/programs.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -66,9 +66,9 @@ async function checkJscpd(session: CheckSession, planned: PlannedCheck): Promise
                 .map((file) => file.path),
         ),
     );
-    const files = openFiles(session.root);
+    const fileSystem = openFileSystem(session.root);
     const generatedPath = getConfigPath(session, planned, JSCPD_TOOL);
-    const generated = files.read(generatedPath);
+    const generated = fileSystem.read(generatedPath);
     if (generated === undefined)
         throw new CheckStop(
             'error',

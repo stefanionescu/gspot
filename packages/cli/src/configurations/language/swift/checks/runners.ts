@@ -1,8 +1,8 @@
 import { remember } from '#cli/system/cache.ts';
 import { sep, join, relative } from 'node:path';
-import type { Files } from '#cli/types/system.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
@@ -22,7 +22,7 @@ import {
 
 const SWIFT_BUILD_OUTPUTS = Symbol('swift build outputs');
 
-function expandResponseFiles(line: string, folder: string, files: Files): string {
+function expandResponseFiles(line: string, folder: string, fileSystem: FileSystem): string {
     if (!line.includes(SWIFTC_CALL)) return line;
     return line.replaceAll(RESPONSE_FILE, (token, path: string) => {
         const base = folder.replaceAll(
@@ -34,7 +34,7 @@ function expandResponseFiles(line: string, folder: string, files: Files): string
             (_match, before: string, privateFolder: string) => `${before}/${privateFolder}/`,
         );
         const relativePath = relative(base, source);
-        const content = files.read(sep === '/' ? relativePath : relativePath.split(sep).join('/'));
+        const content = fileSystem.read(sep === '/' ? relativePath : relativePath.split(sep).join('/'));
         return content === undefined ? token : content.bytes.toString('utf8').trim().replaceAll('\n', ' ');
     });
 }
@@ -84,10 +84,10 @@ export async function runSwiftBuild(
     const key = JSON.stringify([plan.folder, clean]);
     return remember(session.cache, SWIFT_BUILD_OUTPUTS, key, async (): Promise<SwiftBuildOutput> => {
         using _lock = await acquireBuildLock(plan.folder, session.cancelSignal);
-        const { files, source } = prepareBuild(session.root, planned.files, plan.folder);
+        const { fileSystem, source } = prepareBuild(session.root, planned.files, plan.folder);
         if (clean && plan.kind === 'package') {
             const scratchPath = relative(plan.folder, plan.scratch);
-            files.deleteTree(sep === '/' ? scratchPath : scratchPath.split(sep).join('/'));
+            fileSystem.deleteTree(sep === '/' ? scratchPath : scratchPath.split(sep).join('/'));
         }
         const [program, ...commandArguments] = plan.commandArguments as [string, ...string[]];
         const isCleanXcode = clean && plan.kind === 'xcode';
@@ -101,7 +101,7 @@ export async function runSwiftBuild(
         const output = `${result.stdout}\n${result.stderr}`
             .split('\n')
             .map((line) =>
-                expandResponseFiles(line, plan.folder, files).replaceAll(
+                expandResponseFiles(line, plan.folder, fileSystem).replaceAll(
                     MACOS_PRIVATE_PATH,
                     (_match, before: string, folder: string) => `${before}/${folder}/`,
                 ),
@@ -109,8 +109,8 @@ export async function runSwiftBuild(
             .join('\n');
         const logPath = relative(plan.folder, plan.log);
         const log = sep === '/' ? logPath : logPath.split(sep).join('/');
-        files.write(log, { bytes: Buffer.from(output), mode: PRIVATE_FILE });
-        return { output, code: result.code, source, files };
+        fileSystem.write(log, { bytes: Buffer.from(output), mode: PRIVATE_FILE });
+        return { output, code: result.code, source, fileSystem };
     });
 }
 

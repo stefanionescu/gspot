@@ -33,25 +33,23 @@ function listTsconfigPaths(files: TrackedFile[], scopeTsconfig: string): string[
 }
 
 function listUnreadableTsconfigFindings(session: Session, scopePath: string, files: TrackedFile[]): CheckFinding[] {
-    return listTsconfigPaths(files, scopePath === '' ? TSCONFIG_FILE : `${scopePath}/${TSCONFIG_FILE}`).flatMap(
-        (path) => {
-            try {
-                readTsconfig(session.root, join(session.root, path), session.cache);
-                return [];
-            } catch (error) {
-                if (!(error instanceof GspotError) || error.code !== 'configuration') throw error;
-                return [
-                    {
-                        file: path,
-                        line: 1,
-                        rule: UNREADABLE_TSCONFIG_RULE,
-                        message: error.message,
-                        help: UNREADABLE_TSCONFIG_HELP,
-                    },
-                ];
-            }
-        },
-    );
+    return listTsconfigPaths(files, posix.join(scopePath, TSCONFIG_FILE)).flatMap((path) => {
+        try {
+            readTsconfig(session.root, join(session.root, path), session.cache);
+            return [];
+        } catch (error) {
+            if (!(error instanceof GspotError) || error.code !== 'configuration') throw error;
+            return [
+                {
+                    file: path,
+                    line: 1,
+                    rule: UNREADABLE_TSCONFIG_RULE,
+                    message: error.message,
+                    help: UNREADABLE_TSCONFIG_HELP,
+                },
+            ];
+        }
+    });
 }
 
 function claimOwnedProjects(
@@ -90,8 +88,7 @@ function checkTsconfig(session: Session, planned: PlannedCheck): CheckFinding[] 
         session.cache,
     );
     let scopeTsconfig: string;
-    if (project === undefined)
-        scopeTsconfig = planned.scope.path === '' ? TSCONFIG_FILE : `${planned.scope.path}/${TSCONFIG_FILE}`;
+    if (project === undefined) scopeTsconfig = posix.join(planned.scope.path, TSCONFIG_FILE);
     else {
         const projectTsconfig = relative(session.root, project.path);
         scopeTsconfig = sep === '/' ? projectTsconfig : projectTsconfig.split(sep).join('/');

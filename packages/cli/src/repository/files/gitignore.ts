@@ -96,9 +96,7 @@ export function buildGitignoreMatcher(cache: RunCache, trackedPaths: string[]): 
         .toSorted(compareScopeDepth)
         .map((folder) => ({
             base: folder === '' ? '' : `${folder}/`,
-            matcher: ignore().add(
-                readTrackedText(cache, folder === '' ? GITIGNORE_FILE : `${folder}/${GITIGNORE_FILE}`),
-            ),
+            matcher: ignore().add(readTrackedText(cache, posix.join(folder, GITIGNORE_FILE))),
         }));
     return (path) => {
         if (path === '..' || isAbsolute(path) || path.startsWith('../') || path.startsWith(`..${sep}`)) return false;

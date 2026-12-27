@@ -51,11 +51,11 @@ test('a nosemgrep comment that names another rule than the one that matched keep
         message: `SemgrepWarning at line ${SEMGREP_MATCH.path}:2:\n found 'nosem' comment with id 'gspot.bash.other', but no corresponding rule trying '${SEMGREP_MATCH.check_id}'`,
     };
     const stdout = JSON.stringify({ results: [SEMGREP_MATCH], errors: [warning] });
-    const paths = { cwd: sandbox.path, root: sandbox.path };
+    const folders = { cwd: sandbox.path, root: sandbox.path };
     const { findings } = parseCommandFindings(
         { check },
         { code: 1, stdout, stderr: '', end: 'exited', duration: 1 },
-        paths,
+        folders,
         {},
     );
     expect(findings?.map(({ rule }) => rule)).toStrictEqual([SEMGREP_MATCH.check_id]);
@@ -64,11 +64,11 @@ test('a nosemgrep comment that names another rule than the one that matched keep
 test.each([...SEMGREP_REFUSED_REPORTS])('a Semgrep report with %s is an error', async (_name, stdout) => {
     await using sandbox = await testdir({ 'scripts/café build.sh': BROKEN_IF_SCRIPT });
     const check = getShippedCheck('security/semgrep');
-    const paths = { cwd: sandbox.path, root: sandbox.path };
+    const folders = { cwd: sandbox.path, root: sandbox.path };
     const { note } = parseCommandFindings(
         { check },
         { code: 3, stdout, stderr: '', end: 'exited', duration: 1 },
-        paths,
+        folders,
         {},
     );
     expect(note).toContain(SEMGREP_PARSE_ERROR.message);

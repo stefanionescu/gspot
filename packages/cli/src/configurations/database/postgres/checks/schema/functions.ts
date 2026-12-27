@@ -104,29 +104,29 @@ function setFunctionSetting(settings: DatabaseFunction['settings'], { kind, name
 Apply a SECURITY or a SET clause, which choose the role and the settings that a call runs with. Tell whether the clause
 changed the security or the search path.
 */
-function setFunctionContext(target: DatabaseFunction, action: DefElem): boolean {
+function setFunctionContext(routine: DatabaseFunction, action: DefElem): boolean {
     if (action.defname === 'security') {
-        target.definer = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
+        routine.definer = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
         return true;
     }
     if (action.defname !== 'set' || action.arg === undefined || !('VariableSetStmt' in action.arg)) return false;
     const setting = action.arg.VariableSetStmt;
-    setFunctionSetting(target.settings, setting);
+    setFunctionSetting(routine.settings, setting);
     return setting.kind === 'VAR_RESET_ALL' || setting.name === SEARCH_PATH_SETTING;
 }
 
-function setFunctionCalls(target: DatabaseFunction, action: DefElem): void {
+function setFunctionCalls(routine: DatabaseFunction, action: DefElem): void {
     if (action.defname === 'volatility')
-        target.volatility = action.arg !== undefined && 'String' in action.arg ? action.arg.String.sval : undefined;
+        routine.volatility = action.arg !== undefined && 'String' in action.arg ? action.arg.String.sval : undefined;
     else if (action.defname === 'strict')
-        target.strict = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
+        routine.strict = action.arg !== undefined && 'Boolean' in action.arg && action.arg.Boolean.boolval === true;
 }
 
 function listGrantedFunctions(grant: GrantStmt, state: SchemaState, at: MigrationStatement): DatabaseFunction[] {
     const defined = state.functions.values().toArray();
     if (grant.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
         const schemas = new Set(listNodeFields(grant.objects, 'String').map(({ sval = '' }) => sval));
-        return defined.filter((target) => schemas.has(target.schema) && matchesRoutineKind(target, grant.objtype));
+        return defined.filter((routine) => schemas.has(routine.schema) && matchesRoutineKind(routine, grant.objtype));
     }
     return listNodeFields(grant.objects, 'ObjectWithArgs').flatMap((granted) => {
         const key = findRoutineKey(state, granted, grant.objtype, at);
@@ -135,18 +135,18 @@ function listGrantedFunctions(grant: GrantStmt, state: SchemaState, at: Migratio
 }
 
 function applyGrantee(
-    target: DatabaseFunction,
+    routine: DatabaseFunction,
     grantee: RoleSpec,
     { isGrant, ...location }: { isGrant: boolean; migration: Migration; statement: SqlStatement },
 ): void {
     const role = grantee.rolename ?? KEYWORD_ROLES[grantee.roletype ?? ''] ?? '';
     if (role === PUBLIC_ROLE) {
-        target.uncertainAccess = false;
-        target.callableByPublic = isGrant;
+        routine.uncertainAccess = false;
+        routine.callableByPublic = isGrant;
         return;
     }
-    target.grants = target.grants.filter((granted) => granted.role !== role);
-    if (isGrant) target.grants.push({ role, ...location });
+    routine.grants = routine.grants.filter((granted) => granted.role !== role);
+    if (isGrant) routine.grants.push({ role, ...location });
 }
 
 /**
@@ -217,10 +217,10 @@ export const applyFunctionGrant: StatementApplier<'GrantStmt'> = (statement, sta
     const grant = statement.fields;
     if (!isCallGrant(grant)) return;
     const grantees = listNodeFields(grant.grantees, 'RoleSpec');
-    const targets = listGrantedFunctions(grant, state, { migration, statement });
-    for (const target of targets)
+    const routines = listGrantedFunctions(grant, state, { migration, statement });
+    for (const routine of routines)
         for (const grantee of grantees)
-            applyGrantee(target, grantee, { isGrant: grant.is_grant === true, migration, statement });
+            applyGrantee(routine, grantee, { isGrant: grant.is_grant === true, migration, statement });
 };
 
 export const applyDefaultFunctionPrivileges: StatementApplier<'AlterDefaultPrivilegesStmt'> = (statement, state) => {

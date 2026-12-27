@@ -3,7 +3,7 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
 import { PYJWT_LOCKFILE } from '#tests/config/engine/outputs.ts';
-import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 async function readFindings(advisories: Array<[id: string, fixed: string[]]>, groups?: Array<{ ids: string[] }>) {
     await using sandbox = await testdir({ 'uv.lock': PYJWT_LOCKFILE });
@@ -29,9 +29,9 @@ async function readFindings(advisories: Array<[id: string, fixed: string[]]>, gr
         ],
     };
     const check = getShippedCheck('dependencies/osv-scanner');
-    const paths = { root: sandbox.path, cwd: sandbox.path };
-    const toolOutput = buildToolOutput(check, JSON.stringify(report), '', paths);
-    const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths);
+    const folders = { root: sandbox.path, cwd: sandbox.path };
+    const toolOutput = buildToolOutput(check, JSON.stringify(report), '', folders);
+    const findings = normalizeToolFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), folders);
     return findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }));
 }
 

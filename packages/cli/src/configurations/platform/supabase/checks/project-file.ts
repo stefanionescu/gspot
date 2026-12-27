@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import type { Parsed } from '#cli/types/parsers.ts';
 import { parseCheckedFile } from '#cli/configurations/syntax.ts';
@@ -12,7 +13,7 @@ export function readSupabaseProjectFile(
     session: Session,
     planned: PlannedCheck,
 ): Parsed<SupabaseProjectFile, CheckFinding> | undefined {
-    const local = planned.scope.path === '' ? SUPABASE_PROJECT_FILE : `${planned.scope.path}/${SUPABASE_PROJECT_FILE}`;
+    const local = posix.join(planned.scope.path, SUPABASE_PROJECT_FILE);
     const bytes = readOptionalBytes(session.cache, local, local);
     const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, local);
     return text === undefined

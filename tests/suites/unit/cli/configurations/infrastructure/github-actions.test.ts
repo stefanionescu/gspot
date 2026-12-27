@@ -91,8 +91,8 @@ test.each([...ACTIONLINT_EXITS])(
         await chmod(join(sandbox.path, '.github/workflows/caller.yml'), 0o444);
         const session = await openSession(sandbox.path);
         using _pins = fakeToolExecutables(['shellcheck']);
-        const plans = planChecks(session, { stage: 'commit', only: ['github-actions/actionlint'] });
-        const planned = plans[0]!;
+        const plannedChecks = planChecks(session, { stage: 'commit', only: ['github-actions/actionlint'] });
+        const planned = plannedChecks[0]!;
         planned.tool = { ...planned.tool!, name: executable };
         const result = await runCheckCode(
             { ...session, generation: CHECK_GENERATION },

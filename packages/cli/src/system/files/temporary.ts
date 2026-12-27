@@ -3,17 +3,17 @@ import { join } from 'node:path';
 import { printWarning } from '#cli/system/terminal.ts';
 import { rmSync, mkdtempSync, realpathSync } from 'node:fs';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
-import type { Files, TemporaryFolder } from '#cli/types/system.ts';
+import type { FileSystem, TemporaryFolder } from '#cli/types/system.ts';
 import { TEMPORARY_FILE_PREFIX, TEMPORARY_REMOVAL_OPTIONS } from '#cli/config/system.ts';
 
 /**
 Remove interrupted temporary writes, installs, and check copies whose process has ended. The pattern names the process
 in group `pid`.
 */
-export function deleteStaleTemporaryPaths(files: Files, folder: string, pattern: RegExp): void {
-    const names = files.list(folder);
+export function deleteStaleTemporaryPaths(fileSystem: FileSystem, folder: string, pattern: RegExp): void {
+    const names = fileSystem.list(folder);
     if (names.length === 0) return;
-    const parent = files.readCanonicalPath(folder);
+    const parent = fileSystem.readCanonicalPath(folder);
     for (const name of names) {
         const pid = pattern.exec(name)?.groups?.['pid'];
         if (pid === undefined || isProcessRunning(Number(pid))) continue;

@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { getExtension } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { escapeGlobLiteral } from '#cli/system/patterns.ts';
@@ -14,7 +15,7 @@ import {
 export function listScriptPatterns(scope: Pick<Scope, 'path' | 'settings'>): string[] {
     const patterns = scope.settings.tables.javascript?.script_files ?? [];
     const folder = escapeGlobLiteral(scope.path);
-    const tasks = folder === '' ? MISE_TASKS_GLOB : `${folder}/${MISE_TASKS_GLOB}`;
+    const tasks = posix.join(folder, MISE_TASKS_GLOB);
     return [...patterns, tasks];
 }
 

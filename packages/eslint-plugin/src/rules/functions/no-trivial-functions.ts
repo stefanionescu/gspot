@@ -78,7 +78,7 @@ function isContractMember(
     });
 }
 
-function isEntryPoint(node: FunctionNode, source: TSESLint.SourceCode, filename: string): boolean {
+function isEntryPoint(node: FunctionNode, source: TSESLint.SourceCode, path: string): boolean {
     const { parent } = node;
     if (parent.type === AST_NODE_TYPES.MethodDefinition && parent.kind === 'constructor') return true;
     if (parent.type === AST_NODE_TYPES.MethodDefinition || parent.type === AST_NODE_TYPES.PropertyDefinition)
@@ -92,7 +92,7 @@ function isEntryPoint(node: FunctionNode, source: TSESLint.SourceCode, filename:
             )
     )
         return true;
-    return ROUTE_MODULE.test(filename) && isRouteExport(node);
+    return ROUTE_MODULE.test(path) && isRouteExport(node);
 }
 
 function isRouteExport(node: FunctionNode): boolean {

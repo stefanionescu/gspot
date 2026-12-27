@@ -27,7 +27,7 @@ import {
 } from '#cli/config/configurations/python.ts';
 
 function listFirstPartyPackages(session: Session, planned: PlannedCheck, project: DeptryProject): string[] {
-    const sources = planned.scope.path === '' ? PYTHON_SOURCE_FOLDER : `${planned.scope.path}/${PYTHON_SOURCE_FOLDER}`;
+    const sources = posix.join(planned.scope.path, PYTHON_SOURCE_FOLDER);
     const packages = session.repository.files
         .map(({ path }) => path)
         .filter((path) => posix.basename(path) === PYTHON_PACKAGE_FILE)
@@ -68,11 +68,7 @@ function buildUvRunCommand(scope: Scope, scopeRoot: string, command: [string, ..
 Runs deptry on the scope. Passes the project's extend_exclude list again with .gspot and child scopes added, because the command-line flag replaces it.
 */
 async function checkDeptry(session: CheckSession, planned: PlannedCheck): Promise<CheckResult> {
-    const project = readPyproject(
-        session.cache,
-        planned.scope.path === '' ? PYPROJECT_TOML : `${planned.scope.path}/${PYPROJECT_TOML}`,
-        deptrySchema,
-    );
+    const project = readPyproject(session.cache, posix.join(planned.scope.path, PYPROJECT_TOML), deptrySchema);
     if (project === undefined) throw new CheckStop('skipped', NO_PYPROJECT_NOTE);
     const gspotFolder = GSPOT_FOLDER.replaceAll(REGEXP_SYNTAX_CHARACTERS, String.raw`\$&`);
     const excluded = [

@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import { openFiles } from '#cli/system/files/open.ts';
 import { printWarning } from '#cli/system/terminal.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { COPIES_FOLDER } from '#cli/config/repository/git.ts';
 import { GITIGNORE_FILE } from '#cli/config/repository/files.ts';
-import type { Files, TemporaryFolder } from '#cli/types/system.ts';
+import type { FileSystem, TemporaryFolder } from '#cli/types/system.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
 import { rmSync, rmdirSync, mkdtempSync, readdirSync, realpathSync } from 'node:fs';
 import { OWNER_WRITABLE_FILE, TEMPORARY_REMOVAL_OPTIONS } from '#cli/config/system.ts';
@@ -21,7 +21,7 @@ function deleteCopiesFolder(root: string): void {
         const code = error instanceof Error && 'code' in error ? error.code : undefined;
         if (code === 'ENOENT') return;
         if (code === 'ENOTEMPTY') {
-            openFiles(root).write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
+            openFileSystem(root).write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
                 bytes: Buffer.from(COPY_IGNORE_TEXT),
                 mode: OWNER_WRITABLE_FILE,
             });
@@ -43,11 +43,11 @@ function deleteCopyFolder(path: string): void {
 Create the folder of a new copy. Another run removes the copies folder when its last copy ends, which can fall between
 the two steps here, so a missing folder starts them again, up to a fixed number of tries.
 */
-function createOwnedCopy(files: Files): string {
+function createOwnedCopy(fileSystem: FileSystem): string {
     for (let tries = 1; ; tries += 1) {
         try {
-            files.createPrivateFolder(COPIES_FOLDER);
-            const created = mkdtempSync(join(files.readCanonicalPath(COPIES_FOLDER), `${String(process.pid)}-`));
+            fileSystem.createPrivateFolder(COPIES_FOLDER);
+            const created = mkdtempSync(join(fileSystem.readCanonicalPath(COPIES_FOLDER), `${String(process.pid)}-`));
             return realpathSync.native(created);
         } catch (error) {
             if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT') || tries === COPY_FOLDER_TRIES)
@@ -73,8 +73,8 @@ export function holdCopyFolder(root: string): Disposable {
 Keep copies inside the repository so linked packages share its root. Reclaim only copies whose owner has exited.
 */
 export function createCopyFolder(root: string): TemporaryFolder {
-    const files = openFiles(root);
-    const path = createOwnedCopy(files);
+    const fileSystem = openFileSystem(root);
+    const path = createOwnedCopy(fileSystem);
     const copy = {
         path,
         [Symbol.dispose]: () => {
@@ -83,11 +83,11 @@ export function createCopyFolder(root: string): TemporaryFolder {
         },
     };
     try {
-        files.write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
+        fileSystem.write(`${COPIES_FOLDER}/${GITIGNORE_FILE}`, {
             bytes: Buffer.from(COPY_IGNORE_TEXT),
             mode: OWNER_WRITABLE_FILE,
         });
-        deleteStaleTemporaryPaths(files, COPIES_FOLDER, COPY_FOLDER_NAME);
+        deleteStaleTemporaryPaths(fileSystem, COPIES_FOLDER, COPY_FOLDER_NAME);
         return copy;
     } catch (error) {
         copy[Symbol.dispose]();

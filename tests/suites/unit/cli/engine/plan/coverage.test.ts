@@ -32,12 +32,12 @@ test('a shared function coverage limit enables Jest coverage without enabling py
         'test_math.py': 'def test_math():\n    assert 1 + 1 == 2\n',
         'math.test.js': 'test("sum", () => expect(1 + 1).toBe(2));\n',
     });
-    const plans = planChecks(await openSession(sandbox.path), {
+    const plannedChecks = planChecks(await openSession(sandbox.path), {
         stage: 'push',
         only: ['pytest/tests', 'jest/tests'],
     });
-    const jestPlan = plans.find(({ check }) => check.id === 'jest/tests')!;
-    const pytestPlan = plans.find(({ check }) => check.id === 'pytest/tests')!;
+    const jestPlan = plannedChecks.find(({ check }) => check.id === 'jest/tests')!;
+    const pytestPlan = plannedChecks.find(({ check }) => check.id === 'pytest/tests')!;
     expect(selectCheckCommand(jestPlan)).toContain('--coverage');
     expect(selectCheckCommand(pytestPlan)).not.toContain('--cov');
 });

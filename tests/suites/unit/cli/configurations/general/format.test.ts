@@ -5,8 +5,8 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -70,7 +70,7 @@ test('Prettier overrides agree in the root pointer file and editor lookup', asyn
     });
     const root = sandbox.path;
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     for (const { file, ...expected } of PRETTIER_OPTIONS_BY_FILE) {
         const config = await prettier.resolveConfig(join(root, file), {
             config: join(root, 'prettier.config.mjs'),

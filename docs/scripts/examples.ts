@@ -32,23 +32,23 @@ const PROJECT_FILES: Readonly<Record<string, Record<string, string>>> = {
     },
 };
 
-async function readExample(root: string, settings: SetupSettings) {
+async function prepareExampleProject(root: string, settings: SetupSettings) {
     writeFileSync(join(root, 'gspot.toml'), formatSettingsFile(settings));
     using session = await openSession(root, { offline: true });
     const [scope] = session.scopes;
     if (scope === undefined) throw new Error('An example project has no scope.');
     const names = scope.configurations.map(({ name }) => name).toSorted();
     for (const name of settings.configurations) assert.ok(names.includes(name), `Missing configuration ${name}`);
-    const checks = new Map(planChecks(session, { stage: 'any' }).map((entry) => [entry.check.id, entry]));
+    const checks = new Map(planChecks(session, { stage: 'any' }).map((planned) => [planned.check.id, planned]));
     return { names, tables: scope.settings.tables, checks };
 }
 
 async function checkDefaults(root: string, slug: string, settings: SetupSettings): Promise<void> {
-    const before = await readExample(root, {
+    const before = await prepareExampleProject(root, {
         configurations: slug === 'nextjs' ? ['typescript', 'nextjs', 'react', 'react-dom'] : settings.configurations,
         tables: { ...settings.tables, javascript: { import_extension: 'extensionless' } },
     });
-    const after = await readExample(root, settings);
+    const after = await prepareExampleProject(root, settings);
     assert.ok(isDeepStrictEqual(after.names, before.names), `${slug} changed the list of configurations`);
     assert.ok(isDeepStrictEqual(after.tables, before.tables), `${slug} changed the settings`);
     const enabled = new Set(after.checks.keys());
@@ -83,14 +83,14 @@ export async function checkExamples(): Promise<void> {
         using project = createTemporaryFolder();
         await readGitText(project.path, ['init', '--quiet'], {});
         writeExampleFiles(project.path, paths, page.settings, slug);
-        const { checks } = await readExample(project.path, page.settings);
+        const { checks } = await prepareExampleProject(project.path, page.settings);
         for (const id of page.checks)
             assert.deepEqual(buildCheckState(checks.get(id)), { status: 'on' }, `${slug} ${id}`);
         for (const [index, finding] of findings.entries()) {
-            const check = checks.get(finding.check);
-            assert.deepEqual(buildCheckState(check), { status: 'on' }, finding.check);
+            const planned = checks.get(finding.check);
+            assert.deepEqual(buildCheckState(planned), { status: 'on' }, finding.check);
             assert.ok(
-                check?.files.some(({ path }) => path === paths[index]) === true,
+                planned?.files.some(({ path }) => path === paths[index]) === true,
                 `${finding.check} skips ${finding.file}`,
             );
         }
@@ -101,6 +101,6 @@ export async function checkExamples(): Promise<void> {
     for (const settings of home) {
         using project = createTemporaryFolder();
         await readGitText(project.path, ['init', '--quiet'], {});
-        await readExample(project.path, settings);
+        await prepareExampleProject(project.path, settings);
     }
 }

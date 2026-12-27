@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import type { LinkFailure } from '#tests/types/integration.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -68,7 +68,7 @@ test('docs/lychee checks local links, and docs/lychee-external checks web links,
     });
     commitAll(sandbox.path);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await assertLinkFailures(sandbox.path, 'docs/lychee', []);
     expect(requests).toStrictEqual([]);
     await assertLinkFailures(sandbox.path, 'docs/lychee-external', [{ scope: '', file: 'root.md', rule: '404' }]);
@@ -101,7 +101,7 @@ test('docs/lychee reads a root-relative link from the repository root, and leave
 
     commitAll(sandbox.path);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = ['check', '--only', 'docs/lychee', '--json'];
     const passed = await spawnCommand([process.execPath, CLI_BIN, ...command], {
         cwd: sandbox.path,
@@ -131,7 +131,7 @@ test('docs/lychee passes a link that leaves the repository root, and still repor
     });
     commitAll(sandbox.path);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await assertLinkFailures(sandbox.path, 'docs/lychee', []);
     await writeFile(
         join(sandbox.path, 'root.md'),

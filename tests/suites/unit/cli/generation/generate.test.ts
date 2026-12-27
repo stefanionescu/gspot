@@ -8,8 +8,8 @@ import { test, spyOn, expect } from 'bun:test';
 import { join, extname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { LEVELS, GSPOT_PATHS } from '#cli/config/manifests.ts';
@@ -121,7 +121,7 @@ test('generated attributes keep LF through an autocrlf checkout', async () => {
     });
 
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const path = getRuleFilePath('agents', 'WORKING.md');
     const bytes = await readFile(join(sandbox.path, path));
     runGitStep(sandbox.path, ['add', '--', '.gitattributes', path]);

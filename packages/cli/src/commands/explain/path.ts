@@ -36,7 +36,7 @@ the current folder.
 */
 function formatRemedy(session: Session, file: TrackedFile, levelOnChecks: PlannedCheck[], cwd: string): string {
     const readers = new Set(
-        levelOnChecks.filter((check) => buildCheckedFileMatcher(check)(file)).map(({ check }) => check.id),
+        levelOnChecks.filter((planned) => buildCheckedFileMatcher(planned)(file)).map(({ check }) => check.id),
     );
     const undos = session.settings.ignore
         .filter(
@@ -62,10 +62,10 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         ({ check }) => getCheckInput(check) === 'paths',
     );
     const levelOnChecks = plannedChecks.filter(({ skip }) => skip?.cause !== 'level');
-    const checks = plannedChecks.filter((check) =>
-        listCheckedFiles(check).some((checkedFile) => checkedFile.path === file.path),
+    const matchingChecks = plannedChecks.filter((planned) =>
+        listCheckedFiles(planned).some((file) => file.path === path),
     );
-    const running = levelOnChecks.filter((check) => checks.includes(check));
+    const running = levelOnChecks.filter((planned) => matchingChecks.includes(planned));
     const selecting = new Set(
         running.flatMap(({ configuration }) => (configuration === undefined ? [] : [configuration.name])),
     );
@@ -75,12 +75,12 @@ function buildPathFacts(session: Session, file: TrackedFile, cwd: string): PathE
         fileKind: file.kind,
         tags: file.tags,
         configurations: scope.configurations.map(({ name }) => name).filter((name) => selecting.has(name)),
-        checks: checks.map((check) => ({
-            check: check.check.id,
-            stage: check.check.stage,
-            runs: check.check.runs,
-            ...buildCheckState(check),
-            ...(check.configuration !== undefined && { configuration: check.configuration.name }),
+        checks: matchingChecks.map((planned) => ({
+            check: planned.check.id,
+            stage: planned.check.stage,
+            runs: planned.check.runs,
+            ...buildCheckState(planned),
+            ...(planned.configuration !== undefined && { configuration: planned.configuration.name }),
         })),
         ignores: session.settings.ignore
             .filter((ignore) => ignore.paths === undefined || buildIgnoreMatcher(ignore.paths)(path))
@@ -136,12 +136,12 @@ export function buildPathExplanation(
         if (isPath) throw new GspotError('arguments', MISSING_SETTINGS_MESSAGE);
         return undefined;
     }
-    const path = buildArgumentPath(session.root, cwd, subject);
-    const file = session.repository.files.find((each) => each.path === path);
+    const argumentPath = buildArgumentPath(session.root, cwd, subject);
+    const file = session.repository.files.find(({ path }) => path === argumentPath);
     if (file === undefined) {
-        if (isPath) throw new GspotError('arguments', `${path} is not a file in this repository.`);
+        if (isPath) throw new GspotError('arguments', `${argumentPath} is not a file in this repository.`);
         return undefined;
     }
     const report = buildPathFacts(session, file, cwd);
-    return { kind: 'path', subject: path, text: formatPathExplanation(report), facts: report };
+    return { kind: 'path', subject: argumentPath, text: formatPathExplanation(report), facts: report };
 }

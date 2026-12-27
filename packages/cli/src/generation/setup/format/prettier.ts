@@ -87,7 +87,7 @@ function readPrettierFile(
     { root, scopePath, scripts }: FormatSearch,
     name: string,
 ): { path: string; options: PrettierOptions } | undefined {
-    const path = scopePath === '' ? name : `${scopePath}/${name}`;
+    const path = posix.join(scopePath, name);
     const bytes = readOptionalBytes(root, path, path);
     const text = bytes !== undefined && isUtf8(bytes) ? bytes.toString('utf8') : undefined;
     const options = text === undefined ? undefined : parsePrettierFile(path, text, scripts);
@@ -107,7 +107,7 @@ function readPrettierOptions(
     replaced: NonNullable<Tool['replace']>,
 ): Array<{ path: string; options: PrettierOptions }> {
     const { root, scopePath } = search;
-    const packagePath = scopePath === '' ? PACKAGE_JSON : `${scopePath}/${PACKAGE_JSON}`;
+    const packagePath = posix.join(scopePath, PACKAGE_JSON);
     const sources = replaced.flatMap((entry) => {
         if (typeof entry === 'string') {
             const source = IGNORE_FILE_NAME.test(entry) ? undefined : readPrettierFile(search, entry);
@@ -126,7 +126,7 @@ function readPrettierOptions(
             ? []
             : [
                   {
-                      path: scopePath === '' ? EDITORCONFIG_FILE : `${scopePath}/${EDITORCONFIG_FILE}`,
+                      path: posix.join(scopePath, EDITORCONFIG_FILE),
                       options: editorconfig,
                   },
               ]),

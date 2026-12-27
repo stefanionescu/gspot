@@ -3,9 +3,9 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import type { Sandbox } from '#tests/types/setup.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { changeSandbox } from '#tests/setup/sandboxes/changes.ts';
@@ -29,7 +29,7 @@ async function applyStagedSandboxChanges(sandbox: Sandbox, files: Record<string,
     resources.use(await changeSandbox(sandbox, { files }));
     runGitStep(sandbox.root, ['add', '--all']);
     using generationSession = await openSession(sandbox.root);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.root));
     return resources.move();
 }
 

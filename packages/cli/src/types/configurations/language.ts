@@ -3,8 +3,8 @@ import type { CST } from 'yaml';
 import type { Node } from 'web-tree-sitter';
 import type { CheckFinding } from '#cli/types/engine.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
-import type { Files, TextRange } from '#cli/types/system.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
+import type { TextRange, FileSystem } from '#cli/types/system.ts';
 import type { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 import type { xccovSchema, deptrySchema } from '#cli/schemas/configurations.ts';
 import type { ScriptSyntax, PostgresToken, ParsedTsconfig } from '#cli/types/parsers.ts';
@@ -43,9 +43,9 @@ type SwiftBuildPaths = {
 
 export type SwiftBuildPlan = SwiftBuildPaths & ({ kind: 'package'; scratch: string } | { kind: 'xcode' });
 
-export type SwiftBuildOutput = { code: number; output: string; source: string; files: Files };
+export type SwiftBuildOutput = { code: number; output: string; source: string; fileSystem: FileSystem };
 
-export type SwiftBuildSetup = { files: Files; source: string };
+export type SwiftBuildSetup = { fileSystem: FileSystem; source: string };
 
 export type CoverageOutput = z.infer<typeof xccovSchema>;
 

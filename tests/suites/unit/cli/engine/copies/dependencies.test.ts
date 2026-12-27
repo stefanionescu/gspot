@@ -1,5 +1,5 @@
+import * as fs from 'node:fs';
 import { existsSync } from 'node:fs';
-import * as filesystem from 'node:fs';
 import { join, dirname } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
@@ -179,9 +179,9 @@ test('cancellation waits for the dependency copies to finish before removing the
     runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     const controller = new AbortController();
-    const previous = filesystem.symlinkSync;
+    const previous = fs.symlinkSync;
     let destination: string | undefined;
-    using _copy = spyOn(filesystem, 'symlinkSync').mockImplementation((target, path, type) => {
+    using _copy = spyOn(fs, 'symlinkSync').mockImplementation((target, path, type) => {
         destination = dirname(String(path));
         previous(target, path, type);
         controller.abort(new Error('Canceled dependency copy'));

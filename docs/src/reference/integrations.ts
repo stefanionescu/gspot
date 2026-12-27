@@ -1,10 +1,10 @@
 import type { ListRow } from '#docs/types/mocks.ts';
-import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { CliReference } from '#docs/types/reference.ts';
 import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import { excerptMarkdown, formatSettingsFile } from '#docs/mock-text.ts';
 import { INTEGRATION_TIMELINES } from '#docs/config/integration/timelines.ts';
 import { readRuleFile, findRuleConfiguration } from '#docs/reference/rule-files.ts';
+import { CLI_REFERENCE, selectReferenceConfigurations } from '@gspothq/cli/reference';
 import type { IntegrationPage, IntegrationSlug, IntegrationFacts } from '#docs/types/pages.ts';
 
 import {
@@ -16,25 +16,6 @@ import {
 } from '#docs/config/integrations.ts';
 
 type Configuration = CliReference['configurations'][number];
-
-/**
-List the configurations that a gspot.toml turns on: the ones it names, the ones they require, and the ones every
-repository gets.
-*/
-function listSelectedConfigurations(names: readonly string[]): Set<string> {
-    const selected = new Set(
-        CLI_REFERENCE.configurations.filter(({ always_selected: always }) => always).map(({ name }) => name),
-    );
-    const pending = [...names];
-    for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
-        if (selected.has(name)) continue;
-        selected.add(name);
-        pending.push(
-            ...(CLI_REFERENCE.configurations.find((configuration) => configuration.name === name)?.requires ?? []),
-        );
-    }
-    return selected;
-}
 
 function assertSettings(page: IntegrationPage): void {
     const keys = new Set<string>();
@@ -50,10 +31,13 @@ function assertSettings(page: IntegrationPage): void {
         throw new Error(`The gspot.toml of an integration page sets ${unknown}, which is no setting.`);
 }
 
-function assertSemgrepFinding(finding: IntegrationPage['timeline']['findings'][number], selected: Set<string>): void {
-    const rule = CLI_REFERENCE.configurations
-        .filter((config) => selected.has(config.name))
-        .flatMap((config) => config.semgrepRules)
+function assertSemgrepFinding(
+    finding: IntegrationPage['timeline']['findings'][number],
+    selected: ReadonlyMap<string, Configuration>,
+): void {
+    const rule = selected
+        .values()
+        .flatMap((configuration) => configuration.semgrepRules)
         .find((rule) => rule.id === finding.rule);
     if (rule?.level !== 'basic' || rule.message !== finding.message)
         throw new Error(`The Semgrep example in ${finding.file} differs from ${finding.rule}.`);
@@ -63,7 +47,10 @@ function assertSemgrepFinding(finding: IntegrationPage['timeline']['findings'][n
 Read the stage of the timeline: the stage of the checks of its findings, which all stop the same hook. Each finding
 names a check that the page turns on, and a rule that the check explains.
 */
-function readTimelineStage(page: IntegrationPage, selected: Set<string>): IntegrationFacts['timeline'] {
+function getTimelineStage(
+    page: IntegrationPage,
+    selected: ReadonlyMap<string, Configuration>,
+): IntegrationFacts['timeline'] {
     const stages = new Set(
         page.timeline.findings.map((finding) => {
             const reference = CLI_REFERENCE.checks.find(({ check }) => check.id === finding.check);
@@ -170,7 +157,7 @@ Build each example from the CLI reference and fail the build if it cites an unav
 */
 export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
     const page = integrationPageSchema.parse({ ...INTEGRATION_PAGES[slug], timeline: INTEGRATION_TIMELINES[slug] });
-    const selected = listSelectedConfigurations(page.settings.configurations);
+    const selected = selectReferenceConfigurations(page.settings.configurations);
     const checks = page.checks.map((id) => {
         const reference = CLI_REFERENCE.checks.find(({ check }) => check.id === id);
         if (reference === undefined || !selected.has(reference.configuration.name))
@@ -180,8 +167,8 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
     assertSettings(page);
     const featured = new Set<string>(page.featuredConfigurations);
     const configurations = page.featuredConfigurations.map((name) => {
-        const configuration = CLI_REFERENCE.configurations.find((found) => found.name === name);
-        if (configuration === undefined || !selected.has(name))
+        const configuration = selected.get(name);
+        if (configuration === undefined)
             throw new Error(`The ${slug} page describes ${name}, which its gspot.toml does not turn on.`);
         return configuration;
     });
@@ -195,7 +182,7 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
         page,
         settingsFile: formatSettingsFile(page.settings),
         checks,
-        timeline: readTimelineStage(page, selected),
+        timeline: getTimelineStage(page, selected),
         examples: listExamples(page, featured),
         lint: listLintRules(page, configurations),
         rule,

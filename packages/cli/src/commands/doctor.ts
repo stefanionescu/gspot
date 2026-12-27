@@ -35,21 +35,22 @@ import {
     INSTALL_TOOLS_MESSAGE,
 } from '#cli/config/commands/lookup.ts';
 
-function formatToolVersion(tool: ToolInspection): string {
-    const found = tool.found ?? '';
-    const want = tool.want ?? '';
-    if (tool.state === 'outdated') return `${tool.name} ${found} (below ${tool.minimumVersion ?? want})`;
-    if (tool.state === 'newer') return `${tool.name} ${found} (pinned ${want})`;
-    return `${tool.name} ${want === '' ? found : want}`.trim();
+function formatToolVersion(inspection: ToolInspection): string {
+    const found = inspection.found ?? '';
+    const want = inspection.want ?? '';
+    if (inspection.state === 'outdated')
+        return `${inspection.name} ${found} (below ${inspection.minimumVersion ?? want})`;
+    if (inspection.state === 'newer') return `${inspection.name} ${found} (pinned ${want})`;
+    return `${inspection.name} ${want === '' ? found : want}`.trim();
 }
 
-function formatTools(tools: ToolInspection[]): string[] {
-    const width = Math.max(...tools.map((tool) => formatToolVersion(tool).length)) + VERSION_GAP;
-    return tools.map((tool) => {
-        const label = styleText(TOOL_STATE_COLORS[tool.state], tool.state.padEnd(LABEL_WIDTH), {
+function formatTools(inspections: ToolInspection[]): string[] {
+    const width = Math.max(...inspections.map((inspection) => formatToolVersion(inspection).length)) + VERSION_GAP;
+    return inspections.map((inspection) => {
+        const label = styleText(TOOL_STATE_COLORS[inspection.state], inspection.state.padEnd(LABEL_WIDTH), {
             stream: process.stdout,
         });
-        return `  ${label} ${formatToolVersion(tool).padEnd(width)} ${tool.note ?? ''}`.trimEnd();
+        return `  ${label} ${formatToolVersion(inspection).padEnd(width)} ${inspection.note ?? ''}`.trimEnd();
     });
 }
 

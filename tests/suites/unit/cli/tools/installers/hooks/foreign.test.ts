@@ -3,9 +3,9 @@ import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -36,7 +36,7 @@ test.each([...HOOK_REPOSITORIES])(
             authoredPaths.map(async (path) => ({ path, content: await readFile(join(sandbox.path, path), 'utf8') })),
         );
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
 
         const steps: Array<readonly string[]> = [];
         const session = await openSession(sandbox.path);

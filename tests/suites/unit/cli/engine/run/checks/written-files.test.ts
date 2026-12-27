@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -36,7 +36,7 @@ test('a check that reports a file of its own and the files that gspot writes kee
         'source.txt': 'Input.\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const result = await runSandboxChecks(sandbox.path, { only: ['project/types'] });
     expect(result.report.checks).toMatchObject([{ check: 'project/types', status: 'failed' }]);
     expect(result.report.checks[0]?.findings.map(({ file }) => file)).toStrictEqual(['source.txt']);

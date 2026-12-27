@@ -53,8 +53,10 @@ test.each([...SCOPE_WIDE_IGNORE_CASES])(
 
         const session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, { stage: 'all', only: ['nextjs/tsc', 'typescript/tsc'] });
-        const scopes = plannedChecks.filter((check) => ['api', 'web'].includes(check.scope.path));
-        const results = new Map(scopes.map((check) => [`${check.scope.path}:${check.check.id}`, check.skip?.cause]));
+        const scopes = plannedChecks.filter((planned) => ['api', 'web'].includes(planned.scope.path));
+        const results = new Map(
+            scopes.map((planned) => [`${planned.scope.path}:${planned.check.id}`, planned.skip?.cause]),
+        );
         expect(results).toStrictEqual(
             new Map([
                 ['api:nextjs/tsc', ignored ? 'ignore' : undefined],
@@ -89,11 +91,13 @@ test('all plans history checks once at the root and only for pushed commits', as
     const names = ['commits/commitlint-pushed', 'secrets/gitleaks-pushed'];
     const pushed: RunSelection = { content: 'commit', paths: [], commits: ['selected'] };
     const plannedChecks = planChecks(session, { stage: 'push', only: [...names, 'sandbox/once'], selection: pushed });
-    expect(plannedChecks.map((check) => check.scope.path)).toStrictEqual([...names.map(() => ''), '']);
-    expect(plannedChecks.map((check) => isActive(check, pushed))).toStrictEqual([...names.map(() => true), false]);
+    expect(plannedChecks.map((planned) => planned.scope.path)).toStrictEqual([...names.map(() => ''), '']);
+    expect(plannedChecks.map((planned) => isActive(planned, pushed))).toStrictEqual([...names.map(() => true), false]);
     const empty: RunSelection = { content: 'commit', paths: [], commits: [] };
     expect(
-        planChecks(session, { stage: 'push', only: names, selection: empty }).map((check) => isActive(check, empty)),
+        planChecks(session, { stage: 'push', only: names, selection: empty }).map((planned) =>
+            isActive(planned, empty),
+        ),
     ).toStrictEqual(names.map(() => false));
     const shallow: RunSelection = { content: 'commit', shallow: true };
     expect(() => planChecks(session, { stage: 'push', only: ['secrets/gitleaks-pushed'], selection: shallow })).toThrow(
@@ -200,10 +204,10 @@ test.each([
         cause: 'replaced',
         note: expect.stringContaining(id) as string,
     });
-    const planned = planChecks(session, { ...options, skip: [id] });
-    expect(planned.map(({ check }) => check.id)).toStrictEqual(['typescript/tsc']);
-    expect(planned[0]?.skip).toBeUndefined();
-    expect(isActive(planned[0]!)).toBe(true);
+    const plannedChecks = planChecks(session, { ...options, skip: [id] });
+    expect(plannedChecks.map(({ check }) => check.id)).toStrictEqual(['typescript/tsc']);
+    expect(plannedChecks[0]?.skip).toBeUndefined();
+    expect(isActive(plannedChecks[0]!)).toBe(true);
 });
 
 test('explicit paths intersect the staged set', async () => {

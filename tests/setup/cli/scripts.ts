@@ -28,13 +28,13 @@ const pinTimes = Object.fromEntries(
 export function recordRelease(overrides: Record<string, string | Error> = {}): {
     writes: string[];
     calls: string[];
-    run: (program: string, ...args: string[]) => Promise<string>;
+    run: (program: string, ...commandArguments: string[]) => Promise<string>;
 } {
     const reads: Record<string, string | Error> = { ...RELEASE_READS, ...pinTimes, ...overrides };
     const writes: string[] = [];
     const calls: string[] = [];
-    const run = (program: string, ...args: string[]) => {
-        const command = [program, ...args].join(' ');
+    const run = (program: string, ...commandArguments: string[]) => {
+        const command = [program, ...commandArguments].join(' ');
         calls.push(command);
         if (/^(?:git (?:tag|push)|gh (?:release create|repo edit)|npm publish) /u.test(command)) {
             writes.push(command);

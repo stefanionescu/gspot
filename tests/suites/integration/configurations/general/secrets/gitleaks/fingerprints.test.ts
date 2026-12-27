@@ -4,10 +4,10 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -28,7 +28,7 @@ import {
 
 async function prepareHistory(root: string): Promise<GitleaksHistory> {
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     await createFileTree(root, FIXED_SECRET_FILES);
     const base = commitAll(root);
     await createFileTree(root, SECRET_FILES);
@@ -60,7 +60,7 @@ test.each(['working tree', 'index', 'both'])(
             ...FIXED_SECRET_FILES,
         });
         using session = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
         commitAll(sandbox.path);
         await createFileTree(sandbox.path, SECRET_FILES);
         if (source !== 'working tree') runGitStep(sandbox.path, ['add', '--', ...Object.keys(SECRET_FILES)]);
@@ -123,7 +123,7 @@ test('--base keeps findings from an earlier commit after the working copy remove
 test('gitleaks reports both staged secrets, hides the tokens, and passes after the fix', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await createFileTree(sandbox.path, FIXED_SECRET_FILES);
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, SECRET_FILES);

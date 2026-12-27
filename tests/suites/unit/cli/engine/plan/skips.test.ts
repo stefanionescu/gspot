@@ -44,8 +44,8 @@ test.each([...NEXT_INTL_PROJECTS])(
         });
         const session = await openSession(sandbox.path);
         const plannedChecks = planChecks(session, { stage: 'push', only: ['translations/messages'] });
-        const check = plannedChecks.find((each) => each.scope.path === scope)!;
-        expect(check.skip).toStrictEqual(
+        const planned = plannedChecks.find((planned) => planned.scope.path === scope)!;
+        expect(planned.skip).toStrictEqual(
             selected ? undefined : { cause: 'condition', note: expect.stringContaining('next-intl') as string },
         );
     },

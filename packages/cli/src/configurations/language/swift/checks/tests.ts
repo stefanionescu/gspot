@@ -1,8 +1,8 @@
 import { isUtf8 } from 'node:buffer';
 import { realpathSync } from 'node:fs';
 import { CheckStop } from '#cli/system/errors.ts';
-import type { Files } from '#cli/types/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import type { ToolFolders } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import type { TableSettings } from '#cli/types/settings.ts';
@@ -12,9 +12,9 @@ import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
 import { buildRootRelativePath } from '#cli/engine/outputs/paths.ts';
 import { parseToolOutput } from '#cli/parsers/formats/tool-output.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
-import { sep, join, resolve, basename, relative, isAbsolute } from 'node:path';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { runSwiftBuild } from '#cli/configurations/language/swift/checks/runners.ts';
+import { sep, join, posix, resolve, basename, relative, isAbsolute } from 'node:path';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { SCRATCH_PATH_FLAG, MACOS_PRIVATE_PATH } from '#cli/config/configurations/swift/build.ts';
 import type { CoverageRun, CoverageOutput, SwiftBuildPlan } from '#cli/types/configurations/language.ts';
@@ -59,10 +59,10 @@ function findFailureFile(planned: PlannedCheck, file: string, { root, cwd }: Too
     return matches.length === 1 ? matches[0]?.path : undefined;
 }
 
-function parseFailureLine(planned: PlannedCheck, line: string, paths: ToolFolders): CheckFinding | undefined {
+function parseFailureLine(planned: PlannedCheck, line: string, folders: ToolFolders): CheckFinding | undefined {
     const groups = (XCTEST_FAILURE_LINE.exec(line) ?? SWIFT_TESTING_FAILURE_LINE.exec(line))?.groups;
     if (groups === undefined) return undefined;
-    const file = findFailureFile(planned, groups['file'] ?? '', paths);
+    const file = findFailureFile(planned, groups['file'] ?? '', folders);
     if (file === undefined) return undefined;
     return {
         file,
@@ -92,12 +92,19 @@ function parseFailedTests(
 async function measurePackageCoverage(
     session: CheckSession,
     planned: PlannedCheck,
-    { plan, files, paths }: { plan: Extract<SwiftBuildPlan, { kind: 'package' }>; files: Files; paths: ToolFolders },
+    {
+        plan,
+        fileSystem,
+        folders,
+    }: { plan: Extract<SwiftBuildPlan, { kind: 'package' }>; fileSystem: FileSystem; folders: ToolFolders },
 ): Promise<CoverageRun> {
-    const { cwd } = paths;
+    const { cwd } = folders;
     const tested = await runCheckTool(session, planned, plan.testArguments, { cwd });
     if (tested.code !== 0)
-        return parseFailedTests(planned, tested, { ...paths, message: formatToolOutput(tested, SWIFT_TESTS_MESSAGE) });
+        return parseFailedTests(planned, tested, {
+            ...folders,
+            message: formatToolOutput(tested, SWIFT_TESTS_MESSAGE),
+        });
     const reported = await runCheckTool(session, planned, [...SWIFT_CODECOV_COMMAND, SCRATCH_PATH_FLAG, plan.scratch], {
         cwd,
         exitCodes: [],
@@ -105,7 +112,7 @@ async function measurePackageCoverage(
     const described = await runCheckTool(session, planned, SWIFT_DESCRIBE_COMMAND, { cwd, exitCodes: [] });
     const reportPath = reported.stdout.trim();
     const coveragePath = relative(plan.folder, reportPath);
-    const coverage = files.read(sep === '/' ? coveragePath : coveragePath.split(sep).join('/'));
+    const coverage = fileSystem.read(sep === '/' ? coveragePath : coveragePath.split(sep).join('/'));
     const text = coverage !== undefined && isUtf8(coverage.bytes) ? coverage.bytes.toString('utf8') : undefined;
     if (text === undefined) throw new CheckStop('error', MISSING_COVERAGE_MESSAGE);
     return { ...parseSwiftCoverage(text, described.stdout, cwd), failures: [] };
@@ -115,16 +122,16 @@ async function measureXcodeCoverage(
     session: CheckSession,
     planned: PlannedCheck,
     plan: SwiftBuildPlan,
-    paths: ToolFolders,
+    folders: ToolFolders,
 ): Promise<CoverageRun> {
-    const { cwd } = paths;
+    const { cwd } = folders;
     const bundle = join(plan.folder, COVERAGE_BUNDLE);
     const tested = await runCheckTool(session, planned, [...plan.testArguments, ...XCODE_COVERAGE_FLAGS, bundle], {
         cwd,
     });
     if (tested.code !== 0)
         return parseFailedTests(planned, tested, {
-            ...paths,
+            ...folders,
             message: `Cannot measure coverage because the test run exited ${String(tested.code)}: ${formatToolOutput(tested, TEST_RUNNER_MESSAGE)}`,
         });
     const viewed = await runCheckTool(session, planned, [...XCCOV_COMMAND, bundle], { cwd, exitCodes: [] });
@@ -133,13 +140,13 @@ async function measureXcodeCoverage(
 
 async function measureCoverage(session: CheckSession, planned: PlannedCheck): Promise<CoverageRun> {
     const plan = planSwiftBuild(session, planned);
-    const { code, files, source } = await runSwiftBuild(session, planned, plan, { clean: false });
+    const { code, fileSystem, source } = await runSwiftBuild(session, planned, plan, { clean: false });
     if (code !== 0) throw new CheckStop('skipped', FAILED_BUILD_NOTE);
-    const paths = { root: source, cwd: join(source, planned.scope.path) };
-    files.deleteTree(COVERAGE_BUNDLE);
+    const folders = { root: source, cwd: join(source, planned.scope.path) };
+    fileSystem.deleteTree(COVERAGE_BUNDLE);
     return plan.kind === 'package'
-        ? await measurePackageCoverage(session, planned, { plan, files, paths })
-        : await measureXcodeCoverage(session, planned, plan, paths);
+        ? await measurePackageCoverage(session, planned, { plan, fileSystem, folders })
+        : await measureXcodeCoverage(session, planned, plan, folders);
 }
 
 function listCoverageShortfalls(
@@ -204,9 +211,7 @@ async function checkSwiftTests(session: CheckSession, planned: PlannedCheck): Pr
     const report = await measureCoverage(session, planned);
     if (report.failures.length > 0) return report.failures;
     return listCoverageShortfalls(report, settings).map((text) => ({
-        file:
-            getTable(planned.scope.settings, 'swift').xcode_project ??
-            (planned.scope.path === '' ? PACKAGE_SWIFT : `${planned.scope.path}/${PACKAGE_SWIFT}`),
+        file: getTable(planned.scope.settings, 'swift').xcode_project ?? posix.join(planned.scope.path, PACKAGE_SWIFT),
         line: 1,
         rule: COVERAGE_RULE,
         message: text,

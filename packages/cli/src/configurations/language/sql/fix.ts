@@ -1,8 +1,8 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
-import type { Files, RunCache } from '#cli/types/system.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { RunCache, FileSystem } from '#cli/types/system.ts';
 import type { SqlFile, PostgresToken } from '#cli/types/parsers.ts';
 import { runSqlFiles } from '#cli/configurations/language/sql/lint.ts';
 import { applyEdits, listLineStarts } from '#cli/system/text/positions.ts';
@@ -142,29 +142,29 @@ async function restoreSql(
     return corrected;
 }
 
-async function writeCopies(files: Files, paths: string[], cache: RunCache) {
+async function writeCopies(fileSystem: FileSystem, paths: string[], cache: RunCache) {
     const copies = new Map<string, SqlfluffInput>();
     const before = new Map<string, string>();
     for (const path of paths) {
-        const file = files.read(path);
+        const file = fileSystem.read(path);
         if (file === undefined) continue;
         const text = file.bytes.toString('utf8');
         const copy = await buildSqlfluffInput(text, cache, 'fix');
         copies.set(path, copy);
         before.set(path, text);
-        if (copy.text !== text) files.write(path, { ...file, bytes: Buffer.from(copy.text) });
+        if (copy.text !== text) fileSystem.write(path, { ...file, bytes: Buffer.from(copy.text) });
     }
-    return { before, copies, files, cache };
+    return { before, copies, fileSystem, cache };
 }
 
 async function readCorrections(state: Awaited<ReturnType<typeof writeCopies>>, paths: string[]) {
-    const { before, copies, files, cache } = state;
+    const { before, copies, fileSystem, cache } = state;
     const after = new Map<string, string>();
     const refused: string[] = [];
     for (const path of paths) {
         const text = getRequired(before, path, 'SQL source');
         const copy = getRequired(copies, path, 'SQL copy');
-        const written = files.read(path)?.bytes.toString('utf8');
+        const written = fileSystem.read(path)?.bytes.toString('utf8');
         const fixed = written === undefined ? undefined : await restoreSql(text, copy, written, cache);
         if (fixed === undefined) refused.push(path);
         else if (fixed !== text) after.set(path, fixed);
@@ -172,13 +172,13 @@ async function readCorrections(state: Awaited<ReturnType<typeof writeCopies>>, p
     return { refused, after, before };
 }
 
-export const fixSqlfluff: CommandFix = async (session, planned, files, run) => {
+export const fixSqlfluff: CommandFix = async (session, planned, fileSystem, run) => {
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect)) {
         await run();
         return undefined;
     }
     const paths = planned.files.map(({ path }) => path);
-    const state = await writeCopies(files, paths, session.cache);
+    const state = await writeCopies(fileSystem, paths, session.cache);
     await run();
     const { before, after, refused } = await readCorrections(state, paths);
     const unsafe = await listUnsafeFiles(session, planned, before, after);
@@ -186,10 +186,10 @@ export const fixSqlfluff: CommandFix = async (session, planned, files, run) => {
     // Even an unchanged statement can still contain temporary words from the SQLFluff input.
     for (const [path, source] of before) {
         if (refused.includes(path)) continue;
-        const contents = files.read(path);
+        const contents = fileSystem.read(path);
         if (contents === undefined) throw new Error(`Missing SQLFluff candidate for ${path}.`);
         const bytes = Buffer.from(after.get(path) ?? source);
-        if (!contents.bytes.equals(bytes)) files.write(path, { ...contents, bytes });
+        if (!contents.bytes.equals(bytes)) fileSystem.write(path, { ...contents, bytes });
     }
     return refused.length === 0 ? undefined : { refused, note: `${SQL_FIX_REFUSAL} ${refused.join(', ')}` };
 };

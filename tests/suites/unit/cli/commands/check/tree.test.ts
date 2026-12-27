@@ -1,9 +1,9 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -33,7 +33,7 @@ test('check warns once for missing hooks, skips the warning for pre-push, and st
     const missing = await runGspot(sandbox.path, ['check', '--only', 'repository/encoding']);
     expect(missing.stderr).toMatch(/^\[warn\] .*\.gspot\/hooks\/pre-commit/u);
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const installed = await runGspot(sandbox.path, ['check', '--only', 'repository/encoding']);
     expect(installed.code, installed.stdout + installed.stderr).toBe(0);
     expect(installed.stderr).toBe('');

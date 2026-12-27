@@ -49,9 +49,9 @@ async function readVersionThroughMise(install: ToolInstall, packageManager: Tool
 
 export function buildPackageManagerCommand(
     { name, version }: PackageManagerCommand,
-    args: readonly string[],
+    commandArguments: readonly string[],
 ): string[] {
-    const direct = [name, ...args];
+    const direct = [name, ...commandArguments];
     if (version === undefined) return direct;
     return ['mise', 'exec', TOOL_NODE, `${name}@${version}`, '--', ...direct];
 }

@@ -39,11 +39,11 @@ function listGrantAllFindings(migrations: Migration[], planned: PlannedCheck): C
 Report a function that PUBLIC can still run: a SECURITY DEFINER function at every level, and every other function at
 level all.
 */
-function listPublicFindings(key: string, target: DatabaseFunction, level: Level): CheckFinding[] {
-    const { definer, callableByPublic, definition } = target;
+function listPublicFindings(key: string, routine: DatabaseFunction, level: Level): CheckFinding[] {
+    const { definer, callableByPublic, definition } = routine;
     if (!callableByPublic || definition === undefined || (!definer && level !== 'all')) return [];
     const kind = definer ? 'a SECURITY DEFINER function' : 'a function';
-    const message = target.uncertainAccess
+    const message = routine.uncertainAccess
         ? `The creator of ${key} is unknown. A different role's defaults could allow PUBLIC to run it. Set the creating role explicitly or revoke EXECUTE on this function from PUBLIC.`
         : `${key} is ${kind} that PUBLIC can run. Revoke EXECUTE from PUBLIC, then grant it to the roles that call it.`;
     return [

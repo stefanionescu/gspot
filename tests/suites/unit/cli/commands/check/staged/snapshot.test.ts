@@ -4,10 +4,10 @@ import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { createFileTree, type TestdirResult } from 'testdirs';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -180,7 +180,7 @@ test('a staged check keeps each Python scope config and reports the installed de
     });
     for (const scope of ['', 'child']) await mkdir(join(sandbox.path, scope, '.venv'));
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     runGitStep(sandbox.path, ['add', '-A']);
     const previous = await readFile(join(sandbox.path, getManifestTarget('python', 'basedpyright.json')));
     const commandArguments = ['check', '--staged', '--only', 'gspot/generated-files', '--json'];
@@ -265,7 +265,7 @@ test('staged checks read an indexed file when its working file is missing', asyn
 test('a staged check in a copy reads the pushed commits of the repository, not of the copy', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { level: 'all' }) });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     runGitStep(sandbox.path, ['add', '-A']);
     runGitStep(sandbox.path, ['commit', '-qm', 'chore: start']);
     await writeFile(join(sandbox.path, 'notes.md'), NOTES_MARKDOWN);
@@ -289,11 +289,11 @@ test('a staged check with missing tools names the tool files of gspot that chang
         'source.sh': BROKEN_IF_SCRIPT,
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     runGitStep(sandbox.path, ['add', '-A']);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings(['bash', 'docker']));
     using updatedSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(updatedSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(updatedSession, openFileSystem(sandbox.path));
     using _lookup = fakeExecutableLookup(null);
     const { code, stdout } = await runGspot(sandbox.path, ['check', '--staged', '--json']);
     const report = runReportSchema.parse(JSON.parse(stdout));

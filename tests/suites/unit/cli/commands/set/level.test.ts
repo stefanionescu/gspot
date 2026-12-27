@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -17,7 +17,7 @@ test('setting level all and unsetting it restores every generated file and its b
         'README.md': '# Example\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const before = await readTree(sandbox.path);
     const all = await runGspot(sandbox.path, ['set', 'level', 'all']);
     expect(all.code, all.stdout + all.stderr).toBe(0);

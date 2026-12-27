@@ -16,7 +16,7 @@ import type {
     CommandCheckOptions,
 } from '#cli/types/engine.ts';
 
-async function runCommands(
+async function runCheckCommands(
     planned: PlannedCheck,
     {
         session,
@@ -47,12 +47,12 @@ async function runCommands(
                 command: commandArguments,
                 findings: state.findings,
             };
-        const paths = { cwd, root: state.root };
+        const folders = { cwd, root: state.root };
         const { result, findings } =
             check.output.format === 'grouped'
-                ? parseGroupedRun(check, ran.result, paths)
+                ? parseGroupedRun(check, ran.result, folders)
                 : { result: ran.result, findings: undefined };
-        const parsed = parseCommandFindings(planned, result, paths, { verbose, findings });
+        const parsed = parseCommandFindings(planned, result, folders, { verbose, findings });
         if (parsed.findings === undefined)
             return {
                 ...base,
@@ -92,7 +92,7 @@ export async function runCommandCheck(
     const setup = await prepareCommandLaunch(session, selected, { tool, command, root, cwd });
     if ('status' in setup) return { ...base, ...setup };
     using launch = setup;
-    const result = await runCommands(selected, { session, verbose: options.verbose, tool, launch, base });
+    const result = await runCheckCommands(selected, { session, verbose: options.verbose, tool, launch, base });
     return restoreCommandPaths(result, launch.root, session.root);
 }
 

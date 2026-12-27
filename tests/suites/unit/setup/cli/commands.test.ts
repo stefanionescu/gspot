@@ -8,8 +8,8 @@ import { UNUSED_FUNCTION_SAMPLE } from '#tests/config/configurations/language/ba
 
 test('a JSON command restores the previous output options', async () => {
     const previous = { ...options };
-    const args = previous.isJson ? ['--version'] : ['--version', '--json'];
-    const result = await runGspot(process.cwd(), args);
+    const commandArguments = previous.isJson ? ['--version'] : ['--version', '--json'];
+    const result = await runGspot(process.cwd(), commandArguments);
     expect(result.code).toBe(0);
     expect(options).toStrictEqual(previous);
     expect(options.notes).toBe(previous.notes);

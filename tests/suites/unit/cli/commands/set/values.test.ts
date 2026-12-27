@@ -5,9 +5,9 @@ import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
 import { findValueAt } from '#cli/system/tables.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { SETTING_REASON } from '#tests/config/setup/sandboxes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -61,7 +61,7 @@ test('set leaves settings and its generated files alone when a destination is a 
     });
 
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const generated = join(sandbox.path, '.editorconfig');
     const authored = join(sandbox.path, 'authored-editorconfig');
     await writeFile(authored, ROOT_EDITORCONFIG);
@@ -128,7 +128,7 @@ test('set level all writes the level in a fresh clone', async () => {
     });
     runGitStep(source, ['init', '-q']);
     using session = await openSession(source);
-    await writeEveryGeneratedFile(session, openFiles(source));
+    await writeEveryGeneratedFile(session, openFileSystem(source));
     commitAll(source);
     runGitStep(sandbox.path, ['clone', '--quiet', source, checkout]);
     const changed = await runGspot(checkout, ['set', 'level', 'all']);

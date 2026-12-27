@@ -31,7 +31,7 @@ test('each Ansible project lints its own files and not those of a nested project
         [getSandboxConfigPath(session, 'ansible-lint')]: '',
         ...buildPythonToolFiles('ansible-lint'),
     });
-    const input = planSandboxCheck(session, 'ansible/ansible-lint');
+    const planned = planSandboxCheck(session, 'ansible/ansible-lint');
     resources.use(
         fakeCommands().mockImplementation(() =>
             Promise.resolve({
@@ -46,7 +46,7 @@ test('each Ansible project lints its own files and not those of a nested project
             }),
         ),
     );
-    const findings = await getBuiltInCheck('ansible/ansible-lint')(session, input);
+    const findings = await getBuiltInCheck('ansible/ansible-lint')(session, planned);
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
         { file: 'infra/site.yml', rule: 'command-instead-of-module' },
         { file: 'infra/edge/site.yml', rule: 'command-instead-of-module' },

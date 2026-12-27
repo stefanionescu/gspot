@@ -3,10 +3,10 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
@@ -34,11 +34,11 @@ async function createRuledSandbox(record?: string) {
         'src/features/total.js': 'export const total = 2;\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using regenerationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(regenerationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(regenerationSession, openFileSystem(sandbox.path));
     if (record !== undefined) await appendFile(join(sandbox.path, 'gspot.toml'), record);
     return sandbox;
 }
@@ -51,7 +51,7 @@ test.skipIf(isWindows)(
             'source.txt': 'authored text\n',
         });
         using session = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
         const path = join(sandbox.path, '.editorconfig');
         await chmod(path, 0o600);
         const output = await runGspot(sandbox.path, [
@@ -77,7 +77,7 @@ test('generated-files adds repeatable diffs only under verbose and never execute
         'entry.js': 'export const value = 1;\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const path = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const authored = 'throw new Error("The check executed authored configuration.");\n';
     await chmod(join(sandbox.path, path), 0o644);
@@ -120,7 +120,7 @@ test('generated-files reports an edit inside a managed block with the diff of th
         'entry.sh': 'echo example\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const path = join(sandbox.path, 'AGENTS.md');
     const text = await readFile(path, 'utf8');
     await writeFile(
@@ -158,7 +158,7 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
     });
     expect(await readFile(join(sandbox.path, eslint), 'utf8')).toContain('src/features/**');
     using session = await openSession(sandbox.path);
-    const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     expect({ written, updated, deleted }).toStrictEqual({ written: [], updated: [], deleted: [] });
     const checkedOutput = await runGspot(sandbox.path, GENERATED_FILES_CHECK);
     const checked = { ...checkedOutput, report: runReportSchema.parse(JSON.parse(checkedOutput.stdout)) };

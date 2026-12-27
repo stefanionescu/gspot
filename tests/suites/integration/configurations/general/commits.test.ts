@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { LICENSE } from '#tests/config/setup/configurations.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -90,7 +90,7 @@ test('commitlint accepts exact folder-name scopes or no scope and reports bad me
             }),
     );
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await writeFile(draft, `fix(Core): ${'x'.repeat(35)}\n`);
     await assertDraftCheck(sandbox.path, draft, ['header-max-length']);
     for (const message of ['fix(Core): repair source', 'fix: repair source']) {

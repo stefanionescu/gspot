@@ -18,11 +18,11 @@ test('a crash note leads with the error output of the tool, and only --verbose a
         end: 'exited',
         duration: 1,
     };
-    const paths = { cwd: sandbox.path, root: sandbox.path };
-    expect(parseCommandFindings({ check }, result, paths, {}).note).toBe(
+    const folders = { cwd: sandbox.path, root: sandbox.path };
+    expect(parseCommandFindings({ check }, result, folders, {}).note).toBe(
         `${check.id} failed (exit 2):\nscan log\nrequest refused`,
     );
-    expect(parseCommandFindings({ check }, result, paths, { verbose: true }).note).toBe(
+    expect(parseCommandFindings({ check }, result, folders, { verbose: true }).note).toBe(
         `${check.id} failed (exit 2):\nscan log\nrequest refused\n{"Results":[]}`,
     );
     const silent: SpawnResult = {
@@ -32,7 +32,7 @@ test('a crash note leads with the error output of the tool, and only --verbose a
         end: 'exited',
         duration: 1,
     };
-    expect(parseCommandFindings({ check }, silent, paths, {}).note).toBe(
+    expect(parseCommandFindings({ check }, silent, folders, {}).note).toBe(
         `${check.id} failed (exit 2):\nUnexpected token in package.json`,
     );
 });
@@ -41,11 +41,11 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
     await using sandbox = await testdir({ 'src/env.ts': "export const count: number = 'three';\n" });
     const check = getShippedCheck('astro/astro-check');
     const planned = { check, configuration: readConfigurations().get('astro')! };
-    const paths = { cwd: sandbox.path, root: sandbox.path };
+    const folders = { cwd: sandbox.path, root: sandbox.path };
     const reported = parseCommandFindings(
         planned,
         { code: 1, stdout: ASTRO_CHECK_OUTPUT, stderr: '', end: 'exited', duration: 1 },
-        paths,
+        folders,
         {},
     );
     expect(reported.findings).toMatchObject([
@@ -60,7 +60,7 @@ test('astro check reads a TypeScript diagnostic from colored output, and its cra
     const crashed = parseCommandFindings(
         planned,
         { code: 1, stdout: ASTRO_CHECK_SUMMARY, stderr: '', end: 'exited', duration: 1 },
-        paths,
+        folders,
         {},
     );
     expect(crashed).toStrictEqual({ note: 'astro/astro-check failed (exit 1):\nResult (1 file): \n- 1 error' });

@@ -1,10 +1,10 @@
 import { getTool } from '#cli/manifests/tools.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { sep, join, posix, dirname } from 'node:path';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { ToolInstall } from '#cli/types/tools.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { runRequiredInstallStep } from '#cli/tools/installers/steps.ts';
 import { CONFIG_FLAG, JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
@@ -43,10 +43,10 @@ async function downloadValePackages(install: ToolInstall, folder: string): Promi
 }
 
 export function hasValePackages(root: string): boolean {
-    const files = openFiles(root);
-    if (files.read(GSPOT_PATHS.valeConfig) === undefined) return false;
+    const fileSystem = openFileSystem(root);
+    if (fileSystem.read(GSPOT_PATHS.valeConfig) === undefined) return false;
     return VALE_PACKAGE_FOLDERS.every(
-        (name) => files.readStats(`${GSPOT_PATHS.valePackages}/${name}`)?.isDirectory() === true,
+        (name) => fileSystem.readStats(`${GSPOT_PATHS.valePackages}/${name}`)?.isDirectory() === true,
     );
 }
 
@@ -57,17 +57,18 @@ Skip the download when every package folder exists and the release file names th
 export async function installValePackages(install: ToolInstall, miseBinPaths: string[]): Promise<string> {
     const { session, checkTools } = install;
     const { root } = session;
-    const files = openFiles(root);
-    deleteStaleTemporaryPaths(files, GSPOT_FOLDER, VALE_TEMPORARY_NAME);
+    const fileSystem = openFileSystem(root);
+    deleteStaleTemporaryPaths(fileSystem, GSPOT_FOLDER, VALE_TEMPORARY_NAME);
     if (!checkTools.has(VALE_TOOL)) return '';
     const releases = `${JSON.stringify(VALE_PACKAGE_RELEASES, null, JSON_INDENT)}\n`;
-    if (files.read(GSPOT_PATHS.valeReleases)?.bytes.toString('utf8') === releases && hasValePackages(root)) return '';
+    if (fileSystem.read(GSPOT_PATHS.valeReleases)?.bytes.toString('utf8') === releases && hasValePackages(root))
+        return '';
     const tool = getTool(session.toolConfigurations, VALE_TOOL);
     const inspection = await readUncachedToolInspection({ ...session, miseBinPaths }, tool);
     const available = buildToolAvailability(tool, inspection, session.toolCache);
     if ('status' in available) throw new GspotError('install', available.note);
     const temporary = mkdtempSync(
-        join(files.readCanonicalPath(GSPOT_FOLDER), `${VALE_INSTALL_PREFIX}${String(process.pid)}-`),
+        join(fileSystem.readCanonicalPath(GSPOT_FOLDER), `${VALE_INSTALL_PREFIX}${String(process.pid)}-`),
     );
     try {
         const config = join(temporary, GSPOT_PATHS.valeConfig);
@@ -87,7 +88,7 @@ export async function installValePackages(install: ToolInstall, miseBinPaths: st
                 `Vale sync did not install every package. gspot kept the installed packages. Run ${install.rerun} again.`,
             );
         writeFileSync(join(temporary, GSPOT_PATHS.valeReleases), releases);
-        files.deleteTree(GSPOT_PATHS.valePackages);
+        fileSystem.deleteTree(GSPOT_PATHS.valePackages);
         renameSync(join(temporary, GSPOT_PATHS.valePackages), join(root, GSPOT_PATHS.valePackages));
         return `installed Vale packages in ${GSPOT_PATHS.valePackages}`;
     } finally {

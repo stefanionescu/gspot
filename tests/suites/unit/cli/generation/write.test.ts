@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
@@ -55,7 +55,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
             keys: [{ key: ['stylelint'], value: { extends: '../.gspot/configurations/css/stylelint.json' } }],
         },
     ]);
-    await writeGeneratedFiles(selected, fields, openFiles(sandbox.path));
+    await writeGeneratedFiles(selected, fields, openFileSystem(sandbox.path));
     expect(await readFile(join(sandbox.path, 'plain/package.json'), 'utf8')).toBe(project['plain/package.json']);
     const installed = new Map<string, string>();
     for (const path of Object.keys(project)) installed.set(path, await readFile(join(sandbox.path, path), 'utf8'));
@@ -69,7 +69,7 @@ test('removing css drops its managed stylelint field and keeps authored fields b
         { path: 'app/child/package.json', keys: [{ key: ['stylelint'], value: undefined }] },
         { path: 'other/package.json', keys: [{ key: ['stylelint'], value: undefined }] },
     ]);
-    await writeGeneratedFiles(session, generated, openFiles(sandbox.path));
+    await writeGeneratedFiles(session, generated, openFileSystem(sandbox.path));
     for (const [path, source] of installed) {
         const written = await readFile(join(sandbox.path, path), 'utf8');
         if (['package.json', 'app/child/package.json', 'other/package.json'].includes(path)) {
@@ -88,7 +88,7 @@ test('writing a mise project preserves its lockfile and asks for an install afte
         '.gspot/mise.lock': PRESERVED_MISE_LOCKFILE,
     });
     const session = await openSession(sandbox.path);
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const output = {
         files: [
             { path: '.gspot/mise.toml', content: '[tools]\n' },
@@ -97,13 +97,13 @@ test('writing a mise project preserves its lockfile and asks for an install afte
         blocks: [],
         managedKeys: [],
     };
-    const report = await writeGeneratedFiles(session, output, writer);
+    const report = await writeGeneratedFiles(session, output, fileSystem);
     expect(await readFile(join(sandbox.path, '.gspot/mise.lock'), 'utf8')).toBe(PRESERVED_MISE_LOCKFILE);
     expect(await listInstallNotes(session, output, report)).toContain(HOOKS_CHANGED_NOTE);
     runGitStep(sandbox.path, ['config', 'core.hooksPath', '.gspot/hooks']);
     output.files[1]!.content = '#!/bin/sh\nexit 1\n';
     const configured = await openSession(sandbox.path);
-    const changed = await writeGeneratedFiles(configured, output, writer);
+    const changed = await writeGeneratedFiles(configured, output, fileSystem);
     expect(changed.written).toContain('.gspot/hooks/pre-commit');
     expect(await listInstallNotes(configured, output, changed)).not.toContain(HOOKS_CHANGED_NOTE);
 });
@@ -115,8 +115,8 @@ test('at level basic, gspot removes the Vale configuration and the installed sty
         '.gspot/vale/Google/Heading.yml': 'extends: existence\n',
     });
     const session = await openSession(sandbox.path);
-    const writer = openFiles(sandbox.path);
-    await writeGeneratedFiles(session, buildGeneratedFiles(session), writer);
+    const fileSystem = openFileSystem(sandbox.path);
+    await writeGeneratedFiles(session, buildGeneratedFiles(session), fileSystem);
     expect(existsSync(join(sandbox.path, '.gspot/vale'))).toBe(false);
 });
 
@@ -131,8 +131,8 @@ test('writing the generated files preserves a copied header example and removes 
     commitAll(sandbox.path);
     const before = await readFile(join(sandbox.path, 'examples/.editorconfig'));
     const session = await openSession(sandbox.path);
-    const writer = openFiles(sandbox.path);
-    const report = await writeGeneratedFiles(session, buildGeneratedFiles(session), writer);
+    const fileSystem = openFileSystem(sandbox.path);
+    const report = await writeGeneratedFiles(session, buildGeneratedFiles(session), fileSystem);
     expect(await readFile(join(sandbox.path, 'examples/.editorconfig'))).toStrictEqual(before);
     expect(report.deleted).toContain('docs/.markdownlint.jsonc');
     expect(existsSync(join(sandbox.path, 'docs/.markdownlint.jsonc'))).toBe(false);
@@ -142,11 +142,11 @@ test('turning hooks off removes .gspot/hooks and unsets core.hooksPath at once',
     const settings = buildSandboxSettings([], { tables: HOOKS_SETTINGS });
     await using sandbox = await createGitSandbox({ 'gspot.toml': settings });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     runGitStep(sandbox.path, ['config', 'core.hooksPath', GSPOT_PATHS.hooks]);
     await writeFile(join(sandbox.path, 'gspot.toml'), settings.replace('enabled = true', 'enabled = false'));
     using hooksOffSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(hooksOffSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(hooksOffSession, openFileSystem(sandbox.path));
     expect(existsSync(join(sandbox.path, GSPOT_PATHS.hooks, 'pre-commit'))).toBe(false);
     expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBeUndefined();
 });
@@ -160,8 +160,8 @@ test('switching the level and back writes the same files', async () => {
         await writeFile(join(sandbox.path, 'gspot.toml'), settings);
         const session = await openSession(sandbox.path);
         const output = buildGeneratedFiles(session);
-        const writer = openFiles(sandbox.path);
-        await writeGeneratedFiles(session, output, writer);
+        const fileSystem = openFileSystem(sandbox.path);
+        await writeGeneratedFiles(session, output, fileSystem);
         outputs.push(output.files.map(({ path, content }) => ({ path, content })));
     }
     expect(outputs[1]).not.toStrictEqual(outputs[0]);
@@ -177,9 +177,9 @@ test.each(['original', 'edited', 'authored'])(
             'old/README.md': '# Original\n',
             'new/README.md': '# New\n',
         });
-        const writer = openFiles(sandbox.path);
+        const fileSystem = openFileSystem(sandbox.path);
         using initial = await openSession(sandbox.path);
-        const first = await writeEveryGeneratedFile(initial, writer);
+        const first = await writeEveryGeneratedFile(initial, fileSystem);
         const path = 'old/.markdownlint.jsonc';
         expect(first.written).toContain(path);
         commitAll(sandbox.path);
@@ -193,12 +193,12 @@ test.each(['original', 'edited', 'authored'])(
         using next = await openSession(sandbox.path);
         const moved = 'new/.markdownlint.jsonc';
         if (kind === 'original') {
-            const report = await writeEveryGeneratedFile(next, writer);
+            const report = await writeEveryGeneratedFile(next, fileSystem);
             expect(report.deleted).toContain(path);
             expect(report.written).toContain(moved);
             expect(existsSync(join(sandbox.path, path))).toBe(false);
         } else {
-            const error = await captureRejection(writeEveryGeneratedFile(next, writer));
+            const error = await captureRejection(writeEveryGeneratedFile(next, fileSystem));
             expect(error.message).toContain(path);
             expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(replacement);
             expect(existsSync(join(sandbox.path, moved))).toBe(false);

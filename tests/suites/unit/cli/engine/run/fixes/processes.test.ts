@@ -51,9 +51,9 @@ test('one fixer in 40 scopes limits both active copies and processes', async () 
     });
     const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     limitProcess.concurrency = 2;
-    const plannedChecks = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((check) => ({
-        ...check,
-        check: { ...check.check, fix: [...FAKE_TOOL] },
+    const plannedChecks = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((planned) => ({
+        ...planned,
+        check: { ...planned.check, fix: [...FAKE_TOOL] },
     }));
     const running = { processes: 0, most: 0, copies: 0 };
     using _spawn = fakeCommands(process.execPath, async () => {

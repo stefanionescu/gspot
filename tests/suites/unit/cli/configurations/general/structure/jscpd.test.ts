@@ -4,8 +4,8 @@ import { createFileTree } from 'testdirs';
 import { join, toNamespacedPath } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
 import { unlink, writeFile } from 'node:fs/promises';
-import { openFiles } from '#cli/system/files/open.ts';
 import { fakeNpmTool } from '#tests/setup/cli/tools.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -22,7 +22,7 @@ async function prepareDuplicationSandbox(resources: AsyncDisposableStack): Promi
         'sample.sh': 'echo example\n',
     });
     using generationSession = await openSession(folder.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(folder.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(folder.path));
     return folder.path;
 }
 

@@ -81,21 +81,19 @@ function buildConfigurationFiles(
     });
 }
 
-function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): string {
-    const configured = blockWriter.ruleOptions.flatMap((options) => Object.keys(options.rules));
+function serializeExport(blockTexts: string[], writer: EslintFileWriter): string {
+    const configured = writer.ruleOptions.flatMap((options) => Object.keys(options.rules));
     assertRunningRuleOptions({
         configured,
-        running: new Set(
-            configured.filter((rule) => blockWriter.level === 'all' || !blockWriter.allLevelRules.has(rule)),
-        ),
-        allLevelRules: blockWriter.allLevelRules,
-        level: blockWriter.level,
+        running: new Set(configured.filter((rule) => writer.level === 'all' || !writer.allLevelRules.has(rule))),
+        allLevelRules: writer.allLevelRules,
+        level: writer.level,
     });
-    blockWriter.packages.add(ESLINT_CONFIG_API);
+    writer.packages.add(ESLINT_CONFIG_API);
     const blocks = `defineConfig([\n${blockTexts.join(',\n')},\n])`;
-    if (blockWriter.ruleOptions.length === 0) return `export default ${blocks};\n`;
-    blockWriter.functions.add('setRuleOptions');
-    const ruleOptions = blockWriter.ruleOptions.map((options) => {
+    if (writer.ruleOptions.length === 0) return `export default ${blocks};\n`;
+    writer.functions.add('setRuleOptions');
+    const ruleOptions = writer.ruleOptions.map((options) => {
         const folder = escapeGlobLiteral(options.scopePath);
         const scopeFiles = options.scopePath === '' ? '**/*' : `${folder}/**/*`;
         return {
@@ -104,7 +102,7 @@ function serializeExport(blockTexts: string[], blockWriter: EslintFileWriter): s
             rules: options.rules,
         };
     });
-    return `export default setRuleOptions(${blocks}, ${JSON.stringify(ruleOptions, null, JSON_INDENT)}, ${JSON.stringify(blockWriter.level)});\n`;
+    return `export default setRuleOptions(${blocks}, ${JSON.stringify(ruleOptions, null, JSON_INDENT)}, ${JSON.stringify(writer.level)});\n`;
 }
 
 function buildEslintFile(planned: PlannedConfig): ConfigText {

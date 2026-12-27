@@ -1,7 +1,7 @@
 import { getTable } from '#cli/settings/tables.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { getRootScope } from '#cli/settings/scopes.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { installHooks } from '#cli/tools/installers/hooks.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
@@ -83,28 +83,28 @@ async function isEveryToolInstalled(install: ToolInstall): Promise<boolean> {
     return isEveryEnvironmentReady(install, paths);
 }
 
-async function installMissingTools(context: ToolInstall): Promise<Pick<InstallResult, 'installed' | 'missing'>> {
-    const { session } = context;
-    if (await isEveryToolInstalled(context)) {
+async function installMissingTools(install: ToolInstall): Promise<Pick<InstallResult, 'installed' | 'missing'>> {
+    const { session } = install;
+    if (await isEveryToolInstalled(install)) {
         const { paths } = await readToolBinPaths(session);
-        const added = [await installValePackages(context, paths), await installGrammars(context)];
+        const added = [await installValePackages(install, paths), await installGrammars(install)];
         return { installed: added.filter(Boolean), missing: [] };
     }
     // Both steps run to the end before a failure stops the install, so no package manager writes after it.
-    const [miseRun, npmRun] = await Promise.allSettled([installMiseTools(context), installNpmToolProject(context)]);
+    const [miseRun, npmRun] = await Promise.allSettled([installMiseTools(install), installNpmToolProject(install)]);
     if (miseRun.status === 'rejected') throw miseRun.reason;
     if (npmRun.status === 'rejected') throw npmRun.reason;
     const mise = miseRun.value;
-    const python = await installPythonToolProjects(context, mise.binPaths);
+    const python = await installPythonToolProjects(install, mise.binPaths);
     const installed = [
         mise.installed,
         ...npmRun.value.installed,
         ...python.installed,
-        await installValePackages(context, mise.binPaths),
-        await installGrammars(context),
+        await installValePackages(install, mise.binPaths),
+        await installGrammars(install),
     ];
     const tools = [...mise.tools, ...npmRun.value.tools, ...python.tools];
-    const broken = await repairTools(context, tools, mise.binPaths);
+    const broken = await repairTools(install, tools, mise.binPaths);
     return { installed: installed.filter(Boolean), missing: [mise.note, ...broken].filter(Boolean) };
 }
 
@@ -125,7 +125,7 @@ export async function buildToolInstall(
         releaseAgeDays: getTable(getRootScope(session.scopes).settings, 'dependencies').min_release_age_days,
         ...input,
         checkTools: session.listHostTools(),
-        writer: openFiles(session.root),
+        fileSystem: openFileSystem(session.root),
         generated: { files: buildToolProjects(session) },
         tools,
         steps,
@@ -142,10 +142,10 @@ export async function installTools(
     session: Session,
     input: Pick<ToolInstall, 'runsProjectInstall' | 'rerun'>,
 ): Promise<InstallResult> {
-    const context = await buildToolInstall(session, input);
-    const { steps } = context;
-    await assertPackageManagerVersion(context);
-    const { installed, missing } = await installMissingTools(context);
+    const install = await buildToolInstall(session, input);
+    const { steps } = install;
+    await assertPackageManagerVersion(install);
+    const { installed, missing } = await installMissingTools(install);
     const hooks = await installHooks(session, steps);
     if (hooks.write !== undefined) installed.push(hooks.note);
     const notes = hooks.write === undefined && hooks.note !== '' ? [hooks.note] : [];

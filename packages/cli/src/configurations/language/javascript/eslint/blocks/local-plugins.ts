@@ -9,7 +9,7 @@ import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import type { EslintPlugins, EslintBlockFields } from '#cli/types/configurations/javascript.ts';
 import { buildScopeOverrideBlocks } from '#cli/configurations/language/javascript/eslint/scopes.ts';
 
-function listPluginRecords(scopes: Scope[]) {
+function listScopePlugins(scopes: Scope[]) {
     return buildScopeOverrideBlocks(
         scopes.filter(({ settings }) => settings.configurations.includes(JAVASCRIPT_CONFIGURATION)),
         {
@@ -30,7 +30,7 @@ export function listLocalPlugins(
     shipped: ReadonlySet<string | undefined>,
 ): EslintPlugins {
     const sources = new Map<string, string>();
-    const plugins = listPluginRecords(scopes);
+    const plugins = listScopePlugins(scopes);
     for (const plugin of plugins) {
         const source: string = plugin.package ?? (plugin.path as string);
         const previous = sources.get(plugin.name);
@@ -61,7 +61,7 @@ export function listLocalPlugins(
 }
 
 export function buildLocalPluginBlocks(scopes: Scope[], codeFiles: string[]): EslintBlockFields[] {
-    return listPluginRecords(scopes).map(({ name, rules, scopePath }) => {
+    return listScopePlugins(scopes).map(({ name, rules, scopePath }) => {
         const folder = escapeGlobLiteral(scopePath);
         return {
             files: scopePath === '' ? codeFiles : codeFiles.map((pattern) => [pattern, `${folder}/**/*`]),

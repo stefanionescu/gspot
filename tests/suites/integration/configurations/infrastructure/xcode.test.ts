@@ -31,7 +31,7 @@ describe.skipIf(!isMacos)('Xcode samples', () => {
         using opened = await openSession(sandbox.path);
         const session = { ...opened, generation: CHECK_GENERATION };
         const planned = planChecks(session, { stage: 'commit', only: ['xcode/plutil'] })[0]!;
-        const paths = { cwd: sandbox.path, root: sandbox.path };
+        const folders = { cwd: sandbox.path, root: sandbox.path };
         const command = expandCommand(session, planned, planned.check.command!, {
             files: ['bad.plist', 'missing.plist'],
             scopePath: '',
@@ -39,7 +39,7 @@ describe.skipIf(!isMacos)('Xcode samples', () => {
         }).filter((argument) => typeof argument === 'string');
         const mixed = await spawnCommand(command, { cwd: sandbox.path });
         expect(mixed.code).toBe(1);
-        const { findings, note = '' } = parseCommandFindings(planned, mixed, paths, {});
+        const { findings, note = '' } = parseCommandFindings(planned, mixed, folders, {});
         expect(findings).toBeUndefined();
         expect(note).toContain('bad.plist: ');
         expect(note).toContain('\nmissing.plist: ');

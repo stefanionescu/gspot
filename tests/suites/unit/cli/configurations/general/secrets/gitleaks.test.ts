@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { symlink } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -43,7 +43,7 @@ test('the directory scan opens only selected regular files and removes the copy'
     runGitStep(sandbox.path, ['add', '-f', 'dist/forced.js']);
     await symlink('outside.js', join(sandbox.path, 'redirect.js'));
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     using fake = fakeToolExecutables(['gitleaks']);
     let scanned: string[] = [];
     let bytes: Buffer | undefined;
@@ -101,7 +101,7 @@ test('both Gitleaks checks read a file over repository.max_file_kilobytes', asyn
         'gspot.toml': buildSandboxSettings(['secrets'], { tables: LARGE_NOTES_SAMPLE.tables }),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, LARGE_NOTES_SAMPLE.files);
     commitAll(sandbox.path, 'docs: add notes');
@@ -121,7 +121,7 @@ test('both Gitleaks checks read a file over repository.max_file_kilobytes', asyn
 test('gitleaks-staged runs Gitleaks on a staged file whose name is not UTF-8', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     writeIndexEntries(sandbox.path, 'gspot.toml', String.raw`"notes-\377.md"`, [0]);
     using resources = new DisposableStack();
@@ -141,7 +141,7 @@ test('gitleaks-pushed reports a .gitleaksignore at the root as a failure of the 
         [GITLEAKS_IGNORE_FILE]: 'notes.md:generic-api-key:1\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);
     const pushed: RunSelection = { content: 'commit', commits: ['selected'], range: ['selected'] };
@@ -157,7 +157,7 @@ test.each(IGNORE_FILE_CASES)('gitleaks-staged reads a .gitleaksignore that is $n
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']), ...kind.files });
     for (const [path, target] of Object.entries(kind.links)) await symlink(target, join(sandbox.path, path));
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);
     const result = await runSandboxChecks(session, { stage: 'commit', only: ['secrets/gitleaks-staged'] });
@@ -171,7 +171,7 @@ test('gitleaks-staged reports a .gitleaksignore under a path-only ignore and a g
         ...files,
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     using resources = new DisposableStack();
     const { session } = await openGitleaksSession(sandbox.path, resources);

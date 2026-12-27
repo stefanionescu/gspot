@@ -17,7 +17,7 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { linkTypescript } from '#tests/setup/sandboxes/node-modules.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
-import { fakeNpmPackage, createToolSearch } from '#tests/setup/cli/tools.ts';
+import { fakeNpmPackage, buildToolSearch } from '#tests/setup/cli/tools.ts';
 
 test('tool inspection finds the project compiler, and the repository compiler from a copy', async () => {
     await using sandbox = await testdir({
@@ -32,13 +32,13 @@ test('tool inspection finds the project compiler, and the repository compiler fr
     const compiler = getTool(readConfigurations().values(), 'tsc');
     const projectPath = join(work, 'node_modules/typescript/package.json');
     const project = parseJsonFile(projectPath, await readFile(projectPath, 'utf8'), packageJsonSchema);
-    const workSearch = createToolSearch(work);
+    const workSearch = buildToolSearch(work);
     expect(await readUncachedToolInspection(workSearch, compiler)).toMatchObject({
         state: 'system',
         found: project.version,
         path: join(work, 'node_modules/.bin', isWindows ? 'tsc.exe' : 'tsc'),
     });
-    const snapshotSearch = { ...createToolSearch(snapshot), workTree: work };
+    const snapshotSearch = { ...buildToolSearch(snapshot), workTree: work };
     expect(await readUncachedToolInspection(snapshotSearch, compiler)).toMatchObject({
         state: 'system',
         found: project.version,
@@ -61,7 +61,7 @@ test('a mise-pinned program in the repository node_modules or .venv is missing a
     const venv = join('.venv', executableLayout.environmentFolder, `gitleaks${executableLayout.environmentSuffix}`);
     await writeProgramCommand(sandbox.path, venv, 'fakes/tool', '--write', 'venv-ran=', ...version);
     using _which = fakeExecutableLookup(null);
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     const inspection = await readUncachedToolInspection(search, tool);
     expect(inspection.state).toBe('missing');
     expect(existsSync(join(sandbox.path, 'npm-ran'))).toBe(false);
@@ -75,7 +75,7 @@ test('a program on PATH wins over an unrelated mise shim', async () => {
     const active = join(sandbox.path, 'active', isWindows ? 'tsc.cmd' : 'tsc');
     using _environment = overrideEnvironment({ MISE_DATA_DIR: join(sandbox.path, 'mise') });
     using _which = fakeExecutableLookup(active);
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     const inspection = await readUncachedToolInspection(search, getTool(readConfigurations().values(), 'tsc'));
     expect(inspection.state).toBe('system');
     expect(inspection.path).toBe(active);
@@ -99,13 +99,13 @@ test('a tool project program linked outside the repository is refused before it 
     );
     await symlink('../../../../outside/teller', binary);
     const tool: Tool = { name: 'teller', kind: 'program', version: '1.2.3', installers: {} };
-    const search = createToolSearch(root);
+    const search = buildToolSearch(root);
     const rejection = await captureRejection(readUncachedToolInspection(search, tool));
     expect(rejection).toMatchObject({ name: 'GspotError', code: 'filesystem' });
     expect(existsSync(ranMarker)).toBe(false);
     await unlink(binary);
     await symlink('../teller/run.sh', binary);
-    const relinkedSearch = createToolSearch(root);
+    const relinkedSearch = buildToolSearch(root);
     expect(await readUncachedToolInspection(relinkedSearch, tool)).toMatchObject({ state: 'ok' });
 });
 
@@ -129,12 +129,12 @@ test('a missing npm tool does not fall back to the program in the repository nod
         version: '5.0.1',
         installers: { npm: { name: 'teller', version: '5.0.1' } },
     };
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     const missing = await readUncachedToolInspection(search, tool);
     expect(missing.state).toBe('missing');
     expect(existsSync(join(sandbox.path, 'fallback-ran'))).toBe(false);
     await fakeNpmPackage(sandbox.path, { name: 'teller', version: '5.0.1', toolArguments: ['--line', '5.0.1'] });
-    const installedSearch = createToolSearch(sandbox.path);
+    const installedSearch = buildToolSearch(sandbox.path);
     expect(await readUncachedToolInspection(installedSearch, tool)).toMatchObject({
         state: 'ok',
         found: '5.0.1',
@@ -159,7 +159,7 @@ test('a Python tool uses the tool project environment, not the repository .venv'
         version: '1.2.3',
         installers: { pypi: { name: 'teller', version: '1.2.3' } },
     };
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     expect(await readUncachedToolInspection(search, tool)).toMatchObject({ state: 'missing' });
     await writeProgramCommand(
         sandbox.path,
@@ -172,7 +172,7 @@ test('a Python tool uses the tool project environment, not the repository .venv'
         '--line',
         '1.2.3',
     );
-    const installedSearch = createToolSearch(sandbox.path);
+    const installedSearch = buildToolSearch(sandbox.path);
     expect(await readUncachedToolInspection(installedSearch, tool)).toMatchObject({
         state: 'ok',
         found: '1.2.3',

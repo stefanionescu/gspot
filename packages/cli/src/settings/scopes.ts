@@ -120,7 +120,7 @@ export function listRemovedConfigurations(settings: Settings): RemovedConfigurat
 }
 
 export function getRootScope(scopes: readonly Scope[]): Scope {
-    const root = scopes.find((scope) => scope.path === '');
-    if (root === undefined) throw new Error(NO_ROOT_SCOPE_MESSAGE);
-    return root;
+    const rootScope = scopes.find((scope) => scope.path === '');
+    if (rootScope === undefined) throw new Error(NO_ROOT_SCOPE_MESSAGE);
+    return rootScope;
 }

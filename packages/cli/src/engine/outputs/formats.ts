@@ -43,14 +43,14 @@ export const OUTPUT_FORMATS = {
     },
 } satisfies Record<CheckOutput['format'], OutputParser>;
 
-export function buildToolOutput(check: ParsingCheck, stdout: string, stderr: string, paths: ToolFolders): ToolOutput {
-    const { root, cwd } = paths;
+export function buildToolOutput(check: ParsingCheck, stdout: string, stderr: string, folders: ToolFolders): ToolOutput {
+    const { root, cwd } = folders;
     const text = stripVTControlCharacters(`${stdout}\n${stderr}`);
     return { check: check.id, output: check.output, stdout, text, root, cwd };
 }
 
-export function formatFindings(check: ParsingCheck, findings: Finding[], paths: ToolFolders): Finding[] {
-    const { root, cwd } = paths;
+export function normalizeToolFindings(check: ParsingCheck, findings: Finding[], folders: ToolFolders): Finding[] {
+    const { root, cwd } = folders;
     const posixRoot = sep === '/' ? root : root.split(sep).join('/');
     const prefixes = listRootPrefixes(posixRoot);
     return findings.map((finding) => {
@@ -74,9 +74,12 @@ leaves the repository root found nothing, so its nonzero exit clears.
 export function parseGroupedRun(
     check: ParsingCheck,
     result: SpawnResult,
-    paths: ToolFolders,
+    folders: ToolFolders,
 ): { result: SpawnResult; findings: Finding[] } {
-    const { kept, dropped } = parseGroupedFindings(buildToolOutput(check, result.stdout, result.stderr, paths));
+    const { kept, dropped } = parseGroupedFindings(buildToolOutput(check, result.stdout, result.stderr, folders));
     const isCleared = result.code !== 0 && kept.length === 0 && dropped.length > 0;
-    return { result: isCleared ? { ...result, code: 0 } : result, findings: formatFindings(check, kept, paths) };
+    return {
+        result: isCleared ? { ...result, code: 0 } : result,
+        findings: normalizeToolFindings(check, kept, folders),
+    };
 }

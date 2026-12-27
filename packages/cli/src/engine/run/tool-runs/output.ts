@@ -7,7 +7,7 @@ import { FILE_PLACEHOLDER } from '#cli/config/engine.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
 import { sep, join, relative, isAbsolute } from 'node:path';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
-import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 import {
     formatCrash,
@@ -42,7 +42,7 @@ function isFindingExit(planned: OutputCheck, result: SpawnResult): boolean {
     return planned.check.exit_codes?.includes(result.code) === true;
 }
 
-function isSilentCrash(planned: OutputCheck, result: SpawnResult, parsed: Finding[], paths: ToolFolders): boolean {
+function isSilentCrash(planned: OutputCheck, result: SpawnResult, parsed: Finding[], folders: ToolFolders): boolean {
     const { check } = planned;
     if (
         result.code === 0 ||
@@ -54,7 +54,7 @@ function isSilentCrash(planned: OutputCheck, result: SpawnResult, parsed: Findin
     const output = check.output;
     return (
         OUTPUT_FORMATS[output.format].canNameFiles(output) &&
-        parsed.every((finding) => finding.file !== '' && !isOnDisk(finding.file, [paths.cwd, paths.root]))
+        parsed.every((finding) => finding.file !== '' && !isOnDisk(finding.file, [folders.cwd, folders.root]))
     );
 }
 
@@ -121,7 +121,7 @@ in the findings of the parse that set its exit, so that its output is parsed onc
 export function parseCommandFindings(
     planned: OutputCheck,
     result: SpawnResult,
-    paths: ToolFolders,
+    folders: ToolFolders,
     options: { verbose?: boolean | undefined; findings?: Finding[] | undefined },
 ): ParsedFindings {
     const { check } = planned;
@@ -129,10 +129,10 @@ export function parseCommandFindings(
     try {
         let parsed = options.findings;
         if (parsed === undefined) {
-            const output = buildToolOutput(check, result.stdout, result.stderr, paths);
-            parsed = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), paths);
+            const output = buildToolOutput(check, result.stdout, result.stderr, folders);
+            parsed = normalizeToolFindings(check, OUTPUT_FORMATS[check.output.format].parse(output), folders);
         }
-        return isSilentCrash(planned, result, parsed, paths)
+        return isSilentCrash(planned, result, parsed, folders)
             ? { note: formatCrash(planned, result, options) }
             : { findings: parsed };
     } catch (error) {

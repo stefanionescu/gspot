@@ -10,10 +10,10 @@ import { GSPOT_PACKAGES } from '#cli/config/repository/projects.ts';
 import { COMMIT_SUFFIX } from '#cli/config/repository/revisions.ts';
 import { generalTableSchemas } from '#cli/schemas/settings/general.ts';
 
-type Run = (program: string, ...args: string[]) => Promise<string>;
+type Run = (program: string, ...commandArguments: string[]) => Promise<string>;
 type Action = { name: 'release'; changelog: string } | { name: 'publish'; tag: string };
 type Package = { name: string; version: string; folder: string; tag: string };
-type PackageStatus = { pkg: Package; published: boolean; push: boolean; create: boolean };
+type PackageStatus = Package & { published: boolean; push: boolean; create: boolean };
 const CLI_TAG = `v${cli.version}`;
 const PACKAGES = [
     {
@@ -101,26 +101,38 @@ async function findTag(run: Run, tag: string) {
 }
 
 async function assertTagReuse(run: Run, status: PackageStatus, target: string, head: string): Promise<void> {
-    const { name, tag, folder } = status.pkg;
+    const { name, tag, folder } = status;
     if (name !== plugin.name || !status.published)
         throw new Error(`The ${tag} tag points to ${target}, expected ${head}.`);
     const files = await run('git', 'diff', '--name-only', target, head, '--', folder);
     if (files !== '') throw new Error(`The plugin changed since ${tag} (${target}). Raise its version first.`);
 }
 
-async function checkPackage(run: Run, pkg: Package, head: string, action: Action): Promise<PackageStatus> {
-    const { tag } = pkg;
-    const spec = `${pkg.name}@${pkg.version}`;
-    const versions = await run('npm', 'view', pkg.name, 'versions', '--json').catch(() => {
+async function checkPackage(
+    run: Run,
+    { name, version, folder, tag }: Package,
+    head: string,
+    action: Action,
+): Promise<PackageStatus> {
+    const spec = `${name}@${version}`;
+    const versions = await run('npm', 'view', name, 'versions', '--json').catch(() => {
         throw new Error(`Could not check ${spec} on npm. Check registry access and retry.`);
     });
-    const isPublished = parseReply(versions, versionsSchema, `npm for ${spec}`).includes(pkg.version);
+    const isPublished = parseReply(versions, versionsSchema, `npm for ${spec}`).includes(version);
     const { local, remote } = await findTag(run, tag);
     if (action.name === 'publish' && remote === undefined) throw new Error(`Push ${tag} before publishing.`);
     const target = remote ?? local;
     if (isPublished && target === undefined)
         throw new Error(`The registry serves ${spec}, but Git has no ${tag} to compare.`);
-    const status = { pkg, published: isPublished, push: remote === undefined, create: target === undefined };
+    const status = {
+        name,
+        version,
+        folder,
+        tag,
+        published: isPublished,
+        push: remote === undefined,
+        create: target === undefined,
+    };
     if (target !== undefined && target !== head) await assertTagReuse(run, status, target, head);
     return status;
 }
@@ -136,7 +148,7 @@ async function publishPackages(run: Run, head: string, packages: PackageStatus[]
     if (packages.every((entry) => entry.published)) return;
     await run('mise', 'run', 'build');
     if ((await checkTree(run)) !== head) throw new Error('HEAD changed during the build.');
-    for (const { pkg, published } of packages) if (!published) await run('npm', 'publish', `./${pkg.folder}`);
+    for (const { folder, published } of packages) if (!published) await run('npm', 'publish', `./${folder}`);
 }
 
 async function createRelease(run: Run, head: string, packages: PackageStatus[], notes: string): Promise<void> {
@@ -146,8 +158,8 @@ async function createRelease(run: Run, head: string, packages: PackageStatus[], 
         .some((release) => release.tag_name === CLI_TAG);
     await checkPinAges(run, Date.now());
     if ((await checkTree(run)) !== head) throw new Error('HEAD changed during release checks.');
-    for (const { pkg, create } of packages) if (create) await run('git', 'tag', pkg.tag, head);
-    const refs = packages.filter((entry) => entry.push).map(({ pkg }) => `refs/tags/${pkg.tag}`);
+    for (const { tag, create } of packages) if (create) await run('git', 'tag', tag, head);
+    const refs = packages.filter((entry) => entry.push).map(({ tag }) => `refs/tags/${tag}`);
     if (refs.length > 0) await run('git', 'push', '--atomic', 'origin', ...refs);
     if (!hasRelease)
         await run('gh', 'release', 'create', CLI_TAG, '--verify-tag', '--title', CLI_TAG, '--notes', notes);
@@ -210,7 +222,7 @@ export async function runRelease(action: Action, run: Run): Promise<void> {
     const head = await checkTree(run);
     await checkWorkflows(run, head);
     const packages = [];
-    for (const pkg of PACKAGES) packages.push(await checkPackage(run, pkg, head, action));
+    for (const target of PACKAGES) packages.push(await checkPackage(run, target, head, action));
     if (action.name === 'publish') await publishPackages(run, head, packages);
     else await createRelease(run, head, packages, readNotes(action.changelog, cli.version));
 }

@@ -1,5 +1,5 @@
-import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { LINK_REFUSAL, PRIVATE_FOLDER } from '#cli/config/system.ts';
 import { readRequiredContainedPath } from '#cli/system/files/reads.ts';
@@ -49,9 +49,9 @@ function listBoundedFolder(root: string, path: string): string[] {
     return (names ?? []).toSorted((left, right) => compareText(left, right));
 }
 
-export function openFiles(root: string): Files {
+export function openFileSystem(root: string): FileSystem {
     const canonical = realpathSync(root);
-    const files: Files = {
+    const fileSystem: FileSystem = {
         deleteFolder(path) {
             try {
                 rmdirSync(buildBoundedPath(canonical, path));
@@ -61,7 +61,7 @@ export function openFiles(root: string): Files {
         },
         deleteTree(path) {
             try {
-                const stat = files.readStats(path);
+                const stat = fileSystem.readStats(path);
                 if (stat?.isSymbolicLink() === true) throw new GspotError('filesystem', `${path} ${LINK_REFUSAL}`);
                 if (stat?.isDirectory() === false)
                     throw new GspotError('filesystem', `${path} is not a folder. Choose a folder.`);
@@ -80,25 +80,25 @@ export function openFiles(root: string): Files {
         deleteFile: deleteBoundedFile.bind(undefined, canonical),
         createPrivateFolder: createBoundedFolder.bind(undefined, canonical),
     };
-    return files;
+    return fileSystem;
 }
 
-export function deleteEmptyFolders(files: Files, path: string): void {
+export function deleteEmptyFolders(fileSystem: FileSystem, path: string): void {
     const slash = path.lastIndexOf('/');
     const parents = listEnclosingFolders(slash === -1 ? '' : path.slice(0, slash)).slice(0, -1);
     for (const folder of parents) {
-        if (files.list(folder).length > 0) return;
-        files.deleteFolder(folder);
+        if (fileSystem.list(folder).length > 0) return;
+        fileSystem.deleteFolder(folder);
     }
 }
 
 /**
 Call canEnter for each entry below start. A true result enters the folder.
 */
-export function walkFiles(files: Files, start: string, canEnter: (path: string) => boolean): void {
+export function walkFiles(fileSystem: FileSystem, start: string, canEnter: (path: string) => boolean): void {
     const pending = [start];
     for (let folder = pending.pop(); folder !== undefined; folder = pending.pop()) {
-        const names = files.list(folder);
+        const names = fileSystem.list(folder);
         const paths = folder === '' ? names : names.map((name) => `${folder}/${name}`);
         pending.push(...paths.filter((path) => canEnter(path)));
     }

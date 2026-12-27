@@ -56,9 +56,9 @@ test('a finding keeps a name that Git lists, and a decomposed name that Git does
         [alone]: 'notes\n',
     });
     const opened = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
-    const tracked = opened.repository.files.find(({ path }) => path === paired)!;
+    const file = opened.repository.files.find(({ path }) => path === paired)!;
     // Linux lets Git track two names that differ only in Unicode form, which macOS keeps as one file.
-    const files = [{ ...tracked, path: paired.normalize('NFD') }, ...opened.repository.files];
+    const files = [{ ...file, path: paired.normalize('NFD') }, ...opened.repository.files];
     const paths = new Set(files.map(({ path }) => path));
     const session = { ...opened, repository: { ...opened.repository, files, paths } };
     const names = [paired.normalize('NFD'), paired, alone.normalize('NFD')];

@@ -3,11 +3,11 @@ import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
@@ -29,7 +29,7 @@ async function createMarkdownSandbox(): Promise<TestdirResult> {
         'README.md': '# Example\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     return sandbox;
 }
 
@@ -43,7 +43,7 @@ test('writing the generated files starts no npm, and install reports the missing
         Promise.resolve({ code: MISSING_CODE, stdout: '', stderr: '', end: 'missing', duration: 1 }),
     );
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     expect(npm).not.toHaveBeenCalled();
     const before = await readTree(sandbox.path);
     const structured = await runGspot(sandbox.path, ['install', '--json']);
@@ -82,7 +82,7 @@ test('install writes the tool projects again when an edit changed one', async ()
         'entry.sh': 'echo example\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const project = join(sandbox.path, GSPOT_PATHS.miseProject);
     const generated = await readFile(project, 'utf8');
     await writeFile(project, '[tools]\n');
@@ -176,7 +176,7 @@ test('a refused pinned package manager keeps project files and gives no install 
         'gspot.toml': buildSandboxSettings([]),
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     const previous = await readFile(join(sandbox.path, GSPOT_PATHS.npmProject), 'utf8');
     using _mise = fakeCommands('mise', () =>
         Promise.resolve({

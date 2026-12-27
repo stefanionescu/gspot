@@ -97,13 +97,13 @@ test('scan lists real problems first, keeps three examples, and counts formattin
 test('scan counts a check once, however many scopes ran it', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n' });
     const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const [check] = SCAN_RUN_REPORT.checks as [CheckResult];
+    const [result] = SCAN_RUN_REPORT.checks as [CheckResult];
     const report = buildScanReport({
         planned,
         session: planned.session,
         report: {
             ...SCAN_RUN_REPORT,
-            checks: [check, { ...check, scope: 'api' }, { ...check, scope: 'web', status: 'passed', findings: [] }],
+            checks: [result, { ...result, scope: 'api' }, { ...result, scope: 'web', status: 'passed', findings: [] }],
         },
         toolBytes: 0,
         ruleRows: [],

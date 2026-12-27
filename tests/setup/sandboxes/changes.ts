@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { decodeGitPaths } from '#cli/repository/git/output.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -90,6 +90,6 @@ export async function writeSandboxChanges(sandbox: Sandbox, changes: SandboxChan
     await using resources = new AsyncDisposableStack();
     resources.use(await changeSandbox(sandbox, changes));
     using generationSession = await openSession(sandbox.root);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.root));
     return resources.move();
 }

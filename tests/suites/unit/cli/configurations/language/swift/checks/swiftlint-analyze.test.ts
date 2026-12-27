@@ -39,8 +39,8 @@ test.skipIf(!isMacos)(
 
         await using prepared = await prepareSwiftCheck(sandbox, 'swift/swiftlint-analyze');
 
-        const input = prepared.planned;
-        const plan = planSwiftBuild(prepared.session, input);
+        const planned = prepared.planned;
+        const plan = planSwiftBuild(prepared.session, planned);
         if (plan.kind !== 'package') throw new Error('Expected a Swift package build.');
         const compilerState = join(plan.scratch, 'state');
         await mkdir(plan.scratch, { recursive: true });
@@ -57,7 +57,7 @@ test.skipIf(!isMacos)(
                 .mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 }),
         );
 
-        expect(await getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, input)).toStrictEqual([]);
+        expect(await getBuiltInCheck('swift/swiftlint-analyze')(prepared.session, planned)).toStrictEqual([]);
         expect(existsSync(compilerState)).toBe(false);
         expect(await readFile(plan.log, 'utf8')).toBe('complete compiler log\n');
     },

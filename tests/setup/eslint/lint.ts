@@ -1,10 +1,10 @@
 import { ESLint } from 'eslint';
 import { sep, join, relative } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
@@ -45,7 +45,7 @@ export async function prepareEslint(root: string, options?: Pick<ESLint.Options,
     runGitStep(root, ['init', '--quiet']);
     await linkInstalledModules(join(root, 'node_modules'));
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     using session = await openSession(root);
     const scope = session.scopes.find((each) =>
         each.configurations.some((configuration) =>

@@ -152,7 +152,7 @@ async function runMiseLock(install: ToolInstall, folder: string): Promise<{ outp
 
 async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): Promise<void> {
     const pins = listMisePins(install.session.toolConfigurations);
-    const saved = install.writer.read(GSPOT_PATHS.miseLockfile);
+    const saved = install.fileSystem.read(GSPOT_PATHS.miseLockfile);
     const savedText = saved?.bytes.toString('utf8');
     if (isMiseLockfileFresh(pins, savedText)) return;
     using scratch = createTemporaryFolder();
@@ -173,8 +173,8 @@ async function writeMiseLockfile(install: ToolInstall, project: GeneratedFile): 
     if (missing.length > 0)
         throw new GspotError('install', `mise lock did not lock ${names}.\n${output}${tokenAdvice}`);
     writePlans(
-        install.writer,
-        planReplacements(install.writer, [
+        install.fileSystem,
+        planReplacements(install.fileSystem, [
             {
                 path: GSPOT_PATHS.miseLockfile,
                 next: { bytes: Buffer.from(content), mode: OWNER_WRITABLE_FILE },

@@ -55,13 +55,13 @@ function readReferencedProjects(root: string, path: string, cache: RunCache): Ma
 
 function parseTsconfig(path: string, text: string, host: ts.ParseConfigHost): ParsedTsconfig {
     const ts = requireModule('typescript');
-    const fileName = sep === '/' ? path : path.split(sep).join('/');
-    const source = ts.parseConfigFileTextToJson(fileName, text);
+    const posixPath = sep === '/' ? path : path.split(sep).join('/');
+    const source = ts.parseConfigFileTextToJson(posixPath, text);
     if (source.error !== undefined) throw new Error(ts.flattenDiagnosticMessageText(source.error.messageText, '\n'));
     const json: unknown = source.config;
     const authored = tsconfigSchema.parse(json);
     const tsconfigFiles = [path];
-    const sourceFile: ts.TsConfigSourceFile = ts.parseJsonText(fileName, text);
+    const sourceFile: ts.TsConfigSourceFile = ts.parseJsonText(posixPath, text);
     const parsed = ts.parseJsonSourceFileConfigFileContent(
         sourceFile,
         {
@@ -72,9 +72,9 @@ function parseTsconfig(path: string, text: string, host: ts.ParseConfigHost): Pa
                 return contents;
             },
         },
-        dirname(fileName),
+        dirname(posixPath),
         undefined,
-        fileName,
+        posixPath,
     );
     const errors = parsed.errors.filter(
         (error) =>

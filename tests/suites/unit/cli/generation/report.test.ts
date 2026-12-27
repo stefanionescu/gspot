@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
@@ -14,10 +14,10 @@ test('the install notes name changed tools after the first write, and a missing 
         'package.json': '{"private":true}',
     });
     const session = await openSession(sandbox.path);
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const generated = buildGeneratedFiles(session);
-    const first = await writeGeneratedFiles(session, generated, writer);
+    const first = await writeGeneratedFiles(session, generated, fileSystem);
     expect(await listInstallNotes(session, generated, first)).toStrictEqual([TOOLS_CHANGED_NOTE]);
-    const repeated = await writeGeneratedFiles(session, generated, writer);
+    const repeated = await writeGeneratedFiles(session, generated, fileSystem);
     expect(await listInstallNotes(session, generated, repeated)).toStrictEqual([STALE_LOCKFILE_NOTE]);
 });

@@ -68,13 +68,13 @@ test('tags and kinds come from the extension, the file name, and the content', a
 
 test.each([...SHEBANGS])('a $name shebang gives only its language and runtime tags', ({ source, tags }) => {
     const prefix = Buffer.from(source);
-    const result = buildTrackedFile(
+    const file = buildTrackedFile(
         '.',
         { path: 'script', size: prefix.length, executable: false, isSymlink: false, prefix },
         new Map(),
     );
-    expect(result.kind).toBe('source');
-    expect(new Set(result.tags)).toStrictEqual(new Set(tags));
+    expect(file.kind).toBe('source');
+    expect(new Set(file.tags)).toStrictEqual(new Set(tags));
 });
 
 test('binary content gets no shebang language or runtime tags', () => {

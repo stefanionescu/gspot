@@ -6,9 +6,9 @@ import { testdir, createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runCheckPlan } from '#cli/engine/run/checks.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
@@ -70,7 +70,7 @@ test('a run canceled during its tool lookups reports the check canceled', async 
         'notes.md': 'Notes.\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const controller = new AbortController();
     using session = await openSession(sandbox.path);
     session.cancelSignal = controller.signal;

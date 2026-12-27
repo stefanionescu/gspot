@@ -74,12 +74,12 @@ test.each(LAST_FILE_CHANGES)(
                     : { content: 'working-tree' as const, paths: selected.paths },
         };
         const plannedChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, ...revision });
-        const api = plannedChecks.find((check) => check.scope.path === 'api')!;
+        const api = plannedChecks.find((planned) => planned.scope.path === 'api')!;
         expect(api.files).toStrictEqual([]);
         expect(api.triggerPaths).toStrictEqual(['api/source.ts']);
         const fileChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, only: ['json/v8r'], ...revision });
-        expect(fileChecks.flatMap((check) => check.triggerPaths)).toStrictEqual([]);
-        expect(fileChecks.flatMap((check) => check.files.map((file) => file.path))).toStrictEqual(
+        expect(fileChecks.flatMap((planned) => planned.triggerPaths)).toStrictEqual([]);
+        expect(fileChecks.flatMap((planned) => planned.files.map((file) => file.path))).toStrictEqual(
             operation === 'delete' ? [] : ['web/source.ts'],
         );
         const result = await runSandboxChecks(session, { ...TSC_PUSH_OPTIONS, ...revision });
@@ -98,8 +98,8 @@ test('a deleted file from another language does not trigger a TypeScript project
         ...TSC_PUSH_OPTIONS,
         selection: { content: 'working-tree', paths: ['api/removed.py'] },
     });
-    expect(plannedChecks.flatMap((check) => check.files)).toStrictEqual([]);
-    expect(plannedChecks.flatMap((check) => check.triggerPaths)).toStrictEqual([]);
+    expect(plannedChecks.flatMap((planned) => planned.files)).toStrictEqual([]);
+    expect(plannedChecks.flatMap((planned) => planned.triggerPaths)).toStrictEqual([]);
 });
 
 test(`deleting a file of a child scope runs only the child project's check`, async () => {
@@ -122,8 +122,8 @@ configurations = []
     });
     expect(
         plannedChecks
-            .filter((check) => check.triggerPaths.length > 0)
-            .map((check) => [check.scope.path, check.triggerPaths]),
+            .filter((planned) => planned.triggerPaths.length > 0)
+            .map((planned) => [planned.scope.path, planned.triggerPaths]),
     ).toStrictEqual([['api/nested', ['api/nested/removed.ts']]]);
 });
 
@@ -144,9 +144,9 @@ test.each(['gspot.toml', getManifestTarget('docs', 'lychee.toml')])(
             only: ['docs/lychee'],
         });
         expect(
-            plannedChecks.map((plannedCheck) => ({
-                scope: plannedCheck.scope.path,
-                files: plannedCheck.files.map((file) => file.path).toSorted(compareText),
+            plannedChecks.map((planned) => ({
+                scope: planned.scope.path,
+                files: planned.files.map((file) => file.path).toSorted(compareText),
             })),
         ).toStrictEqual([
             { scope: '', files: ['README.md'] },

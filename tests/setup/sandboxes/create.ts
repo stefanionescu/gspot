@@ -4,8 +4,8 @@ import { createFileTree } from 'testdirs';
 import { afterAll, beforeAll } from 'bun:test';
 import type { Level } from '#cli/types/settings.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
@@ -62,7 +62,7 @@ async function writeUninstalledSandbox(root: string, plan: InstalledSandboxPlan)
     );
     commitAll(root);
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
 }
 
 async function prepareInstalledSandbox(root: string, plan: InstalledSandboxPlan): Promise<void> {

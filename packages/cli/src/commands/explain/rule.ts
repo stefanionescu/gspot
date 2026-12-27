@@ -15,7 +15,7 @@ import type { Explanation, LintRuleExplanation } from '#cli/types/commands.ts';
 import { findRuleNaming, hasRuleExplanations, readListedRuleExplanation } from '#cli/engine/rules.ts';
 import { LINT_RULE_LABELS, IGNORE_PATHS_LABEL, IGNORE_REASON_LINE } from '#cli/config/commands/lookup.ts';
 
-function formatRuleOptions(check: Check, code: CheckCode | undefined, identifier: string): string | undefined {
+function formatRuleCommand(check: Check, code: CheckCode | undefined, identifier: string): string | undefined {
     if (!hasRuleExplanations(check, code, identifier)) return undefined;
     const owners = listRuleSettings(check.id, identifier);
     if (owners.length > 0)
@@ -88,7 +88,7 @@ async function readLintRuleFacts(
                     ? null
                     : formatIgnoreCommand('ignore', { check: check.id, rule: identifier, paths: [PATH_PLACEHOLDER] }),
         },
-        changeOptions: formatRuleOptions(check, code, identifier) ?? null,
+        changeOptions: formatRuleCommand(check, code, identifier) ?? null,
     };
 }
 

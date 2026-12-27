@@ -8,9 +8,9 @@ import { decodeUtf8File } from '#cli/system/files/reads.ts';
 import { listEnclosingFolders } from '#cli/system/paths.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
 import { deleteEmptyFolders } from '#cli/system/files/open.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
 import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
 import { isGspotOwned } from '#cli/repository/files/ownership.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { TOML_EXTENSION, LEADING_NEWLINE } from '#cli/config/parsers/formats.ts';
 import { replaceBlock, findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
@@ -74,8 +74,8 @@ function assertWritablePlans(plans: WritePlan[]): void {
     }
 }
 
-export function planManagedKeys(writer: Files, path: string, keys: ManagedKeys['keys']): WritePlan {
-    const onDisk = writer.read(path);
+export function planManagedKeys(fileSystem: FileSystem, path: string, keys: ManagedKeys['keys']): WritePlan {
+    const onDisk = fileSystem.read(path);
     const document = openManagedKeysFile(path, onDisk, keys);
     const before = onDisk === undefined ? '' : document.getText();
     for (const field of keys) document.set(field.key, field.value);
@@ -88,13 +88,13 @@ export function planManagedKeys(writer: Files, path: string, keys: ManagedKeys['
     };
 }
 
-export function planReplacements(writer: Files, requests: ReplacementRequest[]): WritePlan[] {
-    const generatedPatterns = readGspotGeneratedPatterns(writer);
+export function planReplacements(fileSystem: FileSystem, requests: ReplacementRequest[]): WritePlan[] {
+    const generatedPatterns = readGspotGeneratedPatterns(fileSystem);
     return requests.map(({ path, next, previous }): WritePlan => {
-        const onDisk = writer.read(path);
+        const onDisk = fileSystem.read(path);
         const hasLaterEdit = previous !== undefined && !isSameContents(onDisk, previous);
         const hasUnreviewedContents = onDisk !== undefined && previous === undefined && !isSameContents(onDisk, next);
-        if (!isGspotOwned(path, writer, generatedPatterns) && (hasLaterEdit || hasUnreviewedContents))
+        if (!isGspotOwned(path, fileSystem, generatedPatterns) && (hasLaterEdit || hasUnreviewedContents))
             return { path, after: next, status: 'refused' };
         return {
             path,
@@ -104,8 +104,8 @@ export function planReplacements(writer: Files, requests: ReplacementRequest[]):
     });
 }
 
-export function planBlock(writer: Files, path: string, body: string): WritePlan {
-    const onDisk = writer.read(path);
+export function planBlock(fileSystem: FileSystem, path: string, body: string): WritePlan {
+    const onDisk = fileSystem.read(path);
     const text = onDisk === undefined ? '' : decodeUtf8File(path, onDisk.bytes);
     const nextText = replaceBlock(path, text, body);
     const next = {
@@ -115,12 +115,16 @@ export function planBlock(writer: Files, path: string, body: string): WritePlan 
     return { path, after: next, status: isSameContents(onDisk, next) ? 'unchanged' : 'changed' };
 }
 
-export function planRemovals(writer: Files, paths: string[], previous?: ReadonlyMap<string, unknown>): WritePlan[] {
-    const generatedPatterns = readGspotGeneratedPatterns(writer);
+export function planRemovals(
+    fileSystem: FileSystem,
+    paths: string[],
+    previous?: ReadonlyMap<string, unknown>,
+): WritePlan[] {
+    const generatedPatterns = readGspotGeneratedPatterns(fileSystem);
     return paths.map((path): WritePlan => {
-        const onDisk = writer.readKeepingLinks(path);
+        const onDisk = fileSystem.readKeepingLinks(path);
         if (onDisk === undefined) return { path, status: 'unchanged' };
-        const isOwned = isGspotOwned(path, writer, generatedPatterns);
+        const isOwned = isGspotOwned(path, fileSystem, generatedPatterns);
         if (
             previous?.has(path) === true &&
             (!isOwned || onDisk.isSymlink === true || `sha256:${hash('sha256', onDisk.bytes)}` !== previous.get(path))
@@ -131,18 +135,18 @@ export function planRemovals(writer: Files, paths: string[], previous?: Readonly
     });
 }
 
-export function writePlans(writer: Files, plans: WritePlan[]): void {
+export function writePlans(fileSystem: FileSystem, plans: WritePlan[]): void {
     assertWritablePlans(plans);
     const written: string[] = [];
     for (const { path, after, status } of plans) {
         if (status !== 'changed') continue;
         try {
             if (after === undefined) {
-                writer.deleteFile(path);
+                fileSystem.deleteFile(path);
                 written.push(path);
-                deleteEmptyFolders(writer, path);
+                deleteEmptyFolders(fileSystem, path);
             } else {
-                writer.write(path, after);
+                fileSystem.write(path, after);
                 written.push(path);
             }
         } catch (error) {

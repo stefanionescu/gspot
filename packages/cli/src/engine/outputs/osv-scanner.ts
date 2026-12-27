@@ -47,11 +47,11 @@ function formatVulnerability(reported: OsvPackage, [rule, ...aliases]: [string, 
 Read the JSON report of OSV-Scanner. Each package carries the path of its lockfile from the root, and its line in that
 lockfile. A lockfile is read through the source, and may link to any file inside the root.
 */
-export function parseOsvScannerPackages(stdout: string, source: string | RunCache, paths: ToolFolders): OsvPackage[] {
+export function parseOsvScannerPackages(stdout: string, source: string | RunCache, folders: ToolFolders): OsvPackage[] {
     const { results } = parseToolOutput('OSV-Scanner', stdout, osvScannerReportSchema);
-    const posixRoot = sep === '/' ? paths.root : paths.root.split(sep).join('/');
+    const posixRoot = sep === '/' ? folders.root : folders.root.split(sep).join('/');
     return results.flatMap(({ source: lockfile, packages }) => {
-        const file = buildRootRelativePath(lockfile.path, paths.cwd, posixRoot);
+        const file = buildRootRelativePath(lockfile.path, folders.cwd, posixRoot);
         const bytes = readOptionalBytes(source, file, file);
         const text = bytes === undefined ? '' : decodeCachedText(source, bytes, file);
         return packages.map((reported) => ({
@@ -64,7 +64,7 @@ export function parseOsvScannerPackages(stdout: string, source: string | RunCach
 
 /**
 One vulnerability is one finding, whose rule is the first advisory ID of its group, on the line of the package in its
-lockfile. A finding names the lockfile by its full path, because formatFindings reads a relative path from the folder
+lockfile. A finding names the lockfile by its full path, because normalizeToolFindings reads a relative path from the folder
 that the tool ran in.
 */
 export function parseOsvScannerFindings(output: ToolOutput): Finding[] {

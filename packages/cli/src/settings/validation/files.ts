@@ -1,8 +1,8 @@
-import type { Files } from '#cli/types/system.ts';
 import { LINK_REFUSAL } from '#cli/config/system.ts';
 import type { KeyPath } from '#cli/types/parsers.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import type { FileSystem } from '#cli/types/system.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
@@ -19,9 +19,9 @@ import type {
     WrittenScopeTable,
 } from '#cli/types/settings.ts';
 
-function readPathStats(files: Files, path: string): ReturnType<Files['readStats']> | Error {
+function readPathStats(fileSystem: FileSystem, path: string): ReturnType<FileSystem['readStats']> | Error {
     try {
-        const stats = files.readStats(path);
+        const stats = fileSystem.readStats(path);
         return stats?.isSymbolicLink() === true ? new Error(`${path} ${LINK_REFUSAL}`) : stats;
     } catch (error) {
         if (!(error instanceof Error)) throw error;
@@ -29,7 +29,7 @@ function readPathStats(files: Files, path: string): ReturnType<Files['readStats'
     }
 }
 
-function listPluginRecords(table: SettingsTable, keys: KeyPath) {
+function listWrittenPlugins(table: SettingsTable, keys: KeyPath) {
     return (['eslint', 'stylelint'] as const).flatMap((tool) =>
         (table.tools?.[tool]?.plugins ?? []).map((plugin, index) => ({
             plugin,
@@ -53,10 +53,10 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
         .values()
         .map((table) => table.written['path'] as string)
         .toArray();
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     return paths.flatMap((path, index) => {
         const location: KeyPath = ['scope', index, 'path'];
-        const stats = readPathStats(files, stripTrailingSlashes(path));
+        const stats = readPathStats(fileSystem, stripTrailingSlashes(path));
         if (stats instanceof Error) return [{ path: location, message: stats.message }];
         if (stats === undefined || stats.isDirectory()) return [];
         return [
@@ -69,12 +69,12 @@ export function validateScopePaths(root: string, settings: Settings): SettingsEr
 }
 
 export function validateRuleFilePaths(root: string, settings: Settings): SettingsError[] {
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     return listWrittenScopes(settings).flatMap((settingsTable) =>
         listFilePaths(settingsTable).flatMap(({ value, location: { keys, names } }) => {
             const path = [...settingsTable.path, ...keys];
             const key = String(names.at(-1));
-            const stats = readPathStats(files, joinScopeSelector(value, settingsTable.scopePath, 'file'));
+            const stats = readPathStats(fileSystem, joinScopeSelector(value, settingsTable.scopePath, 'file'));
             if (stats instanceof Error)
                 return [
                     {
@@ -99,7 +99,7 @@ The tool project installs one version of each package.
 */
 export function validatePluginVersions(settings: Settings): SettingsError[] {
     const records = listWrittenScopes(settings).flatMap(({ table, path }) =>
-        listPluginRecords(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
+        listWrittenPlugins(table, path).flatMap(({ plugin: { package: name, version }, location }) =>
             name === undefined ? [] : [{ name, version, path: [...location, 'version'] }],
         ),
     );

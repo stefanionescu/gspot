@@ -16,8 +16,8 @@ function isStandardTarball(tarball: LockedTarball, environment: Record<string, s
     const registry = findPackageRegistry(name, environment);
     if (registry === undefined) return false;
     const base = registry.endsWith('/') ? registry : `${registry}/`;
-    const filename = posix.basename(name);
-    return address === '' || address === new URL(`${name}/-/${filename}-${version}.tgz`, base).href;
+    const basename = posix.basename(name);
+    return address === '' || address === new URL(`${name}/-/${basename}-${version}.tgz`, base).href;
 }
 
 /**

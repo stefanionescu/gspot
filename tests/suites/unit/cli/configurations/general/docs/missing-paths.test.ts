@@ -180,8 +180,8 @@ test.each([...MALFORMED_TASK_FILES])(
         await writeFile(join(sandbox.path, path), text);
         const root = realpathSync(sandbox.path);
         session.cache = openRunCache(root);
-        const input = planSandboxCheck(session, 'docs/missing-paths', { paths: ['a.md'] });
-        const failure = await captureRejection(getBuiltInCheck('docs/missing-paths')(session, input));
+        const planned = planSandboxCheck(session, 'docs/missing-paths', { paths: ['a.md'] });
+        const failure = await captureRejection(getBuiltInCheck('docs/missing-paths')(session, planned));
         expect(failure).toMatchObject({ name: 'GspotError', code: 'parse' });
         expect(failure.message).toContain(path);
     },

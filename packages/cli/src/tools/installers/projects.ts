@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { statSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { remember } from '#cli/system/cache.ts';
-import type { Files } from '#cli/types/system.ts';
 import type { Tool } from '#cli/types/manifests.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { MISE_PRESENCE } from '#cli/tools/programs/mise.ts';
 import { runInstallStep } from '#cli/tools/installers/steps.ts';
 import { isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
@@ -52,21 +52,24 @@ import {
     listLockedPythonProjects,
 } from '#cli/tools/installers/python/project.ts';
 
-function findStaleMiseLockfile(files: Files, configurations: Session['toolConfigurations']): StaleLockfile | undefined {
+function findStaleMiseLockfile(
+    fileSystem: FileSystem,
+    configurations: Session['toolConfigurations'],
+): StaleLockfile | undefined {
     const path = GSPOT_PATHS.miseLockfile;
-    const saved = files.read(path);
+    const saved = fileSystem.read(path);
     if (isMiseLockfileFresh(listMisePins(configurations), saved?.bytes.toString('utf8'))) return undefined;
     return { path, kind: saved === undefined ? 'absent' : 'changed' };
 }
 
 function findStaleNpmLockfile(
-    files: Files,
+    fileSystem: FileSystem,
     packageManager: ToolPackageManagerName,
     session: Pick<Session, 'scopes' | 'toolConfigurations'>,
 ): StaleLockfile | undefined {
     const lockfile = selectLockfileName(packageManager);
     const path = `${GSPOT_FOLDER}/${selectLockfileName(packageManager)}`;
-    const saved = files.read(path);
+    const saved = fileSystem.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
     const dependencies = listNpmProjectPins(session);
     const document = parseToolLockfile(lockfile, saved.bytes.toString('utf8'), packageManager);
@@ -78,11 +81,11 @@ function findStaleNpmLockfile(
 }
 
 function findStalePythonLockfile(
-    files: Files,
+    fileSystem: FileSystem,
     configurations: Session['toolConfigurations'],
 ): StaleLockfile | undefined {
     const path = GSPOT_PATHS.uvLockfile;
-    const saved = files.read(path);
+    const saved = fileSystem.read(path);
     if (saved === undefined) return { path, kind: 'absent' };
     const document = parseUvLockfile(path, saved.bytes.toString('utf8'));
     const isFresh =
@@ -92,7 +95,7 @@ function findStalePythonLockfile(
 }
 
 function isPythonLockfileFresh(install: ToolInstall): boolean {
-    const saved = install.writer.read(GSPOT_PATHS.uvLockfile);
+    const saved = install.fileSystem.read(GSPOT_PATHS.uvLockfile);
     if (saved === undefined) return false;
     const document = parseUvLockfile(GSPOT_PATHS.uvLockfile, saved.bytes.toString('utf8'));
     return (
@@ -121,12 +124,12 @@ async function findUvPath(install: ToolInstall, miseBinPaths: string[]): Promise
 Install the npm tool project. Bun keeps the packages that a new lockfile drops, so a changed lockfile installs into an
 empty node_modules folder.
 */
-async function installNpmProject(npm: NpmToolInstall, lockfiles: ReplacementRequest[]): Promise<string> {
-    const lockfile = `${GSPOT_FOLDER}/${selectLockfileName(npm.toolPackageManager.name)}`;
+async function installNpmProject(install: NpmToolInstall, lockfiles: ReplacementRequest[]): Promise<string> {
+    const lockfile = `${GSPOT_FOLDER}/${selectLockfileName(install.toolPackageManager.name)}`;
     const plan = lockfiles.find(({ path }) => path === lockfile);
     if (plan !== undefined && plan.previous?.bytes.equals(plan.next.bytes) !== true)
-        npm.writer.deleteTree(GSPOT_PATHS.nodeModules);
-    return installNpmTools(npm);
+        install.fileSystem.deleteTree(GSPOT_PATHS.nodeModules);
+    return installNpmTools(install);
 }
 
 export async function isEveryEnvironmentReady(install: ToolInstall, miseBinPaths: string[]): Promise<boolean> {
@@ -160,16 +163,17 @@ export function listStaleLockfiles(
 ): StaleLockfile[] {
     const { root, toolCache, toolPackageManager, toolConfigurations } = session;
     const projects = new Set(generated.map((file) => file.path));
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const lockfiles: Array<StaleLockfile | undefined> = [];
     if (
         projects.has(GSPOT_PATHS.miseProject) &&
         remember(toolCache, MISE_PRESENCE, MISE_PROGRAM, () => listProgramPaths(MISE_PROGRAM)[0] !== undefined)
     )
-        lockfiles.push(findStaleMiseLockfile(files, toolConfigurations));
+        lockfiles.push(findStaleMiseLockfile(fileSystem, toolConfigurations));
     if (toolPackageManager !== undefined && projects.has(GSPOT_PATHS.npmProject))
-        lockfiles.push(findStaleNpmLockfile(files, toolPackageManager, session));
-    if (projects.has(GSPOT_PATHS.pythonProject)) lockfiles.push(findStalePythonLockfile(files, toolConfigurations));
+        lockfiles.push(findStaleNpmLockfile(fileSystem, toolPackageManager, session));
+    if (projects.has(GSPOT_PATHS.pythonProject))
+        lockfiles.push(findStalePythonLockfile(fileSystem, toolConfigurations));
     return lockfiles.filter((lockfile): lockfile is StaleLockfile => lockfile !== undefined);
 }
 
@@ -178,7 +182,7 @@ Tell whether install can keep every tool lockfile. It reads what a lock run read
 the npm registry settings, the uv indexes, and the release age.
 */
 export function isEveryLockfileFresh(install: ToolInstall): boolean {
-    const { session, writer, toolPackageManager } = install;
+    const { session, fileSystem, toolPackageManager } = install;
     const configurations = session.toolConfigurations;
     if (
         remember(
@@ -187,7 +191,7 @@ export function isEveryLockfileFresh(install: ToolInstall): boolean {
             MISE_PROGRAM,
             () => listProgramPaths(MISE_PROGRAM)[0] !== undefined,
         ) &&
-        findStaleMiseLockfile(writer, configurations) !== undefined
+        findStaleMiseLockfile(fileSystem, configurations) !== undefined
     )
         return false;
     if (toolPackageManager !== undefined && !isNpmLockfileFresh({ ...install, toolPackageManager })) return false;
@@ -201,7 +205,7 @@ node_modules folder. With npm, a missing or stale lockfile resolves and installs
 no tool that mise installs, so it can install beside them.
 */
 export async function installNpmToolProject(install: ToolInstall): Promise<ToolProjectsInstall> {
-    const { writer, tools, toolPackageManager } = install;
+    const { fileSystem, tools, toolPackageManager } = install;
     if (toolPackageManager === undefined) return { installed: [], tools: [] };
     const npm = { ...install, toolPackageManager };
     const npmTools = tools.filter((tool) => tool.system !== true && findPackagePin(tool)?.kind === 'npm');
@@ -209,7 +213,7 @@ export async function installNpmToolProject(install: ToolInstall): Promise<ToolP
     if (project !== undefined && toolPackageManager.name === 'npm' && !isNpmLockfileFresh(npm))
         return { installed: [await installUnlockedNpmTools(npm)], tools: npmTools };
     const lockfiles = project === undefined ? [] : [await planNpmLockfile(npm, project)];
-    writePlans(writer, planReplacements(writer, lockfiles));
+    writePlans(fileSystem, planReplacements(fileSystem, lockfiles));
     return { installed: [await installNpmProject(npm, lockfiles)], tools: npmTools };
 }
 
@@ -217,13 +221,13 @@ export async function installPythonToolProjects(
     install: ToolInstall,
     miseBinPaths: string[],
 ): Promise<ToolProjectsInstall> {
-    const { session, writer, tools } = install;
+    const { session, fileSystem, tools } = install;
     const uvPath = await findUvPath(install, miseBinPaths);
     if (uvPath === undefined) return { installed: [], tools: [] };
     const installed: string[] = [];
     const project = install.generated.files.find((file) => file.path === GSPOT_PATHS.pythonProject);
     const lockfiles = project === undefined ? [] : [await planPythonLockfile(install, project, uvPath)];
-    writePlans(writer, planReplacements(writer, lockfiles));
+    writePlans(fileSystem, planReplacements(fileSystem, lockfiles));
     if (listPackagePins(session.toolConfigurations).python.length > 0)
         installed.push(await installPythonTools(install, uvPath));
     if (install.runsProjectInstall !== false) installed.push(...(await installPythonProjects(install, uvPath)));
@@ -237,7 +241,7 @@ export async function repairToolProjects(install: ToolInstall, miseBinPaths: str
     const kinds = new Set(tools.map((tool) => findPackagePin(tool)?.kind));
     const { toolPackageManager } = install;
     if (toolPackageManager !== undefined && kinds.has('npm')) {
-        install.writer.deleteTree(GSPOT_PATHS.nodeModules);
+        install.fileSystem.deleteTree(GSPOT_PATHS.nodeModules);
         await installNpmTools({ ...install, toolPackageManager });
     }
     const uvPath = kinds.has('python') ? await findUvPath(install, miseBinPaths) : undefined;

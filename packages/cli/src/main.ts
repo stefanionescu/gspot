@@ -226,9 +226,9 @@ Commander may reject an argument before it reaches a later output flag. Skip ope
 */
 function listOptionWords(program: Command, commandArguments: string[]): string[] {
     const words: string[] = [];
-    const args = commandArguments.values();
+    const iterator = commandArguments.values();
     let command: Command['commands'][number] | undefined;
-    for (const word of args) {
+    for (const word of iterator) {
         if (word === '--') break;
         words.push(word);
         if (command === undefined && !word.startsWith('-'))
@@ -237,7 +237,7 @@ function listOptionWords(program: Command, commandArguments: string[]): string[]
             command?.options.some((option) => option.required && (option.long === word || option.short === word)) ===
             true
         )
-            args.next();
+            iterator.next();
     }
     return words;
 }

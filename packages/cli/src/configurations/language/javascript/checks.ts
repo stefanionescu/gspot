@@ -2,9 +2,9 @@ import { CheckStop } from '#cli/system/errors.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { getExtension } from '#cli/system/paths.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readBytes } from '#cli/system/files/reads.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
@@ -116,7 +116,7 @@ async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck
         check: planned.check.id,
         scope: planned.scope.path,
         ...PASSED_RESULT,
-        fileCount: listCheckedFiles(planned).length,
+        fileCount: files.length,
     };
     if (regular.length > 0)
         result = mergeCheckResults(result, await runCommandCheck(session, planned, { files: regular }));
@@ -124,18 +124,21 @@ async function checkJavascriptBiome(session: CheckSession, planned: PlannedCheck
     if (scripts.length === 0 || !RAN_STATUSES.has(result.status)) return result;
     const config = getConfigPath(session, planned, 'biome');
     using copy = await createCopy(session, [config]);
-    const writer = openFiles(copy.path);
+    const fileSystem = openFileSystem(copy.path);
     const names = new Map<string, string>();
     const scriptFiles = scripts.map((file) => {
         const path = `${file.path}.js`;
         names.set(path, file.path);
-        writer.write(path, { bytes: readBytes(session.cache, file.path), mode: PRIVATE_FILE });
+        fileSystem.write(path, { bytes: readBytes(session.cache, file.path), mode: PRIVATE_FILE });
         return { ...file, path };
     });
-    const checked = await runCommandCheck(session, planned, { root: copy.path, files: scriptFiles });
+    const scriptResult = await runCommandCheck(session, planned, { root: copy.path, files: scriptFiles });
     return mergeCheckResults(result, {
-        ...checked,
-        findings: checked.findings.map((finding) => ({ ...finding, file: names.get(finding.file) ?? finding.file })),
+        ...scriptResult,
+        findings: scriptResult.findings.map((finding) => ({
+            ...finding,
+            file: names.get(finding.file) ?? finding.file,
+        })),
     });
 }
 

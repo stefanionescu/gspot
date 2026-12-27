@@ -8,7 +8,7 @@ import { splitFileArguments } from '#cli/engine/run/tool-runs/batches.ts';
 import { assertToolFindings } from '#cli/engine/run/tool-runs/failures.ts';
 import { readSuccessfulBuild } from '#cli/configurations/framework/site/checks/build.ts';
 import type { CheckCode, CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 import {
     HTML_EXTENSION,
@@ -43,7 +43,7 @@ async function checkHtmlValidate(session: CheckSession, planned: PlannedCheck): 
             '',
             reportFolders,
         );
-        const parsed = formatFindings(
+        const parsed = normalizeToolFindings(
             planned.check,
             OUTPUT_FORMATS[planned.check.output.format].parse(output),
             reportFolders,

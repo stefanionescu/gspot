@@ -3,8 +3,8 @@ import { isUtf8 } from 'node:buffer';
 import { realpathSync } from 'node:fs';
 import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { detectSwiftTags } from '#cli/parsers/code/swift.ts';
 import { SWIFT_TAG_WORDS } from '#cli/config/parsers/code.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
@@ -98,7 +98,7 @@ export async function readRepository(
     canUseSwift?: () => Promise<boolean>,
 ): Promise<Repository> {
     const { root, index, attributes, unreadablePaths } = listing;
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const tracked: TrackedFile[] = [];
     let isSwiftReady: boolean | undefined;
     for (const listedFile of listing.files) {
@@ -115,7 +115,7 @@ export async function readRepository(
     const written: ScopeFolder[] = [
         { ...ROOT_SCOPE, configurations: [] },
         ...scopes
-            .filter((each) => files.readStats(each.path)?.isDirectory() === true)
+            .filter((each) => fileSystem.readStats(each.path)?.isDirectory() === true)
             .map((each): ScopeFolder => ({
                 path: each.path,
                 configurations: each.configurations,

@@ -5,10 +5,10 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readTree } from '#tests/setup/system/files.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -23,7 +23,7 @@ test('turning rules off reports exactly the stray rule files that install remove
     const settings = buildSandboxSettings([], { rules: true, tables: '[rule_files]\nenabled = true\n' });
     await createFileTree(sandbox.path, { 'gspot.toml': settings });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const initial = await openSession(sandbox.path);
     const ownedPaths = initial.repository.files.filter((file) => file.path.includes('/rules/')).map(({ path }) => path);
     await writeFile(join(sandbox.path, 'gspot.toml'), settings.replace('enabled = true', 'enabled = false'));
@@ -34,7 +34,7 @@ test('turning rules off reports exactly the stray rule files that install remove
         .toSorted(compareText);
     expect(strays).toStrictEqual([...ownedPaths, 'AGENTS.md'].toSorted(compareText));
     using rulesOffSession = await openSession(sandbox.path);
-    const written = await writeEveryGeneratedFile(rulesOffSession, openFiles(sandbox.path));
+    const written = await writeEveryGeneratedFile(rulesOffSession, openFileSystem(sandbox.path));
     expect(written.deleted.toSorted(compareText)).toStrictEqual(strays);
     for (const path of ownedPaths) expect(existsSync(join(sandbox.path, path))).toBe(false);
 });
@@ -63,7 +63,7 @@ test('generated-files leaves an absent mise lockfile for install after a write o
         'gspot.toml': buildSandboxSettings([], { tables: NPM_CHECK_IGNORES }),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const before = await readTree(sandbox.path);
     const findings = await runSandboxCheck(sandbox.path, 'gspot/generated-files');
     expect(findings.map(({ file, rule }) => ({ file, rule }))).toStrictEqual([
@@ -78,7 +78,7 @@ test('gspot/generated-files reports a removed configuration file with delete hel
         'run.sh': '#!/usr/bin/env bash\necho ok\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const session = await openSession(sandbox.path);
     const path = getSandboxConfigPath(session, 'shellcheckrc');
     const lockfile = `${GSPOT_FOLDER}/pnpm-lock.yaml`;

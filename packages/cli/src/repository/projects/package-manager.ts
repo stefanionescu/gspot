@@ -1,4 +1,5 @@
 import semver from 'semver';
+import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { NPM_PROGRAM } from '#cli/config/system.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
@@ -44,9 +45,7 @@ function readFirstPackageManager(
     });
     const folders = new Set(['', ...packageFolders.toSorted(compareScopeDepth)]);
     for (const folder of folders) {
-        const packageJson = tryParseFile(() =>
-            readPackageJson(root, folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`),
-        );
+        const packageJson = tryParseFile(() => readPackageJson(root, posix.join(folder, PACKAGE_JSON)));
         const written = packageJson === undefined ? undefined : findWrittenPackageManager(packageJson);
         const pin = written === undefined ? undefined : buildPackageManagerField(written);
         if (pin !== undefined) return pin;

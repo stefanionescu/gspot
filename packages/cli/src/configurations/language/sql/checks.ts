@@ -16,10 +16,12 @@ async function listWritableSql(session: CheckSession, planned: PlannedCheck): Pr
 async function listKeywordFiles(
     session: CheckSession,
     planned: PlannedCheck,
-    checks: PlannedCheck[],
+    plannedChecks: PlannedCheck[],
 ): Promise<TrackedFile[]> {
     const files = await listWritableSql(session, planned);
-    const paired = checks.find(({ scope, check }) => scope.path === planned.scope.path && check.id === SQLFLUFF_CHECK);
+    const paired = plannedChecks.find(
+        ({ scope, check }) => scope.path === planned.scope.path && check.id === SQLFLUFF_CHECK,
+    );
     if (paired === undefined || paired.skip !== undefined || !isActive(paired, session.selection)) return files;
     const shared = new Set(paired.files.map(({ path }) => path));
     return files.filter(({ path }) => !shared.has(path));

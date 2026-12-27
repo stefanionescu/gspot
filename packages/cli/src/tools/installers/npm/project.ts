@@ -74,11 +74,11 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
         [NPM_USER_CONFIG_VARIABLE]: join(settings.path, NPMRC_FILE),
         [NPM_CONFIG_FOLDER_VARIABLE]: settings.path,
     };
-    const args =
+    const installArguments =
         toolPackageManager.name === 'bun'
             ? [...commandArguments, `--config=${writeBunReleaseAge(settings.path, install.releaseAgeDays)}`]
             : commandArguments;
-    const command = buildPackageManagerCommand(toolPackageManager.command, args);
+    const command = buildPackageManagerCommand(toolPackageManager.command, installArguments);
     const result = await runInstallStep(install, command, {
         cwd: runFolder,
         env,
@@ -98,7 +98,7 @@ async function runPackageManager(install: NpmToolInstall, request: PackageManage
 }
 
 function assertSettingsFree(install: ToolInstall): void {
-    const paths = install.writer
+    const paths = install.fileSystem
         .list(GSPOT_FOLDER)
         .filter((name) => PACKAGE_MANAGER_SETTINGS_NAME.test(name))
         .map((name) => `${GSPOT_FOLDER}/${name}`);
@@ -114,7 +114,7 @@ export async function planNpmLockfile(
     toolProjectFile: GeneratedFile,
 ): Promise<ReplacementRequest> {
     const path = `${GSPOT_FOLDER}/${selectLockfileName(install.toolPackageManager.name)}`;
-    const previous = install.writer.read(path);
+    const previous = install.fileSystem.read(path);
     if (previous !== undefined && isNpmLockfileFresh(install))
         return { path, next: { bytes: previous.bytes, mode: OWNER_WRITABLE_FILE }, previous };
     const content = await createNpmLockfile(install, toolProjectFile);
@@ -124,7 +124,7 @@ export async function planNpmLockfile(
 export function isNpmLockfileFresh(install: NpmToolInstall): boolean {
     const { toolPackageManager, registryEnvironment } = install;
     const lockfile = selectLockfileName(toolPackageManager.name);
-    const saved = install.writer.read(`${GSPOT_FOLDER}/${selectLockfileName(toolPackageManager.name)}`);
+    const saved = install.fileSystem.read(`${GSPOT_FOLDER}/${selectLockfileName(toolPackageManager.name)}`);
     if (saved === undefined) return false;
     const text = saved.bytes.toString('utf8');
     const credentials = listRegistryCredentials(registryEnvironment);
@@ -147,11 +147,11 @@ writes the lockfile that later installs read. A lockfile that holds credentials 
 export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<string> {
     if (listProgramPaths(NODE_PROGRAM)[0] === undefined) throw new GspotError('install', NODE_MISSING_MESSAGE);
     const { root } = install.session;
-    const { toolPackageManager, writer } = install;
+    const { toolPackageManager, fileSystem } = install;
     const path = `${GSPOT_FOLDER}/${selectLockfileName(toolPackageManager.name)}`;
     assertSettingsFree(install);
-    writer.deleteTree(GSPOT_PATHS.nodeModules);
-    if (writer.readStats(path) !== undefined) writer.deleteFile(path);
+    fileSystem.deleteTree(GSPOT_PATHS.nodeModules);
+    if (fileSystem.readStats(path) !== undefined) fileSystem.deleteFile(path);
     const installArguments = new Set<string>(PACKAGE_MANAGER_ARGUMENTS.npm.install);
     // The one run resolves and installs, so it takes the arguments that the lock run and the install run share.
     const lockArguments = PACKAGE_MANAGER_ARGUMENTS.npm.lockfile.filter((argument) => installArguments.has(argument));
@@ -164,7 +164,7 @@ export async function installUnlockedNpmTools(install: NpmToolInstall): Promise<
     try {
         assertCredentialFreeLockfile(readFileSync(join(root, path), 'utf8'), run.credentials, refusal);
     } catch (error) {
-        writer.deleteFile(path);
+        fileSystem.deleteFile(path);
         throw error;
     }
     const count = Object.keys(listNpmProjectPins(install.session)).length;

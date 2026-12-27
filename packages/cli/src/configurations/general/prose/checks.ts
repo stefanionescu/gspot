@@ -18,7 +18,7 @@ import { VALE_TOOL, VALE_PACKAGES_MESSAGE } from '#cli/config/tools/vale.ts';
 import { readCommitMessage } from '#cli/configurations/general/commits/checks.ts';
 import type { ProseRoute, ProseRouteBatch } from '#cli/types/configurations/general.ts';
 import type { CheckCode, PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
-import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 import {
     DATE_RULE,
@@ -41,14 +41,14 @@ function assertValeRan(result: SpawnResult): void {
 async function runVale(
     session: CheckSession,
     planned: PlannedCheck,
-    args: string[],
+    commandArguments: string[],
     run: { cwd: string; stdin?: string },
 ): Promise<CheckFinding[]> {
-    const result = await runCheckTool(session, planned, args, run);
+    const result = await runCheckTool(session, planned, commandArguments, run);
     assertValeRan(result);
     const valeFolders = { root: session.root, cwd: run.cwd };
     const output = buildToolOutput(planned.check, result.stdout, result.stderr, valeFolders);
-    return formatFindings(planned.check, OUTPUT_FORMATS[planned.check.output.format].parse(output), valeFolders);
+    return normalizeToolFindings(planned.check, OUTPUT_FORMATS[planned.check.output.format].parse(output), valeFolders);
 }
 
 async function runValeOnPaths(

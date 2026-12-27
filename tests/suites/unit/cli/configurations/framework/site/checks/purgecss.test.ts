@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { pathToFileURL } from 'node:url';
 import { getTool } from '#cli/manifests/tools.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -41,7 +41,7 @@ test.each([...PURGECSS_STYLE_CASES])('site/purgecss checks $name', async ({ sour
         version!,
     );
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const findings = await runSandboxCheck(sandbox.path, 'site/purgecss');
     expect(findings.map(({ file, rule, message }) => ({ file, rule, message }))).toStrictEqual(
         expected.map((selector) => ({

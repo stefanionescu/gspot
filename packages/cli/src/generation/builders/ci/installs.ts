@@ -1,4 +1,5 @@
 import semver from 'semver';
+import { posix } from 'node:path';
 import { getUvPin } from '#cli/tools/pins.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getRequired } from '#cli/system/tables.ts';
@@ -23,7 +24,7 @@ function readProjectPackageManager(
     scopePath: string,
     name: PackageManagerPin['name'],
 ): PackageManagerPin {
-    const packageJson = readPackageJson(session.root, scopePath === '' ? PACKAGE_JSON : `${scopePath}/${PACKAGE_JSON}`);
+    const packageJson = readPackageJson(session.root, posix.join(scopePath, PACKAGE_JSON));
     const writtenPackageManager = packageJson === undefined ? undefined : findWrittenPackageManager(packageJson);
     const written = writtenPackageManager === undefined ? undefined : buildPackageManagerField(writtenPackageManager);
     return [written, session.packageManager].find((each) => each?.name === name) ?? { name };
@@ -38,9 +39,7 @@ function listScopeInstalls(session: Session) {
         scopePath,
         setup: configurations.flatMap((configuration) => configuration.ci_setup),
         installs: (Object.keys(FROZEN_INSTALLS) as FrozenLockfile[])
-            .filter((lockfile) =>
-                session.repository.paths.has(scopePath === '' ? lockfile : `${scopePath}/${lockfile}`),
-            )
+            .filter((lockfile) => session.repository.paths.has(posix.join(scopePath, lockfile)))
             .map((lockfile) => {
                 const row = getRequired(LOCKFILE_ROWS, lockfile, 'lockfile');
                 const packageManager =

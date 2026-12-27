@@ -4,7 +4,7 @@ import { getTool } from '#cli/manifests/tools.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import { createToolSearch } from '#tests/setup/cli/tools.ts';
+import { buildToolSearch } from '#tests/setup/cli/tools.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { SYSTEM_PLUGIN_REPORTS } from '#tests/config/tools/programs.ts';
@@ -19,10 +19,10 @@ test('a system library is read from the requested project, not from the tool pro
     });
 
     const tool = getTool(readConfigurations().values(), '@vitest/coverage-v8');
-    const context = createToolSearch(sandbox.path, 'app');
-    expect(await readUncachedToolInspection(context, tool)).toMatchObject({ name: tool.name, state: 'missing' });
+    const search = buildToolSearch(sandbox.path, 'app');
+    expect(await readUncachedToolInspection(search, tool)).toMatchObject({ name: tool.name, state: 'missing' });
     await using project = await testdir();
-    const selected = createToolSearch(project.path, 'app');
+    const selected = buildToolSearch(project.path, 'app');
     await createFileTree(project.path, {
         'app/node_modules/@vitest/coverage-v8/package.json': '{"name":"@vitest/coverage-v8","version":"4.1.11"}',
     });
@@ -45,7 +45,7 @@ test.each([...SYSTEM_PLUGIN_REPORTS])('a system plugin query classifies the $nam
         end: 'exited',
         duration: 1,
     });
-    const search = createToolSearch(sandbox.path, 'app');
+    const search = buildToolSearch(sandbox.path, 'app');
     const inspected = await readUncachedToolInspection(search, tool);
     expect(inspected).toStrictEqual({
         name: 'pytest-cov',
@@ -70,17 +70,17 @@ test('a library linked inside the tool project is accepted and one linked outsid
     await createFileTree(outside.path, { 'package.json': '{"name":"globals","version":"17.12.0"}' });
     const link = join(sandbox.path, `${GSPOT_PATHS.nodeModules}/globals`);
     await symlink('.store/globals', link);
-    const context = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     const tool = {
         name: 'globals',
         kind: 'package' as const,
         version: '17.12.0',
         installers: { npm: { name: 'globals', version: '17.12.0' } },
     };
-    expect(await readUncachedToolInspection(context, tool)).toMatchObject({ state: 'ok', found: '17.12.0' });
+    expect(await readUncachedToolInspection(search, tool)).toMatchObject({ state: 'ok', found: '17.12.0' });
     await unlink(link);
     await symlink(outside.path, link);
-    expect(await captureRejection(readUncachedToolInspection(context, tool))).toMatchObject({
+    expect(await captureRejection(readUncachedToolInspection(search, tool))).toMatchObject({
         name: 'GspotError',
         code: 'filesystem',
     });
@@ -92,18 +92,18 @@ test('a tool project library with a non-string version is refused until it is fi
     await createFileTree(sandbox.path, {
         [`${GSPOT_PATHS.nodeModules}/teller/package.json`]: '{"name":"teller","version":false}',
     });
-    const context = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     const tool = {
         name: 'teller',
         kind: 'package' as const,
         version: '5.0.1',
         installers: { npm: { name: 'teller', version: '5.0.1' } },
     };
-    expect(await captureRejection(readUncachedToolInspection(context, tool))).toMatchObject({
+    expect(await captureRejection(readUncachedToolInspection(search, tool))).toMatchObject({
         name: 'GspotError',
         code: 'parse',
         message: expect.stringContaining(`${GSPOT_PATHS.nodeModules}/teller/package.json: version`) as string,
     });
     await writeFile(path, '{"name":"teller","version":"5.0.1"}');
-    expect(await readUncachedToolInspection(context, tool)).toMatchObject({ state: 'ok', found: '5.0.1' });
+    expect(await readUncachedToolInspection(search, tool)).toMatchObject({ state: 'ok', found: '5.0.1' });
 });

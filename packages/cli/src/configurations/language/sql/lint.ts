@@ -1,9 +1,9 @@
-import type { Files } from '#cli/types/system.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { BodyStatement } from '#cli/types/parsers.ts';
 import { listLineStarts } from '#cli/system/text/positions.ts';
 import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
@@ -124,31 +124,31 @@ RF03 chooses the style of a SELECT from its first reference. If the SELECT menti
 SQLFluff for just RF03 without those references. Never use this second input for alias or expression rules.
 */
 function writeReferenceCopies(
-    writer: Files,
+    fileSystem: FileSystem,
     files: PlannedCheck['files'],
     sources: Map<string, SqlfluffInput>,
-    checked: CheckResult,
+    result: CheckResult,
 ) {
     const mixed = new Set(
-        checked.findings.filter(({ rule }) => rule === SQLFLUFF_CONSISTENCY_RULE).map(({ file }) => file),
+        result.findings.filter(({ rule }) => rule === SQLFLUFF_CONSISTENCY_RULE).map(({ file }) => file),
     );
     const recheck = [];
     for (const file of files) {
         if (!mixed.has(file.path)) continue;
         const { references } = getRequired(sources, file.path, 'SQL input');
         if (references === undefined) continue;
-        writer.write(file.path, { bytes: Buffer.from(references), mode: PRIVATE_FILE });
+        fileSystem.write(file.path, { bytes: Buffer.from(references), mode: PRIVATE_FILE });
         recheck.push(file);
     }
     return recheck;
 }
 
 function mapSqlFindings(
-    checked: CheckResult,
+    result: CheckResult,
     sources: Map<string, SqlfluffInput>,
     bodies?: Map<string, BodyCopy['bodies']>,
 ): CheckResult {
-    const findings = checked.findings.flatMap((finding) => {
+    const findings = result.findings.flatMap((finding) => {
         const input = sources.get(finding.file);
         if (input === undefined) return [finding];
         const mapped = mapSqlfluffFinding(finding, input);
@@ -158,9 +158,9 @@ function mapSqlFindings(
         return isCopyFindingKept(mapped, input.source.lines, body) ? [{ ...mapped, fixable: false }] : [];
     });
     return {
-        ...checked,
+        ...result,
         findings,
-        status: findings.length === 0 && checked.findings.length > 0 ? 'passed' : checked.status,
+        status: findings.length === 0 && result.findings.length > 0 ? 'passed' : result.status,
     };
 }
 
@@ -171,17 +171,17 @@ async function lintCopies(
     bodies?: Map<string, BodyCopy['bodies']>,
 ): Promise<CheckResult> {
     using folder = createCopyFolder(session.root);
-    const writer = openFiles(folder.path);
+    const fileSystem = openFileSystem(folder.path);
     const pathToConfig = getConfigPath(session, planned, 'sqlfluff');
-    const config = openFiles(session.root).read(pathToConfig);
-    if (config !== undefined) writer.write(pathToConfig, config);
-    for (const [path, input] of sources) writer.write(path, { bytes: Buffer.from(input.text), mode: PRIVATE_FILE });
+    const config = openFileSystem(session.root).read(pathToConfig);
+    if (config !== undefined) fileSystem.write(pathToConfig, config);
+    for (const [path, input] of sources) fileSystem.write(path, { bytes: Buffer.from(input.text), mode: PRIVATE_FILE });
     const files = planned.files.filter(({ path }) => sources.has(path));
     const command = bodies === undefined ? planned.command : buildBodyCommand(session, planned);
     if (command === undefined) throw new Error('The SQLFluff command is absent.');
-    let checked = await runCommandCheck(session, planned, { root: folder.path, files, command });
-    if (!RAN_STATUSES.has(checked.status)) return checked;
-    const recheck = writeReferenceCopies(writer, files, sources, checked);
+    let result = await runCommandCheck(session, planned, { root: folder.path, files, command });
+    if (!RAN_STATUSES.has(result.status)) return result;
+    const recheck = writeReferenceCopies(fileSystem, files, sources, result);
     if (recheck.length > 0) {
         const paths = new Set(recheck.map(({ path }) => path));
         const at = command.findIndex((arg) => FILES_PLACEHOLDER.test(arg));
@@ -191,17 +191,17 @@ async function lintCopies(
             command: command.toSpliced(at, 0, ...SQLFLUFF_CONSISTENCY_ARGS),
         });
         if (!RAN_STATUSES.has(next.status)) return next;
-        checked = mergeCheckResults(
+        result = mergeCheckResults(
             {
-                ...checked,
-                findings: checked.findings.filter(
+                ...result,
+                findings: result.findings.filter(
                     ({ file, rule }) => rule !== SQLFLUFF_CONSISTENCY_RULE || !paths.has(file),
                 ),
             },
             { ...next, findings: next.findings.filter(({ rule }) => rule === SQLFLUFF_CONSISTENCY_RULE) },
         );
     }
-    return mapSqlFindings(checked, sources, bodies);
+    return mapSqlFindings(result, sources, bodies);
 }
 
 export async function runSqlFiles(

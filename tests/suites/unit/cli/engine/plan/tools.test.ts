@@ -37,9 +37,9 @@ test.each([0, 80])(
             'test_math.py': '',
         });
         const session = await openSession(sandbox.path);
-        const check = planChecks(session, { stage: 'push', only: ['pytest/tests'] })[0]!;
-        expect(listCheckTools(check)).toStrictEqual(['pytest', ...(lines === 0 ? [] : ['pytest-cov'])]);
-        expect(listSecondaryTools(check.scope, check.check, check.check.command)).toStrictEqual(['pytest-cov']);
+        const planned = planChecks(session, { stage: 'push', only: ['pytest/tests'] })[0]!;
+        expect(listCheckTools(planned)).toStrictEqual(['pytest', ...(lines === 0 ? [] : ['pytest-cov'])]);
+        expect(listSecondaryTools(planned.scope, planned.check, planned.check.command)).toStrictEqual(['pytest-cov']);
     },
 );
 

@@ -3,10 +3,10 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { CLI_REFERENCE } from '#cli/reference.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -32,7 +32,7 @@ test('the generated GitHub workflow passes actionlint', async () => {
         buildSandboxSettings(['github-actions'], { level: 'all', rules: true }),
     );
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const ci = await spawnCommand([process.execPath, CLI_BIN, 'set', 'ci.enabled', 'true'], {
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
@@ -64,7 +64,7 @@ test('the GitHub workflows that the CI page documents pass actionlint, zizmor, a
         ...Object.fromEntries(workflows),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const checks = 'github-actions/actionlint,github-actions/zizmor,github-actions/workflow-shape';
     const resultOutput = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', checks, '--json'], {
         cwd: sandbox.path,
@@ -120,7 +120,7 @@ test('zizmor at level basic checks workflows and composite actions in the root a
     });
 
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const failedOutput = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--only', 'github-actions/zizmor', '--json'],
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },

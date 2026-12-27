@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { join, dirname, resolve } from 'node:path';
 import { findValueAt } from '#cli/system/tables.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -22,7 +22,7 @@ test.each([
         'tests/command.test.js': 'export const tested = 1;\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const jsconfig = join(sandbox.path, getManifestTarget('javascript', 'jsconfig.json'));
     const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => undefined };
     const fileNames = ts.getParsedCommandLineOfConfigFile(jsconfig, {}, host)?.fileNames ?? [];

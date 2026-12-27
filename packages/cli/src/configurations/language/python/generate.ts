@@ -55,7 +55,7 @@ function listIgnoredGlobs(planned: PlannedConfig, checkId: string, root: string)
 }
 
 function readProjectTable(planned: PlannedConfig): Pyproject['project'] {
-    const path = planned.scope.path === '' ? PYPROJECT_TOML : `${planned.scope.path}/${PYPROJECT_TOML}`;
+    const path = posix.join(planned.scope.path, PYPROJECT_TOML);
     return tryParseFile(() => readPyproject(planned.session.cache, path, pyprojectSchema))?.project;
 }
 
@@ -87,9 +87,7 @@ function buildBasedpyrightFile(planned: PlannedConfig): string {
     const relativeRoot = relative(posix.dirname(planned.targetPath), '.');
     const root = sep === '/' ? relativeRoot : relativeRoot.split(sep).join('/');
     const pythonScopePath = posix.join(root, planned.scope.path);
-    const pythonVenv = planned.session.repository.files.some(
-        (file) => file.path === (planned.scope.path === '' ? UV_LOCKFILE : `${planned.scope.path}/${UV_LOCKFILE}`),
-    )
+    const pythonVenv = planned.session.repository.paths.has(posix.join(planned.scope.path, UV_LOCKFILE))
         ? PYTHON_ENVIRONMENT_FOLDER
         : undefined;
     const extraPaths = planned.scope.settings.tables.python?.import_folders ?? [];

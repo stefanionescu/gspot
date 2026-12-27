@@ -29,13 +29,13 @@ async function checkCommitlintPushed(session: CheckSession, planned: PlannedChec
         messages.map(async ({ commit, message }, index): Promise<CheckResult> => {
             const commitFile = join(folder.path, `${String(index)}-${MESSAGE_FILE}`);
             writeFileSync(commitFile, message, { mode: PRIVATE_FILE });
-            const checked = await runCommandCheck(
+            const result = await runCommandCheck(
                 { ...session, selection: { content: 'message', messageFile: commitFile } },
                 planned,
             );
             return {
-                ...checked,
-                findings: checked.findings.map((finding) => ({
+                ...result,
+                findings: result.findings.map((finding) => ({
                     ...finding,
                     message: `${commit}: ${finding.message}`,
                 })),

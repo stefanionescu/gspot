@@ -46,12 +46,12 @@ export function findRoutineKey(
     const types = listArgumentTypes(listNodeFields(routine.objargs, 'TypeName'));
     const signature = `${name}(${types.join(',')})`;
     if (routine.args_unspecified !== true) {
-        const target = state.functions.get(signature);
-        return target === undefined || matchesRoutineKind(target, kind) ? signature : undefined;
+        const routine = state.functions.get(signature);
+        return routine === undefined || matchesRoutineKind(routine, kind) ? signature : undefined;
     }
     const keys = state.functions
         .entries()
-        .filter(([, target]) => target.name === name && matchesRoutineKind(target, kind))
+        .filter(([, routine]) => routine.name === name && matchesRoutineKind(routine, kind))
         .map(([key]) => key)
         .toArray();
     if (keys.length === 0) return state.functions.has(signature) ? undefined : signature;
@@ -102,6 +102,6 @@ export function applyDropFunction(statement: SqlStatement<'DropStmt'>, state: Sc
     }
 }
 
-export function dropFunctions(state: SchemaState, isDropped: (target: DatabaseFunction) => boolean): void {
-    for (const [key, target] of state.functions) if (isDropped(target)) state.functions.delete(key);
+export function dropFunctions(state: SchemaState, isDropped: (routine: DatabaseFunction) => boolean): void {
+    for (const [key, routine] of state.functions) if (isDropped(routine)) state.functions.delete(key);
 }

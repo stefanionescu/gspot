@@ -3,9 +3,9 @@ import { test, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
 import { GspotError } from '#cli/system/errors.ts';
 import { NODE_PROGRAM } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { MISE_FILES } from '#cli/config/repository/files.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
@@ -23,10 +23,10 @@ import {
 } from '#cli/repository/projects/pin.ts';
 
 async function writePin(root: string, pinPath: string): Promise<string> {
-    const writer = openFiles(root);
+    const fileSystem = openFileSystem(root);
     writePlans(
-        writer,
-        buildPinKeys(root, pinPath).map(({ path, keys }) => planManagedKeys(writer, path, keys)),
+        fileSystem,
+        buildPinKeys(root, pinPath).map(({ path, keys }) => planManagedKeys(fileSystem, path, keys)),
     );
     return readFile(join(root, pinPath), 'utf8');
 }

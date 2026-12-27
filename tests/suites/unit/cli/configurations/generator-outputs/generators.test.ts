@@ -26,13 +26,13 @@ async function prepareGeneratorCheck(root: string, scenario: (typeof GENERATOR_C
     await writeFile(join(root, scenario.output), 'dirty');
     await writeFile(join(root, 'untracked.txt'), UNTRACKED_NOTES);
     const session = await openSession(root);
-    const input = planSandboxCheck(session, scenario.check);
+    const planned = planSandboxCheck(session, scenario.check);
     return {
         session,
         planned: {
-            ...input,
+            ...planned,
             check: {
-                ...input.check,
+                ...planned.check,
                 command: [
                     process.execPath,
                     join(import.meta.dir, '../../../../../setup/programs/fakes/generator.ts'),

@@ -6,9 +6,9 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { SYMLINK_TAG } from '#cli/config/repository/files.ts';
 import { stripIgnoredFiles } from '#cli/engine/plan/files.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
-import type { Files, SpawnResult } from '#cli/types/system.ts';
-import { walkFiles, openFiles } from '#cli/system/files/open.ts';
+import type { FileSystem, SpawnResult } from '#cli/types/system.ts';
 import { listCopyFiles } from '#cli/engine/run/tool-runs/configs.ts';
+import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
 import { isReportedCrash } from '#cli/engine/run/tool-runs/failures.ts';
 import { createCopy, createCheckCopy } from '#cli/engine/copies/files.ts';
 import { prepareCommandLaunch, runPooledToolProcess } from '#cli/engine/run/tool-runs/launch.ts';
@@ -33,8 +33,8 @@ async function copyFixFiles(session: CheckSession, planned: FixerPlannedCheck, p
     const selected = new Set(paths);
     const configs = listCopyFiles(session, { ...planned, files: [] }, planned.check.fix);
     if (planned.check.run_in_copy === true) {
-        const files = openFiles(session.root);
-        const available = configs.filter((path) => files.readStats(path) !== undefined);
+        const fileSystem = openFileSystem(session.root);
+        const available = configs.filter((path) => fileSystem.readStats(path) !== undefined);
         return createCopy(session, available, [], planned.scope.path);
     }
     const support = session.repository.files.filter(
@@ -47,7 +47,12 @@ async function copyFixFiles(session: CheckSession, planned: FixerPlannedCheck, p
 A custom fixer may create a new file that matches its paths. Ignore scratch files, paths outside the selection,
 and links. The final comparison also refuses a new path if something already occupies it in the working tree.
 */
-function listCreatedFiles(session: CheckSession, planned: PlannedCheck, files: Files, drafts: FixFiles): string[] {
+function listCreatedFiles(
+    session: CheckSession,
+    planned: PlannedCheck,
+    fileSystem: FileSystem,
+    drafts: FixFiles,
+): string[] {
     if (
         planned.configuration !== undefined ||
         planned.narrowedPaths !== undefined ||
@@ -56,10 +61,10 @@ function listCreatedFiles(session: CheckSession, planned: PlannedCheck, files: F
         return [];
     const isSelected = buildPathMatcher(planned.check.files?.paths ?? []);
     const paths: string[] = [];
-    walkFiles(files, '', (path) => {
+    walkFiles(fileSystem, '', (path) => {
         const name = posix.basename(path);
         if (name === GIT_METADATA_NAME || name === GSPOT_FOLDER || INSTALLED_DEPENDENCY_FOLDERS.has(name)) return false;
-        const stats = files.readStats(path);
+        const stats = fileSystem.readStats(path);
         if (stats === undefined) return false;
         if (stats.isFile()) paths.push(path);
         return stats.isDirectory();
@@ -70,17 +75,17 @@ function listCreatedFiles(session: CheckSession, planned: PlannedCheck, files: F
     return stripIgnoredFiles(created, planned.check, planned.scope).files.map(({ path }) => path);
 }
 
-function writeDrafts(files: Files, paths: string[], drafts: FixFiles): void {
+function writeDrafts(fileSystem: FileSystem, paths: string[], drafts: FixFiles): void {
     for (const path of paths) {
         const input = drafts.get(path);
-        if (input !== undefined) files.write(path, input);
-        else if (files.read(path) !== undefined) files.deleteFile(path);
+        if (input !== undefined) fileSystem.write(path, input);
+        else if (fileSystem.read(path) !== undefined) fileSystem.deleteFile(path);
     }
 }
 
 function readFixResult(
     check: string,
-    files: Files,
+    fileSystem: FileSystem,
     drafts: FixFiles,
     { paths, refusal }: { paths: string[]; refusal: Awaited<ReturnType<CommandFix>> },
 ): FixRun {
@@ -88,7 +93,7 @@ function readFixResult(
     const changed: string[] = [];
     for (const path of paths) {
         if (refusal?.refused.includes(path) === true) continue;
-        const value = files.read(path);
+        const value = fileSystem.read(path);
         contents.set(path, value);
         if (!isSameContents(drafts.get(path), value)) changed.push(path);
     }
@@ -115,15 +120,15 @@ export async function runFixCommand(
 ): Promise<FixRun> {
     const paths = listFixPaths([planned]);
     using copy = await copyFixFiles(session, planned, paths);
-    const files = openFiles(copy.path);
-    writeDrafts(files, paths, drafts);
+    const fileSystem = openFileSystem(copy.path);
+    writeDrafts(fileSystem, paths, drafts);
     const [name] = planned.check.fix;
     const tool = planned.tool?.name === name ? planned.tool : getCommandTool(readConfigurations().values(), name);
     const selected = { ...planned, tool };
     const setup = await prepareCommandLaunch(session, selected, { tool, command: planned.check.fix, root: copy.path });
     if ('status' in setup) throw new CheckStop('error', setup.note);
     using launch = setup;
-    async function runCommands(): Promise<void> {
+    async function runFixCommands(): Promise<void> {
         for (const command of launch.commandLines) {
             const { result, failure } = await runPooledToolProcess(session, command.commandArguments, {
                 cwd: launch.cwd,
@@ -136,9 +141,9 @@ export async function runFixCommand(
         }
     }
     let refusal: Awaited<ReturnType<CommandFix>>;
-    if (planned.fixCommand === undefined) await runCommands();
-    else refusal = await planned.fixCommand(session, planned, files, runCommands);
+    if (planned.fixCommand === undefined) await runFixCommands();
+    else refusal = await planned.fixCommand(session, planned, fileSystem, runFixCommands);
     session.cancelSignal?.throwIfAborted();
-    const created = listCreatedFiles(session, planned, files, drafts);
-    return readFixResult(planned.check.id, files, drafts, { paths: [...paths, ...created], refusal });
+    const created = listCreatedFiles(session, planned, fileSystem, drafts);
+    return readFixResult(planned.check.id, fileSystem, drafts, { paths: [...paths, ...created], refusal });
 }

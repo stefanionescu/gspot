@@ -53,12 +53,12 @@ test.each(['sql/sqlfluff,sql/keywords', 'sql/keywords,sql/sqlfluff', 'sql/sqlflu
                 ).replace('ANY (', 'ANY('),
             },
         });
-        const args = ['check', '--only', only, '--fix', '--json'];
+        const commandArguments = ['check', '--only', only, '--fix', '--json'];
         const rows = only
             .split(',')
             .toSorted()
             .map((check) => ({ check, scope: '', fileCount: 1 }));
-        const first = parsePassingReport(await run(root, args));
+        const first = parsePassingReport(await run(root, commandArguments));
         expect(first.checks).toMatchObject(rows);
         expect(first.fixes?.changed).toStrictEqual(['query.sql']);
         expect(await readFile(join(root, 'query.sql'), 'utf8')).toBe(PROTECTED_SQL);
@@ -67,7 +67,7 @@ test.each(['sql/sqlfluff,sql/keywords', 'sql/keywords,sql/sqlfluff', 'sql/sqlflu
             { check: 'sql/keywords', scope: '', fileCount: 1 },
             { check: 'sql/sqlfluff', scope: '', fileCount: 1 },
         ]);
-        const second = await run(root, args);
+        const second = await run(root, commandArguments);
         const rerun = parsePassingReport(second);
         expect(rerun.checks).toMatchObject(rows);
         expect(rerun.fixes?.changed).toStrictEqual([]);
@@ -192,8 +192,8 @@ test('the fixer restores multiline savepoints and commented operators byte for b
             'queries.sql': MULTILINE_FIX.replaceAll('SELECT', 'select'),
         },
     });
-    const args = ['check', '--only', 'sql/keywords,sql/sqlfluff', '--fix', '--json'];
-    const first = parsePassingReport(await run(root, args));
+    const commandArguments = ['check', '--only', 'sql/keywords,sql/sqlfluff', '--fix', '--json'];
+    const first = parsePassingReport(await run(root, commandArguments));
     const rows = [
         { check: 'sql/keywords', scope: '', fileCount: 1 },
         { check: 'sql/sqlfluff', scope: '', fileCount: 1 },
@@ -201,7 +201,7 @@ test('the fixer restores multiline savepoints and commented operators byte for b
     expect(first.checks).toMatchObject(rows);
     expect(first.fixes?.changed).toStrictEqual(['queries.sql']);
     expect(await readFile(join(root, 'queries.sql'), 'utf8')).toBe(MULTILINE_FIX);
-    const second = parsePassingReport(await run(root, args));
+    const second = parsePassingReport(await run(root, commandArguments));
     expect(second.checks).toMatchObject(rows);
     expect(second.fixes?.changed).toStrictEqual([]);
     expect(await readFile(join(root, 'queries.sql'), 'utf8')).toBe(MULTILINE_FIX);

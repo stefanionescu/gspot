@@ -9,7 +9,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { readUncachedToolInspection } from '#cli/tools/programs/inspect.ts';
-import { fakeNpmPackage, createToolSearch } from '#tests/setup/cli/tools.ts';
+import { fakeNpmPackage, buildToolSearch } from '#tests/setup/cli/tools.ts';
 import { FAKE_TOOL, writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { VERSION_OUTPUTS, TELLER_NPM_TOOL, MALFORMED_PACKAGES } from '#tests/config/tools/programs.ts';
 
@@ -30,7 +30,7 @@ async function inspectSystemProgram(
         installers: {},
         version_command: [FAKE_TOOL[1], ...toolArguments],
     };
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     return await readUncachedToolInspection(search, tool);
 }
 
@@ -44,10 +44,10 @@ test.each([
         await writeProgramCommand(sandbox.path, 'bin/teller', 'fakes/tool', '--line', version);
         using _which = fakeExecutableLookup(join(sandbox.path, 'bin', isWindows ? 'teller.cmd' : 'teller'));
         const tool: Tool = { name: 'teller', kind: 'program', version: '5.0.1', installers: {}, min_version: '5.0.0' };
-        const pathSearch = createToolSearch(sandbox.path);
+        const pathSearch = buildToolSearch(sandbox.path);
         const onPath = await readUncachedToolInspection(pathSearch, tool);
         expect(onPath).toMatchObject({ state, found: version });
-        const search = { ...createToolSearch(sandbox.path), miseBinPaths: [join(sandbox.path, 'bin')] };
+        const search = { ...buildToolSearch(sandbox.path), miseBinPaths: [join(sandbox.path, 'bin')] };
         expect(await readUncachedToolInspection(search, tool)).toMatchObject({ state: 'ok', found: '5.0.1' });
         expect(await readUncachedToolInspection({ ...search, runsVersionCommand: true }, tool)).toMatchObject({
             state,
@@ -58,7 +58,7 @@ test.each([
 
 test('a run keeps the version of an npm package, and reports a package that cannot start', async () => {
     await using sandbox = await testdir();
-    const search = { ...createToolSearch(sandbox.path), runsVersionCommand: true };
+    const search = { ...buildToolSearch(sandbox.path), runsVersionCommand: true };
     await fakeNpmPackage(sandbox.path, { name: 'teller', version: '5.0.1', toolArguments: ['--line', '4.4.2'] });
     expect(
         await readUncachedToolInspection(search, {
@@ -124,7 +124,7 @@ test('a Python tool is the version of its dist-info folder, whatever it prints',
         version: '1.2.4',
         installers: { pypi: { name: 'some-tool', version: '1.2.4' } },
     };
-    const search = createToolSearch(sandbox.path);
+    const search = buildToolSearch(sandbox.path);
     expect(await readUncachedToolInspection(search, tool)).toMatchObject({ found: '1.2.3', state: 'outdated' });
 });
 
@@ -132,7 +132,7 @@ test('a malformed package.json of a project program is named by its path from th
     await using sandbox = await testdir(MALFORMED_PACKAGES.files);
     const root = realpathSync(sandbox.path);
     await writeProgramCommand(root, 'node_modules/.bin/teller', 'fakes/tool');
-    const search = createToolSearch(root);
+    const search = buildToolSearch(root);
     const error = await captureRejection(readUncachedToolInspection(search, TELLER_NPM_TOOL));
     expect(error.message).toBe(MALFORMED_PACKAGES.errors.installed);
 });

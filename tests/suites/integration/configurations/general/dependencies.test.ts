@@ -3,9 +3,9 @@ import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -71,7 +71,7 @@ test('osv-scanner reports a katex advisory, and passes after the override', asyn
     const { pulled, advisory, fixed } = KATEX_ADVISORY;
     writeKatexLockfile(root, pulled.version);
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const cases: Array<{ version: string; code: number; advisories: string[] }> = [
         { version: pulled.version, code: 1, advisories: [advisory] },
         { version: fixed.version, code: 0, advisories: [] },

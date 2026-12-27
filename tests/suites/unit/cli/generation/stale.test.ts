@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { readTree } from '#tests/setup/system/files.ts';
 import { MARKERS } from '#cli/config/parsers/formats.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
@@ -18,7 +18,7 @@ import { SWITCH_CASES, PROJECT_FILES } from '#tests/config/generation/configs.ts
 
 async function listStaleAgentsRows(root: string, change: (text: string) => string) {
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const path = join(root, 'AGENTS.md');
     await writeFile(path, change(await readFile(path, 'utf8')));
     const session = await openSession(root);
@@ -34,7 +34,7 @@ async function expectSettled(root: string): Promise<void> {
     const { files } = buildGeneratedFiles(session);
     expect(CHECK_GENERATION.listStaleFiles(session, {})).toStrictEqual(listStaleLockfiles(session, files));
     using generationSession = await openSession(root);
-    const repeated = await writeEveryGeneratedFile(generationSession, openFiles(root));
+    const repeated = await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     expect(repeated).toMatchObject({ written: [], updated: [], deleted: [] });
     expect(await readTree(root)).toStrictEqual(before);
 }
@@ -92,7 +92,7 @@ test.each([...LEVELS])('every configuration at level %s settles in one write', a
         'gspot.toml': buildSandboxSettings(names, { level, rules: true }),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await expectSettled(sandbox.path);
 });
 
@@ -106,7 +106,7 @@ test.each(SWITCH_CASES)('turning $name on and off settles in one write', async (
             }),
         );
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         expect(existsSync(join(sandbox.path, path))).toBe(enabled);
         await expectSettled(sandbox.path);
     }

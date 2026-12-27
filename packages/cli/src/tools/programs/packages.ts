@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Tool } from '#cli/types/manifests.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import type { InstalledDependency } from '#cli/types/tools.ts';
 import { BIN_FOLDER_NAME } from '#cli/config/tools/programs.ts';
@@ -20,7 +20,7 @@ up from a tool of the tool project reads nothing above that project.
 export function readToolProjectPackage(root: string, path: string): PackageJson | undefined {
     const relativePath = findLocalPath(root, path);
     if (relativePath === undefined || !isInFolder(relativePath, GSPOT_FOLDER)) return undefined;
-    const target = readUnlessMissing(() => openFiles(root).readCanonicalPath(relativePath));
+    const target = readUnlessMissing(() => openFileSystem(root).readCanonicalPath(relativePath));
     if (target === undefined) return undefined;
     const nativeTarget = relative(root, target);
     const packagePath = sep === '/' ? nativeTarget : nativeTarget.split(sep).join('/');

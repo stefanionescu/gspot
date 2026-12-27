@@ -2,11 +2,11 @@ import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join, posix, resolve } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
 import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { SHIPPED_RUN } from '#tests/setup/cli/checks.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -21,7 +21,7 @@ import {
 
 async function runPytest(root: string, scopePath: string): Promise<{ result: CheckResult; commands: string[][] }> {
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const session = await openSession(root);
     const planned = planChecks(session, { only: ['pytest/tests'], stage: 'push' }).find(
         ({ scope }) => scope.path === scopePath,

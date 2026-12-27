@@ -1,8 +1,8 @@
 import { openSession } from '#cli/engine/session.ts';
 import { EXIT_FINDINGS } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import type { CommandResult } from '#cli/types/system.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
@@ -20,8 +20,8 @@ import {
 
 async function runInstallCommand(root: string, cancelSignal: AbortSignal): Promise<CommandResult<InstallCommandJson>> {
     using session = await openSession(root, { cancelSignal });
-    const writer = openFiles(root);
-    const report = await writeEveryGeneratedFile(session, writer);
+    const fileSystem = openFileSystem(root);
+    const report = await writeEveryGeneratedFile(session, fileSystem);
     const { installed, missing, notes, steps } = await installTools(session, {
         rerun: GSPOT_INSTALL,
     });

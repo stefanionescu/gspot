@@ -61,47 +61,47 @@ export function buildEmptyRunReport(stage: StageFilter, started: Date, notes: st
 }
 
 export function buildRunReport(run: FinishedRun): RunReport {
-    const { session, options, comparison, started, plannedChecks, results: ran, fixes, codes } = run;
-    const results = new Map(run.active.map((check, index) => [check, ran[index]]));
-    const checks = plannedChecks.map((check) => {
-        const state = buildCheckState(check, options.selection);
+    const { session, options, comparison, started, plannedChecks, results: activeResults, fixes, codes } = run;
+    const resultsByCheck = new Map(run.active.map((planned, index) => [planned, activeResults[index]]));
+    const results = plannedChecks.map((planned) => {
+        const state = buildCheckState(planned, options.selection);
         let result: CheckResult;
-        if (state.status === 'on') result = getRequired(results, check, 'check result');
+        if (state.status === 'on') result = getRequired(resultsByCheck, planned, 'check result');
         else {
             const base: CheckResult = {
-                check: check.check.id,
-                scope: check.scope.path,
+                check: planned.check.id,
+                scope: planned.scope.path,
                 ...PASSED_RESULT,
-                fileCount: countCheckedFiles(check),
+                fileCount: countCheckedFiles(planned),
             };
-            result = { ...base, ...state, note: check.skip?.note ?? NO_FILES_MESSAGE };
+            result = { ...base, ...state, note: planned.skip?.note ?? NO_FILES_MESSAGE };
         }
-        return addFindingExplanations(result, { check: check.check, code: codes.get(check.check.id) });
+        return addFindingExplanations(result, { check: planned.check, code: codes.get(planned.check.id) });
     });
-    const ranChecks = new Set(checks.filter(({ status }) => status !== 'skipped').map(({ check }) => check));
+    const ranChecks = new Set(results.filter(({ status }) => status !== 'skipped').map(({ check }) => check));
     // Only a skipped row carries a cause: the plan gives it, or the check code that stopped as skipped.
     const skipped = Map.groupBy(
         new Map(
-            checks.flatMap(({ check, cause }) =>
+            results.flatMap(({ check, cause }) =>
                 cause === undefined || ranChecks.has(check) ? [] : [[check, cause] as const],
             ),
         ).values(),
         (cause) => cause,
     );
-    const failed = listFailedChecks(checks, fixes);
+    const failed = listFailedChecks(results, fixes);
     let code = failed.length > 0 ? EXIT_FINDINGS : 0;
-    if (isIncomplete(session, ran, fixes)) code = EXIT_ERROR;
+    if (isIncomplete(session, activeResults, fixes)) code = EXIT_ERROR;
     const notes = [
         ...listUnparsedDependencyFiles(session.repository.files, session.repository.dependencyFiles).map(
             (path) => `${path} does not parse, so gspot read no dependencies from it.`,
         ),
-        ...checks.flatMap(({ reportNotes }) => reportNotes ?? []),
+        ...results.flatMap(({ reportNotes }) => reportNotes ?? []),
     ];
     return {
         ...buildEmptyRunReport(options.stage, started, notes),
         comparison,
         fixes: fixes ?? null,
-        checks: checks
+        checks: results
             .filter(({ cause }) => options.verbose === true || cause !== 'no-files')
             .map(({ reportNotes: _notes, span: _span, command, ...check }) => ({
                 ...check,

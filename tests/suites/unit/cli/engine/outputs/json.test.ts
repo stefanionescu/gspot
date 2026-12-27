@@ -4,7 +4,7 @@ import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { JSON_PREVIEW_LENGTH } from '#cli/config/engine.ts';
 import { parseJsonFindings } from '#cli/engine/outputs/json.ts';
 import { outputSchema } from '#cli/schemas/manifests/checks.ts';
-import { OUTPUT_FORMATS, formatFindings, buildToolOutput } from '#cli/engine/outputs/formats.ts';
+import { OUTPUT_FORMATS, buildToolOutput, normalizeToolFindings } from '#cli/engine/outputs/formats.ts';
 
 import {
     FIX_FIELD_CASES,
@@ -73,9 +73,9 @@ test.each([
     };
     const stdout = JSON.stringify([{ filename: '/repo/a.py', message: 'A message.', fix: { applicability } }]);
     const check = { runs: 'files' as const, id: 'python/ruff', output, fix: ['ruff'] };
-    const paths = { root: '/repo', cwd: '/repo' };
-    const toolOutput = buildToolOutput(check, stdout, '', paths);
-    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
+    const folders = { root: '/repo', cwd: '/repo' };
+    const toolOutput = buildToolOutput(check, stdout, '', folders);
+    expect(normalizeToolFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), folders)).toMatchObject([
         { fixable: expected },
     ]);
 });
@@ -95,9 +95,9 @@ test.each([...FIX_FIELD_CASES])(
             output,
             fix: ['formatter'],
         };
-        const paths = { root: '/repo', cwd: '/repo' };
-        const toolOutput = buildToolOutput(check, stdout, '', paths);
-        const findings = formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths);
+        const folders = { root: '/repo', cwd: '/repo' };
+        const toolOutput = buildToolOutput(check, stdout, '', folders);
+        const findings = normalizeToolFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), folders);
         expect(findings).toMatchObject([{ file: 'a.js', fixable: expected }]);
     },
 );
@@ -108,14 +108,14 @@ test('a finding of a check without a fix command is not fixable', () => {
         { filePath: '/repo/a.js', message: 'A message.', fix: { range: [0, 1], text: '' } },
     ]);
     const check = { runs: 'files' as const, id: 'javascript/eslint', output };
-    const paths = { root: '/repo', cwd: '/repo' };
+    const folders = { root: '/repo', cwd: '/repo' };
     const fixerCheck = { ...check, fix: ['formatter'] };
-    const fixerOutput = buildToolOutput(fixerCheck, stdout, '', paths);
+    const fixerOutput = buildToolOutput(fixerCheck, stdout, '', folders);
     expect(
-        formatFindings(fixerCheck, OUTPUT_FORMATS[fixerCheck.output.format].parse(fixerOutput), paths),
+        normalizeToolFindings(fixerCheck, OUTPUT_FORMATS[fixerCheck.output.format].parse(fixerOutput), folders),
     ).toMatchObject([{ fixable: true }]);
-    const toolOutput = buildToolOutput(check, stdout, '', paths);
-    expect(formatFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), paths)).toMatchObject([
+    const toolOutput = buildToolOutput(check, stdout, '', folders);
+    expect(normalizeToolFindings(check, OUTPUT_FORMATS[check.output.format].parse(toolOutput), folders)).toMatchObject([
         { fixable: false },
     ]);
 });

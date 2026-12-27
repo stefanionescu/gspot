@@ -1,5 +1,5 @@
-import type { Files } from '#cli/types/system.ts';
 import { GspotError } from '#cli/system/errors.ts';
+import type { FileSystem } from '#cli/types/system.ts';
 import { join, dirname, resolve, relative } from 'node:path';
 import { readHead } from '#cli/repository/revisions/files.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
@@ -112,12 +112,12 @@ List the paths among `files` whose working-tree file holds the blob that the rev
 */
 export async function listUnchangedDependencies(
     root: string,
-    installed: Files,
+    fileSystem: FileSystem,
     files: GitFile[],
     cancelSignal?: AbortSignal,
 ): Promise<Set<string>> {
     const present = files.filter(({ path }) => readUnlessMissing(() => statSync(join(root, path)))?.isFile() === true);
-    for (const file of present) installed.readCanonicalPath(file.path);
+    for (const file of present) fileSystem.readCanonicalPath(file.path);
     const hashed = await runGit(root, GIT_HASH_ARGUMENTS, {
         stdin: present.map((file) => `${JSON.stringify(file.path)}\n`).join(''),
         cancelSignal,

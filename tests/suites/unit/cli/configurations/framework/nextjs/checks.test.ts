@@ -3,8 +3,8 @@ import { sep, join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -41,7 +41,7 @@ async function prepareNextjsBuild(root: string, scopePath: string): Promise<void
         [join(scopePath, 'src/app/page.ts')]: 'bad input\n',
     });
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     commitAll(root);
 }
 

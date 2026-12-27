@@ -66,12 +66,12 @@ function findContentEvidence(
     detect: Configuration['detect'],
     contents: ScopeContents,
 ): DetectionEvidence | undefined {
-    for (const [path, pattern] of Object.entries(detect.content)) {
+    for (const [glob, pattern] of Object.entries(detect.content)) {
         const scopeGlob = escapeGlobLiteral(contents.scopePath);
-        const isTarget = buildPathMatcher([scopeGlob === '' ? path : `${scopeGlob}/${path}`]);
-        const file = contents.files.find((each) => {
-            if (!isTarget(each.path)) return false;
-            const bytes = readOptionalBytes(root, each.path, each.path);
+        const isTarget = buildPathMatcher([scopeGlob === '' ? glob : `${scopeGlob}/${glob}`]);
+        const file = contents.files.find(({ path }) => {
+            if (!isTarget(path)) return false;
+            const bytes = readOptionalBytes(root, path, path);
             const text = bytes === undefined || !isUtf8(bytes) ? undefined : bytes.toString('utf8');
             return text !== undefined && new RegExp(pattern, 'u').test(text);
         });
@@ -98,7 +98,7 @@ function findConfigurationEvidence(
 
 function findFilenameEvidence(detect: Configuration['detect'], contents: ScopeContents): DetectionEvidence | undefined {
     const isMatch = buildFilenameMatcher(detect.filenames);
-    const file = contents.files.find((each) => isMatch(each.path));
+    const file = contents.files.find(({ path }) => isMatch(path));
     return file === undefined ? undefined : { evidence: file.path };
 }
 
@@ -135,12 +135,12 @@ function findRuntimeEvidence(detect: Configuration['detect'], contents: ScopeCon
 function findPathEvidence(detect: Configuration['detect'], contents: ScopeContents): DetectionEvidence | undefined {
     if (detect.paths.length === 0) return undefined;
     const isMatch = buildPathMatcher(detect.paths);
-    const file = contents.files.find((each) => isMatch(each.path));
+    const file = contents.files.find(({ path }) => isMatch(path));
     return file === undefined ? undefined : { evidence: file.path };
 }
 
 function findTagEvidence(detect: Configuration['detect'], contents: ScopeContents): DetectionEvidence | undefined {
-    const file = contents.files.find((each) => detect.tags.some((tag) => each.tags.includes(tag)));
+    const file = contents.files.find(({ tags }) => detect.tags.some((tag) => tags.includes(tag)));
     return file === undefined ? undefined : { evidence: file.path };
 }
 

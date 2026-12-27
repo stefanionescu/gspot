@@ -125,10 +125,10 @@ test('a tool whose version command fails makes its command check an error', asyn
     };
     using _which = fakeExecutableLookup(process.execPath);
 
-    const checked = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);
-    expect(checked.status).toBe('error');
-    expect(checked.note).toContain('version-teller');
-    expect(checked.note).toContain('3.8.1');
+    const result = await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned);
+    expect(result.status).toBe('error');
+    expect(result.note).toContain('version-teller');
+    expect(result.note).toContain('3.8.1');
 });
 
 test('a command check whose generated config is missing stops without starting the tool', async () => {

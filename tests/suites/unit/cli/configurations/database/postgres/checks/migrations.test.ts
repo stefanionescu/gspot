@@ -100,12 +100,12 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
         );
 
     const session = await openSession(sandbox.path);
-    const input = planSandboxCheck(session, 'postgres/migration-order', { scope });
-    const { migrations } = await readMigrations(session, input);
+    const planned = planSandboxCheck(session, 'postgres/migration-order', { scope });
+    const { migrations } = await readMigrations(session, planned);
     expect(migrations.map(({ name }) => name)).toStrictEqual(['1_first.sql', '2_second.sql', '3_third.sql']);
     expect(
         planChecks(session, { stage: 'commit', only: ['postgres/squawk'] })
-            .find((plan) => plan.scope.path === scope)!
+            .find((planned) => planned.scope.path === scope)!
             .files.map(({ path }) => basename(path))
             .toSorted(compareText),
     ).toStrictEqual(['1_first.sql', '2_second.sql', '3_third.sql', '4_rollback.down.sql']);
@@ -120,7 +120,7 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
     expect(replacedMigrations.map(({ name }) => name)).toStrictEqual(['5_custom.sql']);
     expect(
         planChecks(replacedSession, { stage: 'commit', only: ['postgres/squawk'] })
-            .find((plan) => plan.scope.path === scope)!
+            .find((planned) => planned.scope.path === scope)!
             .files.map(({ path }) => basename(path)),
     ).toStrictEqual(['5_custom.sql']);
 });
@@ -150,8 +150,8 @@ test.each(['prisma/migrations/20260101000000_init/migration.sql', 'drizzle/0001_
             [path]: 'GRANT ALL ON TABLE orders TO app_reader;\n',
         });
         const session = await openSession(sandbox.path);
-        const input = planSandboxCheck(session, 'postgres/migration-order');
-        const { migrations } = await readMigrations(session, input);
+        const planned = planSandboxCheck(session, 'postgres/migration-order');
+        const { migrations } = await readMigrations(session, planned);
         expect(migrations.map(({ version }) => version)).toStrictEqual([
             path.startsWith('prisma/') ? '20260101000000' : '0001',
         ]);
@@ -264,18 +264,20 @@ test.each(['app/[ui]/1_current.sql', 'app/[ui]/2_deleted.sql'])(
             .checks.map(({ id }) => id);
         const storage = 'supabase/storage-policies';
         const only = [...checks, storage];
-        const active = planChecks(session, { stage: 'any', only, paths: [path] }).filter((plan) => isActive(plan));
+        const active = planChecks(session, { stage: 'any', only, paths: [path] }).filter((planned) =>
+            isActive(planned),
+        );
         // A deletion triggers schema replay but leaves Squawk no changed file to read.
         const expected = path.endsWith('deleted.sql') ? only.filter((check) => check !== 'postgres/squawk') : only;
         expect(active.map(({ check }) => check.id).toSorted()).toStrictEqual(expected.toSorted());
-        for (const plan of active) {
-            expect(plan.scope.path).toBe('app');
+        for (const planned of active) {
+            expect(planned.scope.path).toBe('app');
             expect(
-                listCheckedFiles(plan)
+                listCheckedFiles(planned)
                     .map((file) => file.path)
                     .toSorted(),
             ).toStrictEqual(
-                plan.check.id === storage
+                planned.check.id === storage
                     ? ['app/[ui]/1_current.sql', 'app/supabase/config.toml']
                     : ['app/[ui]/1_current.sql'],
             );

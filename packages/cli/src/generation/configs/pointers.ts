@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { sep, posix, relative } from 'node:path';
 import { getRequired } from '#cli/system/tables.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { listCheckTools } from '#cli/engine/plan/tools.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ManagedKeys } from '#cli/types/repository.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
@@ -149,10 +149,10 @@ export function buildPointerFieldEdits(
             .filter((file) => file.kind === 'source' && posix.basename(file.path) === PACKAGE_JSON)
             .map(({ path }) => path),
     ]);
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const edits: ManagedKeys[] = [];
     for (const path of packages) {
-        const source = files.read(path);
+        const source = fileSystem.read(path);
         if (source === undefined) continue;
         const document = tryParseFile(() => parseJsonFile(path, source.bytes.toString('utf8')));
         if (document === undefined) continue;

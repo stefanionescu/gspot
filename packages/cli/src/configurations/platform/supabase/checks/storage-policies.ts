@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
 import { listNodeFields } from '#cli/parsers/code/sql.ts';
@@ -76,7 +77,7 @@ async function checkStoragePolicies(session: Session, planned: PlannedCheck): Pr
     if (parsed === undefined) return [];
     if ('error' in parsed) return [parsed.error];
     const place = {
-        file: planned.scope.path === '' ? SUPABASE_PROJECT_FILE : `${planned.scope.path}/${SUPABASE_PROJECT_FILE}`,
+        file: posix.join(planned.scope.path, SUPABASE_PROJECT_FILE),
         line: 1,
     };
     const migrations = await readParsedMigrations(session, planned);

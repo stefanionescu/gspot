@@ -1,5 +1,5 @@
-import { join } from 'node:path';
 import { statSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -30,7 +30,7 @@ export function findMissingEnvironment(
 ): PrerequisiteFailure | undefined {
     if (planned.check.needs?.includes('python-environment') !== true) return undefined;
     const scopePath = planned.scope.path;
-    const project = scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`;
+    const project = posix.join(scopePath, PYPROJECT_TOML);
     if (session.repository.files.every((file) => file.path !== project)) return undefined;
     if (findActiveEnvironment() !== undefined) return undefined;
     const environment = join(session.workTree, scopePath, PYTHON_ENVIRONMENT_FOLDER);

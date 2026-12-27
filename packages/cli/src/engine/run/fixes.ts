@@ -1,13 +1,13 @@
 import pLimit from 'p-limit';
 import { isUtf8 } from 'node:buffer';
 import { isActive } from '#cli/engine/plan/checks.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { FIX_ROUNDS, FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { listFixPaths, runFixCommand } from '#cli/engine/run/tool-runs/fix.ts';
@@ -81,9 +81,9 @@ async function runBuiltInFixes(
     codes: Run['codes'],
 ): Promise<FixResult[]> {
     const results: FixResult[] = [];
-    for (const check of plannedChecks) {
-        const fix = codes.get(check.check.id)?.fix;
-        if (fix !== undefined) results.push(await runBuiltInFix(session, check, fix));
+    for (const planned of plannedChecks) {
+        const fix = codes.get(planned.check.id)?.fix;
+        if (fix !== undefined) results.push(await runBuiltInFix(session, planned, fix));
     }
     return results;
 }
@@ -188,19 +188,19 @@ function buildFixResult(session: CheckSession, planned: PlannedCheck, changed: s
     return { check, changed, status: changed.length === 0 ? 'unchanged' : 'changed' };
 }
 
-function assertUnchanged(files: Files, path: string, before: FileContents | undefined): void {
-    const onDisk = files.read(path);
+function assertUnchanged(fileSystem: FileSystem, path: string, before: FileContents | undefined): void {
+    const onDisk = fileSystem.read(path);
     if (isSameContents(onDisk, before)) return;
     throw new GspotError('writing', `${path} changed while the fixer ran. gspot kept your edit.`);
 }
 
-function writeFixes(files: Files, edits: FixFiles, before: FixFiles, results: FixResult[]): string[] {
+function writeFixes(fileSystem: FileSystem, drafts: FixFiles, before: FixFiles, results: FixResult[]): string[] {
     const accepted: string[] = [];
-    for (const [path, draft] of edits) {
+    for (const [path, draft] of drafts) {
         try {
-            assertUnchanged(files, path, before.get(path));
-            if (draft === undefined) files.deleteFile(path);
-            else files.write(path, draft);
+            assertUnchanged(fileSystem, path, before.get(path));
+            if (draft === undefined) fileSystem.deleteFile(path);
+            else fileSystem.write(path, draft);
             accepted.push(path);
         } catch (error) {
             if (!(error instanceof GspotError)) throw error;
@@ -211,8 +211,8 @@ function writeFixes(files: Files, edits: FixFiles, before: FixFiles, results: Fi
 }
 
 async function applyFixes(session: CheckSession, checks: FixerPlannedCheck[], paths: string[]) {
-    const files = openFiles(session.root);
-    const before: FixFiles = new Map(paths.map((path) => [path, files.read(path)]));
+    const fileSystem = openFileSystem(session.root);
+    const before: FixFiles = new Map(paths.map((path) => [path, fileSystem.read(path)]));
     const drafts = new Map(before);
     const results = await runFixerRounds(session, checks, drafts);
     const edits = new Map(drafts.entries().filter(([path, draft]) => !isSameContents(draft, before.get(path))));
@@ -226,7 +226,7 @@ async function applyFixes(session: CheckSession, checks: FixerPlannedCheck[], pa
         return { results: canceled, changed: [], broken: [] };
     }
     for (const path of broken) edits.delete(path);
-    const accepted = writeFixes(files, edits, before, results);
+    const accepted = writeFixes(fileSystem, edits, before, results);
     for (const result of results) {
         result.changed = result.changed.filter((path) => accepted.includes(path));
         if (result.changed.length === 0 && result.status === 'changed') result.status = 'unchanged';
@@ -242,11 +242,11 @@ export async function fixSourceFiles<Source extends { path: string }>(
     sources: Source[],
     edit: (source: Source, text: string) => Promise<string>,
 ): Promise<string[]> {
-    const files = openFiles(session.root);
+    const fileSystem = openFileSystem(session.root);
     const changes = await Promise.all(
         sources.map(async (source) => {
             const { path } = source;
-            const before = files.read(path);
+            const before = fileSystem.read(path);
             if (before === undefined || !isUtf8(before.bytes)) return [];
             const text = before.bytes.toString('utf8');
             if (listConflictMarkerLines(text).length > 0) return [];
@@ -258,8 +258,8 @@ export async function fixSourceFiles<Source extends { path: string }>(
     );
     session.cancelSignal?.throwIfAborted();
     const writes = changes.flat();
-    for (const { path, before } of writes) assertUnchanged(files, path, before);
-    for (const { path, after } of writes) files.write(path, after);
+    for (const { path, before } of writes) assertUnchanged(fileSystem, path, before);
+    for (const { path, after } of writes) fileSystem.write(path, after);
     return writes.map(({ path }) => path);
 }
 
@@ -281,13 +281,13 @@ export async function runFixers(
         else selected.push({ ...planned, files: await select(session, planned, plannedChecks) });
     }
     const written = await runBuiltInFixes(session, selected, codes);
-    const fixable = selected.filter((check): check is FixerPlannedCheck => check.check.fix !== undefined);
+    const fixable = selected.filter((planned): planned is FixerPlannedCheck => planned.check.fix !== undefined);
     const conflicted = listConflictedPaths(session.root, listFixPaths(fixable));
-    const checks = fixable.map((check) => ({
-        ...check,
-        fixCommand: codes.get(check.check.id)?.fixCommand,
-        files: check.files.filter((file) => !conflicted.includes(file.path)),
-        triggerPaths: check.triggerPaths.filter((path) => !conflicted.includes(path)),
+    const checks = fixable.map((planned) => ({
+        ...planned,
+        fixCommand: codes.get(planned.check.id)?.fixCommand,
+        files: planned.files.filter((file) => !conflicted.includes(file.path)),
+        triggerPaths: planned.triggerPaths.filter((path) => !conflicted.includes(path)),
     }));
     const paths = listFixPaths(checks).toSorted((a, b) => compareText(a, b));
     const { results, changed, broken } = await applyFixes(session, checks, paths);

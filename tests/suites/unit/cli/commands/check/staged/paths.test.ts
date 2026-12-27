@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import * as revision from '#cli/engine/copies/revision.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
@@ -20,7 +20,7 @@ test('a staged check with nothing staged prints that and exits 0 without copying
         'source.sh': CLEAN_BASH_SCRIPT,
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     using copies = spyOn(revision, 'copyRevision');
     const output = await runGspot(sandbox.path, ['check', '--staged', '--json']);

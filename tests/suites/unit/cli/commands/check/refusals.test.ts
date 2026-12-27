@@ -4,9 +4,9 @@ import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import type { CommandFailureJson } from '#cli/types/system.ts';
@@ -42,9 +42,9 @@ test.each(['commit-msg', 'pre-push'])(
     'the %s hook refuses a commit check before reading the hook input',
     async (hook) => {
         await using sandbox = await createFixableSandbox();
-        const args = ['check', '--only', 'sandbox/fixable', '--hook', hook, '--json'];
-        if (hook === 'commit-msg') args.push('--', 'unread-message');
-        const result = await runGspot(sandbox.path, args);
+        const commandArguments = ['check', '--only', 'sandbox/fixable', '--hook', hook, '--json'];
+        if (hook === 'commit-msg') commandArguments.push('--', 'unread-message');
+        const result = await runGspot(sandbox.path, commandArguments);
         expect(result.code, result.stdout + result.stderr).toBe(2);
         const failure = JSON.parse(result.stdout) as CommandFailureJson;
         expect(failure).toMatchObject({ error: 'arguments' });
@@ -121,7 +121,7 @@ test('a staged check after a write of the generated files names the setup files 
         'source.sh': CLEAN_BASH_SCRIPT,
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     runGitStep(sandbox.path, ['add', '--', 'source.sh', 'gspot.toml']);
     const refused = await runGspot(sandbox.path, ['check', '--staged', '--json']);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);

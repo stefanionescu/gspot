@@ -6,9 +6,9 @@ import { testdir, createFileTree } from 'testdirs';
 import { join, dirname, basename } from 'node:path';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { ToolPackageManager } from '#cli/types/tools.ts';
 import type { NpmProject } from '#tests/types/integration.ts';
 import { readToolProjectFiles } from '#tests/setup/cli/tools.ts';
@@ -91,7 +91,7 @@ async function createNpmProject(packageManager: ToolPackageManager['name']): Pro
     const registry = resources.use(await startNpmRegistry(artifacts, installPlan));
     const rootPackage = await writeNpmProject({ root, artifacts, registry, packageManager });
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const owned = resources.move();
     return {
         root,
@@ -137,14 +137,14 @@ test.concurrent('a write of the generated files keeps a stale npm lockfile and i
     const { lockfilePath, lockfile } = await readToolProjectFiles(root, 'npm');
     for (let round = 0; round < 2; round++) {
         using roundSession = await openSession(root);
-        await writeEveryGeneratedFile(roundSession, openFiles(root));
+        await writeEveryGeneratedFile(roundSession, openFileSystem(root));
         expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
     }
     const stale = Buffer.from(lockfile).toString('utf8').replaceAll(prettierPackage.version, '0.0.0');
     await chmod(lockfilePath, 0o644);
     await writeFile(lockfilePath, stale);
     using staleSession = await openSession(root);
-    await writeEveryGeneratedFile(staleSession, openFiles(root));
+    await writeEveryGeneratedFile(staleSession, openFileSystem(root));
     expect(await readFile(lockfilePath, 'utf8')).toBe(stale);
     const preview = await spawnCommand(generatedCheck, options);
     const previewFindings = runReportSchema
@@ -201,7 +201,7 @@ test.concurrent.each([...PACKAGE_MANAGERS])(
         const checked = await spawnCommand(generatedCheck, options);
         expect(parsePassingReport(checked).checks).toMatchObject([{ check: 'gspot/generated-files', scope: '' }]);
         using generationSession = await openSession(root);
-        const second = await writeEveryGeneratedFile(generationSession, openFiles(root));
+        const second = await writeEveryGeneratedFile(generationSession, openFileSystem(root));
         expect(second.written).toStrictEqual([]);
         expect(await readFile(lockfilePath)).toStrictEqual(Buffer.from(lockfile));
         await assertFreshClone(sandbox, toolProject);

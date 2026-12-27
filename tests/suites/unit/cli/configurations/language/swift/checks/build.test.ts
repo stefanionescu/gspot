@@ -97,8 +97,8 @@ test.skipIf(isWindows)(
             'external-response': 'external bytes must not enter a compiler log',
         });
 
-        const input = prepared.planned;
-        const plan = planSwiftBuild(prepared.session, input);
+        const planned = prepared.planned;
+        const plan = planSwiftBuild(prepared.session, planned);
 
         const spawn = fakeCommands().mockResolvedValue({
             code: 0,
@@ -109,7 +109,7 @@ test.skipIf(isWindows)(
         });
         const run = resources.use(spawn);
 
-        const buildError = await captureRejection(getBuiltInCheck('swift/build')(prepared.session, input));
+        const buildError = await captureRejection(getBuiltInCheck('swift/build')(prepared.session, planned));
         const relativeResponse = relative(plan.folder, join(sandbox.path, 'external-response'));
         const external = sep === '/' ? relativeResponse : relativeResponse.split(sep).join('/');
         expect(buildError).toMatchObject({ name: 'GspotError', code: 'filesystem' });

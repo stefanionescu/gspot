@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { preparePath } from '#cli/system/files/bounded.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
 import type { GitFile, Revision } from '#cli/types/repository.ts';
 import { join, posix, dirname, resolve, basename } from 'node:path';
@@ -34,7 +34,7 @@ async function readRevisionDependencies(
     { indexFiles, paths }: { indexFiles: GitFile[]; paths: string[] | undefined },
     cancelSignal?: AbortSignal,
 ): Promise<RevisionDependencies> {
-    const installed = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const dependencyFiles = indexFiles.filter((indexFile) => {
         const name = basename(indexFile.path);
         const lockfile = LOCKFILES.find((each) => each.file === name);
@@ -54,7 +54,7 @@ async function readRevisionDependencies(
         .map((path) => dirname(path));
     const unchangedPaths = await listUnchangedDependencies(
         root,
-        installed,
+        fileSystem,
         indexFiles.filter(
             (file) => dependencyFiles.includes(file) || DECLARATION_CONFIG_EXTENSIONS.has(getExtension(file.path)),
         ),

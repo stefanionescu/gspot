@@ -3,7 +3,7 @@ import type { Scope, Settings } from '#cli/types/settings.ts';
 import type { INSTALLED_HOOKS } from '#cli/config/manifests.ts';
 import type { LOCKFILES } from '#cli/config/parsers/projects.ts';
 import type { Tool, Check, Configuration, ToolInstallers } from '#cli/types/manifests.ts';
-import type { Files, RunCache, MissingKind, CancelableSpawnOptions } from '#cli/types/system.ts';
+import type { RunCache, FileSystem, MissingKind, CancelableSpawnOptions } from '#cli/types/system.ts';
 
 import type {
     installResultSchema,
@@ -106,11 +106,9 @@ export type ToolSearch = Pick<SessionBase, 'cancelSignal'> & {
 
 export type ToolFolders = { root: string; cwd: string };
 
-export type MiseBinPaths = { paths: string[]; failure?: string | undefined };
-
 export type MiseTrust = { variables: Record<string, string> } | { refusal: string };
 
-export type ExecutableList = { paths: string[]; failure?: string | undefined };
+export type ProgramPaths = { paths: string[]; failure?: string | undefined };
 
 export type ExecutableSearch = {
     folders: string[];
@@ -150,7 +148,7 @@ export type ToolInstall = {
     registryEnvironment: Record<string, string>;
     pythonIndexSettings: PythonIndexSettings;
     releaseAgeDays: number;
-    writer: Files;
+    fileSystem: FileSystem;
     generated: Pick<Generation, 'files'>;
     tools: Tool[];
     checkTools: Set<string>;

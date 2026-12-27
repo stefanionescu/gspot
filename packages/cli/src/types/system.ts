@@ -7,7 +7,7 @@ export type FileContents = { bytes: Buffer; mode: number; isSymlink?: true };
 
 export type PathBytes = Map<string, Buffer | undefined>;
 
-export type Files = {
+export type FileSystem = {
     readCanonicalPath(path: string): string;
     list(path: string): string[];
     readStats(path: string): Stats | undefined;

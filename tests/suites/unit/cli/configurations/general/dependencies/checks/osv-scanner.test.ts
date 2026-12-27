@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
@@ -21,7 +21,7 @@ test('osv-scanner reads each lockfile of the repository at any size, apart from 
     });
     await writeFile(join(sandbox.path, '.git/info/exclude'), '.claude/worktrees/\n');
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     using _pins = fakeToolExecutables(['osv-scanner']);
     using _spawn = fakeCommands('osv-scanner', (command, options) => {
         const results = command

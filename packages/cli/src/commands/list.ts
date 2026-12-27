@@ -87,7 +87,9 @@ function listCheckStates(
             const key = JSON.stringify([path, check.id]);
             if (listed.has(key)) return [];
             listed.add(key);
-            const state = buildCheckState(plannedChecks.get(path)?.findLast((each) => each.check.id === check.id));
+            const state = buildCheckState(
+                plannedChecks.get(path)?.findLast((planned) => planned.check.id === check.id),
+            );
             return [{ check: check.id, scope: path, ...state }];
         });
     });
@@ -117,7 +119,7 @@ function buildConfigurationsResult(session: Session): CommandResult {
     const names = new Set(configurations.map((configuration) => configuration.name));
     const plannedChecks = Map.groupBy(
         planChecks(session, { stage: 'any', keepLevelOff: true }),
-        (check) => check.scope.path,
+        (planned) => planned.scope.path,
     );
     const selected = configurations.map((configuration) => ({
         name: configuration.name,

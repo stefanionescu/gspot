@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { PythonProject } from '#tests/types/setup.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -49,7 +49,7 @@ export async function createPythonProject(
     const rootConfiguration = await readFile(join(root, indexFile));
     commitAll(root);
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const owned = resources.move();
     return {
         rootProject,

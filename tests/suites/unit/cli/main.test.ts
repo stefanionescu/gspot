@@ -204,10 +204,10 @@ test.each(
         ['set', 'level', '--scope', '--json'],
         ['set', '--', 'level', '--json', 'extra'],
         ['check', '--hook', '--json'],
-    ].map((args) => ({ args })),
-)('an operand named --json leaves the error for $args in text', async ({ args }) => {
+    ].map((commandArguments) => ({ commandArguments })),
+)('an operand named --json leaves the error for $commandArguments in text', async ({ commandArguments }) => {
     await using sandbox = await createGitSandbox({});
-    const result = await runGspot(sandbox.path, args);
+    const result = await runGspot(sandbox.path, commandArguments);
     expect(result.code).toBe(2);
     expect(result.stdout).toBe('');
     expect(result.stderr).not.toBe('');
@@ -220,11 +220,14 @@ test.each(
         ['set', 'level', '--json', '--json', '--reason'],
         ['check', '--hook', 'bad', '--json'],
         ['--json', 'set', '--', '--json'],
-    ].map((args) => ({ args })),
-)('the --json flag on either side of an invalid argument prints JSON for $args', async ({ args }) => {
-    await using sandbox = await createGitSandbox({});
-    const result = await runGspot(sandbox.path, args);
-    expect(result.code).toBe(2);
-    expect(result.stderr).toBe('');
-    expect(JSON.parse(result.stdout)).toMatchObject({ error: 'arguments', exitCode: 2 });
-});
+    ].map((commandArguments) => ({ commandArguments })),
+)(
+    'the --json flag on either side of an invalid argument prints JSON for $commandArguments',
+    async ({ commandArguments }) => {
+        await using sandbox = await createGitSandbox({});
+        const result = await runGspot(sandbox.path, commandArguments);
+        expect(result.code).toBe(2);
+        expect(result.stderr).toBe('');
+        expect(JSON.parse(result.stdout)).toMatchObject({ error: 'arguments', exitCode: 2 });
+    },
+);

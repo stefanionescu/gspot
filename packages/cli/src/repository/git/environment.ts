@@ -32,9 +32,9 @@ async function readInheritedGitEnvironment(origin: string): Promise<GitLookup> {
             return value === undefined ? [] : [[name, resolve(origin, value)]];
         }),
     );
-    const worktree = await spawnProcess([GIT_PROGRAM, ...GIT_TOP_LEVEL_ARGUMENTS], { cwd: origin, env });
-    if (worktree.code !== 0) return { failure: worktree };
-    const root = worktree.stdout.replace(TRAILING_NEWLINE, '');
+    const result = await spawnProcess([GIT_PROGRAM, ...GIT_TOP_LEVEL_ARGUMENTS], { cwd: origin, env });
+    if (result.code !== 0) return { failure: result };
+    const root = result.stdout.replace(TRAILING_NEWLINE, '');
     if (environment[GIT_FOLDER_VARIABLE] !== undefined && environment[GIT_WORK_TREE_VARIABLE] === undefined)
         env[GIT_WORK_TREE_VARIABLE] = root;
     return { root: realpathSync(root), environment: env };

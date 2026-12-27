@@ -4,10 +4,10 @@ import { runTool } from '#cli/tools/run.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { stripVTControlCharacters } from 'node:util';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { SpawnResult } from '#cli/types/system.ts';
 import type { PackageJson } from '#cli/types/parsers.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { formatOutputTail } from '#cli/system/processes/run.ts';
 import { isInFolder, findLocalPath } from '#cli/system/paths.ts';
 import { sep, join, dirname, basename, relative } from 'node:path';
@@ -43,7 +43,7 @@ function readPackageVersion(root: string, path: string, name: string | undefined
     const nativePath = relative(root, path);
     const relativePath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
     const isToolProject = isInFolder(relativePath, GSPOT_FOLDER);
-    const folder = dirname(isToolProject ? openFiles(root).readCanonicalPath(relativePath) : realpathSync(path));
+    const folder = dirname(isToolProject ? openFileSystem(root).readCanonicalPath(relativePath) : realpathSync(path));
     const start = basename(folder) === basename(NPM_BIN_FOLDER) ? join(dirname(folder), name) : folder;
     // A tool outside the tool project can sit outside the repository, as a global install does, so each read stays in
     // the folder of its package.json. An error names the file by its path from the repository root, or by its absolute
@@ -108,14 +108,14 @@ function parseVersionOutput(tool: Tool, result: SpawnResult, metadataVersion: st
 function readDistributionVersion(root: string, tool: Tool): string | undefined {
     const name = tool.installers.pypi?.name;
     if (name === undefined) return undefined;
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const prefix = `${name.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-')}-`;
     const folders = PYTHON_LIBRARY_FOLDERS.flatMap((library) => {
         const path = `${GSPOT_PATHS.pythonEnvironment}/${library}`;
-        return [path, ...files.list(path).map((name) => `${path}/${name}`)];
+        return [path, ...fileSystem.list(path).map((name) => `${path}/${name}`)];
     }).map((path) => `${path}/${PYTHON_PACKAGES_FOLDER}`);
     for (const folder of folders) {
-        const found = files.list(folder).find((folderName) => {
+        const found = fileSystem.list(folder).find((folderName) => {
             return (
                 folderName.endsWith(DISTRIBUTION_SUFFIX) &&
                 folderName.toLowerCase().replaceAll(PYTHON_NAME_SEPARATORS, '-').startsWith(prefix)

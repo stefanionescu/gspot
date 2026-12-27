@@ -6,9 +6,9 @@ import { compareText } from '#cli/system/text/order.ts';
 import { statSync, lstatSync, realpathSync } from 'node:fs';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { runCheckTool } from '#cli/engine/run/tool-runs/tool.ts';
-import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { formatCommandLine } from '#cli/system/text/messages.ts';
 import { listProjectPaths } from '#cli/repository/files/tracked.ts';
+import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
 import { findLocalPath, readUnlessMissing } from '#cli/system/paths.ts';
 import type { SiteBuild } from '#cli/types/configurations/framework.ts';
 import { formatToolOutput } from '#cli/engine/run/tool-runs/failures.ts';
@@ -82,9 +82,9 @@ async function checkSiteBuild(session: CheckSession, planned: PlannedCheck): Pro
 
 function listBuiltFiles(folder: string): string[] {
     const root = realpathSync.native(folder);
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const found: string[] = [];
-    walkFiles(files, '', (path) => {
+    walkFiles(fileSystem, '', (path) => {
         const absolute = join(root, path);
         if (lstatSync(absolute).isDirectory()) return true;
         const target = realpathSync.native(absolute);

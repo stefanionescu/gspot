@@ -1,11 +1,11 @@
 import { GspotError } from '#cli/system/errors.ts';
 import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { listToolNames } from '#cli/manifests/tools.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { SessionOptions } from '#cli/types/engine.ts';
 import type { Repository } from '#cli/types/repository.ts';
 import { MISE_CONFIG_FILE } from '#cli/config/manifests.ts';
@@ -174,14 +174,14 @@ Write gspot.toml, the generated files, and the gspot pin in one batch, which ref
 refused init writes no file and can run again.
 */
 export async function writeInitFiles(root: string, planned: PlannedInit): Promise<GeneratedFilesReport> {
-    const writer = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const { session, generated, reviewed } = planned;
     const managedKeys = [...generated.managedKeys, ...buildPinKeys(root, planned.pinPath)];
-    const applied = await writeGeneratedFiles(session, { ...generated, managedKeys }, writer, {
+    const applied = await writeGeneratedFiles(session, { ...generated, managedKeys }, fileSystem, {
         settings: { text: planned.settingsText },
         reviewed,
     });
-    const skippedDeletions = deleteConflictingConfigs(writer, planned.plan.deleted, reviewed);
+    const skippedDeletions = deleteConflictingConfigs(fileSystem, planned.plan.deleted, reviewed);
     applied.notes.push(...skippedDeletions.map((path) => `kept ${path}: it changed after init read it`));
     return applied;
 }

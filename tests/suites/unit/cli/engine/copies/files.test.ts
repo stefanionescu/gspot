@@ -114,8 +114,8 @@ test("a check's copy holds its files, plus an extra file when asked", async () =
     });
 
     const session = await openSession(sandbox.path);
-    const input = planSandboxCheck(session, 'format/prettier', { paths: ['selected.js'] });
-    using copy = await createCheckCopy(session, input, ['document.json']);
+    const planned = planSandboxCheck(session, 'format/prettier', { paths: ['selected.js'] });
+    using copy = await createCheckCopy(session, planned, ['document.json']);
     expect(await readFile(join(copy.path, 'selected.js'), 'utf8')).toBe('export const selected = 1;');
     expect(existsSync(join(copy.path, 'unselected.js'))).toBe(false);
     expect(await readFile(join(copy.path, 'document.json'), 'utf8')).toBe('{"value":3}');
@@ -190,12 +190,12 @@ test('workspace dependency copies of a revision keep exactly the sources the che
     await writeFile(join(sandbox.path, 'packages/core/value.js'), 'export const value = "unstaged";');
     using revision = await copyRevision(sandbox.path, { kind: 'index' });
     const session = await openSession(revision.path);
-    const input = planSandboxCheck(session, 'javascript/eslint', {
+    const planned = planSandboxCheck(session, 'javascript/eslint', {
         scope: 'apps/web',
         paths: ['apps/web/main.js'],
     });
-    expect(input.files.map((file) => file.path)).toStrictEqual(['apps/web/main.js']);
-    using copy = await createCheckCopy(session, input);
+    expect(planned.files.map((file) => file.path)).toStrictEqual(['apps/web/main.js']);
+    using copy = await createCheckCopy(session, planned);
     const output = spawnBlockingCommand([process.execPath, 'apps/web/main.js'], { cwd: copy.path });
     expect(output.code, output.stderr).toBe(0);
     expect(output.stdout.trim()).toBe('staged dependency');

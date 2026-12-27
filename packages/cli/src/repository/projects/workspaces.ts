@@ -163,7 +163,7 @@ export function listWorkspaceSources(cache: RunCache, scopePath: string, files: 
     const root = cache.root;
     const tracked = new Set(files.map((file) => file.path));
     const packageJsonPath = listEnclosingFolders(scopePath)
-        .map((folder) => (folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`))
+        .map((folder) => posix.join(folder, PACKAGE_JSON))
         .find((path) => tracked.has(path));
     if (packageJsonPath === undefined) return [];
     return remember(cache, WORKSPACE_SOURCES, JSON.stringify([root, packageJsonPath]), () => {

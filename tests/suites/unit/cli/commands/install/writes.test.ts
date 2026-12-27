@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { test, spyOn, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { installOutputSchema } from '#tests/schemas/setup.ts';
 import * as installers from '#cli/tools/installers/install.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
@@ -80,15 +80,15 @@ test('a fresh Git clone keeps the committed generated files byte for byte and mo
         env: {},
     });
     expect(cloned.code, cloned.stderr).toBe(0);
-    const files = openFiles(clone.path);
+    const fileSystem = openFileSystem(clone.path);
     const config = getManifestTarget('bash', 'shellcheckrc');
-    const initial = files.read(config)!;
+    const initial = fileSystem.read(config)!;
     const applied = await runGspot(clone.path, ['install', '--json']);
     expect(applied.code, applied.stdout + applied.stderr).toBe(0);
     expect(
         installOutputSchema.parse(JSON.parse(applied.stdout)).notes.filter((note) => note.includes('shellcheckrc')),
     ).toStrictEqual([]);
-    const restored = files.read(config)!;
+    const restored = fileSystem.read(config)!;
     expect(restored.bytes).toStrictEqual(initial.bytes);
     expect(restored.mode).toBe(initial.mode);
     const repeated = await runGspot(clone.path, ['install', '--json']);

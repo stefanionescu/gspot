@@ -140,7 +140,7 @@ function listStatements(value: unknown, names: readonly string[]): PlpgsqlStatem
     const nodes = Array.isArray(value) ? value : [];
     return nodes.flatMap((node) => {
         const statement = getStatementNode(node);
-        return statement === undefined ? [] : [buildStatement(statement, names)];
+        return statement === undefined ? [] : [parseStatement(statement, names)];
     });
 }
 
@@ -182,7 +182,7 @@ function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonl
     }
     const child = getStatementNode(value);
     if (child !== undefined) {
-        statement.children.push(buildStatement(child, names));
+        statement.children.push(parseStatement(child, names));
         return;
     }
     // A list of statements is one branch or body, such as the THEN or the ELSE of an IF, and stays one block.
@@ -200,7 +200,7 @@ function visitFields(value: unknown, statement: PlpgsqlStatement, names: readonl
 /**
 Read the fields of a statement that hold one value: its line, the variables it fills, its query, and its RAISE level.
 */
-function createStatement(kind: string, fields: object, names: readonly string[]): PlpgsqlStatement {
+function buildStatement(kind: string, fields: object, names: readonly string[]): PlpgsqlStatement {
     const line = findValueAt(fields, ['lineno']);
     const raiseLevel = findValueAt(fields, ['elog_level']);
     return {
@@ -219,8 +219,8 @@ function createStatement(kind: string, fields: object, names: readonly string[])
     };
 }
 
-function buildStatement({ kind, fields }: StatementNode, names: readonly string[]): PlpgsqlStatement {
-    const statement = createStatement(kind, fields, names);
+function parseStatement({ kind, fields }: StatementNode, names: readonly string[]): PlpgsqlStatement {
+    const statement = buildStatement(kind, fields, names);
     const entries: Array<[string, unknown]> = Object.entries(fields);
     for (const [key, value] of entries) {
         if (key === 'exceptions') statement.catches.push(...listCatches(value, names));
@@ -233,7 +233,7 @@ function buildStatement({ kind, fields }: StatementNode, names: readonly string[
 /**
 Read a variable that the function declares, or nothing for another datum, such as a row or an implicit variable.
 */
-function readVariable(datum: Record<string, unknown>): PlpgsqlVariable | undefined {
+function getVariable(datum: Record<string, unknown>): PlpgsqlVariable | undefined {
     const [entry] = Object.entries(datum);
     if (entry === undefined || !PLPGSQL_VARIABLE_KINDS.has(entry[0])) return undefined;
     const [, variable] = entry;
@@ -256,7 +256,7 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
             .flatMap(({ targets, line }) => targets.map((target) => JSON.stringify([target, line]))),
     );
     return datums.flatMap((datum) => {
-        const variable = readVariable(datum);
+        const variable = getVariable(datum);
         if (variable === undefined || loopVariables.has(JSON.stringify([variable.name, variable.line]))) return [];
         return [variable];
     });
@@ -338,7 +338,7 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
         const names = datums.map((datum) => listDatumNames(datum)[0] ?? '');
         const block = getStatementNode(action);
         // The parser appends a RETURN without a line to every body; the source holds no such statement.
-        const body = block === undefined ? [] : buildStatement(block, names).children.filter(({ line }) => line > 0);
+        const body = block === undefined ? [] : parseStatement(block, names).children.filter(({ line }) => line > 0);
         return {
             variables: listVariables(datums, body),
             body,

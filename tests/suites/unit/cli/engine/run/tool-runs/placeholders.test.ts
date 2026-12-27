@@ -80,9 +80,9 @@ test.each([...WORKSPACE_SCOPE_CASES])(
         });
 
         const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
-        const plans = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
+        const plannedChecks = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
         expect(
-            expandCommand(session, plans[0]!, ['before', '{workspace:--workspace}', 'after'], {
+            expandCommand(session, plannedChecks[0]!, ['before', '{workspace:--workspace}', 'after'], {
                 files: [],
                 scopePath,
                 root: sandbox.path,

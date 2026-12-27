@@ -1,10 +1,10 @@
 import { join, posix, dirname } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { setImmediate } from 'node:timers/promises';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { listUnreadFiles } from '#cli/engine/plan/files.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
-import type { Files, TemporaryFolder } from '#cli/types/system.ts';
+import type { FileSystem, TemporaryFolder } from '#cli/types/system.ts';
 import { listWorkspaceSources } from '#cli/repository/projects/workspaces.ts';
 import type { CopyPlan, CopyPaths, PlannedCheck } from '#cli/types/engine.ts';
 import { statSync, chmodSync, constants, mkdirSync, copyFileSync } from 'node:fs';
@@ -13,10 +13,10 @@ import { isInFolder, splitSystemPath, readUnlessMissing } from '#cli/system/path
 import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/dependencies.ts';
 import { COPY_ROOT_FILES, DEPENDENCY_FILES, FILES_BETWEEN_PAUSES } from '#cli/config/engine.ts';
 
-function writeCopyFile(files: Files, copyRoot: string, file: string): void {
+function writeCopyFile(fileSystem: FileSystem, copyRoot: string, file: string): void {
     const target = join(copyRoot, ...splitSystemPath(file));
     mkdirSync(dirname(target), { recursive: true });
-    const source = files.readCanonicalPath(file);
+    const source = fileSystem.readCanonicalPath(file);
     copyFileSync(source, target, constants.COPYFILE_FICLONE);
     chmodSync(target, statSync(source).mode & PERMISSION_BITS);
 }
@@ -38,14 +38,14 @@ function selectCopyPaths(root: string, paths: string[], scopes: string[]): CopyP
 }
 
 async function writeCopyFiles(plan: CopyPlan): Promise<void> {
-    const files = openFiles(plan.root);
+    const fileSystem = openFileSystem(plan.root);
     let written = 0;
     for (const file of plan.files) {
         if (written % FILES_BETWEEN_PAUSES === 0) await setImmediate();
         written += 1;
         plan.cancelSignal?.throwIfAborted();
         if (plan.dependencies.every((dependency) => !isInFolder(file, dependency)))
-            writeCopyFile(files, plan.target, file);
+            writeCopyFile(fileSystem, plan.target, file);
     }
 }
 

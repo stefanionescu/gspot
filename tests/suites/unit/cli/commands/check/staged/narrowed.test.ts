@@ -4,10 +4,10 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { rm, writeFile, appendFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -33,7 +33,7 @@ test('a commit reports an old finding only in a file that it stages or a change 
         ...UNREAD_ARGUMENT_SCRIPTS,
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     await writeFile(join(sandbox.path, 'notes.txt'), 'second\n');
     expect(await listStagedFindings(sandbox.path, ['notes.txt'])).toStrictEqual([]);
@@ -50,7 +50,7 @@ test('a fix that the commit leaves out does not hide a finding of the staged cha
         ...UNREAD_ARGUMENT_SCRIPTS,
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     await appendFile(join(sandbox.path, 'scripts/run.sh'), 'say two\n');
     await createFileTree(sandbox.path, ARGUMENT_READING_LIBRARY);
@@ -86,7 +86,7 @@ test('a staged deletion of .mise/tasks/lint reports the document that names its 
         '.mise/tasks/lint': '#!/usr/bin/env bash\n',
     });
     using session = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(session, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(session, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     await rm(join(sandbox.path, '.mise/tasks/lint'));
     expect(await listStagedFindings(sandbox.path, ['.mise/tasks/lint'])).toStrictEqual(['README.md']);

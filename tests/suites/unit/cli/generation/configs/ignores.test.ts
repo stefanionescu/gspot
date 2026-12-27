@@ -5,10 +5,10 @@ import { writeFile } from 'node:fs/promises';
 import { findValueAt } from '#cli/system/tables.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { prepareEslint } from '#tests/setup/eslint/lint.ts';
 import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
@@ -248,8 +248,8 @@ test('a second write of the generated files gives the same files when .prettieri
     for (const _pass of [1, 2]) {
         const session = await openSession(sandbox.path);
         const output = buildGeneratedFiles(session);
-        const writer = openFiles(sandbox.path);
-        const report = await writeGeneratedFiles(session, output, writer);
+        const fileSystem = openFileSystem(sandbox.path);
+        const report = await writeGeneratedFiles(session, output, fileSystem);
         if (_pass === 2) expect(report.unchanged).toContain('.prettierignore');
         outputs.push(output.files.map(({ path, content }) => `${path}\n${content}`));
     }

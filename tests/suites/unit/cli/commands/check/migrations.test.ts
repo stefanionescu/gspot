@@ -9,13 +9,13 @@ test.each([
     { arguments: ['--only', 'postgres/definer-search-path'] },
     { arguments: ['--only', 'postgres/grants,postgres/definer-search-path'] },
     { arguments: ['--only', 'postgres/migration-order,postgres/grants', '--skip', 'postgres/migration-order'] },
-])('check $arguments fails once in each scope with malformed SQL', async ({ arguments: args }) => {
+])('check $arguments fails once in each scope with malformed SQL', async ({ arguments: commandArguments }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { scopes: [{ path: 'app', configurations: ['postgres'] }] }),
         'migrations/1_invalid.sql': 'CREATE TABLE ;\n',
         'app/migrations/1_invalid.sql': 'CREATE TABLE ;\n',
     });
-    const output = await runGspot(sandbox.path, ['check', ...args, '--json']);
+    const output = await runGspot(sandbox.path, ['check', ...commandArguments, '--json']);
     expect(output.code, output.stdout + output.stderr).toBe(1);
     const report = runReportSchema.parse(JSON.parse(output.stdout));
     const syntax = report.checks.flatMap(({ check, scope, status, findings }) =>

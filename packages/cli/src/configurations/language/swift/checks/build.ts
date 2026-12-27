@@ -25,7 +25,9 @@ with warnings leaves a marker, and the next run builds from clean.
 async function checkSwiftBuild(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const plan = planSwiftBuild(session, planned);
     const hasWarningMarker = plan.kind === 'xcode' && existsSync(join(plan.folder, XCODE_WARNINGS_MARKER));
-    const { output, code, source, files } = await runSwiftBuild(session, planned, plan, { clean: hasWarningMarker });
+    const { output, code, source, fileSystem } = await runSwiftBuild(session, planned, plan, {
+        clean: hasWarningMarker,
+    });
     const restored = output.replaceAll(
         source.replaceAll(MACOS_PRIVATE_PATH, (_match, before: string, folder: string) => `${before}/${folder}/`),
         () =>
@@ -48,8 +50,8 @@ async function checkSwiftBuild(session: CheckSession, planned: PlannedCheck): Pr
                       !(file === '..' || isAbsolute(file) || file.startsWith('../') || file.startsWith(`..${sep}`)),
               )
             : [];
-    if (warnings.length > 0) files.write(XCODE_WARNINGS_MARKER, { bytes: Buffer.alloc(0), mode: PRIVATE_FILE });
-    else if (hasWarningMarker) files.deleteFile(XCODE_WARNINGS_MARKER);
+    if (warnings.length > 0) fileSystem.write(XCODE_WARNINGS_MARKER, { bytes: Buffer.alloc(0), mode: PRIVATE_FILE });
+    else if (hasWarningMarker) fileSystem.deleteFile(XCODE_WARNINGS_MARKER);
     return assertToolFindings({ code, stdout: restored, stderr: '' }, [...errors, ...warnings], SWIFT_BUILD_NAME);
 }
 

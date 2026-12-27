@@ -3,10 +3,10 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { openRunCache } from '#cli/system/cache.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import { selectScope } from '#cli/repository/scopes.ts';
 import { buildArgumentPath } from '#cli/system/paths.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { InitOptions } from '#cli/types/generation.ts';
 import { findEmptySetting } from '#cli/engine/plan/skips.ts';
 import { quoteArgument } from '#cli/system/text/messages.ts';
@@ -17,10 +17,10 @@ import { writeGeneratedFiles } from '#cli/generation/write.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { Session, ToolFolders } from '#cli/types/tools.ts';
 import { readTemplate } from '#cli/generation/setup/template.ts';
-import type { Files, CommandResult } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { CHANGE_LABEL_WIDTH } from '#cli/config/generation/files.ts';
 import { SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
+import type { FileSystem, CommandResult } from '#cli/types/system.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
 import { RECORD_FIELDS, isRootOnlySetting } from '#cli/settings/lookup.ts';
 import { REMOVED_CONFIGURATIONS } from '#cli/config/settings/validation.ts';
@@ -111,12 +111,13 @@ function hasReleasedSharedKeys(before: Scope, after: Scope): boolean {
 Note an edit after which gspot stops managing keys that stay in the files of the repository: the keys of a removed
 configuration in a shared config file, or the Bun scanner key in bunfig.toml.
 */
-function listReleasedKeyNotes(previous: Session | undefined, session: Session, writer: Files): string[] {
+function listReleasedKeyNotes(previous: Session | undefined, session: Session, fileSystem: FileSystem): string[] {
     if (previous === undefined) return [];
     const isReleased = session.scopes.some((scope) => {
         const before = previous.scopes.find(({ path }) => path === scope.path);
         return (
-            before !== undefined && (hasReleasedSharedKeys(before, scope) || hasReleasedScanner(before, scope, writer))
+            before !== undefined &&
+            (hasReleasedSharedKeys(before, scope) || hasReleasedScanner(before, scope, fileSystem))
         );
     });
     return isReleased ? [MANAGED_KEYS_NOTE] : [];
@@ -224,18 +225,18 @@ export async function writeSettingsEdit(
 ): Promise<CommandResult<SettingsEditReport>> {
     const { root, file, cache, listing } = context;
     const { summary } = options;
-    const writer = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const result = buildEditedSettings(root, file);
     cache.sources.set(SETTINGS_FILE, Buffer.from(result.text));
     using session = await openSession(root, { cache, listing, settings: result.settings });
     const generated = buildGeneratedFiles(session);
-    const report = await writeGeneratedFiles(session, generated, writer, {
+    const report = await writeGeneratedFiles(session, generated, fileSystem, {
         settings: { text: result.text, previous: file.previous },
     });
     report.notes.push(
         ...(await listInstallNotes(session, generated, report)),
         ...(options.notes ?? []),
-        ...listReleasedKeyNotes(context.session, session, writer),
+        ...listReleasedKeyNotes(context.session, session, fileSystem),
         ...listEmptySettingNotes(context.session, session),
     );
     const written = report.written.length + report.updated.length + report.deleted.length;

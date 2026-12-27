@@ -41,8 +41,8 @@ test.each([...SWIFT_PROJECT_SELECTION_CASES])(
         });
 
         using session = await openSession(sandbox.path);
-        const input = planSandboxCheck(session, 'swift/build', { scope });
-        const plan = planSwiftBuild(session, input);
+        const planned = planSandboxCheck(session, 'swift/build', { scope });
+        const plan = planSwiftBuild(session, planned);
         const container = project.endsWith('.xcworkspace') ? '-workspace' : '-project';
         expect(plan.commandArguments[plan.commandArguments.indexOf(container) + 1]).toBe(argument);
     },
@@ -107,10 +107,10 @@ test('compiler: a Swift build whose source file is missing names the file and ru
     });
     await using _cache = await redirectCacheFolder();
     using session = await openSession(sandbox.path);
-    const input = planSandboxCheck(session, 'swift/build');
+    const planned = planSandboxCheck(session, 'swift/build');
     await rm(join(sandbox.path, 'Main.swift'));
     const run = resources.use(fakeCommands());
-    const missingSourceError = await captureRejection(getBuiltInCheck('swift/build')(session, input));
+    const missingSourceError = await captureRejection(getBuiltInCheck('swift/build')(session, planned));
     expect(missingSourceError).toMatchObject({ name: 'GspotError', code: 'filesystem' });
     expect(missingSourceError.message).toContain('Main.swift');
     expect(run).not.toHaveBeenCalled();

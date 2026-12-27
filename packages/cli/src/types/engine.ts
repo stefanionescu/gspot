@@ -5,8 +5,8 @@ import type { SKIP_CAUSES, STAGE_FILTERS, CHECK_STATUSES, COMPARED_CONTENTS } fr
 import type { StartRunner, TrackedFile, UntrackedFiles, RepositoryListing } from '#cli/types/repository.ts';
 
 import type {
-    Files,
     RunCache,
+    FileSystem,
     SpawnResult,
     MissingKind,
     FileContents,
@@ -98,7 +98,7 @@ export type ShippedPlannedCheck = PlannedCheck & { configuration: Configuration 
 export type CommandFix = (
     session: CheckSession,
     planned: PlannedCheck,
-    files: Files,
+    fileSystem: FileSystem,
     run: () => Promise<void>,
 ) => Promise<{ refused: string[]; note: string } | undefined>;
 export type FixerPlannedCheck = PlannedCheck & {
@@ -232,7 +232,11 @@ export type CheckCode = (
     { check: BuiltInCheck; fix?: BuiltInFix; run?: never } | { run?: CheckRun; check?: never; fix?: never }
 ) & {
     fixCommand?: CommandFix;
-    selectFixFiles?: (session: CheckSession, planned: PlannedCheck, checks: PlannedCheck[]) => Promise<TrackedFile[]>;
+    selectFixFiles?: (
+        session: CheckSession,
+        planned: PlannedCheck,
+        plannedChecks: PlannedCheck[],
+    ) => Promise<TrackedFile[]>;
     explanations?: RuleExplanations;
     // The shape of the fingerprint that names the object of each finding. `gspot ignore --rule` takes a value of this
     // shape in place of a rule, and a run of every file reports an ignore of such a value that hid no finding.

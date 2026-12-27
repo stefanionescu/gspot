@@ -82,8 +82,8 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
         [source]: 'input\n',
     });
     const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
-    const plans = planChecks(session, { stage: 'all', only: ['project/exit-contract'] });
-    const planned = plans[0]!;
+    const plannedChecks = planChecks(session, { stage: 'all', only: ['project/exit-contract'] });
+    const planned = plannedChecks[0]!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
     const finding = await runCommandCheck(session, planned);
     expect(finding.status).toBe('failed');
@@ -163,7 +163,7 @@ test('a finding in a folder outside the scope keeps its repository path when the
     });
     const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] }).find(
-        (check) => check.scope.path === 'app',
+        (planned) => planned.scope.path === 'app',
     )!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
     planned.check = {
@@ -174,11 +174,11 @@ test('a finding in a folder outside the scope keeps its repository path when the
         },
     };
 
-    const checked = await runCommandCheck(session, planned, {
+    const result = await runCommandCheck(session, planned, {
         command: [...FAKE_TOOL, '--line', '../lib/x.ts:1: outside', '--line', 'src/a.swift:2: inside'],
     });
 
-    expect(checked.findings.map(({ file }) => file)).toStrictEqual(['lib/x.ts', 'app/src/a.swift']);
+    expect(result.findings.map(({ file }) => file)).toStrictEqual(['lib/x.ts', 'app/src/a.swift']);
 });
 
 test.each([

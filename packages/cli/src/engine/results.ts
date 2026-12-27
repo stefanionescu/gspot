@@ -266,10 +266,10 @@ export function restoreCommandPaths(result: CheckResult, copyRoot: string, sourc
     };
 }
 
-export function finishResult(run: Run, planned: PlannedCheck, ran: CheckResult): CheckResult {
+export function finishResult(run: Run, planned: PlannedCheck, initialResult: CheckResult): CheckResult {
     const result = normalizeResultPaths(
         run.session,
-        removeIgnoredFindings(run, planned, removeOutsideFindings(ran, run)),
+        removeIgnoredFindings(run, planned, removeOutsideFindings(initialResult, run)),
     );
     if (!FAILED_STATUSES.has(result.status) || run.session.cancelSignal?.aborted === true) return result;
     return { ...result, ...buildRerunCommands(run, result) };

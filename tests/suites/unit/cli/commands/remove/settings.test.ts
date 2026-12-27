@@ -5,10 +5,10 @@ import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { parse } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { parseSettings } from '#cli/settings/parse.ts';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { MANAGED_KEYS_NOTE } from '#cli/config/commands/edits.ts';
@@ -110,7 +110,7 @@ test('remove after add says nothing about tools once the tool lockfiles match ag
         'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     const added = await runGspot(sandbox.path, ['add', 'bash', '--json']);

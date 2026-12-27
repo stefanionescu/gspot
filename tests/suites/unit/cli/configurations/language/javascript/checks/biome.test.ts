@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { join, dirname } from 'node:path';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -37,7 +37,7 @@ test('javascript/biome checks shebang scripts, TypeScript, and component files i
     await chmod(launcher, 0o755);
     if (isWindows) await writeFile(`${launcher}.cmd`, `@"${process.execPath}" "%~dp0biome" %*\r\n`);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const findings = await runSandboxCheck(sandbox.path, 'javascript/biome');
     const nestedFindings = await runSandboxCheck(sandbox.path, 'javascript/biome', { scope: 'app' });
     expect([...findings, ...nestedFindings].map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(

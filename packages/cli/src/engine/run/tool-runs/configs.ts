@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { GspotError } from '#cli/system/errors.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -8,7 +9,7 @@ import { getConfigTarget, listNamedConfigs } from '#cli/manifests/configs.ts';
 import { CONFIG_PLACEHOLDER, POINTER_PLACEHOLDER } from '#cli/config/engine.ts';
 
 export function selectPointerPath(session: CheckSession, scopePath: string, name: string): string {
-    const path = scopePath === '' ? name : `${scopePath}/${name}`;
+    const path = posix.join(scopePath, name);
     const generated = listGeneratedPaths(session.repository.files);
     return !generated.has(path) && generated.has(name) ? name : path;
 }

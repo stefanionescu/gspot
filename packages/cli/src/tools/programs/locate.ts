@@ -2,12 +2,12 @@ import which from 'which';
 import { statSync } from 'node:fs';
 import { runTool } from '#cli/tools/run.ts';
 import { remember } from '#cli/system/cache.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
-import type { Files, RunCache } from '#cli/types/system.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
+import type { RunCache, FileSystem } from '#cli/types/system.ts';
 import { isInFolder, readUnlessMissing } from '#cli/system/paths.ts';
-import type { ExecutableList, ExecutableSearch } from '#cli/types/tools.ts';
+import type { ProgramPaths, ExecutableSearch } from '#cli/types/tools.ts';
 import { MISE_WHICH, MISE_LAUNCHER_FOLDER } from '#cli/config/tools/mise.ts';
 import { MISE_PRESENCE, formatMiseFailure } from '#cli/tools/programs/mise.ts';
 import { sep, join, dirname, basename, relative, isAbsolute } from 'node:path';
@@ -25,18 +25,18 @@ function listSearchFolders(root: string, options: ExecutableSearch): string[] {
     ]);
 }
 
-function isExecutablePresent(files: Files, root: string, path: string): boolean {
+function isExecutablePresent(fileSystem: FileSystem, root: string, path: string): boolean {
     const nativePath = relative(root, path);
     const localPath = sep === '/' ? nativePath : nativePath.split(sep).join('/');
     if (!isInFolder(localPath, GSPOT_FOLDER)) return readUnlessMissing(() => statSync(path)) !== undefined;
-    return readUnlessMissing(() => files.readCanonicalPath(localPath)) !== undefined;
+    return readUnlessMissing(() => fileSystem.readCanonicalPath(localPath)) !== undefined;
 }
 
 async function listSystemExecutablePaths(
     root: string,
     name: string,
     options: { timeoutSeconds: number; toolCache: RunCache; cancelSignal?: AbortSignal | undefined },
-): Promise<ExecutableList> {
+): Promise<ProgramPaths> {
     const outside = new Set(listProgramPaths(name));
     // A tool folder of .gspot on the search path holds what gspot installs, so its programs count as well.
     const paths = (which.sync(name, { nothrow: true, all: true }) ?? []).filter((path) => {
@@ -46,7 +46,7 @@ async function listSystemExecutablePaths(
         return isInFolder(localPath, GSPOT_FOLDER);
     });
     const selected = await Promise.all(
-        paths.map(async (path): Promise<ExecutableList> => {
+        paths.map(async (path): Promise<ProgramPaths> => {
             if (
                 basename(dirname(path)) !== MISE_LAUNCHER_FOLDER ||
                 !remember(
@@ -77,11 +77,11 @@ async function listSystemExecutablePaths(
 
 export function listRepositoryExecutablePaths(root: string, name: string, options: ExecutableSearch): string[] {
     if (isAbsolute(name)) return readUnlessMissing(() => statSync(name)) === undefined ? [] : [name];
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const paths = listSearchFolders(root, options).flatMap((folder) =>
         listExecutableNames(name).map((file) => join(folder, file)),
     );
-    return paths.filter((path) => isExecutablePresent(files, root, path));
+    return paths.filter((path) => isExecutablePresent(fileSystem, root, path));
 }
 
 /**
@@ -93,7 +93,7 @@ export async function listExecutablePaths(
     root: string,
     name: string,
     options: ExecutableSearch & { timeoutSeconds: number; toolCache: RunCache; cancelSignal?: AbortSignal | undefined },
-): Promise<ExecutableList> {
+): Promise<ProgramPaths> {
     const found = listRepositoryExecutablePaths(root, name, options);
     if (isAbsolute(name) || options.toolFolderKind !== undefined) return { paths: found };
     const programs = (options.miseBinPaths ?? [])

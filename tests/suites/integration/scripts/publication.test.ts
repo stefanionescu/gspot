@@ -223,10 +223,10 @@ test('the age check accepts the exact cutoff, skips Gspot and limits simultaneou
     const { calls, run } = recordRelease({ [command]: JSON.stringify({ [version]: '2026-01-01T00:00:00.000Z' }) });
     let active = 0;
     let peak = 0;
-    await checkPinAges(async (program, ...args) => {
+    await checkPinAges(async (program, ...commandArguments) => {
         active++;
         peak = Math.max(peak, active);
-        const reply = await run(program, ...args);
+        const reply = await run(program, ...commandArguments);
         active--;
         return reply;
     }, Date.parse('2026-01-08T00:00:00.000Z'));

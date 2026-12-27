@@ -104,7 +104,7 @@ function checkSharedPrefixes(session: Session, planned: PlannedCheck): CheckFind
                   !typeNamed.has(folder === '' ? child.name : `${folder}/${child.name}`),
         );
         return [...groups].flatMap(([prefix, peers]) => {
-            const first = peers.find((peer) => codeFiles.has(folder === '' ? peer.name : `${folder}/${peer.name}`));
+            const first = peers.find((peer) => codeFiles.has(posix.join(folder, peer.name)));
             if (
                 first === undefined ||
                 prefix === '' ||

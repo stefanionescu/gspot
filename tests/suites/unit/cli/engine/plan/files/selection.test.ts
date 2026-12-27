@@ -33,8 +33,8 @@ test("a file named on the command line runs its scope's project check on every f
 
     const session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { ...TSC_PUSH_OPTIONS, paths: ['api/source.ts'] });
-    const affected = plannedChecks.filter((check) => check.files.length > 0);
-    expect(affected.map((check) => check.scope.path)).toStrictEqual(['api']);
+    const affected = plannedChecks.filter((planned) => planned.files.length > 0);
+    expect(affected.map((planned) => planned.scope.path)).toStrictEqual(['api']);
     expect(affected[0]?.files.map((file) => file.path)).toStrictEqual([
         'api/caller.ts',
         'api/source.ts',
@@ -61,24 +61,22 @@ test.each([...PROJECT_PATH_IGNORES])(
             ...TSC_PUSH_OPTIONS,
             selection: { content: 'working-tree', paths: [...changed] },
         });
-        expect(plannedChecks.flatMap((plannedCheck) => plannedCheck.files.map((file) => file.path))).toStrictEqual([
-            ...files,
-        ]);
-        expect(plannedChecks.flatMap((plannedCheck) => plannedCheck.triggerPaths)).toStrictEqual([]);
+        expect(plannedChecks.flatMap((planned) => planned.files.map((file) => file.path))).toStrictEqual([...files]);
+        expect(plannedChecks.flatMap((planned) => planned.triggerPaths)).toStrictEqual([]);
     },
 );
 
 test('planning leaves out each file that one ignore covers, though another ignore puts it back', async () => {
-    const { tables, files, plannedChecks } = COVERED_PUT_BACK_SAMPLE;
+    const { tables, files, plannedChecks: expected } = COVERED_PUT_BACK_SAMPLE;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], { level: 'all', tables }),
         ...files,
     });
     const session = await openSession(sandbox.path);
-    const checks = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
+    const plannedChecks = planChecks(session, { stage: 'all', only: ['structure/long-files'] });
     expect(
-        checks.map((check) => ({ files: check.files.map(({ path }) => path), skip: check.skip?.cause })),
-    ).toMatchObject([...plannedChecks]);
+        plannedChecks.map((planned) => ({ files: planned.files.map(({ path }) => path), skip: planned.skip?.cause })),
+    ).toMatchObject([...expected]);
 });
 
 test(`a scope's test check plans and selects every file of its scope, apart from a nested scope`, async () => {
@@ -96,7 +94,7 @@ test(`a scope's test check plans and selects every file of its scope, apart from
 
     const session = await openSession(sandbox.path);
     const plannedChecks = planChecks(session, { stage: 'all', only: ['jest/tests'] });
-    const project = plannedChecks.find((each) => each.scope.path === 'apps/web')!;
+    const project = plannedChecks.find((planned) => planned.scope.path === 'apps/web')!;
     expect(project.files.map((file) => file.path).toSorted(compareText)).toStrictEqual([
         'apps/web/image.bin',
         'apps/web/jest.config.json',
@@ -137,7 +135,7 @@ test('deleting a file starts a check that any edit starts, with the deleted path
         selection,
     });
     expect(
-        plannedChecks.map((check) => ({ triggerPaths: check.triggerPaths, active: isActive(check, selection) })),
+        plannedChecks.map((planned) => ({ triggerPaths: planned.triggerPaths, active: isActive(planned, selection) })),
     ).toStrictEqual([{ triggerPaths: ['src/removed.ts'], active: true }]);
 });
 
@@ -210,8 +208,8 @@ test('a check with no files table that runs in scope api leaves out the root REA
         'api/generate.ts': '',
     });
     const session = await openSession(sandbox.path);
-    const planned = planChecks(session, { stage: 'any', only: ['openapi/stale-document'] });
+    const plannedChecks = planChecks(session, { stage: 'any', only: ['openapi/stale-document'] });
     const readme = session.repository.files.find(({ path }) => path === 'README.md')!;
-    expect(planned.map(({ scope }) => scope.path)).toStrictEqual(['api']);
-    expect(buildCheckedFileMatcher(planned[0]!)(readme)).toBe(false);
+    expect(plannedChecks.map(({ scope }) => scope.path)).toStrictEqual(['api']);
+    expect(buildCheckedFileMatcher(plannedChecks[0]!)(readme)).toBe(false);
 });

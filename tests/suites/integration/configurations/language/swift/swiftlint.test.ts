@@ -4,9 +4,9 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { parse } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { runCheckOnChanges } from '#tests/setup/cli/samples.ts';
@@ -55,7 +55,7 @@ async function prepareSwiftScope(scopePath: string) {
         [`${prefix}AppTests/Deep/Value.swift`]: PARSER_SOURCE,
     });
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const lifetime = resources.move();
     return { root, prefix, [Symbol.asyncDispose]: lifetime[Symbol.asyncDispose].bind(lifetime) };
 }
@@ -114,7 +114,7 @@ test.skipIf(!hasSwiftlintBuild).each(['AppTests', 'AppTests/Helpers'])(
         });
 
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         expect(existsSync(join(sandbox.path, `${scope}/.swiftlint.yml`))).toBe(true);
         const toolResult = await spawnCommand(
             ['swiftlint', 'lint', '--strict', '--quiet', '--no-cache', '--reporter', 'json', 'Value.swift'],
@@ -191,7 +191,7 @@ test.skipIf(!hasSwiftlintBuild).each([...PARAMETER_LIMITS])(
             [scenario.file]: scenario.source,
         });
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         const result = spawnBlockingCommand(
             [
                 'swiftlint',
@@ -225,7 +225,7 @@ test.skipIf(!hasSwiftlintBuild).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
             [SWIFTLINT_FILE_LENGTH_CASE.file]: SWIFTLINT_FILE_LENGTH_CASE.source,
         });
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         const resultOutput = await spawnCommand(
             [process.execPath, CLI_BIN, 'check', '--only', 'swift/swiftlint', '--json'],
             { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
@@ -249,7 +249,7 @@ test.skipIf(!hasSwiftlintBuild).each([...COMPLEXITY_LEVELS])(
             'Value.swift': BRANCHING_SOURCE,
         });
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         const result = await spawnCommand(
             ['swiftlint', 'lint', '--strict', '--quiet', '--no-cache', '--reporter', 'json', 'Value.swift'],
             { cwd: sandbox.path },

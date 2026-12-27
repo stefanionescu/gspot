@@ -3,8 +3,8 @@ import { test, expect } from 'bun:test';
 import { GspotError } from '#cli/system/errors.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_CHECK } from '#cli/config/manifests.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
@@ -32,17 +32,19 @@ test('managed JSON keys survive reopening and updates and keep other bytes and t
     await createFileTree(sandbox.path, { [path]: previous });
     await chmod(join(sandbox.path, path), 0o640);
     const changes = [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }];
-    const firstWriter = openFiles(sandbox.path);
-    writePlans(firstWriter, [planManagedKeys(firstWriter, path, changes)]);
-    expect(planManagedKeys(firstWriter, path, changes).status).toBe('unchanged');
-    const installed = firstWriter.read(path)!.bytes.toString('utf8');
+    const firstFileSystem = openFileSystem(sandbox.path);
+    writePlans(firstFileSystem, [planManagedKeys(firstFileSystem, path, changes)]);
+    expect(planManagedKeys(firstFileSystem, path, changes).status).toBe('unchanged');
+    const installed = firstFileSystem.read(path)!.bytes.toString('utf8');
     expect(installed).toBe(
         previous.replace('{"rules":{"property-no-unknown":null}}', '{\r\n    "extends": "./.stylelintrc.yml"\r\n  }'),
     );
     await writeFile(join(sandbox.path, path), installed.replace('native-project', 'edited-project'));
-    const writer = openFiles(sandbox.path);
-    writePlans(writer, [planManagedKeys(writer, path, [{ key: ['stylelint'], value: { extends: './next.json' } }])]);
-    expect(planManagedKeys(writer, path, changes).status).toBe('changed');
+    const fileSystem = openFileSystem(sandbox.path);
+    writePlans(fileSystem, [
+        planManagedKeys(fileSystem, path, [{ key: ['stylelint'], value: { extends: './next.json' } }]),
+    ]);
+    expect(planManagedKeys(fileSystem, path, changes).status).toBe('changed');
     expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(
         previous
             .replace('native-project', 'edited-project')
@@ -57,13 +59,13 @@ test('tool.jsonc key edits keep comments, containers and array order', async () 
     await using sandbox = await testdir();
     const previous = '// Keep this comment.\n{ "kept": {}, "entries": [0, false, ""], }\n';
     await createFileTree(sandbox.path, { [path]: previous });
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const fields = [
         { key: ['created', 'nested', 'owned'], value: 0 },
         { key: ['kept', 'owned'], value: false },
     ];
-    writePlans(writer, [planManagedKeys(writer, path, fields)]);
-    expect(planManagedKeys(writer, path, fields).status).toBe('unchanged');
+    writePlans(fileSystem, [planManagedKeys(fileSystem, path, fields)]);
+    expect(planManagedKeys(fileSystem, path, fields).status).toBe('unchanged');
     const written = `// Keep this comment.
 {
   "kept": {
@@ -81,26 +83,26 @@ test('tool.jsonc key edits keep comments, containers and array order', async () 
   },
 }
 `;
-    expect(writer.read(path)!.bytes.toString('utf8')).toBe(written);
+    expect(fileSystem.read(path)!.bytes.toString('utf8')).toBe(written);
 });
 
 test('a managed key that a two-space JSON file lacks goes on its own line at that indent', async () => {
     await using sandbox = await testdir();
     const { path, text, written } = TWO_SPACE_JSON_KEY;
     await createFileTree(sandbox.path, { [path]: text });
-    const writer = openFiles(sandbox.path);
-    writePlans(writer, [
-        planManagedKeys(writer, path, [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }]),
+    const fileSystem = openFileSystem(sandbox.path);
+    writePlans(fileSystem, [
+        planManagedKeys(fileSystem, path, [{ key: ['stylelint'], value: { extends: './.stylelintrc.yml' } }]),
     ]);
-    expect(writer.read(path)!.bytes.toString('utf8')).toBe(written);
+    expect(fileSystem.read(path)!.bytes.toString('utf8')).toBe(written);
 });
 
 test('managed TOML keys refuse a malformed file, create missing tables, and write back an edited managed value', async () => {
     await using sandbox = await testdir({ 'broken.toml': UNCLOSED_TABLE });
 
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const changes = [{ key: ['tasks', 'gspot:check', 'run'], value: GSPOT_CHECK }];
-    expect(() => planManagedKeys(writer, 'broken.toml', changes)).toThrow(
+    expect(() => planManagedKeys(fileSystem, 'broken.toml', changes)).toThrow(
         expect.objectContaining({
             name: 'GspotError',
             code: 'parse',
@@ -108,11 +110,11 @@ test('managed TOML keys refuse a malformed file, create missing tables, and writ
         }) as GspotError,
     );
     expect(await readFile(join(sandbox.path, 'broken.toml'), 'utf8')).toBe(UNCLOSED_TABLE);
-    writePlans(writer, [planManagedKeys(writer, 'mise.toml', changes)]);
+    writePlans(fileSystem, [planManagedKeys(fileSystem, 'mise.toml', changes)]);
     const installed = await readFile(join(sandbox.path, 'mise.toml'), 'utf8');
     expect(parseToml(installed)).toStrictEqual({ tasks: { 'gspot:check': { run: GSPOT_CHECK } } });
     await writeFile(join(sandbox.path, 'mise.toml'), installed.replace(GSPOT_CHECK, 'authored check'));
-    writePlans(writer, [planManagedKeys(writer, 'mise.toml', changes)]);
+    writePlans(fileSystem, [planManagedKeys(fileSystem, 'mise.toml', changes)]);
     expect(await readFile(join(sandbox.path, 'mise.toml'), 'utf8')).toBe(installed);
 });
 
@@ -120,17 +122,17 @@ test('a managed TOML key update keeps the edits next to it', async () => {
     await using sandbox = await testdir();
     const previous = '# Keep this comment.\nextends = "./authored.json"\n[compilerOptions]\nstrict = false\n';
     await createFileTree(sandbox.path, { 'compiler.toml': previous });
-    const firstWriter = openFiles(sandbox.path);
-    writePlans(firstWriter, [
-        planManagedKeys(firstWriter, 'compiler.toml', [{ key: ['extends'], value: './.gspot/first.json' }]),
+    const firstFileSystem = openFileSystem(sandbox.path);
+    writePlans(firstFileSystem, [
+        planManagedKeys(firstFileSystem, 'compiler.toml', [{ key: ['extends'], value: './.gspot/first.json' }]),
     ]);
-    const installed = firstWriter.read('compiler.toml')!.bytes.toString('utf8');
+    const installed = firstFileSystem.read('compiler.toml')!.bytes.toString('utf8');
     const edited = installed.replace('strict = false', 'strict = true');
     await writeFile(join(sandbox.path, 'compiler.toml'), edited);
-    writePlans(firstWriter, [
-        planManagedKeys(firstWriter, 'compiler.toml', [{ key: ['extends'], value: './.gspot/second.json' }]),
+    writePlans(firstFileSystem, [
+        planManagedKeys(firstFileSystem, 'compiler.toml', [{ key: ['extends'], value: './.gspot/second.json' }]),
     ]);
-    expect(firstWriter.read('compiler.toml')!.bytes.toString('utf8')).toBe(
+    expect(firstFileSystem.read('compiler.toml')!.bytes.toString('utf8')).toBe(
         edited.replace('./.gspot/first.json', './.gspot/second.json'),
     );
 });
@@ -140,8 +142,10 @@ test('setting a TOML key to the value it holds keeps the bytes and mode', async 
     const content = 'authored = true\n[scripts]\ncheck = "gspot check"\n';
     await createFileTree(sandbox.path, { 'package.toml': content });
     await chmod(join(sandbox.path, 'package.toml'), 0o640);
-    const writer = openFiles(sandbox.path);
-    writePlans(writer, [planManagedKeys(writer, 'package.toml', [{ key: ['scripts', 'check'], value: GSPOT_CHECK }])]);
+    const fileSystem = openFileSystem(sandbox.path);
+    writePlans(fileSystem, [
+        planManagedKeys(fileSystem, 'package.toml', [{ key: ['scripts', 'check'], value: GSPOT_CHECK }]),
+    ]);
     expect(await readFile(join(sandbox.path, 'package.toml'), 'utf8')).toBe(content);
     const metadata = await stat(join(sandbox.path, 'package.toml'));
     expect(metadata.mode & 0o777).toBe(isWindows ? 0o666 : 0o640);
@@ -153,75 +157,75 @@ test('managed block updates and removal keep your text around the block', async 
     await createFileTree(sandbox.path, { 'AGENTS.md': previous });
     const prefix = 'Additional instructions.\n';
     const suffix = '\nLater authored instructions.\n';
-    const firstWriter = openFiles(sandbox.path);
-    writePlans(firstWriter, [planBlock(firstWriter, 'AGENTS.md', 'first instructions')]);
-    const installed = firstWriter.read('AGENTS.md')!.bytes.toString('utf8');
+    const firstFileSystem = openFileSystem(sandbox.path);
+    writePlans(firstFileSystem, [planBlock(firstFileSystem, 'AGENTS.md', 'first instructions')]);
+    const installed = firstFileSystem.read('AGENTS.md')!.bytes.toString('utf8');
     expect(installed).toBe(
         `${previous}\r\n<!-- >>> gspot managed >>> -->\r\n\r\nfirst instructions\r\n\r\n<!-- <<< gspot managed <<< -->\r\n`,
     );
     await writeFile(join(sandbox.path, 'AGENTS.md'), prefix + installed + suffix);
-    writePlans(firstWriter, [planBlock(firstWriter, 'AGENTS.md', 'updated instructions')]);
-    expect(firstWriter.read('AGENTS.md')!.bytes.toString('utf8')).toBe(
+    writePlans(firstFileSystem, [planBlock(firstFileSystem, 'AGENTS.md', 'updated instructions')]);
+    expect(firstFileSystem.read('AGENTS.md')!.bytes.toString('utf8')).toBe(
         `${prefix}${previous}\r\n<!-- >>> gspot managed >>> -->\n\nupdated instructions\n\n<!-- <<< gspot managed <<< -->\n${suffix}`,
     );
-    const writer = openFiles(sandbox.path);
-    writePlans(writer, planRemovals(writer, ['AGENTS.md']));
-    expect(writer.read('AGENTS.md')!.bytes.toString('utf8')).toBe(prefix + previous + suffix);
+    const fileSystem = openFileSystem(sandbox.path);
+    writePlans(fileSystem, planRemovals(fileSystem, ['AGENTS.md']));
+    expect(fileSystem.read('AGENTS.md')!.bytes.toString('utf8')).toBe(prefix + previous + suffix);
 });
 
 test('removing the only block deletes the file', async () => {
     await using sandbox = await testdir({ 'AGENTS.md': '' });
 
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
 
-    writePlans(writer, [planBlock(writer, 'AGENTS.md', 'instructions')]);
-    writePlans(writer, planRemovals(writer, ['AGENTS.md']));
-    expect(writer.read('AGENTS.md')).toBeUndefined();
+    writePlans(fileSystem, [planBlock(fileSystem, 'AGENTS.md', 'instructions')]);
+    writePlans(fileSystem, planRemovals(fileSystem, ['AGENTS.md']));
+    expect(fileSystem.read('AGENTS.md')).toBeUndefined();
 });
 
 test('a batch writes binary bytes, and a removal plan deletes one file and keeps the other', async () => {
     await using sandbox = await testdir();
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const first = Buffer.from([0, 255, 10]);
     const second = Buffer.from([255, 0, 13]);
     writePlans(
-        writer,
-        planReplacements(writer, [
+        fileSystem,
+        planReplacements(fileSystem, [
             { path: `${GSPOT_FOLDER}/first.bin`, next: { bytes: first, mode: 0o644 } },
             { path: `${GSPOT_FOLDER}/second.bin`, next: { bytes: second, mode: 0o644 } },
         ]),
     );
     expect(await readFile(join(sandbox.path, `${GSPOT_FOLDER}/first.bin`))).toStrictEqual(first);
     expect(await readFile(join(sandbox.path, `${GSPOT_FOLDER}/second.bin`))).toStrictEqual(second);
-    writePlans(writer, [{ path: `${GSPOT_FOLDER}/first.bin`, status: 'changed' }]);
-    expect(writer.readStats(`${GSPOT_FOLDER}/first.bin`)).toBeUndefined();
+    writePlans(fileSystem, [{ path: `${GSPOT_FOLDER}/first.bin`, status: 'changed' }]);
+    expect(fileSystem.readStats(`${GSPOT_FOLDER}/first.bin`)).toBeUndefined();
     expect(await readFile(join(sandbox.path, `${GSPOT_FOLDER}/second.bin`))).toStrictEqual(second);
 });
 
 test('a file gspot does not own refuses the whole batch and leaves every file as it was', async () => {
     await using sandbox = await testdir({ [`${GSPOT_FOLDER}/owned.txt`]: 'original', 'authored.txt': 'keep authored' });
 
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
 
     writePlans(
-        writer,
-        planReplacements(writer, [
+        fileSystem,
+        planReplacements(fileSystem, [
             {
                 path: `${GSPOT_FOLDER}/owned.txt`,
                 next: { bytes: Buffer.from('installed'), mode: 0o644 },
-                previous: writer.read(`${GSPOT_FOLDER}/owned.txt`),
+                previous: fileSystem.read(`${GSPOT_FOLDER}/owned.txt`),
             },
         ]),
     );
     const plans = planReplacements(
-        writer,
+        fileSystem,
         [`${GSPOT_FOLDER}/owned.txt`, 'authored.txt'].map((path) => ({
             path,
             next: { bytes: Buffer.from('replacement'), mode: 0o644 },
         })),
     );
     expect(() => {
-        writePlans(writer, plans);
+        writePlans(fileSystem, plans);
     }).toThrow(AUTHORED_REFUSAL);
     expect(await readFile(join(sandbox.path, `${GSPOT_FOLDER}/owned.txt`), 'utf8')).toBe('installed');
     expect(await readFile(join(sandbox.path, 'authored.txt'), 'utf8')).toBe('keep authored');
@@ -229,51 +233,53 @@ test('a file gspot does not own refuses the whole batch and leaves every file as
 
 test.each(['edited', 'deleted'])('a reviewed authored file that was %s is not replaced', async (change) => {
     await using sandbox = await testdir({ 'authored.txt': 'reviewed\n' });
-    const writer = openFiles(sandbox.path);
-    const previous = writer.read('authored.txt');
+    const fileSystem = openFileSystem(sandbox.path);
+    const previous = fileSystem.read('authored.txt');
     await (change === 'edited'
         ? writeFile(join(sandbox.path, 'authored.txt'), AUTHORED_EDIT)
         : unlink(join(sandbox.path, 'authored.txt')));
-    const plans = planReplacements(writer, [
+    const plans = planReplacements(fileSystem, [
         { path: 'authored.txt', previous, next: { bytes: Buffer.from('generated\n'), mode: 0o644 } },
     ]);
     expect(() => {
-        writePlans(writer, plans);
+        writePlans(fileSystem, plans);
     }).toThrow(AUTHORED_REFUSAL);
-    expect(writer.read('authored.txt')?.bytes.toString('utf8')).toBe(change === 'edited' ? AUTHORED_EDIT : undefined);
+    expect(fileSystem.read('authored.txt')?.bytes.toString('utf8')).toBe(
+        change === 'edited' ? AUTHORED_EDIT : undefined,
+    );
 });
 
 test('a failed write names the files already saved, its own path and a repair command', async () => {
     await using sandbox = await testdir();
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const next = { bytes: Buffer.from('hello'), mode: 0o644 };
     const plans = planReplacements(
-        writer,
+        fileSystem,
         ['gspot.toml', 'second.txt', 'third.txt'].map((path) => ({ path, next })),
     );
     const disk = {
-        ...writer,
+        ...fileSystem,
         write: (path: string, contents: typeof next) => {
             if (path === 'second.txt') throw new GspotError('filesystem', 'Disk full.');
-            writer.write(path, contents);
+            fileSystem.write(path, contents);
         },
     };
     expect(() => {
         writePlans(disk, plans);
     }).toThrow(/gspot\.toml.*second\.txt.*Disk full.*gspot install/su);
-    expect(writer.read('gspot.toml')?.bytes).toStrictEqual(next.bytes);
-    expect(writer.read('third.txt')).toBeUndefined();
+    expect(fileSystem.read('gspot.toml')?.bytes).toStrictEqual(next.bytes);
+    expect(fileSystem.read('third.txt')).toBeUndefined();
 });
 
 test('a repeated destination refuses every write in the batch', async () => {
     await using sandbox = await testdir();
-    const writer = openFiles(sandbox.path);
+    const fileSystem = openFileSystem(sandbox.path);
     const plans = planReplacements(
-        writer,
+        fileSystem,
         ['first', 'second'].map((text) => ({ path: 'target.txt', next: { bytes: Buffer.from(text), mode: 0o644 } })),
     );
     expect(() => {
-        writePlans(writer, plans);
+        writePlans(fileSystem, plans);
     }).toThrow('target.txt');
-    expect(writer.read('target.txt')).toBeUndefined();
+    expect(fileSystem.read('target.txt')).toBeUndefined();
 });

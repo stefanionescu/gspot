@@ -109,8 +109,8 @@ test('a failed Vale package install reports its error and keeps the installed pa
         '--exit',
         '7',
     );
-    const request = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    const failure = await captureRejection(installValePackages(request, [miseBin]));
+    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
+    const failure = await captureRejection(installValePackages(install, [miseBin]));
     expect(failure.message).toContain('https://[redacted]@example.com/styles.zip');
     expect(await readFile(join(sandbox.path, `${GSPOT_PATHS.valePackages}/Google/terms.yml`), 'utf8')).toBe(
         PREVIOUS_BYTES,

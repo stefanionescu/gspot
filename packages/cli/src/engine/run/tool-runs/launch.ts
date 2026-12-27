@@ -3,9 +3,9 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { isInFolder } from '#cli/system/paths.ts';
 import type { Tool } from '#cli/types/manifests.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { environment } from '#cli/system/environment.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { getTool, findTool } from '#cli/manifests/tools.ts';
 import { limitProcess } from '#cli/engine/run/tool-runs/pool.ts';
@@ -69,10 +69,10 @@ function findMissingConfig(
     planned: PlannedCheck,
     { command, root }: { command: string[]; root: string },
 ): ProcessFailure | undefined {
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const source = root === session.root ? session.cache : root;
     const missing = listCommandConfigs(session, planned, command).find((path) => {
-        if (isInFolder(path, GSPOT_FOLDER)) return files.read(path) === undefined;
+        if (isInFolder(path, GSPOT_FOLDER)) return fileSystem.read(path) === undefined;
         const bytes = readOptionalBytes(source, path, path);
         if (bytes === undefined) return true;
         decodeCachedText(source, bytes, path);

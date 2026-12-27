@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { CheckStop } from '#cli/system/errors.ts';
 import { stripVTControlCharacters } from 'node:util';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
@@ -38,7 +38,7 @@ function parseExpoDoctor(stdout: string): string[] {
 
 async function checkExpoDoctor(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
     const scopePath = planned.scope.path;
-    const path = scopePath === '' ? PACKAGE_JSON : `${scopePath}/${PACKAGE_JSON}`;
+    const path = posix.join(scopePath, PACKAGE_JSON);
     if (findInstalledDependency(session.root, path, EXPO_PACKAGE) === undefined)
         throw new CheckStop(
             'missing',

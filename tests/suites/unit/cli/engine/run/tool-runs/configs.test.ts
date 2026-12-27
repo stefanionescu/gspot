@@ -77,8 +77,8 @@ test('a check in each scope gets the semgrep.yml of the configuration that its s
     });
     const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
-    const checks = ['api', 'web'].map((path) => plannedChecks.find(({ scope }) => scope.path === path)!);
-    expect(checks.map((check) => getConfigPath(session, check, 'semgrep'))).toStrictEqual([
+    const scopeChecks = ['api', 'web'].map((path) => plannedChecks.find(({ scope }) => scope.path === path)!);
+    expect(scopeChecks.map((planned) => getConfigPath(session, planned, 'semgrep'))).toStrictEqual([
         getManifestTarget('flask', 'semgrep.yml'),
         getManifestTarget('django', 'semgrep.yml'),
     ]);

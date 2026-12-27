@@ -1,12 +1,12 @@
 import { isInFolder } from '#cli/system/paths.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { openRunCache } from '#cli/system/cache.ts';
-import { sep, join, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { runTsc } from '#cli/configurations/tsc/compiler.ts';
 import { restoreCommandPaths } from '#cli/engine/results.ts';
 import { createCheckCopy } from '#cli/engine/copies/files.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
+import { sep, join, posix, dirname, relative } from 'node:path';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { readTsconfigProject } from '#cli/parsers/projects/tsconfig.ts';
@@ -21,7 +21,7 @@ function addUnbuiltPackageNote(session: CheckSession, result: CheckResult): Chec
     );
     if (missing.length === 0) return result;
     const packages = listWorkspaceMembers(session.cache).flatMap((folder) => {
-        const manifestPath = folder === '' ? PACKAGE_JSON : `${folder}/${PACKAGE_JSON}`;
+        const manifestPath = posix.join(folder, PACKAGE_JSON);
         return readPackageJson(session.cache, manifestPath)?.name ?? [];
     });
     const name = packages.find((each) => missing.some((module) => module === each || module.startsWith(`${each}/`)));

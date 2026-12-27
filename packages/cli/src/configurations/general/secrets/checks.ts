@@ -5,11 +5,11 @@ import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { createCopy } from '#cli/engine/copies/files.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { readUnlessMissing } from '#cli/system/paths.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { PYTHON_EXTENSION } from '#cli/config/parsers/code.ts';
@@ -158,9 +158,9 @@ async function scanWorkingFiles(
     if (unreadable !== undefined)
         throw new CheckStop('error', `Gitleaks cannot scan ${unreadable}. Rename the file with a UTF-8 name.`);
     if (planned.command === undefined) throw new Error(`${planned.check.id} has check code but no command.`);
-    const files = openFiles(session.root);
+    const fileSystem = openFileSystem(session.root);
     const paths = planned.files.map(({ path }) => {
-        if (files.readStats(path)?.isFile() !== true)
+        if (fileSystem.readStats(path)?.isFile() !== true)
             throw new CheckStop('error', `Cannot scan ${path}. Expected a regular file.`);
         return path;
     });

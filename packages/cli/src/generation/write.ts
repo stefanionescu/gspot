@@ -9,11 +9,11 @@ import type { Session, Generation } from '#cli/types/tools.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { TOOL_PROJECTS } from '#cli/config/tools/installers.ts';
 import { VALE_TEMPORARY_NAME } from '#cli/config/tools/vale.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
-import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { isGspotOwned } from '#cli/repository/files/ownership.ts';
 import { listOwnablePaths } from '#cli/generation/configs/paths.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
+import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 import { LEADING_PATH_SEGMENTS } from '#cli/config/generation/files.ts';
 import { deleteStaleTemporaryPaths } from '#cli/system/files/temporary.ts';
@@ -43,17 +43,17 @@ function listStrayPaths(
     ownablePaths: ReadonlySet<string>,
     previous: ReadonlyMap<string, unknown>,
 ): string[] {
-    const disk = openFiles(session.root);
+    const fileSystem = openFileSystem(session.root);
     const blockPaths = new Set([AGENTS_FILE, GITATTRIBUTES_FILE]);
     const installations = TOOL_PROJECTS.flatMap(({ folder }) => folder ?? []);
     const ownPaths: string[] = [];
-    walkFiles(disk, GSPOT_FOLDER, (path) => {
+    walkFiles(fileSystem, GSPOT_FOLDER, (path) => {
         if (isTemporaryPath(path) || installations.some((folder) => isInFolder(path, folder))) return false;
         if (lstatSync(join(session.root, path)).isDirectory()) return true;
         ownPaths.push(path);
         return false;
     });
-    const generatedPatterns = readGspotGeneratedPatterns(disk);
+    const generatedPatterns = readGspotGeneratedPatterns(fileSystem);
     const writtenPaths = new Set([
         ...ownPaths,
         ...session.repository.files
@@ -72,18 +72,18 @@ function listStrayPaths(
             if (previous.has(path)) return true;
             if (
                 (isInFolder(path, GSPOT_FOLDER) || ownablePaths.has(path)) &&
-                isGspotOwned(path, disk, generatedPatterns)
+                isGspotOwned(path, fileSystem, generatedPatterns)
             )
                 return true;
             if (!blockPaths.has(path)) return false;
-            const text = disk.read(path)?.bytes.toString('utf8');
+            const text = fileSystem.read(path)?.bytes.toString('utf8');
             return text !== undefined && findBlockSpan(path, text) !== undefined;
         });
 }
 
-function deleteUnusedToolFolders(writer: Files, paths: ReadonlySet<string>): void {
+function deleteUnusedToolFolders(fileSystem: FileSystem, paths: ReadonlySet<string>): void {
     for (const { file, folder } of TOOL_PROJECTS)
-        if (folder !== undefined && !paths.has(file)) writer.deleteTree(folder);
+        if (folder !== undefined && !paths.has(file)) fileSystem.deleteTree(folder);
 }
 
 /**
@@ -108,7 +108,7 @@ not keep pointing at the removed hooks folder until the next install.
 */
 async function deleteUnusedInstallations(
     session: Session,
-    writer: Files,
+    fileSystem: FileSystem,
     plans: GeneratedWritePlans,
 ): Promise<GeneratedFilesReport> {
     const report: GeneratedFilesReport = {
@@ -119,7 +119,7 @@ async function deleteUnusedInstallations(
         notes: [],
     };
     const { expected, replacements, managedKeys, blocks, removals } = plans;
-    deleteUnusedToolFolders(writer, expected);
+    deleteUnusedToolFolders(fileSystem, expected);
     report.written.push(...replacements.filter((plan) => plan.status === 'changed').map((plan) => plan.path));
     report.unchanged.push(...replacements.filter((plan) => plan.status === 'unchanged').map((plan) => plan.path));
     report.updated.push(
@@ -145,20 +145,20 @@ plan, because of two plans made from the same bytes, the one written last drops 
 export function planGeneratedWrites(
     session: Session,
     generated: Generation,
-    writer: Files,
+    fileSystem: FileSystem,
     reviewed?: ReadonlyMap<string, FileContents | undefined>,
 ): GeneratedWritePlans {
     const expected = listExpectedPaths(session, generated);
     // A path can disappear from the manifests between installs. A previous digest identifies the bytes at that
     // destination. Only the repository listing supplies paths to remove.
-    const saved = writer.read(GSPOT_PATHS.outputs);
+    const saved = fileSystem.read(GSPOT_PATHS.outputs);
     const outputs = saved === undefined ? {} : parseJsonFile(GSPOT_PATHS.outputs, saved.bytes.toString('utf8'));
     const previous = new Map(Object.entries(outputs));
 
     return {
         expected,
         replacements: planReplacements(
-            writer,
+            fileSystem,
             generated.files.map((file) => ({
                 path: file.path,
                 next: {
@@ -170,14 +170,14 @@ export function planGeneratedWrites(
         ),
         managedKeys: [...Map.groupBy(generated.managedKeys, (output) => output.path)].map(([path, outputs]) =>
             planManagedKeys(
-                writer,
+                fileSystem,
                 path,
                 outputs.flatMap((output) => output.keys),
             ),
         ),
-        blocks: generated.blocks.map((block) => planBlock(writer, block.path, block.body)),
+        blocks: generated.blocks.map((block) => planBlock(fileSystem, block.path, block.body)),
         removals: planRemovals(
-            writer,
+            fileSystem,
             listStrayPaths(session, expected, listOwnablePaths(session), previous),
             previous,
         ),
@@ -187,40 +187,41 @@ export function planGeneratedWrites(
 export async function writeGeneratedFiles(
     session: Session,
     generated: Generation,
-    writer: Files,
+    fileSystem: FileSystem,
     options: {
         settings?: { text: string; previous?: FileContents };
         reviewed?: ReadonlyMap<string, FileContents | undefined>;
     } = {},
 ): Promise<GeneratedFilesReport> {
     const { settings, reviewed } = options;
-    const plans = planGeneratedWrites(session, generated, writer, reviewed);
+    const plans = planGeneratedWrites(session, generated, fileSystem, reviewed);
     const settingsPlan =
         settings === undefined
             ? []
-            : planReplacements(writer, [
+            : planReplacements(fileSystem, [
                   {
                       path: SETTINGS_FILE,
                       previous: settings.previous,
                       next: { bytes: Buffer.from(settings.text), mode: settings.previous?.mode ?? OWNER_WRITABLE_FILE },
                   },
               ]);
-    writePlans(writer, [
+    writePlans(fileSystem, [
         ...settingsPlan,
         ...plans.replacements,
         ...plans.managedKeys,
         ...plans.blocks,
         ...plans.removals,
     ]);
-    return deleteUnusedInstallations(session, writer, plans);
+    return deleteUnusedInstallations(session, fileSystem, plans);
 }
 
-export async function writeEveryGeneratedFile(session: Session, writer: Files): Promise<GeneratedFilesReport> {
+export async function writeEveryGeneratedFile(session: Session, fileSystem: FileSystem): Promise<GeneratedFilesReport> {
     const generated = buildGeneratedFiles(session);
-    const report = await writeGeneratedFiles(session, generated, writer);
+    const report = await writeGeneratedFiles(session, generated, fileSystem);
     const folders = new Set(
         [...generated.files, ...generated.blocks, ...generated.managedKeys].map(({ path }) => dirname(path)),
     );
-    for (const folder of folders) deleteStaleTemporaryPaths(writer, folder === '.' ? '' : folder, TEMPORARY_FILE_NAME);
+    for (const folder of folders)
+        deleteStaleTemporaryPaths(fileSystem, folder === '.' ? '' : folder, TEMPORARY_FILE_NAME);
     return report;
 }

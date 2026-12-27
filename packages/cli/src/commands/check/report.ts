@@ -145,7 +145,7 @@ function formatIgnores(report: RunReport, { verbose }: ReportOptions): string[] 
 function listWorstStatuses(checks: readonly CheckResult[]): Array<CheckStatus | undefined> {
     return Map.groupBy(checks, ({ check }) => check)
         .values()
-        .map((rows) => SUMMARY_STATUSES.find((status) => rows.some((row) => row.status === status)))
+        .map((results) => SUMMARY_STATUSES.find((status) => results.some((result) => result.status === status)))
         .toArray();
 }
 
@@ -205,7 +205,7 @@ function formatMissingGroup(note: string, missing: readonly CheckResult[]): stri
 
 function formatMissingChecks(checks: readonly CheckResult[]): string[] {
     const groups = Map.groupBy(
-        checks.filter((check) => check.status === 'missing'),
+        checks.filter((result) => result.status === 'missing'),
         ({ note = '' }) => note,
     );
     const lines = [...groups].map(([note, missing]) => formatMissingGroup(note, missing));

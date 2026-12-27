@@ -1,13 +1,13 @@
 import { sep } from 'node:path';
 import { createTwoFilesPatch } from 'diff';
 import { OCTAL_RADIX } from '#cli/config/system.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import type { WritePlan } from '#cli/types/repository.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import type { Session, Generation } from '#cli/types/tools.ts';
 import { buildConfigs } from '#cli/generation/configs/build.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { convertIgnoreSections } from '#cli/configurations/ignores.ts';
 import { buildGspotSection } from '#cli/generation/configs/ignores.ts';
 import { findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
@@ -31,8 +31,12 @@ function buildPlanDiff({ path, after }: WritePlan, onDisk: FileContents): string
     );
 }
 
-function buildStaleWrite(files: Files, plan: WritePlan, options: { verbose?: boolean | undefined }): StaleFile {
-    const onDisk = files.read(plan.path);
+function buildStaleWrite(
+    fileSystem: FileSystem,
+    plan: WritePlan,
+    options: { verbose?: boolean | undefined },
+): StaleFile {
+    const onDisk = fileSystem.read(plan.path);
     if (onDisk === undefined) return { path: plan.path, kind: 'absent' };
     const diff = options.verbose === true ? buildPlanDiff(plan, onDisk) : undefined;
     return { path: plan.path, kind: 'changed', ...(diff !== undefined && { diff }) };
@@ -47,24 +51,24 @@ function listStaleFiles(
     generated: Generation,
     options: { verbose?: boolean | undefined } = {},
 ): StaleFile[] {
-    const files = openFiles(session.root);
-    const plans = planGeneratedWrites(session, generated, files);
+    const fileSystem = openFileSystem(session.root);
+    const plans = planGeneratedWrites(session, generated, fileSystem);
     const stale: StaleFile[] = [
         ...listStaleLockfiles(session, generated.files).map(({ path, kind }) => ({ path, kind })),
         ...plans.replacements
             .filter((plan) => plan.status !== 'unchanged')
-            .map((plan) => buildStaleWrite(files, plan, options)),
+            .map((plan) => buildStaleWrite(fileSystem, plan, options)),
         ...plans.blocks
             .filter((plan) => plan.status !== 'unchanged')
             .map((plan): StaleFile => {
-                const text = files.read(plan.path)?.bytes.toString('utf8') ?? '';
+                const text = fileSystem.read(plan.path)?.bytes.toString('utf8') ?? '';
                 return findBlockSpan(plan.path, text) === undefined
                     ? { path: plan.path, kind: 'absent' }
-                    : buildStaleWrite(files, plan, options);
+                    : buildStaleWrite(fileSystem, plan, options);
             }),
         ...plans.managedKeys
             .filter((plan) => plan.status !== 'unchanged')
-            .map(({ path }): StaleFile => ({ path, kind: files.read(path) === undefined ? 'absent' : 'changed' })),
+            .map(({ path }): StaleFile => ({ path, kind: fileSystem.read(path) === undefined ? 'absent' : 'changed' })),
         ...plans.removals
             .filter((plan) => plan.status !== 'unchanged')
             .map(({ path }): StaleFile => ({ path, kind: 'stray' })),
@@ -80,7 +84,7 @@ export const CHECK_GENERATION: CheckGeneration = {
             ({ patterns }) => patterns,
         ),
     writeStaleFiles: async (session) => {
-        const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFiles(session.root));
+        const { written, updated, deleted } = await writeEveryGeneratedFile(session, openFileSystem(session.root));
         return [...written, ...updated, ...deleted];
     },
 };

@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
@@ -12,7 +13,7 @@ import {
 } from '#cli/config/configurations/supabase.ts';
 
 function checkVerifyJwt(session: Session, planned: PlannedCheck): CheckFinding[] {
-    const file = planned.scope.path === '' ? SUPABASE_PROJECT_FILE : `${planned.scope.path}/${SUPABASE_PROJECT_FILE}`;
+    const file = posix.join(planned.scope.path, SUPABASE_PROJECT_FILE);
     const bytes = readOptionalBytes(session.cache, file, file);
     const text = bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, file);
     const parsed = readSupabaseProjectFile(session, planned);

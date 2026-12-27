@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
-import type { Files, RunCache } from '#cli/types/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { AttributePattern } from '#cli/types/repository.ts';
+import type { RunCache, FileSystem } from '#cli/types/system.ts';
 import { convertToGlob } from '#cli/repository/files/gitignore.ts';
 import { GITATTRIBUTES_FILE } from '#cli/config/parsers/formats.ts';
 import { OCTAL_RADIX, WHITESPACE_RUN } from '#cli/config/system.ts';
@@ -100,8 +100,8 @@ export function parsePathAttributes(text: string): Map<string, Record<string, st
 List the linguist-generated patterns of the block that gspot writes in the root .gitattributes. Only this block makes a
 file gspot's to replace or delete, so a line that the user wrote never does.
 */
-export function readGspotGeneratedPatterns(files: Files): string[] {
-    const attributesFile = files.read(GITATTRIBUTES_FILE);
+export function readGspotGeneratedPatterns(fileSystem: FileSystem): string[] {
+    const attributesFile = fileSystem.read(GITATTRIBUTES_FILE);
     if (attributesFile === undefined) return [];
     const block = findBlockBody(GITATTRIBUTES_FILE, attributesFile.bytes.toString('utf8')) ?? '';
     return listSetPatterns(block, '', [GENERATED_ATTRIBUTE]);

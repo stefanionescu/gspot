@@ -88,13 +88,13 @@ async function runPlannedCheck(run: Run, planned: PlannedCheck, active: readonly
     };
 }
 
-async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckResult[]> {
+async function runActiveChecks(run: Run, plannedChecks: PlannedCheck[]): Promise<CheckResult[]> {
     // Built-in checks hold the main thread, so they wait one turn of the event loop and the tools start first.
     const toolsStarted = setImmediate();
     const settled = await Promise.allSettled(
-        checks.map(async (planned) => {
+        plannedChecks.map(async (planned) => {
             if (run.codes.get(planned.check.id)?.check !== undefined) await toolsStarted;
-            const result = finishResult(run, planned, await runPlannedCheck(run, planned, checks));
+            const result = finishResult(run, planned, await runPlannedCheck(run, planned, plannedChecks));
             run.progress.unfinished.delete(planned);
             run.options.onProgress?.({
                 kind: 'finished',
@@ -114,7 +114,7 @@ async function runActiveChecks(run: Run, checks: PlannedCheck[]): Promise<CheckR
     });
 }
 
-async function runEveryActiveCheck(run: Run, checks: PlannedCheck[]): Promise<CheckResult[]> {
+async function runEveryActiveCheck(run: Run, plannedChecks: PlannedCheck[]): Promise<CheckResult[]> {
     const { progress, options } = run;
     const started = performance.now();
     const ticker = setInterval(() => {
@@ -128,7 +128,7 @@ async function runEveryActiveCheck(run: Run, checks: PlannedCheck[]): Promise<Ch
         });
     }, PROGRESS_INTERVAL_MILLISECONDS);
     try {
-        return await runActiveChecks(run, checks);
+        return await runActiveChecks(run, plannedChecks);
     } finally {
         clearInterval(ticker);
         rewriteProgress('');
@@ -186,7 +186,7 @@ async function runPlannedChecks(plan: PlanAfterFixes, options: Run['options'], s
         selection?.reference === undefined || selection.content === 'message'
             ? null
             : { content: selection.content, reference: selection.reference };
-    const active = plannedChecks.filter((check) => buildCheckState(check, selection).status === 'on');
+    const active = plannedChecks.filter((planned) => buildCheckState(planned, selection).status === 'on');
     const run: Run = {
         session,
         options,

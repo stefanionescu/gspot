@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { MISE_TRUST } from '#tests/config/setup/runner.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { runtimePinsSchema } from '#tests/schemas/setup.ts';
@@ -187,7 +187,7 @@ test('a hook ignores a nested gspot.toml and checks the index at the Git root', 
     });
     await writeRuntimePins(sandbox.path);
     using generationSession = await openSession(project);
-    await writeEveryGeneratedFile(generationSession, openFiles(project));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(project));
     const installed = await spawnCommand([process.execPath, CLI_BIN, 'install'], {
         cwd: project,
         env: { ...GSPOT_ENVIRONMENT },

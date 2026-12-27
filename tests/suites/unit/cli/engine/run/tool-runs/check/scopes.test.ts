@@ -28,10 +28,10 @@ test('a command in a scope runs in the scope folder with paths relative to it', 
         return Promise.resolve({ code: 0, stdout: '[]', stderr: '', end: 'exited', duration: 1 });
     });
     const plannedChecks = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
-    expect(plannedChecks.map((check) => check.scope.path)).toStrictEqual(['', scope]);
-    for (const check of plannedChecks) {
-        check.check = { ...check.check, runs: 'scope' };
-        expect(await runCommandCheck({ ...session, generation: CHECK_GENERATION }, check)).toMatchObject({
+    expect(plannedChecks.map((planned) => planned.scope.path)).toStrictEqual(['', scope]);
+    for (const planned of plannedChecks) {
+        planned.check = { ...planned.check, runs: 'scope' };
+        expect(await runCommandCheck({ ...session, generation: CHECK_GENERATION }, planned)).toMatchObject({
             status: 'passed',
         });
     }

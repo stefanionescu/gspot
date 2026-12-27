@@ -29,6 +29,7 @@ import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { buildCiReference } from '#cli/generation/builders/ci/reference.ts';
 import { YARN_LOCKFILE, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import { DOCS_PATHS, DOCS_ROUTES, GSPOT_INSTALL } from '#cli/config/manifests.ts';
+import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY, SETTING_NAME_PLACEHOLDER } from '#cli/config/settings/file.ts';
@@ -220,3 +221,10 @@ function readCliReference(): CliReference {
 }
 
 export const CLI_REFERENCE = readCliReference();
+
+export function selectReferenceConfigurations(names: readonly string[]): ReadonlyMap<string, ConfigurationReference> {
+    const configurations = selectConfigurations([...names, ...listAlwaysSelected()]);
+    const selected = new Set(configurations.map(({ name }) => name));
+    const entries = CLI_REFERENCE.configurations.filter(({ name }) => selected.has(name));
+    return new Map(entries.map((configuration) => [configuration.name, configuration]));
+}

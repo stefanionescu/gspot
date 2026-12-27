@@ -16,9 +16,9 @@ import { isRunElsewhere, isChildLeftOut } from '#cli/engine/plan/test-scopes.ts'
 import { getCheckInput, selectCheckFiles, buildPlanInventory } from '#cli/engine/plan/files.ts';
 import type { CheckState, PlanOptions, PlannedCheck, RunSelection, ScopePlanContext } from '#cli/types/engine.ts';
 
-function listScopeChecks(settings: Settings, scope: Scope, root: Scope): ScopeCheck[] {
+function listScopeChecks(settings: Settings, scope: Scope, rootScope: Scope): ScopeCheck[] {
     const isRoot = scope.path === '';
-    const atRoot = new Set(root.configurations.map(({ name }) => name));
+    const atRoot = new Set(rootScope.configurations.map(({ name }) => name));
     const configuredChecks = scope.configurations.flatMap((configuration) =>
         configuration.checks
             .map((check) => ({ scope, check, configuration }))
@@ -40,7 +40,7 @@ function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCh
     const tool = findCheckTool([...session.toolConfigurations, ...readConfigurations().values()], check);
     const checkScope = ROOT_RUNS.includes(check.runs) ? rootScope : scope;
     const command = selectCheckCommand({ check, scope: checkScope, configuration });
-    const plannedCheck: PlannedCheck = {
+    const planned: PlannedCheck = {
         scope: checkScope,
         check,
         ...selectCheckFiles(context, scopeCheck),
@@ -50,8 +50,8 @@ function planCheck(context: ScopePlanContext, scopeCheck: ScopeCheck): PlannedCh
         secondaryTools: listSecondaryTools(checkScope, check, command),
         children: context.children,
     };
-    const skip = findFirstSkip(plannedCheck, context);
-    return skip === undefined ? plannedCheck : { ...plannedCheck, skip };
+    const skip = findFirstSkip(planned, context);
+    return skip === undefined ? planned : { ...planned, skip };
 }
 
 function buildNarrowedPaths(options: PlanOptions): Set<string> | undefined {
@@ -81,10 +81,10 @@ function listKeptScopeChecks(
     scopes: Scope[],
     isKept: (scope: Scope, check: Check) => boolean,
 ): ScopeCheck[] {
-    const root = getRootScope(scopes);
+    const rootScope = getRootScope(scopes);
     const repositoryRuns = new Set<string>();
     return scopes
-        .flatMap((scope) => listScopeChecks(settings, scope, root).filter(({ check }) => isKept(scope, check)))
+        .flatMap((scope) => listScopeChecks(settings, scope, rootScope).filter(({ check }) => isKept(scope, check)))
         .filter(({ check }) => {
             if (!ROOT_RUNS.includes(check.runs)) return true;
             if (repositoryRuns.has(check.id)) return false;
@@ -116,7 +116,7 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
             children: listNestedScopePaths(scopes, scope.path),
             inventory,
         };
-        const checks = (enumerated.get(scope.path) ?? []).map((configured) =>
+        const plannedChecks = (enumerated.get(scope.path) ?? []).map((configured) =>
             planCheck(
                 {
                     ...context,
@@ -127,7 +127,9 @@ function planScopes(session: Session, options: PlanOptions): PlannedCheck[][] {
                 configured,
             ),
         );
-        return options.keepLevelOff === true ? checks : checks.filter(({ skip }) => skip?.cause !== 'level');
+        return options.keepLevelOff === true
+            ? plannedChecks
+            : plannedChecks.filter(({ skip }) => skip?.cause !== 'level');
     });
 }
 
@@ -152,29 +154,31 @@ export function buildCheckState(planned: PlannedCheck | undefined, selection?: R
 }
 
 export function planChecks(session: Session, options: PlanOptions): PlannedCheck[] {
-    const checks = planScopes(session, options).flatMap((plannedChecks) =>
-        skipReplacedChecks(plannedChecks, options.selection),
+    const plannedChecks = planScopes(session, options).flatMap((scopeChecks) =>
+        skipReplacedChecks(scopeChecks, options.selection),
     );
     if (options.selection?.content === 'commit' && options.selection.shallow === true) {
-        const historyChecks = checks.filter((check) => check.skip === undefined && check.check.runs === 'history');
+        const historyChecks = plannedChecks.filter(
+            (planned) => planned.skip === undefined && planned.check.runs === 'history',
+        );
         if (historyChecks.length > 0)
             throw new GspotError(
                 'git',
-                `Pushed history is incomplete for ${historyChecks.map((check) => check.check.id).join(', ')}.${SHALLOW_CLONE_HELP}`,
+                `Pushed history is incomplete for ${historyChecks.map((planned) => planned.check.id).join(', ')}.${SHALLOW_CLONE_HELP}`,
             );
     }
-    return checks;
+    return plannedChecks;
 }
 
 export function listEnabledChecks(scopes: Scope[], settings: Settings): ScopeCheck[] {
-    const root = getRootScope(scopes);
+    const rootScope = getRootScope(scopes);
     const configurations = scopes.flatMap((each) => each.configurations);
     return listKeptScopeChecks(
         settings,
         scopes,
         (scope, check) => findSettingsSkip(settings, scope, check, scopes) === undefined,
     ).map(({ scope, check, configuration }) => ({
-        scope: ROOT_RUNS.includes(check.runs) ? root : scope,
+        scope: ROOT_RUNS.includes(check.runs) ? rootScope : scope,
         check,
         configuration,
         tool: findCheckTool(configurations, check),

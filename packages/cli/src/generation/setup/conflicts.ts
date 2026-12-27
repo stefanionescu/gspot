@@ -1,8 +1,8 @@
 import { GspotError } from '#cli/system/errors.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { writePlans } from '#cli/repository/files/writes.ts';
 import { isSameContents } from '#cli/system/files/bounded.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { DROPPED_LINE_SETTINGS } from '#cli/config/generation/setup.ts';
 import { readHead, listCommittedPaths } from '#cli/repository/revisions/files.ts';
 import { isUnreadablePrettierConfig } from '#cli/generation/setup/format/prettier.ts';
@@ -44,13 +44,13 @@ export function readConflictingConfigs(
 ): ConflictingConfigs {
     const conflicts: ConflictingConfigs = { reviewed: new Map(), deleted: [], kept: [], changed: [] };
     const owned = repositorySetup.conflictingConfigs.filter(({ tool }) => tools.has(tool));
-    const files = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const paths = new Set(owned.filter((file) => !file.shared).map((file) => file.path));
     for (const path of paths) {
-        conflicts.reviewed.set(path, files.read(path));
+        conflicts.reviewed.set(path, fileSystem.read(path));
     }
     for (const edit of managedKeys) {
-        conflicts.reviewed.set(edit.path, files.read(edit.path));
+        conflicts.reviewed.set(edit.path, fileSystem.read(edit.path));
         conflicts.changed.push({
             path: edit.path,
             note: `managed ${edit.keys.map((field) => field.key.join('.')).join(', ')} fields; other content stays`,
@@ -82,7 +82,7 @@ export async function assertFilesCommitted(root: string, paths: string[]): Promi
 Delete the config files that init replaces, and keep each one that changed after init read it.
 */
 export function deleteConflictingConfigs(
-    writer: Files,
+    fileSystem: FileSystem,
     deleted: InitPlan['deleted'],
     reviewed: ReadonlyMap<string, FileContents | undefined>,
 ): string[] {
@@ -90,10 +90,10 @@ export function deleteConflictingConfigs(
     const plans: WritePlan[] = [];
     for (const file of deleted) {
         const previous = reviewed.get(file.path);
-        if (previous === undefined || !isSameContents(writer.read(file.path), previous))
+        if (previous === undefined || !isSameContents(fileSystem.read(file.path), previous))
             skippedDeletions.push(file.path);
         else plans.push({ path: file.path, status: 'changed' });
     }
-    writePlans(writer, plans);
+    writePlans(fileSystem, plans);
     return skippedDeletions;
 }

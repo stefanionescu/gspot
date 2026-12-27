@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { CLI_BIN } from '#tests/setup/cli/commands.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { CLEAN_SWIFT } from '#tests/config/setup/languages.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
@@ -70,7 +70,7 @@ test.skipIf(!hasSwiftformatBuild)('at level basic, SwiftFormat leaves Swift bloc
     });
 
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     expect(await readFormatFindings(sandbox.path, 1)).toStrictEqual(
         SPACED_COMMENT_FINDINGS.map(([line, column, rule]) => ['Value.swift', line, column, rule]),
     );
@@ -83,7 +83,7 @@ test.skipIf(!hasSwiftformatBuild)('at level all, SwiftFormat reports and fixes S
     });
     const root = sandbox.path;
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     expect(await readFormatFindings(root, 1)).toStrictEqual(
         BLOCK_COMMENT_FINDINGS.map(([line, column, rule]) => ['Value.swift', line, column, rule]),
     );
@@ -105,7 +105,7 @@ test.skipIf(!hasSwiftformatBuild)(
         });
         const root = sandbox.path;
         using generationSession = await openSession(root);
-        await writeEveryGeneratedFile(generationSession, openFiles(root));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(root));
         const found = await readFormatFindings(root, 1);
         expect(found).toStrictEqual(INLINE_COMMENT_FINDINGS.map(([line, rule]) => ['Value.swift', line, 1, rule]));
         const corrected = await spawnCommand(

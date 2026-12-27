@@ -3,9 +3,9 @@ import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { writeFile, appendFile } from 'node:fs/promises';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -32,7 +32,7 @@ test('secrets/gitleaks-staged reports a committed secret in a full check, and on
     });
     commitAll(sandbox.path);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const everyFileOutput = await spawnCommand(command, options);
@@ -62,7 +62,7 @@ test('a full secrets scan follows what Git lists: a forced file reports, and an 
     await createFileTree(sandbox.path, { 'dist/forced.js': secret, 'local/excluded.js': secret });
     runGitStep(sandbox.path, ['add', '-f', 'dist/forced.js']);
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const output = await spawnCommand(
         [process.execPath, CLI_BIN, 'check', '--only', 'secrets/gitleaks-staged', '--json'],
         { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } },
@@ -74,7 +74,7 @@ test('a full secrets scan follows what Git lists: a forced file reports, and an 
 test('secrets/gitleaks-staged reports a token placed by hand in a rule file that gspot writes', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets'], { rules: true }) });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     await appendFile(join(sandbox.path, '.gspot/rules/SECRETS.md'), NOTES_FILES['NOTES.md']);
     commitAll(sandbox.path);
     const reported = await spawnCommand(
@@ -91,7 +91,7 @@ test('a path-only ignore leaves secrets/gitleaks-staged on, and an ignore that n
         'gspot.toml': buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE] }) }),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, NOTES_FILES);
     runGitStep(sandbox.path, ['add', 'NOTES.md']);
@@ -119,7 +119,7 @@ test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', 
         'gspot.toml': buildSandboxSettings(['secrets'], { tables: stringify({ ignore: [NOTES_IGNORE] }) }),
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const base = commitAll(sandbox.path);
     await createFileTree(sandbox.path, NOTES_FILES);
     const leaked = commitAll(sandbox.path, 'docs: add notes');
@@ -138,7 +138,7 @@ test('secrets/gitleaks-pushed reports a pushed token under a path-only ignore', 
 test('both Gitleaks checks report a token behind gitleaks:allow in a file marked -diff, and a .gitleaksignore', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['secrets']) });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const base = commitAll(sandbox.path);
     await createFileTree(sandbox.path, HIDDEN_NOTES_FILES);
     runGitStep(sandbox.path, ['add', '-A']);

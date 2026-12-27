@@ -14,11 +14,11 @@ const MAX_COMMAND_BYTES = 16 * 1024 * 1024;
 const COMMAND_TIMEOUT = 600_000;
 const runFile = promisify(execFile);
 
-async function runCommand(program: string, ...args: string[]): Promise<string> {
-    const call = runFile(program, args, { maxBuffer: MAX_COMMAND_BYTES, timeout: COMMAND_TIMEOUT });
+async function runCommand(program: string, ...commandArguments: string[]): Promise<string> {
+    const call = runFile(program, commandArguments, { maxBuffer: MAX_COMMAND_BYTES, timeout: COMMAND_TIMEOUT });
     // An npm failure can include credentials. Only show the action and its package.
     if (program === 'npm') {
-        const [action, name] = args;
+        const [action, name] = commandArguments;
         const response = await call.catch(() => {
             throw new Error(`The npm ${String(action)} command failed for ${String(name)}. Check registry access.`);
         });

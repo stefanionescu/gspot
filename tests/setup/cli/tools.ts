@@ -8,7 +8,7 @@ import { openRunCache } from '#cli/system/cache.ts';
 import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -28,7 +28,7 @@ import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts
 import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
 import type { Session, ToolSearch, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 
-export function createToolSearch(root: string, folder = ''): ToolSearch {
+export function buildToolSearch(root: string, folder = ''): ToolSearch {
     const toolCache = openRunCache(root);
     const cwd = join(root, folder);
     return {
@@ -217,7 +217,7 @@ Write the generated files and the current tool lockfiles into a sandbox, and ope
 */
 export async function prepareLockedSandbox(root: string): Promise<Session> {
     using generationSession = await openSession(root);
-    await writeEveryGeneratedFile(generationSession, openFiles(root));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(root));
     const session = await openSession(root);
     const locks = buildToolLockfiles(session.toolConfigurations);
     const lockfiles: Record<string, string> = { [GSPOT_PATHS.miseLockfile]: locks[GSPOT_PATHS.miseLockfile]! };

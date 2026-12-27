@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { remember } from '#cli/system/cache.ts';
 import { GspotError } from '#cli/system/errors.ts';
 import { stringify } from '@decimalturn/toml-patch';
@@ -124,7 +124,7 @@ export async function planPythonLockfile(
         ...PYTHON_TOOL_PROJECT,
         dependencies: listPackagePins(install.session.toolConfigurations).python,
     };
-    const previous = install.writer.read(GSPOT_PATHS.uvLockfile);
+    const previous = install.fileSystem.read(GSPOT_PATHS.uvLockfile);
     const saved = previous?.bytes.toString('utf8');
     const { settings: indexes, credentials } = install.pythonIndexSettings;
     const document = saved === undefined ? undefined : parseUvLockfile(GSPOT_PATHS.uvLockfile, saved);
@@ -194,9 +194,7 @@ export function listLockedPythonProjects(session: Pick<ToolInstall['session'], '
     return session.scopes
         .map((scope) => scope.path)
         .filter(
-            (folder) =>
-                tracked.has(folder === '' ? UV_LOCKFILE : `${folder}/${UV_LOCKFILE}`) &&
-                tracked.has(folder === '' ? PYPROJECT_TOML : `${folder}/${PYPROJECT_TOML}`),
+            (folder) => tracked.has(posix.join(folder, UV_LOCKFILE)) && tracked.has(posix.join(folder, PYPROJECT_TOML)),
         );
 }
 

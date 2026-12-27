@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { isTable } from '#cli/system/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { PYPROJECT_TOML } from '#cli/config/parsers/projects.ts';
@@ -20,13 +21,13 @@ import {
 Find the text of a file of the scope folder, or nothing when the file is missing.
 */
 function findScopeText(session: Session, scopePath: string, name: string): string | undefined {
-    const path = scopePath === '' ? name : `${scopePath}/${name}`;
+    const path = posix.join(scopePath, name);
     const bytes = readOptionalBytes(session.cache, path, path);
     return bytes === undefined ? undefined : decodeCachedText(session.cache, bytes, path);
 }
 
 function hasPyprojectCoverage(session: Session, scopePath: string): boolean {
-    const project = readPyproject(session.cache, scopePath === '' ? PYPROJECT_TOML : `${scopePath}/${PYPROJECT_TOML}`);
+    const project = readPyproject(session.cache, posix.join(scopePath, PYPROJECT_TOML));
     const tool = project?.['tool'];
     return isTable(tool) && Object.hasOwn(tool, 'coverage');
 }

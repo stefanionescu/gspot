@@ -4,10 +4,10 @@ import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { LEVELS } from '#cli/config/manifests.ts';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
 import { randomUUID, generateKeyPair } from 'node:crypto';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { hasLinuxDocker } from '#tests/setup/system/platform.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
@@ -44,7 +44,7 @@ async function checkImage(image: string, config?: string) {
         'compose.yaml': `services: {app: {image: "${image}"}}\n`,
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     if (config !== undefined) await writeFile(join(sandbox.path, getManifestTarget('docker', 'trivy.yml')), config);
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/trivy-image', '--json', '--verbose'];
     return await spawnCommand(command, { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } });
@@ -60,7 +60,7 @@ test('Trivy checks each Dockerfile in its deepest scope and honors an ignore lim
     commitAll(sandbox.path);
     await createFileTree(sandbox.path, { 'untracked/Dockerfile': ROOT_USER_DOCKERFILE });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/trivy-config', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const failedOutput = await spawnCommand(command, options);
@@ -93,7 +93,7 @@ test.each([...LEVELS])(
         });
 
         using generationSession = await openSession(sandbox.path);
-        await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+        await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
         const pins = level === 'all' ? ([['Dockerfile', 'DL3008']] as const) : [];
         const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
         for (const scope of ['', 'app']) {
@@ -128,7 +128,7 @@ test('hadolint refuses a registry outside allowed_registries', async () => {
         Dockerfile: source,
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'docker/hadolint', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const refused = await spawnCommand(command, options);

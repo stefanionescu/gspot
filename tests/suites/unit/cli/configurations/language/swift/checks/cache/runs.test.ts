@@ -64,7 +64,7 @@ test.skipIf(!isMacos)(
             'Main.swift': UNUSED_PROPERTY_SOURCE,
         });
 
-        const input = prepared.planned;
+        const planned = prepared.planned;
         const sources: string[] = [];
         resources.use(
             fakeCommands().mockImplementation(async (argv, options) => {
@@ -82,7 +82,7 @@ test.skipIf(!isMacos)(
                     : { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
             }),
         );
-        expect(await getBuiltInCheck('swift/periphery')(prepared.session, input)).toMatchObject([
+        expect(await getBuiltInCheck('swift/periphery')(prepared.session, planned)).toMatchObject([
             { file: 'Main.swift', line: 1, column: 5, rule: 'unused' },
         ]);
         expect(sources).toStrictEqual([UNUSED_PROPERTY_SOURCE, UNUSED_PROPERTY_SOURCE]);
@@ -137,9 +137,9 @@ test.skipIf(!isMacos)('one run builds a scope once for its build and Periphery c
     const periphery = planSandboxCheck(prepared.session, 'swift/periphery');
     const store = planSwiftBuild(prepared.session, prepared.planned).store;
     await getBuiltInCheck('swift/periphery')(prepared.session, periphery);
-    const calls = run.mock.calls.map(([args]) => args);
-    expect(calls.filter((args) => args.includes('--build-tests'))).toHaveLength(1);
-    const scans = calls.filter((args) => args.includes('scan'));
+    const calls = run.mock.calls.map(([commandArguments]) => commandArguments);
+    expect(calls.filter((commandArguments) => commandArguments.includes('--build-tests'))).toHaveLength(1);
+    const scans = calls.filter((commandArguments) => commandArguments.includes('scan'));
     expect(scans).toHaveLength(1);
     const scan = scans[0]!;
     const index = scan.indexOf('--index-store-path');

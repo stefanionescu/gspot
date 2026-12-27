@@ -10,9 +10,9 @@ import type { TrackedFile } from '#cli/types/repository.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { CheckStop, GspotError } from '#cli/system/errors.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
-import type { Files, FileContents } from '#cli/types/system.ts';
-import { openFiles, walkFiles } from '#cli/system/files/open.ts';
 import { isProcessRunning } from '#cli/system/processes/stop.ts';
+import type { FileSystem, FileContents } from '#cli/types/system.ts';
+import { walkFiles, openFileSystem } from '#cli/system/files/open.ts';
 import { readUnlessMissing, listEnclosingFolders } from '#cli/system/paths.ts';
 import type { SwiftBuildPlan, SwiftBuildSetup } from '#cli/types/configurations/language.ts';
 import { rmSync, statSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
@@ -48,10 +48,10 @@ import {
 } from '#cli/config/configurations/swift/build.ts';
 
 function readBuildSources(root: string, paths: string[]): Map<string, FileContents> {
-    const source = openFiles(root);
+    const fileSystem = openFileSystem(root);
     const wantedFiles = new Map<string, FileContents>();
     for (const file of paths) {
-        const stats = readUnlessMissing(() => statSync(source.readCanonicalPath(file)));
+        const stats = readUnlessMissing(() => statSync(fileSystem.readCanonicalPath(file)));
         if (stats === undefined)
             throw new GspotError(
                 'filesystem',
@@ -65,7 +65,7 @@ function readBuildSources(root: string, paths: string[]): Map<string, FileConten
     return wantedFiles;
 }
 
-function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<string, FileContents>): void {
+function deleteStaleSources(folder: string, fileSystem: FileSystem, wantedFiles: Map<string, FileContents>): void {
     const wantedFolders = new Set(
         wantedFiles.keys().flatMap((path) => {
             const slash = path.lastIndexOf('/');
@@ -73,26 +73,26 @@ function deleteStaleSources(folder: string, files: Files, wantedFiles: Map<strin
         }),
     );
     const empty: string[] = [];
-    walkFiles(files, BUILD_SOURCE_FOLDER, (path) => {
+    walkFiles(fileSystem, BUILD_SOURCE_FOLDER, (path) => {
         const stats = lstatSync(join(folder, path));
         if (stats.isDirectory()) {
             if (!wantedFolders.has(path)) empty.push(path);
             return true;
         }
         if (!stats.isSymbolicLink() && wantedFiles.has(path)) return false;
-        files.deleteFile(path);
+        fileSystem.deleteFile(path);
         return false;
     });
     const deepestFirst = empty.toSorted((left, right) => right.length - left.length);
-    for (const emptyFolder of deepestFirst) files.deleteFolder(emptyFolder);
+    for (const emptyFolder of deepestFirst) fileSystem.deleteFolder(emptyFolder);
 }
 
-function openBuildCache(folder: string): Files {
+function openBuildCache(folder: string): FileSystem {
     const home = readCacheFolder();
     mkdirSync(home, { recursive: true, mode: PRIVATE_FOLDER });
     const folderPath = relative(home, folder);
-    openFiles(home).createPrivateFolder(sep === '/' ? folderPath : folderPath.split(sep).join('/'));
-    return openFiles(folder);
+    openFileSystem(home).createPrivateFolder(sep === '/' ? folderPath : folderPath.split(sep).join('/'));
+    return openFileSystem(folder);
 }
 
 function createBuildLock(path: string): Disposable | undefined {
@@ -120,11 +120,11 @@ Hold the lock of a build folder, so a commit and a push never rewrite the source
 process stopped.
 */
 export async function acquireBuildLock(folder: string, cancelSignal: AbortSignal | undefined): Promise<Disposable> {
-    const files = openBuildCache(folder);
+    const fileSystem = openBuildCache(folder);
     const path = join(folder, BUILD_LOCK);
     let lock = createBuildLock(path);
     while (lock === undefined) {
-        const owner = files.read(BUILD_LOCK);
+        const owner = fileSystem.read(BUILD_LOCK);
         if (owner !== undefined && isProcessRunning(Number(owner.bytes.toString('utf8'))))
             await delay(BUILD_LOCK_WAIT_MILLISECONDS, undefined, { signal: cancelSignal });
         else rmSync(path, { force: true });
@@ -148,12 +148,7 @@ export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBu
         xcode_destination: destination,
     } = getTable(planned.scope.settings, 'swift');
     if (project === undefined) {
-        if (
-            session.repository.files.every(
-                ({ path }) =>
-                    path !== (planned.scope.path === '' ? PACKAGE_SWIFT : `${planned.scope.path}/${PACKAGE_SWIFT}`),
-            )
-        )
+        if (!session.repository.paths.has(posix.join(planned.scope.path, PACKAGE_SWIFT)))
             throw new CheckStop('skipped', NO_SWIFT_PROJECT_NOTE);
         const scratch = join(folder, PACKAGE_SCRATCH_FOLDER);
         return {
@@ -191,16 +186,16 @@ export function planSwiftBuild(session: Session, planned: PlannedCheck): SwiftBu
 }
 
 export function prepareBuild(root: string, files: TrackedFile[], folder: string): SwiftBuildSetup {
-    const cache = openBuildCache(folder);
+    const fileSystem = openBuildCache(folder);
     const wantedFiles = readBuildSources(
         root,
         files.map((file) => file.path),
     );
-    deleteStaleSources(folder, cache, wantedFiles);
-    cache.createPrivateFolder(BUILD_SOURCE_FOLDER);
+    deleteStaleSources(folder, fileSystem, wantedFiles);
+    fileSystem.createPrivateFolder(BUILD_SOURCE_FOLDER);
     for (const [path, next] of wantedFiles) {
-        const cached = cache.read(path);
-        if (!isDeepStrictEqual(cached, next)) cache.write(path, next);
+        const cached = fileSystem.read(path);
+        if (!isDeepStrictEqual(cached, next)) fileSystem.write(path, next);
     }
-    return { files: cache, source: join(folder, BUILD_SOURCE_FOLDER) };
+    return { fileSystem, source: join(folder, BUILD_SOURCE_FOLDER) };
 }

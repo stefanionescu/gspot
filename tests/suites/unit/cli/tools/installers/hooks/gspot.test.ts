@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import type { TestdirResult } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, chmod, writeFile } from 'node:fs/promises';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
@@ -23,7 +23,7 @@ Create a repository that turns the hooks on, with the hook files that gspot gene
 async function createHookSandbox(): Promise<TestdirResult> {
     const sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([], { tables: HOOKS_SETTINGS }) });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     return sandbox;
 }
 
@@ -62,7 +62,7 @@ test('the hooks that git lfs install wrote are not other hooks, so install point
         STOCK_LFS_PRE_PUSH.replaceAll('pre-push', 'post-merge'),
     );
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const steps: Array<readonly string[]> = [];
     const session = await openSession(sandbox.path);
     await installHooks(session, steps);

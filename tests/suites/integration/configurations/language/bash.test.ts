@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
-import { openFiles } from '#cli/system/files/open.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { runReportSchema } from '#cli/schemas/engine.ts';
+import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
@@ -33,7 +33,7 @@ test('ShellCheck reports a finding in a filename that starts with a dash', async
         'ok.sh': '#!/bin/sh\necho ok\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const result = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'], {
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
@@ -70,7 +70,7 @@ load_helper() { :; }
 `,
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const checked = await spawnCommand([process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'], {
         cwd: sandbox.path,
         env: { ...GSPOT_ENVIRONMENT },
@@ -91,7 +91,7 @@ test('ShellCheck reports dialect findings by shebang', async () => {
         ...DIALECT_SOURCES,
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shellcheck', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const dialects = await spawnCommand(command, options);
@@ -122,7 +122,7 @@ test('partial ShellCheck output beside an unreadable file gives a note that name
         'sample.sh': '#!/usr/bin/env bash\necho $unquoted\n',
     });
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     using opened = await openSession(sandbox.path);
     const session = { ...opened, generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['bash/shellcheck'] })[0]!;
@@ -131,10 +131,10 @@ test('partial ShellCheck output beside an unreadable file gives a note that name
         scopePath: '',
         root: sandbox.path,
     }).filter((argument) => typeof argument === 'string');
-    const paths = { cwd: sandbox.path, root: sandbox.path };
+    const folders = { cwd: sandbox.path, root: sandbox.path };
     const broken = spawnBlockingCommand(command, { cwd: sandbox.path });
     expect(broken.code, broken.stderr).toBe(2);
-    const note = parseCommandFindings(planned, broken, paths, {}).note ?? '';
+    const note = parseCommandFindings(planned, broken, folders, {}).note ?? '';
     expect(note).toContain('missing.sh');
 });
 
@@ -145,7 +145,7 @@ test.skipIf(isWindows)('bash/zsh-syntax accepts clean files and reports a syntax
     });
 
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/zsh-syntax', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const clean = await spawnCommand(command, options);
@@ -214,7 +214,7 @@ test.each([
     });
 
     using generationSession = await openSession(sandbox.path);
-    await writeEveryGeneratedFile(generationSession, openFiles(sandbox.path));
+    await writeEveryGeneratedFile(generationSession, openFileSystem(sandbox.path));
     const command = [process.execPath, CLI_BIN, 'check', '--only', 'bash/shfmt', '--json'];
     const options = { cwd: sandbox.path, env: { ...GSPOT_ENVIRONMENT } };
     const brokenOutput = await spawnCommand(command, options);
