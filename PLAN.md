@@ -139,7 +139,8 @@ A dependency check must visit those statements too.
    Honor `postgres.assume_in_transaction`. Support rollback, savepoints, release, and chained transactions.
    Keep findings even if rollback undoes the changes.
 5. Block the replay with `invalid-input` for an unknown savepoint or inconsistent transaction boundary.
-   Account for implicit transactions around a migration.
+   Account for implicit transactions around a migration. Report the error once per owner. Prefer the migration
+   dependency check, then the test dependency check for that owner's runs, then the hook dependency check.
 6. Keep the final schema for existing consumers. Cache by scope, revision, ordered paths, and source bytes.
    Keep test overlays private. Invalidate affected inputs after a fix. Avoid a full schema copy per statement.
 
@@ -491,7 +492,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 ### Local results for 0.5.0
 
-On macOS, 6,135 unit tests, 378 integration tests, and ten end-to-end tests passed.
+On macOS, 6,137 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
 The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
 

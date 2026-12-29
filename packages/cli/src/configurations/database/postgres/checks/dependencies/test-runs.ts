@@ -4,7 +4,6 @@ import { getTable } from '#cli/settings/tables.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
-import { listWrittenScopes } from '#cli/settings/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
@@ -14,7 +13,6 @@ import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { isInFolder, isOutsideRoot } from '#cli/system/paths.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
-import { findWrittenSetting } from '#cli/settings/values/written.ts';
 import type { SqlSource, SqlOrigin } from '#cli/types/parsers/sql.ts';
 import type { Scope, WrittenScopeTable } from '#cli/types/settings.ts';
 import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts';
@@ -24,7 +22,6 @@ import { listUnmatchedPathSources } from '#cli/configurations/general/gspot/chec
 import { getDependencyStep } from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
 import { SYMLINK_TAG, SYMLINK_MODE, GITLINK_MODE, SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { readMigrations, getMigrationIssue } from '#cli/configurations/database/postgres/checks/migrations.ts';
-import { buildDependencyAnalysis } from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 import { MIGRATION_ORDER_CHECK, TEST_DEPENDENCIES_CHECK } from '#cli/config/configurations/postgres/migrations.ts';
 
 import type {
@@ -39,9 +36,13 @@ import {
     SQL_INCLUDE,
     DEPENDENCY_RULES,
     SQL_RUNTIME_PATH,
-    SQL_TEST_RUNS_KEY,
     DEPENDENCY_EXPLANATIONS,
 } from '#cli/config/configurations/postgres/dependencies.ts';
+import {
+    getReplayIssue,
+    listTestRunOwners,
+    buildDependencyAnalysis,
+} from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 import type {
     ScriptRun,
     SqlTestRun,
@@ -232,17 +233,18 @@ async function checkOwner(
     const input = selectMigrationFiles(planned, scope, session.scopes);
     const read = await readMigrations(session, input);
     for (const migration of read.migrations) reader.sources.add(migration.path);
-    const issue = getMigrationIssue(read, active, scope.path, planned.check.id);
-    if (issue !== undefined) {
-        if (issue.reporter !== TEST_DEPENDENCIES_CHECK)
-            return `SQL test runs in ${scope.path || 'the root'} need valid migrations. ${issue.reporter} reports where.`;
-        findings.push(...issue.findings);
-        return undefined;
+    let issue = getMigrationIssue(read, active, scope.path, planned.check.id);
+    if (issue === undefined) {
+        const application = await buildDependencyAnalysis(session, scope, read.migrations);
+        if (!application.blocked) {
+            for (const run of runs) await checkTestRun(reader, run, application);
+            return undefined;
+        }
+        issue = getReplayIssue(session, active, scope.path, application);
     }
-    const application = await buildDependencyAnalysis(session, scope, read.migrations);
-    if (application.blocked)
-        findings.push(...application.findings.filter((finding) => finding.rule === DEPENDENCY_RULES.input));
-    else for (const run of runs) await checkTestRun(reader, run, application);
+    if (issue.reporter !== TEST_DEPENDENCIES_CHECK)
+        return `SQL test runs in ${scope.path || 'the root'} need valid migrations. ${issue.reporter} reports where.`;
+    findings.push(...issue.findings);
     return undefined;
 }
 
@@ -267,12 +269,7 @@ async function checkTestDependencies(
     const findings: CheckFinding[] = [];
     const notes: string[] = [];
     let isChecked = false;
-    const owners = listWrittenScopes(session.settings).filter(
-        (entry) => findWrittenSetting(entry.table, SQL_TEST_RUNS_KEY) !== undefined,
-    );
-    for (const entry of owners) {
-        const scope: Scope | undefined = session.scopes.find((each) => each.path === entry.scopePath);
-        if (scope === undefined) throw new Error('A SQL run has no owning scope.');
+    for (const { scope, entry } of listTestRunOwners(session)) {
         const reader = { session, scope, readable, sources, unmatched, syntax, findings };
         const note = await checkOwner(reader, entry, planned, active);
         if (note === undefined) isChecked = true;

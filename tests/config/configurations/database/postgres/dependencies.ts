@@ -181,6 +181,7 @@ DROP EXTENSION pgcrypto;
 SELECT extensions.digest('abc','sha256');`;
 
 // transaction boundaries
+export const INVALID_SAVEPOINT = 'SELECT missing_before();\nROLLBACK TO SAVEPOINT absent;';
 export const SAVEPOINTS = `CREATE TABLE kept(k int);
 SAVEPOINT a;
 CREATE TABLE first_row(k int);

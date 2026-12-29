@@ -115,6 +115,8 @@ export type MigrationCheck = Pick<CheckCode, 'explanations' | 'fingerprint' | 'f
     check: (...callArguments: Parameters<BuiltInCheck>) => Promise<CheckFinding[]>;
 };
 
+export type MigrationIssue = { reporter: string; reason: string; findings: CheckFinding[] };
+
 export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[]; order: CheckFinding[] };
 
 export type MigrationStatement = { migration: Migration; statement: SqlStatement };

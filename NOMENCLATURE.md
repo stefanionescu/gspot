@@ -1003,6 +1003,7 @@ configurations/database/postgres/checks/dependencies/lookup.ts
 configurations/database/postgres/checks/dependencies/migrations.ts
     value ANALYSES  POSTGRES_DEPENDENCY_CHECKS
     buildDependencyAnalysis(session, scope, migrations)  checkMigrationDependencies(session, planned)
+    getReplayIssue(session, active, scopePath, analysis)  listTestRunOwners(session)
 configurations/database/postgres/checks/dependencies/privileges.ts
     applyAccessChange(context, step)  applyGrant(context, step, grant)  canChangeInheritance(grant)
     changeDefaultAccess(state, { action, options })  changeInheritance(state, role, options)
@@ -1920,8 +1921,9 @@ configurations/platform/supabase/checks/deno/lint.ts
 configurations/platform/supabase/checks/hook-dependencies.ts
     value SUPABASE_HOOK_DEPENDENCIES_CHECKS
     checkDatabaseHook(state, hook, file)  checkHookAccess(state, routine, hook, file)
-    checkHookDependencies(session, planned)  formatAccessSite(declaration)  getHookLocation(syntax, name, key)
-    listDatabaseHooks(project, syntax)  matchHookSignature(state, name)  parseHookAddress(value)
+    checkHookDependencies(session, planned, options)  formatAccessSite(declaration)
+    getHookLocation(syntax, name, key)  listDatabaseHooks(project, syntax)  matchHookSignature(state, name)
+    parseHookAddress(value)
 configurations/platform/supabase/checks/project-file.ts
     readSupabaseProjectFile(session, planned)
 configurations/platform/supabase/checks/service-role-key.ts
@@ -3133,10 +3135,10 @@ types/configurations/postgres/layout.ts
     type SqlList  StatementClauses  TableCalls  TableEntry  WrittenLists
 types/configurations/postgres/schema.ts
     type CheckedName  DatabaseFunction  DatabasePolicy  DatabaseRole  ForeignKey  FunctionBody  FunctionDefinition
-    type FunctionGrant  FunctionMove  Location  Migration  MigrationCheck  MigrationRead  MigrationSession
-    type MigrationSnapshot  MigrationStatement  MigrationTransaction  MutableSchema  PublicCallDefaults
-    type RenamedDeclaration  Schema  SchemaAlterations  SchemaState  SearchPathKind  ShapeContext  StatementApplier
-    type TableIndex  UnwrappedExpression  WrittenConstraint
+    type FunctionGrant  FunctionMove  Location  Migration  MigrationCheck  MigrationIssue  MigrationRead
+    type MigrationSession  MigrationSnapshot  MigrationStatement  MigrationTransaction  MutableSchema
+    type PublicCallDefaults  RenamedDeclaration  Schema  SchemaAlterations  SchemaState  SearchPathKind
+    type ShapeContext  StatementApplier  TableIndex  UnwrappedExpression  WrittenConstraint
 types/configurations/shared.ts
     type ConfigBuilder  ConfigOwner  ConfigText  DetectedTableBuilder  GeneratorOutput  GeneratorRun  IgnoreSection
     type IgnoreSyntax  LayoutEdit  PlannedConfig  RuleOptionsRun  SourcedConfig  SqlStatementVisitors
@@ -4686,8 +4688,8 @@ config/configurations/database/postgres/definer-search-path.ts
     value SECURITY_ALTERATIONS
 config/configurations/database/postgres/dependencies.ts
     value BODY_CASES  CALLS  CALL_CASES  CHAIN  COLUMN_TYPES  DEPENDENCY_SQL  DYNAMIC_SQL  EXTENSION_SQL
-    value FORWARD_SQL  JOBS  JOB_LIFETIMES  NESTED_SQL  REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS
-    value TARGET_SQL  UNRESOLVED_COLUMN_TYPES  VISIBLE_SQL
+    value FORWARD_SQL  INVALID_SAVEPOINT  JOBS  JOB_LIFETIMES  NESTED_SQL  REPLACED_SQL  REQUEST_HOOK_SQL
+    value SAVEPOINTS  TALLY  TARGETS  TARGET_SQL  UNRESOLVED_COLUMN_TYPES  VISIBLE_SQL
 config/configurations/database/postgres/dynamic-sql.ts
     value DYNAMIC_SQL_CASES  DYNAMIC_SQL_FINDING
 config/configurations/database/postgres/function-headers.ts
@@ -4735,10 +4737,10 @@ config/configurations/database/postgres/shape.ts
 config/configurations/database/postgres/tables.ts
     value TABLE_FINDING_CASES  TABLE_PASSES  TABLE_REFERENCE_CASES
 config/configurations/database/postgres/test-runs.ts
-    value APP_SEND  CASE_PATH  CASE_REPLACEMENT  CHANGE_ROUTINE  COMMAND_CALLS  FORWARDED_SQL  GUARDED_COMMAND
-    value INCLUDE_FILES  INCLUDE_SQL  INVALID_RUNS  ORDERED_FILES  ORDERED_SETUP  ORDINARY_RUN  OWNER_RUNS
-    value PARTIAL_READS  READY_CASE  REPEATED_SETUP  RETURNED_SQL  SETUP_ONLY  SETUP_PATH  STATEMENT_ROWS
-    value TEMPORARY_SQL  TEMPORARY_TABLES
+    value APP_SEND  CASE_PATH  CASE_REPLACEMENT  CHANGE_ROUTINE  CHILD_RUNS  COMMAND_CALLS  FORWARDED_SQL
+    value GUARDED_COMMAND  INCLUDE_FILES  INCLUDE_SQL  INVALID_RUNS  ORDERED_FILES  ORDERED_SETUP  ORDINARY_RUN
+    value OWNER_RUNS  PARTIAL_READS  READY_CASE  REPEATED_SETUP  RETURNED_SQL  SETUP_ONLY  SETUP_PATH
+    value STATEMENT_ROWS  TEMPORARY_SQL  TEMPORARY_TABLES
 config/configurations/database/postgres/triggers.ts
     value CALL_CYCLE  COLUMN_TRIGGER  CONDITIONAL_FIELDS  CYCLE_PATHS  DEFERRED_TRIGGER  DEFERRED_WRITE
     value DELETE_ACTION  FIELD_TRIGGERS  FOREIGN_WRITES  GUARD_FIELDS  MEDIA_FIELDS  NESTED_WRITE  PRICE_ROUTINES

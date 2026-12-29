@@ -7,15 +7,21 @@ import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { AUTH_HOOK, HOOK_FILE } from '#tests/config/configurations/platform/supabase.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { SETUP_ONLY, SETUP_PATH, OWNER_RUNS } from '#tests/config/configurations/database/postgres/test-runs.ts';
 import { buildDependencyAnalysis } from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 
+import {
+    CHILD_RUNS,
+    SETUP_ONLY,
+    SETUP_PATH,
+    OWNER_RUNS,
+} from '#tests/config/configurations/database/postgres/test-runs.ts';
 import {
     TALLY,
     TARGETS,
     TARGET_SQL,
     FORWARD_SQL,
     DEPENDENCY_SQL,
+    INVALID_SAVEPOINT,
 } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
 test('cancellation discards the partial analysis and a retry shares a finished projection', async () => {
@@ -86,6 +92,58 @@ test.each([
         }
     },
 );
+
+test('one selected check reports the invalid savepoint and migrations keep earlier findings', async () => {
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SETUP_ONLY }),
+            [DEPENDENCY_SQL]: INVALID_SAVEPOINT,
+            [SETUP_PATH]: 'SELECT lost();',
+            [HOOK_FILE]: AUTH_HOOK,
+        },
+        { commit: true },
+    );
+    const migrations = 'postgres/migration-dependencies';
+    const tests = 'postgres/test-dependencies';
+    const hooks = 'supabase/hook-dependencies';
+    const boundary = { file: DEPENDENCY_SQL, rule: 'invalid-input', line: 2, column: 1 };
+    const earlier = { file: DEPENDENCY_SQL, rule: 'missing-object', line: 1 };
+    for (const only of [[migrations], [tests], [hooks], [tests, hooks], [migrations, tests, hooks]]) {
+        const { report } = await runSandboxChecks(sandbox.path, { only: only.toReversed() });
+        const reporter = only[0];
+        expect(report.checks).toHaveLength(only.length);
+        expect(report.checks.find((row) => row.check === reporter)).toMatchObject({
+            status: 'failed',
+            findings: reporter === migrations ? [earlier, boundary] : [boundary],
+        });
+        for (const check of only.slice(1)) {
+            const skipped = report.checks.find((row) => row.check === check);
+            expect(skipped).toMatchObject({ status: 'skipped', findings: [] });
+            expect(skipped?.note).toContain(reporter);
+        }
+    }
+});
+
+test('test runs in a child scope leave an invalid savepoint at the root to the hook check', async () => {
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: CHILD_RUNS }),
+            [DEPENDENCY_SQL]: INVALID_SAVEPOINT,
+            [HOOK_FILE]: AUTH_HOOK,
+            'app/migrations/1_test.sql': TALLY,
+            'app/setup.sql': 'SELECT tally();',
+        },
+        { commit: true },
+    );
+    const only = ['postgres/test-dependencies', 'supabase/hook-dependencies'];
+    const { report } = await runSandboxChecks(sandbox.path, { only });
+    expect(report.checks.find((row) => row.check === only[0])).toMatchObject({ status: 'passed', findings: [] });
+    expect(report.checks.find((row) => row.check === only[1])).toMatchObject({
+        scope: '',
+        status: 'failed',
+        findings: [{ file: DEPENDENCY_SQL, rule: 'invalid-input', line: 2, column: 1 }],
+    });
+});
 
 test.each(['', 'app'])('a blocked migration owner in %j does not silence another owner', async (scope) => {
     const broken = 'CREATE TABLE ;';

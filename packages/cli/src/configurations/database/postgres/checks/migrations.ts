@@ -19,6 +19,7 @@ import { buildDatabaseSchema } from '#cli/configurations/database/postgres/check
 import type {
     Migration,
     MigrationRead,
+    MigrationIssue,
     MigrationCheck,
     MigrationSession,
     MigrationSnapshot,
@@ -161,7 +162,7 @@ export function getMigrationIssue(
     active: readonly PlannedCheck[],
     path: string,
     id: string,
-): { reporter: string; reason: string; findings: CheckFinding[] } | undefined {
+): MigrationIssue | undefined {
     const { findings, order } = read;
     const isSyntax = findings.length > 0;
     if (!isSyntax && (order.length === 0 || !DEPENDENCY_CHECKS.has(id))) return undefined;

@@ -1,21 +1,25 @@
 import { posix } from 'node:path';
-import type { Session } from '#cli/types/tools.ts';
+import { CheckStop } from '#cli/system/errors.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import type { TomlSyntax } from '#cli/types/parsers/formats.ts';
 import { parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
-import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { HOOK_DEPENDENCIES_CHECK } from '#cli/config/configurations/postgres/migrations.ts';
 import { quoteIdentifier } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { DatabaseHook, SupabaseProjectFile } from '#cli/types/configurations/platform.ts';
 import { formatSite } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
+import type { PlannedCheck, CheckFinding, CheckSession, CheckRunOptions } from '#cli/types/engine.ts';
 import { readSupabaseProjectFile } from '#cli/configurations/platform/supabase/checks/project-file.ts';
 import { DEPENDENCY_RULES, HOOK_EXPLANATIONS } from '#cli/config/configurations/postgres/dependencies.ts';
 import type { SqlDeclaration, DependencyState } from '#cli/types/configurations/postgres/dependencies.ts';
 import { hasDatabaseAccess } from '#cli/configurations/database/postgres/checks/dependencies/privileges.ts';
-import { buildDependencyAnalysis } from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 import { HOOK_ROLE, HOOK_TYPE, HOOK_ADDRESS, SUPABASE_PROJECT_FILE } from '#cli/config/configurations/supabase.ts';
+
+import {
+    getReplayIssue,
+    buildDependencyAnalysis,
+} from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 
 function parseHookAddress(value: unknown): DatabaseHook['target'] {
     if (typeof value !== 'string') return undefined;
@@ -124,7 +128,11 @@ function checkDatabaseHook(state: DependencyState, hook: DatabaseHook, file: str
     return [{ ...at, message: `${key} requires function ${name}(${HOOK_TYPE}) returning ${HOOK_TYPE}.${where}` }];
 }
 
-async function checkHookDependencies(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
+async function checkHookDependencies(
+    session: CheckSession,
+    planned: PlannedCheck,
+    options: CheckRunOptions,
+): Promise<CheckFinding[]> {
     const file = posix.join(planned.scope.path, SUPABASE_PROJECT_FILE);
     if (!session.repository.paths.has(file)) return [];
     const parsed = readSupabaseProjectFile(session, planned);
@@ -135,7 +143,11 @@ async function checkHookDependencies(session: Session, planned: PlannedCheck): P
     if (hooks.length === 0) return [];
     const migrations = await readParsedMigrations(session, planned);
     const analysis = await buildDependencyAnalysis(session, planned.scope, migrations);
-    if (analysis.blocked) return analysis.findings.filter((finding) => finding.rule === DEPENDENCY_RULES.input);
+    if (analysis.blocked) {
+        const issue = getReplayIssue(session, options.active ?? [planned], planned.scope.path, analysis);
+        if (issue.reporter === HOOK_DEPENDENCIES_CHECK) return issue.findings;
+        throw new CheckStop('skipped', `${issue.reason} ${issue.reporter} reports where.`);
+    }
     return hooks.flatMap((hook) => checkDatabaseHook(analysis.state, hook, file));
 }
 

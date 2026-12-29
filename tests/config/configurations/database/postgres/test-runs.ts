@@ -129,6 +129,11 @@ test_runs = [
     { name='folder',setup=['harness'] },
     { name='none',setup=[],files=['missing/*.sql','missing/*.sql'] }
 ]`;
+export const CHILD_RUNS = `[[scope]]
+path='app'
+configurations=['postgres']
+[scope.postgres]
+test_runs=[{name='verify',setup=['setup.sql']}]`;
 export const OWNER_RUNS = `[postgres]
 test_runs=[{name='verify',setup=['setup.sql']}]
 [[scope]]
