@@ -70,6 +70,17 @@ test('a creator default for an unrelated role does not grant the hook access', a
     expect(await checkHook(uncertain)).toMatchObject([{ rule: 'needs-evidence' }]);
 });
 
+test('a membership grants execution only when the hook role inherits it', async () => {
+    const role = 'supabase_auth_admin';
+    const membership = `GRANT reader TO ${role}`;
+    const restricted = `${HOOK_DEFAULTS}\nALTER ROLE ${role} NOINHERIT;`;
+    expect(await checkHook(`${HOOK_DEFAULTS}\n${membership} WITH INHERIT FALSE;`)).toMatchObject([
+        { rule: 'hook-access' },
+    ]);
+    expect(await checkHook(`${restricted}\n${membership};`)).toMatchObject([{ rule: 'hook-access' }]);
+    expect(await checkHook(`${restricted}\n${membership} WITH INHERIT TRUE;`)).toStrictEqual([]);
+});
+
 test('disabled, absent and HTTP hooks do not need a database target', async () => {
     for (const project of [
         null,

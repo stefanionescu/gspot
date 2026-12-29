@@ -1,3 +1,4 @@
+import { getRequired } from '#cli/system/tables.ts';
 import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { listWriteEdges } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
 import { formatSite, describeDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
@@ -52,7 +53,8 @@ function listFinishOrder(graph: DependencyGraph): number[] {
         seen.add(id);
         const stack = [{ node: id, index: 0 }];
         while (stack.length > 0) {
-            const next = stack.at(-1)!;
+            const next = stack.at(-1);
+            if (next === undefined) throw new Error('A nonempty traversal stack has no node.');
             const edge = graph.get(next.node)?.[next.index++];
             if (edge === undefined) {
                 finished.push(next.node);
@@ -66,7 +68,7 @@ function listFinishOrder(graph: DependencyGraph): number[] {
     return finished;
 }
 
-function* listComponents(graph: DependencyGraph) {
+function reverseGraph(graph: DependencyGraph) {
     const reverse = new Map<number, number[]>();
     for (const edges of graph.values()) {
         for (const { from, to } of edges) {
@@ -75,18 +77,34 @@ function* listComponents(graph: DependencyGraph) {
             reverse.set(to, entries);
         }
     }
-    const seen = new Set<number>();
-    for (const id of listFinishOrder(graph).reverse()) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const group = new Set([id]);
-        for (const node of group) {
-            for (const from of reverse.get(node) ?? []) {
-                if (seen.has(from)) continue;
-                seen.add(from);
-                group.add(from);
-            }
+    return reverse;
+}
+
+function findComponent(reverse: Map<number, number[]>, seen: Set<number>, id: number) {
+    const group = new Set([id]);
+    const stack = [id];
+    seen.add(id);
+    while (stack.length > 0) {
+        const node = stack.pop();
+        if (node === undefined) break;
+        const parents = reverse.get(node) ?? [];
+        for (const from of parents) {
+            if (seen.has(from)) continue;
+            seen.add(from);
+            stack.push(from);
+            group.add(from);
         }
+    }
+    return group;
+}
+
+function* listComponents(graph: DependencyGraph) {
+    const reverse = reverseGraph(graph);
+    const seen = new Set<number>();
+    const order = listFinishOrder(graph).toReversed();
+    for (const id of order) {
+        if (seen.has(id)) continue;
+        const group = findComponent(reverse, seen, id);
         if (group.size > 1 || graph.get(id)?.some((edge) => edge.to === id) === true) yield group;
     }
 }
@@ -95,10 +113,16 @@ function getCycle(end: DependencyEdge, parents: Map<number, DependencyEdge>): De
     const path = [end];
     let edge = end;
     while (edge.from !== end.to) {
-        edge = parents.get(edge.from)!;
+        edge = getRequired(parents, edge.from, 'cycle predecessor');
         path.push(edge);
     }
-    return path.reverse();
+    return path.toReversed();
+}
+
+function listNeighbors(graph: DependencyGraph, node: number, group: Set<number>, policy: 'proved' | 'all') {
+    const edges = graph.get(node) ?? [];
+    const members = edges.filter((edge) => group.has(edge.to));
+    return policy === 'all' ? members : members.filter((edge) => edge.condition === undefined);
 }
 
 function findReturn(
@@ -109,11 +133,12 @@ function findReturn(
 ): DependencyEdge[] | undefined {
     const queue = [start];
     const parents = new Map<number, DependencyEdge>();
-    for (const node of queue) {
-        for (const edge of graph.get(node) ?? []) {
-            if (!group.has(edge.to) || (policy === 'proved' && edge.condition !== undefined)) continue;
-            if (edge.to === start) return getCycle(edge, parents);
+    for (let index = 0; index < queue.length; index++) {
+        const node = queue[index];
+        if (node === undefined) continue;
+        for (const edge of listNeighbors(graph, node, group, policy)) {
             if (parents.has(edge.to)) continue;
+            if (edge.to === start) return getCycle(edge, parents);
             parents.set(edge.to, edge);
             queue.push(edge.to);
         }
@@ -122,7 +147,7 @@ function findReturn(
 }
 
 function findShortestCycle(graph: DependencyGraph, group: Set<number>): DependencyEdge[] {
-    const starts = [...group].sort((a, b) => a - b);
+    const starts = [...group].toSorted((a, b) => a - b);
     for (const policy of ['proved', 'all'] as const) {
         let shortest: DependencyEdge[] | undefined;
         for (const start of starts) {
@@ -137,16 +162,18 @@ function findShortestCycle(graph: DependencyGraph, group: Set<number>): Dependen
 }
 
 function recordCycle(trace: DependencyTrace, names: Map<number, string>, cycle: DependencyEdge[]): void {
-    const first = cycle[0]!;
-    const path = cycle.map((edge) => names.get(edge.from)!).concat(names.get(first.from)!);
+    const [first] = cycle;
+    if (first === undefined) throw new Error('A cycle needs at least one edge.');
+    const name = getRequired(names, first.from, 'cycle start');
+    const path = [name, ...cycle.map((edge) => getRequired(names, edge.to, 'cycle target'))];
     const target = path.join(' → ');
-    const sites = new Set(cycle.flatMap((edge) => [edge.origin, ...(edge.via ?? [])]).map(formatSite));
+    const sites = new Set(cycle.flatMap((edge) => [edge.origin, ...(edge.via ?? [])]).map((site) => formatSite(site)));
     const condition = cycle.find((edge) => edge.condition !== undefined)?.condition;
     const rule = condition === undefined ? DEPENDENCY_RULES.cycle : DEPENDENCY_RULES.evidence;
     const detail =
         condition === undefined ? 'Break the return path.' : `Test whether this path repeats when ${condition}.`;
     const message = `the path ${target} at ${[...sites].join(' → ')}. ${detail}`;
-    const caller = { id: String(first.from), name: names.get(first.from)! };
+    const caller = { id: String(first.from), name };
     const key = JSON.stringify(cycle.map((edge) => edge.from));
     const previous = trace.cycles.get(key);
     if (previous !== undefined && (previous.rule === DEPENDENCY_RULES.cycle || condition !== undefined)) return;

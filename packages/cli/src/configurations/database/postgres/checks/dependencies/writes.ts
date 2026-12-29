@@ -1,8 +1,9 @@
 import { findValueAt } from '#cli/system/tables.ts';
-import type { SqlOrigin } from '#cli/types/parsers/sql.ts';
+import type { Node, ConstraintsSetStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
-import type {Node, ConstraintsSetStmt} from '@pgsql/types';
-import { getReferentialWrite } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
+import type { SqlOrigin, SqlNodeFields } from '#cli/types/parsers/sql.ts';
+import { listColumnNames } from '#cli/configurations/database/postgres/checks/dependencies/conditions.ts';
+import { canChange, getReferentialWrite } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
 
 import type {
     WriteGuard,
@@ -13,42 +14,49 @@ import type {
     DependencyState,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
-function canChange(write: TableWrite, column: string): boolean {
-    return write.event !== 'UPDATE' || (write.columns.includes(column) && !write.unchanged.includes(column));
-}
-
-function getRowField(node: Node | undefined): string[] {
-    if (node === undefined || !('ColumnRef' in node)) return [];
-    return listNodeFields(node.ColumnRef.fields, 'String').map((field) => field.sval ?? '');
+function comparesRowVersions(expression: SqlNodeFields['A_Expr'], write: TableWrite): boolean {
+    const [left, field] = listColumnNames(expression.lexpr);
+    const [right, column] = listColumnNames(expression.rexpr);
+    if (field === undefined || field !== column || canChange(write, field)) return false;
+    if (left === 'old') return right === 'new';
+    return left === 'new' && right === 'old';
 }
 
 function evaluatePredicate(condition: Node, write: TableWrite): boolean | undefined {
     if ('A_Const' in condition && condition.A_Const.boolval !== undefined)
         return condition.A_Const.boolval.boolval === true;
-    if (!('A_Expr' in condition)) return undefined;
-    const { kind, name, lexpr, rexpr } = condition.A_Expr;
-    const [left, field] = getRowField(lexpr);
-    const [right, column] = getRowField(rexpr);
-    if (field === undefined || field !== column || canChange(write, field)) return undefined;
-    if (!((left === 'old' && right === 'new') || (left === 'new' && right === 'old'))) return undefined;
+    if (!('A_Expr' in condition) || !comparesRowVersions(condition.A_Expr, write)) return undefined;
+    const { kind, name } = condition.A_Expr;
     if (kind === 'AEXPR_NOT_DISTINCT') return true;
     if (kind === 'AEXPR_DISTINCT' || findValueAt(name, [0, 'String', 'sval']) === '<>') return false;
     return undefined;
 }
 
-function getTriggerCondition(trigger: RowTrigger, write: TableWrite): string | false | undefined {
+function matchesWrite(trigger: RowTrigger, write: TableWrite): boolean {
     if (trigger.relation.id !== write.table || trigger.event !== write.event) return false;
-    const { columns, whenClause, row } = trigger.fields;
-    const watched = listNodeFields(columns, 'String');
-    if (watched.length > 0 && !watched.some((field) => write.columns.includes(field.sval ?? ''))) return false;
+    const { columns, row } = trigger.fields;
     if (row === true && write.empty === true) return false;
-    if (whenClause === undefined) return write.condition;
-    const test = evaluatePredicate(whenClause, write);
-    if (test === false) return false;
-    return test === true ? write.condition : `the WHEN predicate of ${trigger.name}`;
+    const watched = listNodeFields(columns, 'String');
+    return watched.length === 0 || watched.some((field) => write.columns.includes(field.sval ?? ''));
 }
 
-function getDeferred(state: DependencyState, trigger: RowTrigger): boolean {
+function getTriggerGuard(trigger: RowTrigger, write: TableWrite): WriteGuard | undefined {
+    if (!matchesWrite(trigger, write)) return undefined;
+    const { whenClause } = trigger.fields;
+    if (whenClause === undefined) return { condition: write.condition };
+    const test = evaluatePredicate(whenClause, write);
+    if (test === false) return undefined;
+    return { condition: test === true ? write.condition : `the WHEN predicate of ${trigger.name}` };
+}
+
+function getChangeGuard(write: TableWrite, guards: WriteGuard[]): WriteGuard | undefined {
+    if (guards.length === 0 || guards.some((guard) => guard.changed === undefined)) return {};
+    const changed = guards.flatMap((guard) => guard.changed ?? []);
+    if (!changed.some((column) => canChange(write, column))) return undefined;
+    return { condition: 'the transition rows contain changed keys' };
+}
+
+function isDeferred(state: DependencyState, trigger: RowTrigger): boolean {
     if (trigger.fields.deferrable !== true) return false;
     return state.deferred.get(trigger.name) ?? state.deferred.get('') ?? trigger.fields.initdeferred === true;
 }
@@ -60,13 +68,16 @@ Revisiting the same assignment through a self reference adds no new event.
 function* listWriteEffects(state: DependencyState, start: TableWrite) {
     const queue: Array<{ write: TableWrite; via: SqlOrigin[] }> = [{ write: start, via: [] }];
     const visited = new Set<string>();
-    for (const { write, via } of queue) {
+    for (let index = 0; index < queue.length; index++) {
+        const effect = queue[index];
+        if (effect === undefined) continue;
+        const { write, via } = effect;
         const key = JSON.stringify([write.table, write.event, write.columns, write.unchanged]);
         if (visited.has(key)) continue;
         visited.add(key);
         for (const trigger of state.triggers.values()) {
-            const condition = getTriggerCondition(trigger, write);
-            if (condition !== false) yield { trigger, condition, write, via };
+            const guard = getTriggerGuard(trigger, write);
+            if (guard !== undefined) yield { trigger, condition: guard.condition, write, via };
         }
         for (const action of state.actions) {
             const child = getReferentialWrite(write, action);
@@ -75,28 +86,59 @@ function* listWriteEffects(state: DependencyState, start: TableWrite) {
     }
 }
 
-function getChangeGuard(write: TableWrite, guards: WriteGuard[]): string | false | undefined {
-    if (guards.length === 0 || guards.some((guard) => guard.changed === undefined)) return undefined;
-    if (!guards.some((guard) => guard.changed!.some((column) => canChange(write, column)))) return false;
-    return 'the transition rows contain changed keys';
-}
-
-export function listWriteEdges(trace: DependencyTrace): DependencyEdge[] {
-    const { state } = trace;
-    const edges: DependencyEdge[] = [];
+function listWriteGuards(state: DependencyState) {
     const guards = new Map<number, WriteGuard[]>(state.writes);
     for (const call of state.calls) {
         const entries = guards.get(call.from) ?? [];
         guards.set(call.from, [...entries, call]);
     }
-    for (const [from, writes] of state.writes) {
+    return guards;
+}
+
+function* listEdgesForWrite(
+    trace: DependencyTrace,
+    guards: Map<number, WriteGuard[]>,
+    from: number,
+    change: TableWrite,
+) {
+    for (const { trigger, condition, write, via } of listWriteEffects(trace.state, change)) {
+        if (isDeferred(trace.state, trigger) && !trace.firing.has(trigger.id)) continue;
+        const test = getChangeGuard(write, guards.get(trigger.id) ?? []);
+        if (test === undefined) continue;
+        yield { from, to: trigger.id, origin: change.origin, via, condition: condition ?? test.condition };
+    }
+}
+
+function listRoutineEffects(state: DependencyState, id: number): Array<TableWrite | number> {
+    const calls = state.calls.filter((call) => call.from === id);
+    const targets = calls.flatMap((call) => (call.to === undefined ? [] : [call.to]));
+    const writes = state.writes.get(id) ?? [];
+    return [...targets, ...writes];
+}
+
+function setConstraintMode(state: DependencyState, setting: ConstraintsSetStmt, names: string[]): void {
+    if (names.length === 0) state.deferred.clear();
+    const selected = names.length === 0 ? [''] : names;
+    for (const name of selected) state.deferred.set(name, setting.deferred === true);
+}
+
+function selectPendingTriggers(trace: DependencyTrace, names: string[]): void {
+    const { state, firing } = trace;
+    for (const id of state.pending) {
+        const trigger = state.triggers.get(String(id));
+        if (trigger === undefined) continue;
+        if (names.length > 0 && !names.includes(trigger.name)) continue;
+        firing.add(id);
+        state.pending.delete(id);
+    }
+}
+
+export function listWriteEdges(trace: DependencyTrace): DependencyEdge[] {
+    const edges: DependencyEdge[] = [];
+    const guards = listWriteGuards(trace.state);
+    for (const [from, writes] of trace.state.writes) {
         for (const change of writes) {
-            for (const { trigger, condition, write, via } of listWriteEffects(state, change)) {
-                if (getDeferred(state, trigger) && !trace.firing.has(trigger.id)) continue;
-                const test = getChangeGuard(write, guards.get(trigger.id) ?? []);
-                if (test === false) continue;
-                edges.push({ from, to: trigger.id, origin: change.origin, via, condition: condition ?? test });
-            }
+            for (const edge of listEdgesForWrite(trace, guards, from, change)) edges.push(edge);
         }
     }
     return edges;
@@ -105,16 +147,17 @@ export function listWriteEdges(trace: DependencyTrace): DependencyEdge[] {
 export function queueEffects(state: DependencyState, source: TableWrite | number): void {
     const queue = [source];
     const seen = new Set<number>();
-    for (const effect of queue) {
+    while (queue.length > 0) {
+        const effect = queue.pop();
+        if (effect === undefined) break;
         if (typeof effect === 'number') {
             if (seen.has(effect)) continue;
             seen.add(effect);
-            for (const call of state.calls) if (call.from === effect && call.to !== undefined) queue.push(call.to);
-            queue.push(...(state.writes.get(effect) ?? []));
+            queue.push(...listRoutineEffects(state, effect));
             continue;
         }
         for (const { trigger } of listWriteEffects(state, effect)) {
-            if (getDeferred(state, trigger)) state.pending.add(trigger.id);
+            if (isDeferred(state, trigger)) state.pending.add(trigger.id);
             else queue.push(trigger.id);
         }
     }
@@ -125,20 +168,12 @@ SET CONSTRAINTS IMMEDIATE runs the selected pending triggers at the statement.
 A commit runs the rest. A savepoint rollback restores the old queue and modes.
 */
 export function flushEffects(trace: DependencyTrace, inspect: () => void, setting?: ConstraintsSetStmt): void {
-    const { state } = trace;
     const names = listNodeFields(setting?.constraints, 'RangeVar').map((field) => field.relname ?? '');
-    const isAll = names.length === 0;
     if (setting !== undefined) {
-        if (isAll) state.deferred.clear();
-        for (const name of isAll ? [''] : names) state.deferred.set(name, setting.deferred === true);
+        setConstraintMode(trace.state, setting, names);
         if (setting.deferred === true) return;
     }
-    for (const id of state.pending) {
-        const trigger = state.triggers.get(String(id));
-        if (trigger === undefined || (!isAll && !names.includes(trigger.name))) continue;
-        trace.firing.add(id);
-        state.pending.delete(id);
-    }
+    selectPendingTriggers(trace, names);
     if (trace.firing.size === 0) return;
     trace.dirty = true;
     inspect();

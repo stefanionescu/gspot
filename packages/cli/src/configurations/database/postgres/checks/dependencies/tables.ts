@@ -20,6 +20,12 @@ import type {
     DependencyState,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
+function getColumnTypes(nodes: Node[] | undefined): Map<string, string> | undefined {
+    if (listNodeFields(nodes, 'TableLikeClause').length > 0) return undefined;
+    const columns = listNodeFields(nodes, 'ColumnDef');
+    return new Map(columns.map((column) => [column.colname ?? '', getTypeName(column.typeName)]));
+}
+
 function addForeignAction(
     context: QueryContext,
     table: SqlDeclaration,
@@ -52,24 +58,38 @@ function renameField(state: DependencyState, table: SqlDeclaration, from: string
     if (type === undefined) return;
     fields.delete(from);
     fields.set(to, type);
-    const rename = (field: string) => (field === from ? to : field);
+    function rename(columns: string[]): string[] {
+        if (!columns.includes(from)) return columns;
+        const changed = [...columns];
+        changed[changed.indexOf(from)] = to;
+        return changed;
+    }
     state.actions = state.actions.map((action) => ({
         ...action,
-        columns: action.child === table.id ? action.columns.map(rename) : action.columns,
-        keys: action.parent === table.id ? action.keys.map(rename) : action.keys,
+        columns: action.child === table.id ? rename(action.columns) : action.columns,
+        keys: action.parent === table.id ? rename(action.keys) : action.keys,
     }));
-    replaceDeclaration(state, { ...table, fields, primary: table.primary?.map(rename) });
+    replaceDeclaration(state, {
+        ...table,
+        fields,
+        primary: table.primary === undefined ? undefined : rename(table.primary),
+    });
 }
 
-function changeColumns(state: DependencyState, table: SqlDeclaration, commands: AlterTableCmd[]): void {
+function setColumn(fields: Map<string, string>, command: AlterTableCmd): void {
+    const { def, name } = command;
+    if (def === undefined || !('ColumnDef' in def)) return;
+    const column = def.ColumnDef.colname ?? name;
+    if (column !== undefined) fields.set(column, getTypeName(def.ColumnDef.typeName));
+}
+
+function changeColumns(state: DependencyState, table: SqlDeclaration, commands: AlterTableCmd[]): SqlDeclaration {
     const fields = new Map(table.fields);
-    for (const { subtype, name, def } of commands) {
+    for (const command of commands) {
+        const { subtype, name } = command;
         if (subtype === 'AT_DropConstraint')
             state.actions = state.actions.filter((action) => action.child !== table.id || action.name !== name);
-        if (def !== undefined && 'ColumnDef' in def) {
-            const column = def.ColumnDef.colname ?? name;
-            if (column !== undefined) fields.set(column, getTypeName(def.ColumnDef.typeName));
-        }
+        setColumn(fields, command);
         if (subtype !== 'AT_DropColumn' || name === undefined) continue;
         fields.delete(name);
         state.actions = state.actions.filter(
@@ -78,7 +98,20 @@ function changeColumns(state: DependencyState, table: SqlDeclaration, commands: 
                 !(action.parent === table.id && action.keys.includes(name)),
         );
     }
-    if (table.fields !== undefined) replaceDeclaration(state, { ...table, fields });
+    if (table.fields === undefined) return table;
+    const updated = { ...table, fields };
+    replaceDeclaration(state, updated);
+    return updated;
+}
+
+function renameTableMember(state: DependencyState, table: SqlDeclaration, statement: SqlStatement<'RenameStmt'>): void {
+    const { renameType, subname, newname } = statement.fields;
+    if (newname === undefined || subname === undefined) return;
+    if (renameType === 'OBJECT_COLUMN') renameField(state, table, subname, newname);
+    if (renameType !== 'OBJECT_TABCONSTRAINT') return;
+    state.actions = state.actions.map((action) =>
+        action.child === table.id && action.name === subname ? { ...action, name: newname } : action,
+    );
 }
 
 function changeRelation(
@@ -94,20 +127,28 @@ function changeRelation(
     const { declaration } = findDependency(buildLookup({ kind: 'relation', name }, origin, context.search), state);
     if (declaration === undefined) return undefined;
     if (statement.kind === 'RenameStmt') {
-        const { renameType, subname, newname } = statement.fields;
-        if (renameType === 'OBJECT_COLUMN' && subname !== undefined && newname !== undefined)
-            renameField(state, declaration, subname, newname);
-        if (renameType === 'OBJECT_TABCONSTRAINT' && newname !== undefined)
-            state.actions = state.actions.map((action) =>
-                action.child === declaration.id && action.name === subname ? { ...action, name: newname } : action,
-            );
+        renameTableMember(state, declaration, statement);
         return undefined;
     }
     const commands = listNodeFields(statement.fields.cmds, 'AlterTableCmd');
-    changeColumns(state, declaration, commands);
+    const table = changeColumns(state, declaration, commands);
     const nodes = commands.flatMap((command) => command.def ?? []);
-    const table = state.declarations.get(declaration.name)!.find((entry) => entry.id === declaration.id)!;
     return { table, nodes };
+}
+
+function getForeignAction(write: TableWrite, action: ForeignAction): string | undefined {
+    if (action.parent !== write.table) return undefined;
+    if (write.event === 'DELETE') return action.constraint.fk_del_action;
+    if (write.event !== 'UPDATE') return undefined;
+    if (action.keys.length === 0 || action.keys.some((key) => canChange(write, key)))
+        return action.constraint.fk_upd_action;
+    return undefined;
+}
+
+export function canChange(write: TableWrite, column: string): boolean {
+    if (write.event !== 'UPDATE') return true;
+    if (!write.columns.includes(column)) return false;
+    return !write.unchanged.includes(column);
 }
 
 /**
@@ -115,17 +156,10 @@ CASCADE, SET NULL and SET DEFAULT can write a referencing row. RESTRICT and
 NO ACTION only check it. An unchanged key does not propagate an update.
 */
 export function getReferentialWrite(write: TableWrite, action: ForeignAction): TableWrite | undefined {
-    if (action.parent !== write.table || write.event === 'INSERT' || write.event === 'TRUNCATE') return undefined;
-    const { constraint, columns, keys, child, origin } = action;
+    const change = getForeignAction(write, action);
+    if (change === undefined || !['c', 'n', 'd'].includes(change)) return undefined;
+    const { constraint, columns, child, origin } = action;
     const isDeleting = write.event === 'DELETE';
-    if (
-        !isDeleting &&
-        keys.length > 0 &&
-        !keys.some((key) => write.columns.includes(key) && !write.unchanged.includes(key))
-    )
-        return undefined;
-    const change = isDeleting ? constraint.fk_del_action : constraint.fk_upd_action;
-    if (change !== 'c' && change !== 'n' && change !== 'd') return undefined;
     const event = change === 'c' && isDeleting ? 'DELETE' : 'UPDATE';
     const subset = listNodeFields(constraint.fk_del_set_cols, 'String').map((field) => field.sval ?? '');
     const targets = isDeleting && subset.length > 0 ? subset : columns;
@@ -147,4 +181,12 @@ export function changeTable(
         if (key.node.contype !== 'CONSTR_FOREIGN') continue;
         addForeignAction(context, change.table, key, listKeyColumns(key.node, key.column));
     }
+}
+
+export function getTableColumns(statement: SqlStatement): Pick<SqlDeclaration, 'fields' | 'primary'> {
+    if (statement.kind !== 'CreateStmt') return { fields: undefined };
+    const nodes = statement.fields.tableElts;
+    const key = listConstraints(nodes).find(({ node }) => node.contype === 'CONSTR_PRIMARY');
+    const primary = key === undefined ? undefined : listKeyColumns(key.node, key.column);
+    return { fields: getColumnTypes(nodes), primary };
 }

@@ -34,10 +34,16 @@ test('a CTE shadows its table, and an insert column list is a write, not a call'
 });
 
 test('TRUNCATE writes each table, while UPDATE reads its source relation', async () => {
-    const {statements,error}=await parseSqlFile('TRUNCATE first_log,second_log; UPDATE first_log SET id=s.id FROM second_log s;',openRunCache(process.cwd()));
+    const { statements, error } = await parseSqlFile(
+        'TRUNCATE first_log,second_log; UPDATE first_log SET id=s.id FROM second_log s;',
+        openRunCache(process.cwd()),
+    );
     expect(error).toBeUndefined();
-    const uses=statements.flatMap(statement=>listSqlUses(statement)).filter(use=>use.kind==='relation');
-    expect(uses.map(({relation,write})=>[relation.relname,write?.event])).toStrictEqual([
-      ['first_log','TRUNCATE'],['second_log','TRUNCATE'],['first_log','UPDATE'],['second_log',undefined],
+    const uses = statements.flatMap((statement) => listSqlUses(statement)).filter((use) => use.kind === 'relation');
+    expect(uses.map(({ relation, write }) => [relation.relname, write?.event])).toStrictEqual([
+        ['first_log', 'TRUNCATE'],
+        ['second_log', 'TRUNCATE'],
+        ['first_log', 'UPDATE'],
+        ['second_log', undefined],
     ]);
 });

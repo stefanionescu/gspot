@@ -7,6 +7,7 @@ import {
     MEDIA_FIELDS,
     FIELD_TRIGGERS,
     TRANSITION_FIELD,
+    CONDITIONAL_FIELDS,
 } from '#tests/config/configurations/database/postgres/triggers.ts';
 
 test('each attachment checks JSON and dynamic SQL against its own row', async () => {
@@ -31,6 +32,15 @@ test('checks literal keys on a known row but requests evidence for arbitrary JSO
     expect(findings.filter((finding) => finding.rule === 'invalid-field')).toHaveLength(2);
     expect(findings.filter((finding) => finding.rule === 'needs-evidence')).toHaveLength(2);
     expect(findings).toHaveLength(4);
+});
+
+test('an event or an earlier return rules out unavailable fields while a reachable read still fails', async () => {
+    expect(await runMigrationCheck(CONDITIONAL_FIELDS)).toStrictEqual([]);
+    const sql = CONDITIONAL_FIELDS.replace("tg_op = 'INSERT' OR", "tg_op = 'UPDATE' OR");
+    const findings = await runMigrationCheck(sql);
+    expect(findings).toMatchObject([{ line: 12, rule: 'invalid-field' }]);
+    expect(findings[0]!.message).toContain('stock_key');
+    expect(findings[0]!.message).toContain('OLD');
 });
 
 test('an event guard limits the available row images on each branch', async () => {

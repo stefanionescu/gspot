@@ -122,7 +122,80 @@ export const HOOK_EXPLANATIONS = {
     [DEPENDENCY_RULES.evidence]: DEPENDENCY_EXPLANATIONS[DEPENDENCY_RULES.evidence],
 } as const satisfies RuleExplanations;
 
+// extensions
+export const PGTAP_FUNCTIONS = {
+    alike: 'function',
+    bag_eq: 'function',
+    finish: 'function',
+    is: 'function',
+    isnt: 'function',
+    lives_ok: 'function',
+    matches: 'function',
+    ok: 'function',
+    plan: 'function',
+    results_eq: 'function',
+    throws_like: 'function',
+    throws_ok: 'function',
+} as const;
+export const EXTENSION_MEMBERS: Readonly<Record<string, Readonly<Record<string, 'function' | 'type' | 'relation'>>>> = {
+    pgtap: PGTAP_FUNCTIONS,
+    pgcrypto: {
+        digest: 'function',
+        crypt: 'function',
+        gen_salt: 'function',
+        gen_random_bytes: 'function',
+        gen_random_uuid: 'function',
+        hmac: 'function',
+        pgp_sym_encrypt: 'function',
+        pgp_sym_decrypt: 'function',
+    },
+    'uuid-ossp': {
+        uuid_generate_v1: 'function',
+        uuid_generate_v4: 'function',
+        uuid_generate_v5: 'function',
+        uuid_ns_url: 'function',
+    },
+    postgis: {
+        geometry: 'type',
+        geography: 'type',
+        st_collect: 'function',
+        st_distance: 'function',
+        st_dwithin: 'function',
+        st_makepoint: 'function',
+        st_setsrid: 'function',
+        st_x: 'function',
+        st_y: 'function',
+        st_asgeojson: 'function',
+        st_intersects: 'function',
+        st_contains: 'function',
+        st_geomfromtext: 'function',
+        st_transform: 'function',
+    },
+    unaccent: { unaccent: 'function' },
+    citext: { citext: 'type' },
+    hstore: { hstore: 'type' },
+    vector: { vector: 'type' },
+    pg_trgm: { similarity: 'function', word_similarity: 'function' },
+    pg_cron: {
+        'cron.schedule': 'function',
+        'cron.schedule_in_database': 'function',
+        'cron.unschedule': 'function',
+        'cron.job': 'relation',
+        'cron.job_run_details': 'relation',
+    },
+    pg_net: {
+        'net.http_post': 'function',
+        'net.http_get': 'function',
+        'net.http_delete': 'function',
+        'net.http_request_queue': 'relation',
+        'net._http_response': 'relation',
+    },
+};
+
 // names and calls
+export const ARGUMENT_COST = { exact: 0, implicit: 1, unknown: 2, polymorphic: 3, variadic: 1 } as const;
+export const ANONYMOUS_JOB_ARGUMENTS = 2;
+export const QUALIFIED_NAME_LENGTH = 2;
 export const SQL_KINDS: Readonly<Record<string, 'relation' | 'type' | 'sequence' | 'schema' | 'extension'>> = {
     OBJECT_TABLE: 'relation',
     OBJECT_VIEW: 'relation',
@@ -137,8 +210,11 @@ export const JOB_FIELDS = ['job_name', 'schedule', 'command', 'database', 'usern
 export const REQUEST_HOOK = 'pgrst.db_pre_request';
 export const SIMPLE_SQL_NAME = /^[a-z_][a-z_0-9$]*$/u;
 export const SQL_NAME_COMPONENT = /"(?:[^"]|"")+"|[\p{L}_][\p{L}\p{N}_$]*/gu;
+export const SQL_GUARD_WORDS = /^(?<start>\^\\s\*|\\m)(?:\((?<choices>\w+(?:\|\w+)+)\)|(?<word>\w+))\\M$/u;
+export const SQL_WORD = /[\p{L}\p{N}_]+/gu;
 export const SQL_INCLUDE = /^\\(?:ir|include_relative)(?:\s+(?<path>\S.*))?$/u;
 export const SQL_RUNTIME_PATH = /(?:^:|\u{60}|:[a-z_]\w*|:'|:")/iu;
 export const SQL_TEST_RUNS_KEY = 'postgres.test_runs';
 export const TRIGGER_FIELD = /\{([_\p{L}][_\p{L}\p{N}$]*)\}/gu;
+export const TRIGGER_TIMING: Readonly<Record<number, string>> = { 2: 'BEFORE', 64: 'INSTEAD OF' };
 export const TRIGGER_EVENTS = { INSERT: 4, DELETE: 8, UPDATE: 16, TRUNCATE: 32 } as const;

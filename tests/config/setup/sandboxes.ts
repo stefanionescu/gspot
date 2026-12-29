@@ -117,11 +117,11 @@ export const SQL_CONSUMER = 'supabase/migrations/2_consumer.sql';
 export const SQL_PROJECT = 'supabase/config.toml';
 export const SQL_CASE = 'tests/helper.pgsql';
 export const SQL_SETUP = 'setup.pgsql';
-export const SQL_HOOK = `[auth.hook.custom_access_token]
+const SQL_HOOK = `[auth.hook.custom_access_token]
 enabled=true
 uri="pg-functions://postgres/accounts/token"
 `;
-export const SQL_FUNCTIONS = `CREATE SCHEMA accounts;
+const SQL_FUNCTIONS = `CREATE SCHEMA accounts;
 CREATE FUNCTION accounts.token(data jsonb) RETURNS jsonb LANGUAGE sql RETURN data;
 GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
 CREATE FUNCTION ready() RETURNS int LANGUAGE sql RETURN 1;`;

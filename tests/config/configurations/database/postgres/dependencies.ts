@@ -23,6 +23,40 @@ export const CALL_CASES = [
     { sql: 'SET search_path="$user"; SELECT rate(1),app.rate(2);', expected: ['needs-evidence'] },
     { sql: 'SELECT pg_catalog.made_up(),auth.uid();', expected: ['missing-object', 'missing-object'] },
     { sql: 'SELECT pg_catalog.lower(42);', expected: ['wrong-signature'] },
+    { sql: 'SELECT random(1, 10), array_ndims(ARRAY[1,2]), pg_get_functiondef(1::regprocedure);', expected: [] },
+    {
+        sql: 'SELECT random(TRUE, FALSE), array_ndims(), pg_get_functiondef(TRUE);',
+        expected: ['wrong-signature', 'wrong-signature', 'wrong-signature'],
+    },
+    { sql: "SELECT jsonb_path_query_array('{}'::jsonb, '$'), starts_with('a','a');", expected: [] },
+    {
+        sql: "SELECT jsonb_path_query_array('{}'::jsonb), starts_with(1,2);",
+        expected: ['wrong-signature', 'wrong-signature'],
+    },
+    {
+        sql: 'CREATE FUNCTION sums(xs bigint[]) RETURNS bigint LANGUAGE sql RETURN 1; SELECT sums(ARRAY[NULL,2]),sums(ARRAY[TRUE]);',
+        expected: ['wrong-signature'],
+    },
+    {
+        sql: 'CREATE FUNCTION passthrough(x anyelement) RETURNS anyelement LANGUAGE sql RETURN x; SELECT rows(passthrough(1));',
+        expected: [],
+    },
+    {
+        sql: 'CREATE TABLE jobs(id int); SELECT j FROM jobs j FOR UPDATE OF j; SELECT * FROM absent x FOR UPDATE OF x;',
+        expected: ['missing-object'],
+    },
+    {
+        sql: 'CREATE TEMP TABLE jobs(id int); SELECT * FROM pg_temp.jobs; SET search_path=public; SELECT * FROM jobs; SELECT * FROM public.jobs;',
+        expected: ['missing-object'],
+    },
+    {
+        sql: 'CREATE FUNCTION pg_temp.only_here() RETURNS int LANGUAGE sql RETURN 1; SET search_path=pg_temp; SELECT only_here(),pg_temp.only_here();',
+        expected: ['missing-object'],
+    },
+    {
+        sql: 'SELECT plan(2); CREATE EXTENSION pgtap; SELECT plan(1),unknown_test();',
+        expected: ['late-object', 'missing-object'],
+    },
     {
         sql: 'CREATE FUNCTION app.choose(x int,y text DEFAULT NULL) RETURNS int LANGUAGE sql RETURN x; CREATE FUNCTION app.choose(x int,z bool DEFAULT NULL) RETURNS int LANGUAGE sql RETURN x; SELECT app.choose(1);',
         expected: ['needs-evidence'],
@@ -41,6 +75,10 @@ SELECT app.first()+app.second()+app.first()+app.first()
 FROM app.events;
 $$;`;
 export const BODY_CASES = [
+    {
+        body: "DO $$ BEGIN CASE 'a' WHEN 'a','b' THEN PERFORM lost(); ELSE NULL; END CASE; END $$;",
+        caller: 'Statement',
+    },
     { body: "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT lost()';", caller: 'public.f()' },
     { body: 'CREATE FUNCTION f() RETURNS int LANGUAGE sql RETURN lost();', caller: 'public.f()' },
     {
@@ -53,7 +91,7 @@ export const BODY_CASES = [
     },
     { body: "DO $$ BEGIN EXECUTE 'SELECT ' || 'lost()'; END $$;", caller: 'Statement' },
     { body: "DO $$ BEGIN EXECUTE format('SELECT %I()', 'lost'); END $$;", caller: 'Statement' },
-    { body: 'CREATE FUNCTION f(p int DEFAULT lost()) RETURNS int LANGUAGE sql RETURN p;', caller: 'public.f()' },
+    { body: 'CREATE FUNCTION f(p int DEFAULT lost()) RETURNS int LANGUAGE sql RETURN p;', caller: 'public.f(int4)' },
     { body: 'CREATE TABLE t(id int DEFAULT lost(), CHECK (id>0));', caller: 'public.t' },
     { body: 'CREATE TABLE t(id int, CHECK (id>lost()));', caller: 'public.t' },
     { body: 'CREATE VIEW report AS SELECT lost();', caller: 'public.report' },

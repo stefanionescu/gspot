@@ -60,7 +60,8 @@ function findGrantTarget(context: QueryContext, step: DependencyStep, target: Sq
 function listGrantTargets(context: QueryContext, step: DependencyStep, grant: GrantStmt): SqlDeclaration[] {
     if (grant.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') return listSchemaRoutines(context.trace.state, grant);
     const declarations: SqlDeclaration[] = [];
-    for (const node of grant.objects ?? []) {
+    const targets = grant.objects ?? [];
+    for (const node of targets) {
         const target = getNodeTarget(node, grant.objtype);
         if (target === undefined) continue;
         const match = findGrantTarget(context, step, target);
@@ -69,12 +70,40 @@ function listGrantTargets(context: QueryContext, step: DependencyStep, grant: Gr
     return declarations;
 }
 
+function getInheritance(options: GrantStmt['objects']): boolean | undefined {
+    const setting = listNodeFields(options, 'DefElem').find((option) => option.defname === 'inherit');
+    if (setting === undefined) return undefined;
+    return findValueAt(setting, ['arg', 'Boolean', 'boolval']) === true;
+}
+
 function changeInheritance(state: DependencyState, role: string | undefined, options: GrantStmt['objects']): void {
     if (role === undefined) return;
-    const setting = listNodeFields(options, 'DefElem').find((option) => option.defname === 'inherit');
-    if (setting === undefined) return;
-    if (findValueAt(setting, ['arg', 'Boolean', 'boolval']) === true) state.noInherit.delete(role);
+    const inherit = getInheritance(options);
+    if (inherit === undefined) return;
+    if (inherit) state.noInherit.delete(role);
     else state.noInherit.add(role);
+}
+
+function changeOwner(context: QueryContext, step: DependencyStep): void {
+    const { statement } = step;
+    if (statement.kind !== 'AlterOwnerStmt' || statement.fields.object === undefined) return;
+    const target = getNodeTarget(statement.fields.object, statement.fields.objectType);
+    if (target === undefined) return;
+    const declaration = findGrantTarget(context, step, target);
+    if (declaration === undefined) return;
+    replaceDeclaration(context.trace.state, { ...declaration, creator: statement.fields.newowner?.rolename });
+}
+
+function applyGrant(context: QueryContext, step: DependencyStep, grant: GrantStmt): void {
+    const { state } = context.trace;
+    const targets = listGrantTargets(context, step, grant);
+    if (!isCallGrant(grant) && !hasUsageGrant(grant)) return;
+    const roles = listNodeFields(grant.grantees, 'RoleSpec').map((role) => getGrantee(state, role) ?? '');
+    for (const declaration of targets) {
+        const access = new Map(declaration.access);
+        for (const role of roles) access.set(role, grant.is_grant === true);
+        replaceDeclaration(state, { ...declaration, access, accessSite: step.origin });
+    }
 }
 
 function getGrantee(state: DependencyState, role: RoleSpec): string | undefined {
@@ -82,40 +111,101 @@ function getGrantee(state: DependencyState, role: RoleSpec): string | undefined 
     return getRole(state, role);
 }
 
+function changeDefaultAccess(state: DependencyState, { action, options }: AlterDefaultPrivilegesStmt): void {
+    if (action === undefined || !isCallGrant(action)) return;
+    const targets = listNodeFields(listDefaultTargets(options, 'roles'), 'RoleSpec');
+    const creators = targets.length === 0 ? [state.role.current] : targets.map((role) => getRole(state, role));
+    const schemas = listNodeFields(listDefaultTargets(options, 'schemas'), 'String').map(({ sval = '' }) => sval);
+    const grantees = listNodeFields(action.grantees, 'RoleSpec').map((role) => getGrantee(state, role) ?? '');
+    if (schemas.length === 0) schemas.push('');
+    for (const creator of creators) {
+        for (const schema of schemas) {
+            const key = JSON.stringify([creator, schema]);
+            const access = new Map(state.defaults.get(key));
+            for (const role of grantees) access.set(role, action.is_grant === true);
+            state.defaults.set(key, access);
+        }
+    }
+}
+
+function changesInheritance(grant: GrantRoleStmt): boolean {
+    if (grant.is_grant === true) return true;
+    if (grant.opt === undefined) return true;
+    return getInheritance(grant.opt) !== undefined;
+}
+
+function changeMembership(state: DependencyState, grant: GrantRoleStmt): void {
+    if (!changesInheritance(grant)) return;
+    const inherit = getInheritance(grant.opt);
+    const roles = listNodeFields(grant.granted_roles, 'AccessPriv').map(({ priv_name = '' }) => priv_name);
+    for (const grantee of listNodeFields(grant.grantee_roles, 'RoleSpec')) {
+        const member = getGrantee(state, grantee) ?? '';
+        const parents = new Set(state.roles.get(member));
+        const isInherited = inherit ?? !state.noInherit.has(member);
+        for (const role of roles) {
+            if (grant.is_grant === true && isInherited) parents.add(role);
+            else parents.delete(role);
+        }
+        state.roles.set(member, parents);
+    }
+}
+
+function hasGrant(declaration: SqlDeclaration, roles: Set<string>): boolean {
+    for (const name of roles) {
+        if (name === '') continue;
+        if (declaration.access.get(name) ?? declaration.creator === name) return true;
+    }
+    return false;
+}
+
+function listInheritedRoles(state: DependencyState, role: string): Set<string> {
+    const queue = [role, PUBLIC_ROLE];
+    const seen = new Set<string>();
+    while (queue.length > 0) {
+        const name = queue.pop();
+        if (name === undefined || seen.has(name)) continue;
+        seen.add(name);
+        const parents = state.roles.get(name);
+        if (parents !== undefined) queue.push(...parents);
+    }
+    return seen;
+}
+
 /**
 Default privileges apply at creation. An explicit grant changes only the declarations
 that exist now, including a grant on every routine of a schema.
 */
 export function applyAccessChange(context: QueryContext, step: DependencyStep): void {
-    const { statement, origin } = step;
+    const { statement } = step;
     const { state } = context.trace;
-    if (statement.kind === 'CreateRoleStmt') changeInheritance(state, statement.fields.role, statement.fields.options);
-    if (statement.kind === 'AlterRoleStmt')
-        changeInheritance(state, statement.fields.role?.rolename, statement.fields.options);
-    if (statement.kind === 'GrantRoleStmt') changeMembership(state, statement.fields);
-    if (
-        statement.kind === 'AlterDefaultPrivilegesStmt' &&
-        statement.fields.action !== undefined &&
-        isCallGrant(statement.fields.action)
-    ) {
-        changeDefaultAccess(state, statement.fields);
-    }
-    if (statement.kind === 'AlterOwnerStmt' && statement.fields.object !== undefined) {
-        const target = getNodeTarget(statement.fields.object, statement.fields.objectType);
-        if (target === undefined) return;
-        const declaration = findGrantTarget(context, step, target);
-        if (declaration !== undefined)
-            replaceDeclaration(state, { ...declaration, creator: statement.fields.newowner?.rolename });
-    }
-    if (statement.kind !== 'GrantStmt') return;
-    const grant = statement.fields;
-    const targets = listGrantTargets(context, step, grant);
-    if (!isCallGrant(grant) && !hasUsageGrant(grant)) return;
-    const roles = listGrantees(state, grant);
-    for (const declaration of targets) {
-        const access = new Map(declaration.access);
-        for (const role of roles) access.set(role, grant.is_grant === true);
-        replaceDeclaration(state, { ...declaration, access, accessSite: origin });
+    switch (statement.kind) {
+        case 'CreateRoleStmt': {
+            changeInheritance(state, statement.fields.role, statement.fields.options);
+            break;
+        }
+        case 'AlterRoleStmt': {
+            changeInheritance(state, statement.fields.role?.rolename, statement.fields.options);
+            break;
+        }
+        case 'GrantRoleStmt': {
+            changeMembership(state, statement.fields);
+            break;
+        }
+        case 'AlterDefaultPrivilegesStmt': {
+            changeDefaultAccess(state, statement.fields);
+            break;
+        }
+        case 'AlterOwnerStmt': {
+            changeOwner(context, step);
+            break;
+        }
+        case 'GrantStmt': {
+            applyGrant(context, step, statement.fields);
+            break;
+        }
+        default: {
+            break;
+        }
     }
 }
 
@@ -123,38 +213,9 @@ export function getRoutineAccess(state: DependencyState, schema: string): Map<st
     const creator = state.role.current;
     const access = new Map(state.defaults.get(JSON.stringify([creator, ''])));
     if (!access.has(PUBLIC_ROLE)) access.set(PUBLIC_ROLE, true);
-    const local = state.defaults.get(JSON.stringify([creator, schema]));
-    for (const [role, granted] of local ?? []) if (granted) access.set(role, true);
+    const local = state.defaults.get(JSON.stringify([creator, schema])) ?? [];
+    for (const [role, granted] of local) if (granted) access.set(role, true);
     return access;
-}
-
-export function changeDefaultAccess(state: DependencyState, { action, options }: AlterDefaultPrivilegesStmt): void {
-    if (action === undefined) return;
-    const targets = listNodeFields(listDefaultTargets(options, 'roles'), 'RoleSpec');
-    const creators = targets.length === 0 ? [state.role.current] : targets.map((role) => getRole(state, role));
-    const schemas = listNodeFields(listDefaultTargets(options, 'schemas'), 'String').map(({ sval = '' }) => sval);
-    const grantees = listNodeFields(action.grantees, 'RoleSpec');
-    for (const creator of creators) {
-        for (const schema of schemas.length === 0 ? [''] : schemas) {
-            const key = JSON.stringify([creator, schema]);
-            const access = new Map(state.defaults.get(key));
-            for (const role of grantees) access.set(getGrantee(state, role) ?? '', action.is_grant === true);
-            state.defaults.set(key, access);
-        }
-    }
-}
-
-export function changeMembership(state: DependencyState, grant: GrantRoleStmt): void {
-    const roles = listNodeFields(grant.granted_roles, 'AccessPriv').map(({ priv_name = '' }) => priv_name);
-    for (const grantee of listNodeFields(grant.grantee_roles, 'RoleSpec')) {
-        const member = getGrantee(state, grantee) ?? '';
-        const parents = new Set(state.roles.get(member));
-        for (const role of roles) {
-            if (grant.is_grant === true) parents.add(role);
-            else parents.delete(role);
-        }
-        state.roles.set(member, parents);
-    }
 }
 
 // A grant to a role without a proven membership path does not grant the hook role access.
@@ -163,24 +224,11 @@ export function hasDatabaseAccess(
     declaration: SqlDeclaration,
     role: string,
 ): boolean | undefined {
-    const seen = new Set<string>([role, PUBLIC_ROLE]);
-    const grants = declaration.access;
-    let isUncertain = grants.get('') === true;
-    for (const name of seen) {
-        if (grants.get(name) === true || declaration.creator === name) return true;
-        if (state.noInherit.has(name)) continue;
-        for (const group of state.roles.get(name) ?? []) {
-            if (group === '') isUncertain = true;
-            else seen.add(group);
-        }
-    }
-    if (declaration.creator === undefined && grants.get(PUBLIC_ROLE) !== true) {
-        for (const defaults of state.defaults.values()) if (defaults.get(role) === true) isUncertain = true;
-    }
+    const roles = listInheritedRoles(state, role);
+    const { access, creator } = declaration;
+    if (hasGrant(declaration, roles)) return true;
+    if (roles.has('') || access.get('') === true) return undefined;
+    if (creator !== undefined || declaration.kind !== 'function') return false;
+    const isUncertain = state.defaults.values().some((defaults) => defaults.get(role) === true);
     return isUncertain ? undefined : false;
-}
-
-export function listGrantees(state: DependencyState, grant: GrantStmt): string[] {
-    const grantees = listNodeFields(grant.grantees, 'RoleSpec');
-    return grantees.map((role) => getGrantee(state, role) ?? '');
 }

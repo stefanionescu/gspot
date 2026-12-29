@@ -24,6 +24,7 @@ import {
     NOT_WHITE_SPACE,
     QUERY_SPACE_RUN,
     EXPRESSION_SELECT,
+    PLPGSQL_CASE_LABEL,
     DISCARDED_QUERY_SHIFT,
     PLPGSQL_FILLING_KINDS,
 } from '#cli/config/parsers/sql.ts';
@@ -92,10 +93,10 @@ SELECT whose keyword takes the columns before it, so a linter reads the expressi
 expression with no room for that keyword on its line is left out.
 */
 function findLintQuery(body: MaskedBody, from: number, source: QuerySource): LintQuery | undefined {
-    const atSource=findSourceStart(body,from,source);
-    if(atSource===undefined)return undefined;
-    const found=atSource+source.shift;
-    const {text}=body;
+    const atSource = findSourceStart(body, from, source);
+    if (atSource === undefined) return undefined;
+    const found = atSource + source.shift;
+    const { text } = body;
     const { fills, names } = source;
     if (source.mode === PARSE_MODES.query) {
         const range = { start: found, end: found + source.text.length };
@@ -167,10 +168,10 @@ function groupQuerySources(
     return groups;
 }
 
-function findSourceStart(body:MaskedBody,from:number,source:QuerySource):number | undefined {
-    if(source.search==='') return undefined;
-    if(source.mode===PARSE_MODES.query) return findQueryStart(body,from,source.search);
-    return findExpressionStart(body,from,source.search);
+function findSourceStart(body: MaskedBody, from: number, source: QuerySource): number | undefined {
+    if (source.search === '') return undefined;
+    if (source.mode === PARSE_MODES.query) return findQueryStart(body, from, source.search);
+    return findExpressionStart(body, from, source.search);
 }
 
 /**
@@ -230,13 +231,23 @@ function maskFunctionBody(text: string, body: SqlText): MaskedBody {
     return { text, body, masked };
 }
 
-function getQueryBranches(parsed:PlpgsqlFunction):Map<PlpgsqlStatement,PlpgsqlQuery['guards']>{
+function getWrittenSource(source: QuerySource): QuerySource {
+    if (source.owner?.kind !== 'case') return source;
+    const label = PLPGSQL_CASE_LABEL.exec(source.text)?.groups?.['label'];
+    if (label === undefined) return source;
+    return { ...source, text: label, search: label };
+}
+
+function getQueryBranches(parsed: PlpgsqlFunction): Map<PlpgsqlStatement, PlpgsqlQuery['guards']> {
     const branches = new Map<PlpgsqlStatement, PlpgsqlQuery['guards']>();
-    function visit(statements: PlpgsqlStatement[], guards: PlpgsqlQuery['guards']): void {
+    function visit(statements: PlpgsqlStatement[], parents: PlpgsqlQuery['guards']): void {
+        let guards = parents;
         for (const statement of statements) {
             branches.set(statement, guards);
             for (const [branch, block] of statement.blocks.entries()) visit(block, [...guards, { statement, branch }]);
             for (const clause of statement.catches) visit(clause.statements, guards);
+            if (statement.kind === 'if' && statement.blocks.some((block) => block.at(-1)?.kind === 'return'))
+                guards = [...guards, { statement, branch: 'after' }];
         }
     }
     visit(parsed.body, []);
@@ -248,27 +259,31 @@ Each expression keeps the branch or loop that controls it. A missing position st
 the list so an analysis can ask for evidence instead of treating an unread query as clean.
 */
 export function listPlpgsqlQueries(text: string, body: SqlText, parsed: PlpgsqlFunction): PlpgsqlQuery[] {
-    const branches=getQueryBranches(parsed);
+    const branches = getQueryBranches(parsed);
     const contents = maskFunctionBody(text, body);
     const lines = listLineStarts(text, body.start, body.start + body.text.length);
-    const queries: PlpgsqlQuery[] = [];
     const ends = new Map<string, number>();
-    const sources=groupQuerySources(parsed,'dependencies').flat();
-    for (const source of sources) {
-            const { owner, variable, search } = source;
-            const from = Math.max(lines[source.line - 1] ?? Infinity, ends.get(search) ?? 0);
-            const found = findSourceStart(contents, from, source);
-            if (found !== undefined) ends.set(search, found + search.length);
-            const query = found === undefined ? undefined : getQueryText(found, source);
-            const target = owner?.kind === 'assign' ? owner.targets[0] : variable;
-            queries.push({
-                source,
-                statement: owner,
-                query,
-                target,
-                guards: owner === undefined ? [] : (branches.get(owner) ?? []),
-            });
-    }
+    const sources = groupQuerySources(parsed, 'dependencies')
+        .flat()
+        .map((source) => getWrittenSource(source));
+    const queries = sources.map((source): PlpgsqlQuery => {
+        const { owner, variable, search } = source;
+        const from = Math.max(lines[source.line - 1] ?? Infinity, ends.get(search) ?? 0);
+        const found = findSourceStart(contents, from, source);
+        let query: SqlText | undefined;
+        if (found !== undefined) {
+            ends.set(search, found + search.length);
+            query = getQueryText(found, source);
+        }
+        const target = owner?.kind === 'assign' ? owner.targets[0] : variable;
+        return {
+            source,
+            statement: owner,
+            query,
+            target,
+            guards: owner === undefined ? [] : (branches.get(owner) ?? []),
+        };
+    });
     return queries.toSorted((left, right) => (left.query?.start ?? Infinity) - (right.query?.start ?? Infinity));
 }
 

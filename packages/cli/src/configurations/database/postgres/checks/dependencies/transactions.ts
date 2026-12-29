@@ -10,8 +10,13 @@ import type {
     TransactionSteps,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
-function beginTransaction(trace: DependencyTrace, start: 'implicit' | 'explicit' | 'chain'): void {
-    const { state } = trace;
+function beginTransaction(trace: DependencyTrace, start: 'implicit' | 'explicit' | 'chain'): string | undefined {
+    const { state, transaction } = trace;
+    if (transaction !== undefined) {
+        if (transaction.start !== 'implicit') return 'A transaction is already open.';
+        transaction.start = start;
+        return undefined;
+    }
     trace.transaction = {
         start,
         before: copyDependencyState(state),
@@ -19,10 +24,12 @@ function beginTransaction(trace: DependencyTrace, start: 'implicit' | 'explicit'
         role: state.role,
         search: state.search,
     };
+    return undefined;
 }
 
 function endTransaction(trace: DependencyTrace, end: 'commit' | 'rollback'): void {
-    const transaction = trace.transaction!;
+    const { transaction } = trace;
+    if (transaction === undefined) throw new Error('No transaction is open.');
     if (end === 'rollback') trace.state = transaction.before;
     else {
         trace.state.search = transaction.search;
@@ -34,7 +41,8 @@ function endTransaction(trace: DependencyTrace, end: 'commit' | 'rollback'): voi
 }
 
 function visitSavepoint(trace: DependencyTrace, fields: TransactionStmt): string | undefined {
-    const transaction = trace.transaction!;
+    const { transaction } = trace;
+    if (transaction === undefined) throw new Error('No transaction is open.');
     const name = fields.savepoint_name;
     if (name === undefined) return 'This transaction statement needs a local savepoint.';
     const { points, role, search } = transaction;
@@ -57,12 +65,7 @@ function visitSavepoint(trace: DependencyTrace, fields: TransactionStmt): string
 
 function changeTransaction(trace: DependencyTrace, fields: TransactionStmt, flush: () => void): string | undefined {
     const { kind, chain } = fields;
-    if (TRANSACTION_STARTS.has(kind)) {
-        if (trace.transaction === undefined) beginTransaction(trace, 'explicit');
-        else if (trace.transaction.start === 'implicit') trace.transaction.start = 'explicit';
-        else return 'A transaction is already open.';
-        return undefined;
-    }
+    if (TRANSACTION_STARTS.has(kind)) return beginTransaction(trace, 'explicit');
     if (trace.transaction === undefined) return 'This statement needs an open transaction.';
     if (!TRANSACTION_ENDS.has(kind)) return visitSavepoint(trace, fields);
     if (kind === 'TRANS_STMT_COMMIT') flush();
@@ -71,9 +74,38 @@ function changeTransaction(trace: DependencyTrace, fields: TransactionStmt, flus
     return undefined;
 }
 
+function finishTransaction(
+    trace: DependencyTrace,
+    policy: 'implicit' | 'explicit',
+    last: DependencyStep,
+    actions: TransactionSteps,
+): void {
+    if (trace.transaction === undefined) return;
+    if (trace.transaction.start === 'explicit' && policy === 'explicit') {
+        actions.stop(last, 'The transaction has no COMMIT or ROLLBACK.');
+        return;
+    }
+    actions.flush();
+    endTransaction(trace, 'commit');
+}
+
+async function replayStep(trace: DependencyTrace, step: DependencyStep, actions: TransactionSteps): Promise<void> {
+    trace.session.cancelSignal?.throwIfAborted();
+    trace.step++;
+    if (step.statement.kind !== 'TransactionStmt') {
+        await actions.apply(step);
+        if (trace.transaction === undefined) actions.flush();
+        return;
+    }
+    actions.inspect(trace);
+    const message = changeTransaction(trace, step.statement.fields, actions.flush);
+    if (message !== undefined) actions.stop(step, message);
+}
+
 export function forgetBody(state: DependencyState, id: number): void {
     state.calls = state.calls.filter((edge) => edge.from !== id);
     state.writes.delete(id);
+    state.invoked.delete(id);
     for (const [name, calls] of state.unbound) {
         const others = calls.filter((edge) => edge.from !== id);
         if (others.length === 0) state.unbound.delete(name);
@@ -100,8 +132,9 @@ export function createDependencyState(scope: Scope): DependencyState {
         jobs: new Map(),
         deferred: new Map(),
         pending: new Set(),
+        invoked: new Set(),
         role: { session: undefined, current: undefined },
-        search: [PUBLIC_SCHEMA],
+        search: isPlatform ? [PUBLIC_SCHEMA, 'extensions'] : [PUBLIC_SCHEMA],
         defaults: new Map(),
         roles: new Map(),
         noInherit: new Set(),
@@ -112,19 +145,24 @@ export function createDependencyState(scope: Scope): DependencyState {
 // Entries are replaced on change. Only the maps and lists of a savepoint or test
 // need their own storage. The parsed statements and unmodified entries stay shared.
 export function copyDependencyState(state: DependencyState): DependencyState {
+    const { calls, actions, role, search } = state;
+    const path = search === null ? null : [...search];
     return {
         ...state,
+        role: { ...role },
+        search: path,
         declarations: new Map(state.declarations),
         extensions: new Map(state.extensions),
         dropped: new Map(state.dropped),
-        calls: [...state.calls],
+        calls: [...calls],
         unbound: new Map(state.unbound),
         writes: new Map(state.writes),
         triggers: new Map(state.triggers),
-        actions: [...state.actions],
+        actions: [...actions],
         jobs: new Map(state.jobs),
         deferred: new Map(state.deferred),
         pending: new Set(state.pending),
+        invoked: new Set(state.invoked),
         defaults: new Map(state.defaults),
         roles: new Map(state.roles),
         noInherit: new Set(state.noInherit),
@@ -141,29 +179,12 @@ export async function replayTransaction(
     policy: 'implicit' | 'explicit',
     actions: TransactionSteps,
 ): Promise<void> {
-    if (steps.length === 0) return;
+    const last = steps.at(-1);
+    if (last === undefined) return;
     if (policy === 'implicit') beginTransaction(trace, 'implicit');
     for (const step of steps) {
-        trace.session.cancelSignal?.throwIfAborted();
-        trace.step++;
-        if (step.statement.kind !== 'TransactionStmt') {
-            await actions.apply(step);
-            if (trace.transaction === undefined) actions.flush();
-            if (trace.blocked) return;
-            continue;
-        }
-        actions.inspect();
-        const message = changeTransaction(trace, step.statement.fields, actions.flush);
-        if (message !== undefined) {
-            actions.stop(step, message);
-            return;
-        }
+        await replayStep(trace, step, actions);
+        if (trace.blocked) return;
     }
-    if (trace.transaction === undefined) return;
-    if (trace.transaction.start === 'explicit' && policy === 'explicit') {
-        actions.stop(steps.at(-1)!, 'The transaction has no COMMIT or ROLLBACK.');
-        return;
-    }
-    actions.flush();
-    endTransaction(trace, 'commit');
+    finishTransaction(trace, policy, last, actions);
 }

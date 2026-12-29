@@ -122,7 +122,7 @@ export const MAX_PERCENTAGE = 100;
 
 // relative path field
 export const RELATIVE_PATH_PATTERN = new RegExp(
-    String.raw`^(?:[^\\:\u0000-\u001f\u007f-\u009f]|\\[()\[\]{}*?!+@,|])+$`,
+    String.raw`^(?!!?(?:/|\.\.(?:/|$)))(?![\s\S]*/\.\.(?:/|$))(?:[^\\:\u0000-\u001f\u007f-\u009f]|\\[()\[\]{}*?!+@,|])+$`,
     'u',
 );
 

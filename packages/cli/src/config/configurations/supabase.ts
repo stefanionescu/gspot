@@ -4,7 +4,8 @@ import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.
 import { BUCKETS_TABLE, SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 
 // auth hooks
-export const HOOK_ADDRESS = /^pg-functions:\/\/(?<database>[\w-]+)\/(?<schema>[\p{L}_][\p{L}\p{N}_$]*)\/(?<name>[\p{L}_][\p{L}\p{N}_$]*)$/u;
+export const HOOK_ADDRESS =
+    /^pg-functions:\/\/(?<database>[\w-]+)\/(?<schema>[\p{L}_][\p{L}\p{N}_$]*)\/(?<name>[\p{L}_][\p{L}\p{N}_$]*)$/u;
 export const HOOK_ROLE = 'supabase_auth_admin';
 export const HOOK_TYPE = 'jsonb';
 
@@ -73,7 +74,7 @@ export const VERIFY_JWT_MESSAGE =
 export const SUPABASE_RULES = { 'gspot/no-unvalidated-json-body': 'error' } as const;
 
 // database objects
-export const SUPABASE_DATABASE_MEMBERS: Readonly<Record<string, number | string>> = {
+export const SUPABASE_DATABASE_MEMBERS: Readonly<Record<string, number | string | readonly number[]>> = {
     'auth.uid': 0,
     'auth.role': 0,
     'auth.jwt': 0,
@@ -92,6 +93,8 @@ export const SUPABASE_DATABASE_MEMBERS: Readonly<Record<string, number | string>
     'storage.allow_only_operation': 1,
     'vault.decrypted_secrets': 'relation',
     'vault.secrets': 'relation',
+    'vault.update_secret': [1, 2, 3, 4, 5],
+    'vault.create_secret': [1, 2, 3, 4],
     'realtime.messages': 'relation',
     auth: 'schema',
     storage: 'schema',

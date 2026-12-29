@@ -1,13 +1,12 @@
+import type { Node } from '@pgsql/types';
 import { findValueAt } from '#cli/system/tables.ts';
-import type {Node} from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
-import type { SqlOrigin, SqlStatement } from '#cli/types/parsers/sql.ts';
-import { EXTENSION_MEMBERS } from '#cli/config/configurations/postgres/builtins.ts';
-import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
+import type { SqlOrigin, SqlStatement, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { PUBLIC_SCHEMA, SEARCH_PATH_SETTING } from '#cli/config/configurations/postgres/schema.ts';
 import { listParameters } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
+import { getTableColumns } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
+import { DEPENDENCY_RULES, EXTENSION_MEMBERS } from '#cli/config/configurations/postgres/dependencies.ts';
 import { getRoutineAccess } from '#cli/configurations/database/postgres/checks/dependencies/privileges.ts';
-import { listKeyColumns, listConstraints } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 
 import {
     forgetBody,
@@ -30,67 +29,16 @@ import {
     describeDeclaration,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import {
-    getSqlName,
     getTypeName,
     getNodeTarget,
     getSearchPath,
     findNameOrigin,
     listIdentifiers,
-    getRelationName,
     quoteIdentifier,
+    getCreatedTarget,
     getRoutineTarget,
+    getDeclarationName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-
-function getColumnTypes(nodes: Node[] | undefined): Map<string, string> | undefined {
-    if (listNodeFields(nodes, 'TableLikeClause').length > 0) return undefined;
-    const columns = listNodeFields(nodes, 'ColumnDef');
-    return new Map(columns.map((column) => [column.colname ?? '', getTypeName(column.typeName)]));
-}
-
-function getDeclaration(statement: SqlStatement): SqlTarget | undefined {
-    switch (statement.kind) {
-        case 'CreateSchemaStmt': {
-            return {
-                kind: 'schema',
-                name: quoteIdentifier(statement.fields.schemaname ?? statement.fields.authrole?.rolename ?? ''),
-            };
-        }
-        case 'CreateFunctionStmt': {
-            return {
-                kind: statement.fields.is_procedure === true ? 'procedure' : 'function',
-                name: getSqlName(statement.fields.funcname),
-            };
-        }
-        case 'CreateStmt': {
-            return { kind: 'relation', name: getRelationName(statement.fields.relation ?? {}) };
-        }
-        case 'CreateTableAsStmt': {
-            return { kind: 'relation', name: getRelationName(statement.fields.into?.rel ?? {}) };
-        }
-        case 'ViewStmt': {
-            return { kind: 'relation', name: getRelationName(statement.fields.view ?? {}) };
-        }
-        case 'CreateSeqStmt': {
-            return { kind: 'sequence', name: getRelationName(statement.fields.sequence ?? {}) };
-        }
-        case 'CompositeTypeStmt': {
-            return { kind: 'type', name: getRelationName(statement.fields.typevar ?? {}) };
-        }
-        case 'CreateDomainStmt': {
-            return { kind: 'type', name: getSqlName(statement.fields.domainname) };
-        }
-        case 'CreateEnumStmt':
-        case 'CreateRangeStmt': {
-            return { kind: 'type', name: getSqlName(statement.fields.typeName) };
-        }
-        case 'CreateExtensionStmt': {
-            return { kind: 'extension', name: statement.fields.extname ?? '' };
-        }
-        default: {
-            return undefined;
-        }
-    }
-}
 
 // A call can acquire a target while its caller is still live. Keep the first
 // missing reference as an observation even after its graph edge is attached.
@@ -118,44 +66,39 @@ function saveDeclaration(context: QueryContext, declaration: SqlDeclaration): vo
     trace.sites.set(declaration.name, sites);
 }
 
+function getExtensionSchema(fields: SqlNodeFields['CreateExtensionStmt'], search: string[] | null): string {
+    const option = listNodeFields(fields.options, 'DefElem').find(({ defname }) => defname === 'schema');
+    const schema = findValueAt(option?.arg, ['String', 'sval']);
+    return quoteIdentifier(typeof schema === 'string' ? schema : (search?.[0] ?? PUBLIC_SCHEMA));
+}
+
 function installExtension(context: QueryContext, step: DependencyStep, declaration: SqlDeclaration): void {
     if (step.statement.kind !== 'CreateExtensionStmt') return;
-    const option = listNodeFields(step.statement.fields.options, 'DefElem').find(({ defname }) => defname === 'schema');
-    const schema = findValueAt(option?.arg, ['String', 'sval']);
-    const folder = quoteIdentifier(typeof schema === 'string' ? schema : (context.search?.[0] ?? PUBLIC_SCHEMA));
-    for (const entry of EXTENSION_MEMBERS[declaration.name] ?? []) {
-        const name = entry.includes('.') ? entry : `${folder}.${entry}`;
-        context.trace.state.extensions.set(name, declaration.name);
+    const schema = getExtensionSchema(step.statement.fields, context.search);
+    const members = EXTENSION_MEMBERS[declaration.name];
+    if (members === undefined) return;
+    for (const [entry, kind] of Object.entries(members)) {
+        const name = entry.includes('.') ? entry : `${schema}.${entry}`;
+        context.trace.state.extensions.set(name, { extension: declaration.name, kind });
         const sites = context.trace.sites.get(name) ?? [];
-        sites.push({ declaration: { ...declaration, name }, step: context.trace.step });
+        sites.push({ declaration: { ...declaration, name, kind }, step: context.trace.step, extension: true });
         context.trace.sites.set(name, sites);
     }
 }
 
-function findPrevious(
-    context: QueryContext,
-    step: DependencyStep,
-    declaration: SqlDeclaration,
-): SqlDeclaration | undefined {
-    const { trace } = context;
-    const previous = trace.state.declarations
-        .get(declaration.name)
-        ?.find(
-            (each) => each.kind === declaration.kind && describeDeclaration(each) === describeDeclaration(declaration),
-        );
-    if (previous === undefined) return undefined;
-    const fields = step.statement.fields;
-    if ('if_not_exists' in fields && fields.if_not_exists) return previous;
-    if (!('replace' in fields && fields.replace)) {
-        const target = describeDeclaration(declaration);
-        reportDependency(context, step.origin, DEPENDENCY_RULES.duplicate, {
-            target,
-            message: `a second definition of ${target}. The first is at ${formatSite(previous.origin)}.`,
-        });
-        return previous;
+function canReplace(context: QueryContext, step: DependencyStep, previous: SqlDeclaration): boolean {
+    const { fields } = step.statement;
+    if ('if_not_exists' in fields && fields.if_not_exists) return false;
+    if ('replace' in fields && fields.replace) {
+        forgetBody(context.trace.state, previous.id);
+        return true;
     }
-    forgetBody(trace.state, previous.id);
-    return undefined;
+    const target = describeDeclaration(previous);
+    reportDependency(context, step.origin, DEPENDENCY_RULES.duplicate, {
+        target,
+        message: `a second definition of ${target}. The first is at ${formatSite(previous.origin)}.`,
+    });
+    return false;
 }
 
 function removeDeclaration(state: DependencyState, declaration: SqlDeclaration, origin: SqlOrigin): void {
@@ -173,63 +116,105 @@ function renameDeclaration(
     origin: SqlOrigin,
 ): void {
     const schema = next.schema ?? declaration.schema;
-    const base = next.name ?? listIdentifiers(declaration.name).at(-1)!;
+    const base = next.name ?? listIdentifiers(declaration.name).at(-1);
+    if (base === undefined) return;
     const name =
         declaration.kind === 'schema' ? quoteIdentifier(base) : `${quoteIdentifier(schema)}.${quoteIdentifier(base)}`;
     removeDeclaration(context.trace.state, declaration, origin);
     saveDeclaration(context, { ...declaration, name, schema, origin });
 }
 
-function changeNames(context: QueryContext, step: DependencyStep): void {
-    const { statement, origin } = step;
+function renameSchema(context: QueryContext, origin: SqlOrigin, previous: string, name: string): void {
+    const entries = context.trace.state.declarations
+        .values()
+        .flatMap((group) => group)
+        .toArray();
+    for (const entry of entries) {
+        if (entry.kind === 'schema' && entry.name === quoteIdentifier(previous))
+            renameDeclaration(context, entry, { name }, origin);
+        else if (entry.schema === previous) renameDeclaration(context, entry, { schema: name }, origin);
+    }
+}
+
+function changeNames(context: QueryContext, { statement, origin }: DependencyStep): void {
     if (statement.kind !== 'RenameStmt' && statement.kind !== 'AlterObjectSchemaStmt') return;
     const kind = statement.kind === 'RenameStmt' ? statement.fields.renameType : statement.fields.objectType;
-    const { relation, object: declaration } = statement.fields;
-    const next =
-        statement.kind === 'RenameStmt' ? { name: statement.fields.newname } : { schema: statement.fields.newschema };
-    const target = getNodeTarget(declaration === undefined ? { RangeVar: relation ?? {} } : declaration, kind);
-    const { state } = context.trace;
     if (kind === 'OBJECT_SCHEMA' && statement.kind === 'RenameStmt') {
-        const previous = statement.fields.subname;
-        for (const entry of [...state.declarations.values()].flat()) {
-            if (entry.kind === 'schema' && entry.name === quoteIdentifier(previous ?? ''))
-                renameDeclaration(context, entry, next, origin);
-            else if (entry.schema === previous) renameDeclaration(context, entry, { schema: next.name }, origin);
-        }
+        const { subname, newname } = statement.fields;
+        if (subname !== undefined && newname !== undefined) renameSchema(context, origin, subname, newname);
         return;
     }
+    moveTarget(context, statement, origin, kind);
+}
+
+function moveTarget(
+    context: QueryContext,
+    statement: SqlStatement<'RenameStmt' | 'AlterObjectSchemaStmt'>,
+    origin: SqlOrigin,
+    kind: string | undefined,
+): void {
+    const { relation, object: subject } = statement.fields;
+    const node = subject ?? (relation === undefined ? undefined : { RangeVar: relation });
+    if (node === undefined) return;
+    const target = getNodeTarget(node, kind);
     if (target === undefined) return;
-    const result = checkLookup(context, buildLookup(target, origin, context.search));
-    if (result.declaration !== undefined) renameDeclaration(context, result.declaration, next, origin);
+    const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
+    if (declaration === undefined) return;
+    const next =
+        statement.kind === 'RenameStmt' ? { name: statement.fields.newname } : { schema: statement.fields.newschema };
+    renameDeclaration(context, declaration, next, origin);
+}
+
+function removeDependents(state: DependencyState, declaration: SqlDeclaration): void {
+    state.actions = state.actions.filter(
+        (action) => action.child !== declaration.id && action.parent !== declaration.id,
+    );
+    for (const [key, trigger] of state.triggers) {
+        if (trigger.routine !== declaration.id && trigger.relation.id !== declaration.id) continue;
+        state.triggers.delete(key);
+        state.pending.delete(trigger.id);
+        forgetBody(state, trigger.id);
+    }
+    if (declaration.kind !== 'extension') return;
+    for (const [name, member] of state.extensions)
+        if (member.extension === declaration.name) state.extensions.delete(name);
 }
 
 function dropDeclaration(context: QueryContext, declaration: SqlDeclaration, origin: SqlOrigin): void {
     const { state } = context.trace;
     removeDeclaration(state, declaration, origin);
     forgetBody(state, declaration.id);
-    state.actions = state.actions.filter(
-        (action) => action.child !== declaration.id && action.parent !== declaration.id,
-    );
-    for (const [key, trigger] of state.triggers) {
-        if (trigger.routine === declaration.id || trigger.relation.id === declaration.id) state.triggers.delete(key);
-    }
-    if (declaration.kind === 'extension') {
-        for (const [name, extension] of state.extensions)
-            if (extension === declaration.name) state.extensions.delete(name);
-    }
+    removeDependents(state, declaration);
     if (declaration.kind !== 'schema') return;
-    for (const entry of [...state.declarations.values()].flat()) {
-        if (quoteIdentifier(entry.schema) === declaration.name) dropDeclaration(context, entry, origin);
-    }
+    const members = state.declarations
+        .values()
+        .flatMap((group) => group)
+        .filter((entry) => quoteIdentifier(entry.schema) === declaration.name)
+        .toArray();
+    for (const member of members) dropDeclaration(context, member, origin);
 }
 
-export function getPrimaryColumns(nodes: Node[] | undefined): string[] | undefined {
-    const primary = listConstraints(nodes).find(({ node }) => node.contype === 'CONSTR_PRIMARY');
-    return primary === undefined ? undefined : listKeyColumns(primary.node, primary.column);
+function findPrevious(
+    state: DependencyState,
+    target: SqlTarget,
+    parameters: SqlDeclaration['parameters'],
+): SqlDeclaration | undefined {
+    const entries = state.declarations.get(target.name);
+    if (entries === undefined) return undefined;
+    return entries.find(
+        (each) =>
+            each.kind === target.kind &&
+            each.parameters.length === parameters.length &&
+            each.parameters.every((param, index) => param.type === parameters[index]?.type),
+    );
 }
 
-export function getRoutinePath(options: Node[] | undefined, search: string[] | null): string[] | null | undefined {
-    let path: string[] | null | undefined;
+function getRoutinePath(
+    options: Node[] | undefined,
+    search: string[] | null,
+    previous?: string[] | null,
+): string[] | null | undefined {
+    let path = previous;
     for (const option of listNodeFields(options, 'DefElem')) {
         const setting =
             option.arg !== undefined && 'VariableSetStmt' in option.arg ? option.arg.VariableSetStmt : undefined;
@@ -241,30 +226,54 @@ export function getRoutinePath(options: Node[] | undefined, search: string[] | n
     return path;
 }
 
+function getRoutineProperties(
+    statement: SqlStatement,
+    context: QueryContext,
+    schema: string,
+    previous: SqlDeclaration | undefined,
+) {
+    const { state } = context.trace;
+    const owner = previous === undefined ? state.role.current : previous.creator;
+    const rights = { creator: owner, accessSite: previous?.accessSite };
+    if (statement.kind !== 'CreateFunctionStmt')
+        return { ...rights, access: previous?.access ?? new Map<string, boolean>() };
+    const { returnType, options } = statement.fields;
+    return {
+        ...rights,
+        access: previous?.access ?? getRoutineAccess(state, schema),
+        returns: getTypeName(returnType),
+        search: getRoutinePath(options, context.search),
+    };
+}
+
+function alterRoutine(
+    context: QueryContext,
+    origin: SqlOrigin,
+    { func, objtype, actions }: SqlNodeFields['AlterFunctionStmt'],
+): void {
+    if (func === undefined) return;
+    const target = getRoutineTarget(func, objtype);
+    const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
+    if (declaration === undefined) return;
+    const search = getRoutinePath(actions, context.search, declaration.search);
+    if (search !== declaration.search) replaceDeclaration(context.trace.state, { ...declaration, search });
+}
+
 export function declareSql(
     context: QueryContext,
     step: DependencyStep,
     body?: RoutineBody,
 ): SqlDeclaration | undefined {
     const { statement, origin } = step;
-    const target = getDeclaration(statement);
+    const target = getCreatedTarget(statement);
     if (target === undefined) return undefined;
     const { trace, search } = context;
     const { state } = trace;
-    const isGlobal = target.kind === 'schema' || target.kind === 'extension';
-    const identifiers = listIdentifiers(target.name);
-    const schema = isGlobal ? '' : (identifiers.at(-2) ?? search?.[0] ?? PUBLIC_SCHEMA);
-    const name = isGlobal || identifiers.length > 1 ? target.name : `${quoteIdentifier(schema)}.${target.name}`;
-    const routine = statement.kind === 'CreateFunctionStmt' ? statement : undefined;
-    const parameters = routine === undefined ? [] : listParameters(routine);
-    const previous = state.declarations
-        .get(name)
-        ?.find(
-            (each) =>
-                each.kind === target.kind &&
-                each.parameters.length === parameters.length &&
-                each.parameters.every((parameter, index) => parameter.type === parameters[index]?.type),
-        );
+    const { name, schema } = getDeclarationName(target, search);
+    const parameters = statement.kind === 'CreateFunctionStmt' ? listParameters(statement) : [];
+    const previous = findPrevious(state, { ...target, name }, parameters);
+    if (previous !== undefined && !canReplace(context, step, previous)) return undefined;
+    const properties = getRoutineProperties(statement, context, schema, previous);
     const declaration: SqlDeclaration = {
         name,
         schema,
@@ -272,16 +281,10 @@ export function declareSql(
         origin,
         id: previous?.id ?? trace.nextId++,
         parameters,
-        returns: getTypeName(routine?.fields.returnType),
         body,
-        creator: previous === undefined ? state.role.current : previous.creator,
-        primary: statement.kind === 'CreateStmt' ? getPrimaryColumns(statement.fields.tableElts) : undefined,
-        fields: statement.kind === 'CreateStmt' ? getColumnTypes(statement.fields.tableElts) : undefined,
-        search: getRoutinePath(routine?.fields.options, search),
-        access: previous?.access ?? (routine === undefined ? new Map() : getRoutineAccess(state, schema)),
-        accessSite: previous?.accessSite,
+        ...getTableColumns(statement),
+        ...properties,
     };
-    if (previous !== undefined && findPrevious(context, step, declaration) !== undefined) return undefined;
     saveDeclaration(context, declaration);
     installExtension(context, step, declaration);
     return declaration;
@@ -289,29 +292,20 @@ export function declareSql(
 
 export function changeDeclarations(context: QueryContext, step: DependencyStep): void {
     const { statement, origin } = step;
-    if (statement.kind === 'AlterFunctionStmt' && statement.fields.func !== undefined) {
-        const target = getRoutineTarget(statement.fields.func, statement.fields.objtype);
-        const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
-        if (declaration !== undefined) {
-            const search = getRoutinePath(statement.fields.actions, context.search);
-            if (
-                search !== undefined ||
-                statement.fields.actions?.some((entry) => 'DefElem' in entry && entry.DefElem.defname === 'set')
-            )
-                replaceDeclaration(context.trace.state, { ...declaration, search });
-        }
+    if (statement.kind === 'AlterFunctionStmt') {
+        alterRoutine(context, origin, statement.fields);
+        return;
     }
     if (statement.kind !== 'DropStmt') {
         changeNames(context, step);
         return;
     }
-    const { objects: declarations, removeType, missing_ok: optional } = statement.fields;
-    for (const node of declarations ?? []) {
-        const target = getNodeTarget(node, removeType);
+    const { objects: targets = [], removeType: kind, missing_ok: optional } = statement.fields;
+    for (const node of targets) {
+        const target = getNodeTarget(node, kind);
         if (target === undefined) continue;
         const lookup = buildLookup(target, findNameOrigin(step, target.name), context.search);
-        const { declaration } =
-            optional === true ? findDependency(lookup, context.trace.state) : checkLookup(context, lookup);
-        if (declaration !== undefined) dropDeclaration(context, declaration, origin);
+        const result = optional === true ? findDependency(lookup, context.trace.state) : checkLookup(context, lookup);
+        if (result.declaration !== undefined) dropDeclaration(context, result.declaration, origin);
     }
 }

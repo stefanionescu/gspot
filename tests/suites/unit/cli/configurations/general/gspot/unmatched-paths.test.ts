@@ -229,6 +229,12 @@ test('the SQL reader leaves only the reported selectors to gspot/unmatched-paths
     const { report } = await runSandboxChecks(sandbox.path, { only });
     expect(report.checks).toMatchObject([
         {
+            check: only[1],
+            scope: '',
+            status: 'failed',
+            findings: [{ file: 'gspot.toml', line: 6, rule: 'invalid-input' }],
+        },
+        {
             check: only[0],
             scope: '',
             status: 'failed',
@@ -238,12 +244,6 @@ test('the SQL reader leaves only the reported selectors to gspot/unmatched-paths
                 { file: 'gspot.toml', line: 7, rule: 'unmatched-path' },
             ],
         },
-        {
-            check: only[1],
-            scope: '',
-            status: 'failed',
-            findings: [{ file: 'gspot.toml', line: 6, rule: 'invalid-input' }],
-        },
     ]);
-    expect(report.checks[1]!.findings[0]!.message).toContain('harness');
+    expect(report.checks[0]!.findings[0]!.message).toContain('harness');
 });

@@ -33,6 +33,21 @@ export const PUBLISHED_SCHEMA_CASES = [
     { name: 'an empty SQL run list', input: { postgres: { test_runs: [] } }, valid: false },
     { name: 'an empty SQL run name', input: { postgres: { test_runs: [{ ...sqlRun, name: '' }] } }, valid: false },
     {
+        name: 'a run without inputs',
+        input: { postgres: { test_runs: [{ ...sqlRun, setup: [] }] } },
+        valid: false,
+    },
+    {
+        name: 'a case glob that leaves the owner',
+        input: { postgres: { test_runs: [{ ...sqlRun, files: ['fixtures/../../*.sql'] }] } },
+        valid: false,
+    },
+    {
+        name: 'an absolute exclusion in SQL cases',
+        input: { postgres: { test_runs: [{ ...sqlRun, files: ['!/tmp/*'] }] } },
+        valid: false,
+    },
+    {
         name: 'a run without setup',
         input: { postgres: { test_runs: [{ name: 'ordinary', files: ['*.sql'] }] } },
         valid: false,

@@ -37,7 +37,7 @@ export type PlpgsqlVariable = {
 
 // The text of one expression of a statement, how the parser reads it (a query, an expression, or an assignment), and the
 // line where its part of the statement starts.
-export type PlpgsqlSource = { assignment?: string; text: string; mode: number; line: number };
+type PlpgsqlSource = { assignment?: string; text: string; mode: number; line: number };
 
 export type PlpgsqlCatch = { conditions: string[]; line: number; statements: PlpgsqlStatement[] };
 
@@ -101,11 +101,17 @@ export type LintQuery = SqlText & {
 
 export type MatchedToken = Omit<SqlToken, 'start'>;
 
+export type RelationSources = {
+    aliases: Map<string, SqlNodeFields['RangeVar']>;
+    rows: Map<string, SqlNodeFields['RangeSubselect']>;
+};
+
 export type RelationScope = {
     outer: ReadonlySet<string>;
     visible: ReadonlySet<string>;
     tables: ReadonlySet<string>;
     aliases: ReadonlyMap<string, SqlNodeFields['RangeVar']>;
+    rows: ReadonlyMap<string, SqlNodeFields['RangeSubselect']>;
 };
 
 export type QueryNode = { kind: string; fields: Record<string, unknown> };
@@ -122,12 +128,13 @@ export type SqlUse = { location: number; scope: RelationScope } & (
 export type SqlOrigin = { file: string; text: string; offset: number; via?: readonly string[] };
 export type SqlCommand = { text: string; origin: (offset: number) => SqlOrigin };
 export type SqlSource = SqlCommand & { offset: (location: number | undefined) => number };
-export type SqlValue = SqlCommand | { elements: SqlCommand[]; lower: number } | null;
-export type SqlValues = ReadonlyMap<string, SqlValue>;
+export type SqlScalar = SqlCommand | { unknown: SqlOrigin };
+export type SqlValue = SqlScalar | { elements: SqlScalar[]; lower: number } | null;
+export type SqlValues = ReadonlyMap<string | SqlNodeFields['FuncCall'], SqlValue>;
 export type PlpgsqlQuery = {
     statement?: PlpgsqlStatement | undefined;
     source: QuerySource;
     target?: string | undefined;
     query?: SqlText | undefined;
-    guards: ReadonlyArray<{ statement: PlpgsqlStatement; branch: number }>;
+    guards: ReadonlyArray<{ statement: PlpgsqlStatement; branch: number | 'after' }>;
 };

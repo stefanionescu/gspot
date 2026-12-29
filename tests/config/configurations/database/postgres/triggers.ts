@@ -23,6 +23,24 @@ BEGIN
     RETURN NULL;
 END $$;
 CREATE TRIGGER watch AFTER INSERT OR DELETE OR UPDATE ON entries FOR EACH ROW EXECUTE FUNCTION check_event();`;
+export const CONDITIONAL_FIELDS = `CREATE TABLE products(id int);
+CREATE TABLE stock(product_id int);
+CREATE FUNCTION check_product() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE entry int;
+BEGIN
+    IF tg_table_name IN ('products', 'archive') THEN
+        IF tg_op = 'UPDATE' AND old.id <> new.id THEN RETURN NULL; END IF;
+        RETURN new;
+    ELSIF new.product_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+    IF tg_op = 'INSERT' OR old.product_id <> new.product_id THEN
+        SELECT p.id INTO entry FROM products p WHERE p.id=new.product_id AND entry IS NULL;
+    END IF;
+    RETURN new;
+END $$;
+CREATE TRIGGER products_key BEFORE INSERT OR UPDATE ON products FOR EACH ROW EXECUTE FUNCTION check_product();
+CREATE TRIGGER stock_key BEFORE INSERT OR UPDATE ON stock FOR EACH ROW EXECUTE FUNCTION check_product();`;
 export const MEDIA_FIELDS = `CREATE TABLE config(max_count int);
 CREATE TABLE files(id int,avatar text,video text);
 CREATE FUNCTION verify() RETURNS trigger LANGUAGE plpgsql AS $$

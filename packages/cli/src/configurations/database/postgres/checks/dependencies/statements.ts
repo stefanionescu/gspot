@@ -3,32 +3,37 @@ import { walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
 import { listSqlUses } from '#cli/parsers/code/sql/references.ts';
 import type { SqlUse, SqlOrigin, SqlStatement, RelationScope } from '#cli/types/parsers/sql.ts';
 import { queueEffects } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
-import { listCallArguments } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 import { listJobUses } from '#cli/configurations/database/postgres/checks/dependencies/registrations.ts';
+import { getSqlName, getRelationName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { listInactiveFields } from '#cli/configurations/database/postgres/checks/dependencies/conditions.ts';
 
 import {
-    checkSqlCommand,
-    checkSqlArguments,
-} from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
+    getArgumentValues,
+    listCallArguments,
+} from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 import {
-    getSqlName,
-    getRelationName,
-    quoteIdentifier,
-} from '#cli/configurations/database/postgres/checks/schema/names.ts';
+    checkSqlCommand,
+    getRoutineContext,
+    checkRoutineQueries,
+} from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
 import {
     buildLookup,
     checkLookup,
+    findDependency,
     requestEvidence,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import {
-    findRow,
+    getCallContext,
     checkJsonField,
+    listArgumentRows,
     checkTriggerField,
 } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
 import type {
     SqlMatch,
     SqlLookup,
     RoutineCall,
+    RoutineBody,
+    SqlArgument,
     QueryContext,
     SqlDeclaration,
 } from '#cli/types/configurations/postgres/dependencies.ts';
@@ -39,17 +44,19 @@ function getWriter(context: QueryContext): number | undefined {
     return undefined;
 }
 
-function checkRecursion(context: QueryContext, lookup: SqlLookup): void {
+function hasExit(context: QueryContext): boolean {
     const parsed = context.caller.routine?.body?.parsed;
-    const statements = walkStatements(parsed?.body ?? []).toArray();
-    const steps = new Set(
-        lookup.target.args?.map((arg) => findValueAt(arg.node, ['A_Expr', 'name', 0, 'String', 'sval'])),
-    );
-    const isStop = statements.some(
+    const statements = walkStatements(parsed?.body ?? []);
+    return statements.some(
         (statement) =>
             statement.kind === 'if' &&
             statement.children.some((child) => child.kind === 'return' || child.kind === 'exit'),
     );
+}
+
+function checkRecursion(context: QueryContext, lookup: SqlLookup): void {
+    const { args = [] } = lookup.target;
+    const steps = new Set(args.map((arg) => findValueAt(arg.node, ['A_Expr', 'name', 0, 'String', 'sval'])));
     const message = [
         steps.has('+')
             ? 'Test that the increasing argument reaches its last value.'
@@ -57,7 +64,9 @@ function checkRecursion(context: QueryContext, lookup: SqlLookup): void {
         steps.has('-')
             ? 'Check the final decrement and exhausted input.'
             : 'Verify a decreasing bound for each repeated call.',
-        isStop ? 'Run the stopping branch at the boundary.' : 'Show the stopping case and test it at the boundary.',
+        hasExit(context)
+            ? 'Run the stopping branch at the boundary.'
+            : 'Show the stopping case and test it at the boundary.',
     ];
     requestEvidence(context, lookup.origin, `Direct recursion in ${lookup.target.name}. ${message.join(' ')}`);
 }
@@ -76,6 +85,12 @@ function recordCall(context: QueryContext, lookup: SqlLookup, match: SqlMatch): 
         return;
     }
     const call: RoutineCall = { from, to, lookup, condition, changed };
+    saveCall(context, call, match);
+}
+
+function saveCall(context: QueryContext, call: RoutineCall, match: SqlMatch): void {
+    const { state } = context.trace;
+    const { to, lookup } = call;
     if (to !== undefined) state.calls.push(call);
     else if (match.status === 'missing' || match.status === 'wrong') {
         for (const name of lookup.names) {
@@ -85,21 +100,44 @@ function recordCall(context: QueryContext, lookup: SqlLookup, match: SqlMatch): 
     }
 }
 
-function getCallContext(context: QueryContext, scope: RelationScope, origin: SqlOrigin): QueryContext {
-    if (scope.aliases.size === 0) return context;
-    const variables = new Map(context.variables);
-    for (const alias of scope.aliases.keys()) {
-        if (!scope.visible.has(alias)) continue;
-        const row = findRow(context, scope, alias, origin);
-        if (row === undefined) continue;
-        variables.set(quoteIdentifier(alias), row.name);
-        for (const [column, type] of row.fields ?? []) {
-            const field = quoteIdentifier(column);
-            variables.set(`${quoteIdentifier(alias)}.${field}`, type);
-            if (scope.aliases.size === 1 && !variables.has(field)) variables.set(field, type);
-        }
+/**
+Only a helper that actually executes text can make a quoted argument a SQL dependency.
+The routine's dynamic statements choose which parameters to expand and in what order.
+*/
+async function checkRoutineCall(
+    context: QueryContext,
+    declaration: SqlDeclaration,
+    args: SqlArgument[],
+    scope: RelationScope,
+): Promise<void> {
+    const { trace } = context;
+    const { body } = declaration;
+    if (body === undefined || trace.running.has(declaration.id) || !trace.state.invoked.has(declaration.id)) return;
+    if (context.mode === 'body' && context.caller.routine !== undefined) {
+        trace.state.invoked.add(context.caller.routine.id);
+        if (body.dynamic !== true) return;
     }
-    return { ...context, variables };
+    const rows = listArgumentRows(context, scope, args);
+    for (const row of rows) await checkArguments(row, declaration, args, body);
+}
+
+async function checkArguments(
+    context: QueryContext,
+    declaration: SqlDeclaration,
+    args: SqlArgument[],
+    body: RoutineBody,
+): Promise<void> {
+    if (context.mode === 'body' && args.length === 0) return;
+    const { trace } = context;
+    const callee = getRoutineContext(context, declaration);
+    callee.values = getArgumentValues(context, declaration.parameters, args);
+    trace.running.add(declaration.id);
+    const caller = { ...context.caller, name: `${context.caller.name} through ${callee.caller.name}` };
+    try {
+        await checkRoutineQueries({ ...callee, caller, callee: callee.caller, mode: 'helper' }, body);
+    } finally {
+        trace.running.delete(declaration.id);
+    }
 }
 
 async function checkCall(
@@ -117,21 +155,39 @@ async function checkCall(
     const name = getSqlName(call.funcname);
     const args = listCallArguments(call, getCallContext(context, scope, origin));
     const lookup = buildLookup({ kind, name, args }, origin, context.search);
-    const result = checkLookup(context, lookup);
-    recordCall(context, lookup, result);
+    const result =
+        context.mode === 'helper' ? findDependency(lookup, context.trace.state) : checkLookup(context, lookup);
+    if (context.mode !== 'helper') recordCall(context, lookup, result);
     if (result.declaration !== undefined && context.mode !== 'job')
-        await checkSqlArguments(context, result.declaration, args);
+        await checkRoutineCall(context, result.declaration, args, scope);
+}
+
+function isTransitionTable(context: QueryContext, use: Extract<SqlUse, { kind: 'relation' }>): boolean {
+    const { relation } = use;
+    if (relation.schemaname !== undefined) return false;
+    if (context.caller.trigger?.transitions.has(relation.relname ?? '') === true) return true;
+    return context.mode === 'body' && context.caller.routine?.returns === 'trigger';
+}
+
+function deferTable(context: QueryContext, lookup: SqlLookup): boolean {
+    const { trace, caller, condition } = context;
+    if (trace.script === undefined || !lookup.target.name.startsWith('pg_temp.')) return false;
+    if (trace.script === 'setup' && caller.routine !== undefined) {
+        trace.state.invoked.add(caller.routine.id);
+        return true;
+    }
+    if (condition === undefined || findDependency(lookup, trace.state).status === 'found') return false;
+    requestEvidence(context, lookup.origin, `Test that ${lookup.target.name} exists when the guarded query runs.`);
+    return true;
 }
 
 function checkRelation(context: QueryContext, use: Extract<SqlUse, { kind: 'relation' }>, origin: SqlOrigin): void {
     const { relation, write } = use;
     const { trace, condition, changed } = context;
-    if (relation.schemaname === undefined) {
-        if (context.caller.trigger?.transitions.has(relation.relname ?? '') === true) return;
-        if (context.mode === 'body' && context.caller.routine?.returns === 'trigger') return;
-    }
+    if (isTransitionTable(context, use)) return;
     const name = getRelationName(relation);
     const lookup = buildLookup({ kind: 'relation', name }, origin, context.search);
+    if (deferTable(context, lookup)) return;
     const { declaration } = checkLookup(context, lookup);
     if (declaration === undefined || write === undefined || context.mode === 'job') return;
     const from = getWriter(context);
@@ -173,10 +229,30 @@ async function checkUse(context: QueryContext, use: SqlUse): Promise<void> {
             break;
         }
         case 'expression': {
-            if (context.caller.trigger !== undefined) checkJsonField(context, use, origin);
+            if (context.caller.trigger !== undefined) checkJsonField(context, use);
             break;
         }
     }
+}
+
+function needsArguments(context: QueryContext, use: SqlUse): boolean {
+    if (context.mode !== 'helper') return true;
+    if (use.kind === 'procedure' || use.kind === 'function') return true;
+    if (use.kind !== 'relation') return false;
+    return use.relation.schemaname === 'pg_temp';
+}
+
+function checksRelation(statement: SqlStatement): boolean {
+    if (['CreateTrigStmt', 'AlterObjectSchemaStmt'].includes(statement.kind)) return false;
+    if (statement.kind === 'RenameStmt' && statement.fields.renameType !== 'OBJECT_COLUMN') return false;
+    return !('missing_ok' in statement.fields && statement.fields.missing_ok);
+}
+
+function getUseContext(context: QueryContext, routine: SqlDeclaration | undefined, use: SqlUse): QueryContext {
+    const start = routine?.body?.standard?.start;
+    if (start === undefined || routine?.search === undefined || context.source.offset(use.location) < start)
+        return context;
+    return { ...context, search: routine.search };
 }
 
 export async function checkStatementUses(
@@ -184,26 +260,13 @@ export async function checkStatementUses(
     statement: SqlStatement,
     routine?: SqlDeclaration,
 ): Promise<void> {
-    if (statement.kind === 'DropStmt' || statement.kind === 'GrantStmt' || statement.kind === 'ConstraintsSetStmt')
-        return;
+    if (['DropStmt', 'GrantStmt', 'ConstraintsSetStmt'].includes(statement.kind)) return;
+    const inactive = listInactiveFields(statement, context);
     for (const use of listSqlUses(statement)) {
-        if (
-            use.kind === 'relation' &&
-            (statement.kind === 'CreateTrigStmt' || statement.kind === 'AlterObjectSchemaStmt')
-        )
-            continue;
-        if (
-            use.kind === 'relation' &&
-            statement.kind === 'RenameStmt' &&
-            statement.fields.renameType !== 'OBJECT_COLUMN'
-        )
-            continue;
-        if (use.kind === 'relation' && 'missing_ok' in statement.fields && statement.fields.missing_ok) continue;
-        const start = routine?.body?.standard?.start;
-        const isInside = start !== undefined && context.source.offset(use.location) >= start;
-        const caller = isInside
-            ? { ...context, search: routine?.search === undefined ? context.search : routine.search }
-            : context;
+        if (inactive.has(use.location) && ['field', 'expression'].includes(use.kind)) continue;
+        if (!needsArguments(context, use)) continue;
+        if (use.kind === 'relation' && !checksRelation(statement)) continue;
+        const caller = getUseContext(context, routine, use);
         await checkUse(caller, use);
     }
 }

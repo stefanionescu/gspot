@@ -1,16 +1,23 @@
-import type {Node} from '@pgsql/types';
+import type { Node } from '@pgsql/types';
 import { getSqlValue } from '#cli/parsers/code/sql/values.ts';
-import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
-import type { SqlUse, SqlOrigin, RelationScope } from '#cli/types/parsers/sql.ts';
+import { SCHEMA_NAME_INDEX } from '#cli/config/configurations/postgres/schema.ts';
+import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { TRIGGER_FIELD, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
-import type { RowTrigger, QueryContext, SqlDeclaration } from '#cli/types/configurations/postgres/dependencies.ts';
+import { getArgumentValue } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
+import type { SqlUse, SqlOrigin, SqlCommand, SqlNodeFields, RelationScope } from '#cli/types/parsers/sql.ts';
 
 import {
     getSqlName,
     getRelationName,
     quoteIdentifier,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type {
+    RowTrigger,
+    SqlArgument,
+    QueryContext,
+    SqlDeclaration,
+} from '#cli/types/configurations/postgres/dependencies.ts';
 import {
     buildLookup,
     findDependency,
@@ -19,14 +26,51 @@ import {
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
 function getRowName(expression: Node | undefined): string | undefined {
-    if (expression === undefined) return undefined;
-    if ('ColumnRef' in expression && expression.ColumnRef.fields?.length === 1)
-        return getSqlName(expression.ColumnRef.fields);
-    if (!('FuncCall' in expression)) return undefined;
-    const { funcname, args } = expression.FuncCall;
-    const name = getSqlName(funcname);
-    if (name !== 'to_jsonb' && name !== 'to_json' && name !== 'row_to_json') return undefined;
-    return getRowName(args?.[0]);
+    let node = expression;
+    while (node !== undefined && 'FuncCall' in node) {
+        const { funcname, args = [] } = node.FuncCall;
+        if (!['to_jsonb', 'to_json', 'row_to_json'].includes(getSqlName(funcname))) return undefined;
+        node = args[0];
+    }
+    if (node === undefined || !('ColumnRef' in node)) return undefined;
+    const names = listNodeFields(node.ColumnRef.fields, 'String');
+    if (names.length !== 1) return undefined;
+    return getSqlName(node.ColumnRef.fields);
+}
+
+function findQualifier(
+    context: QueryContext,
+    use: Extract<SqlUse, { kind: 'field' }>,
+    column: string,
+): string | undefined {
+    if (use.names.length > 1) return use.names.at(SCHEMA_NAME_INDEX);
+    if (use.scope.aliases.size !== 1 || use.scope.visible.has(column)) return undefined;
+    if (context.variables.has(column) || context.values.has(column)) return undefined;
+    return use.scope.aliases.keys().next().value;
+}
+
+function getJsonRow(context: QueryContext, expression: Node | undefined): string | undefined {
+    const variable = getRowName(expression);
+    if (variable !== undefined) return context.rows.get(variable) ?? variable;
+    if (expression !== undefined && 'ColumnRef' in expression) return getSqlName(expression.ColumnRef.fields);
+    return undefined;
+}
+
+function checkJsonKey(
+    context: QueryContext,
+    use: Extract<SqlUse, { kind: 'expression' }>,
+    row: string,
+    key: SqlCommand,
+): void {
+    const origin = key.origin(0);
+    if (row === 'new' || row === 'old') {
+        checkRowField(context, origin, row, key.text);
+        return;
+    }
+    const table = findRow(context, use.scope, row, origin);
+    if (table !== undefined) checkColumn(context, origin, table, key.text);
+    else if (use.expression.rexpr !== undefined && 'A_Const' in use.expression.rexpr)
+        requestEvidence(context, origin, `Test that the JSON value in ${row} has the key ${key.text}.`);
 }
 
 function hasRow(trigger: RowTrigger, row: string): boolean {
@@ -45,7 +89,8 @@ function checkColumn(context: QueryContext, origin: SqlOrigin, table: SqlDeclara
 }
 
 function checkRowField(context: QueryContext, origin: SqlOrigin, row: string, field: string): void {
-    const trigger = context.caller.trigger!;
+    const { trigger } = context.caller;
+    if (trigger === undefined) throw new Error('Missing trigger for row validation.');
     if (hasRow(trigger, row)) {
         checkColumn(context, origin, trigger.relation, field);
     } else {
@@ -62,16 +107,55 @@ function checkRowField(context: QueryContext, origin: SqlOrigin, row: string, fi
 function getFieldOrigin(context: QueryContext, use: Extract<SqlUse, { kind: 'field' }>): SqlOrigin {
     const { source } = context;
     const start = source.offset(use.location);
+    if (use.names.length === 1) return source.origin(start);
     const words = listPostgresTokens(source.text.slice(start));
-    const field = use.names.at(-1);
-    const token = words.findLast(
-        (word, index) =>
-            index <= use.names.length * 2 && (word.text.toLowerCase() === field || word.text === `"${field ?? ''}"`),
-    );
-    return source.origin(start + (token?.start ?? 0));
+    const identifiers = words.filter((word) => !['.', '(', ')'].includes(word.text));
+    const field = identifiers[use.names.length - 1];
+    return source.origin(start + (field?.start ?? 0));
 }
 
-export function findRow(
+function checkQualifiedField(
+    context: QueryContext,
+    { name, column }: { name: string; column: string },
+    use: Extract<SqlUse, { kind: 'field' }>,
+    origin: SqlOrigin,
+): void {
+    const { scope, names } = use;
+    const row = context.rows.get(name) ?? name;
+    if (['new', 'old'].includes(row) && !scope.aliases.has(name)) {
+        if (names.length > 1) checkRowField(context, origin, row, column);
+        return;
+    }
+    if (names.length === 1 && scope.tables.has(name)) return;
+    const relation = findRow(context, scope, name, origin);
+    if (relation !== undefined) checkColumn(context, origin, relation, column);
+}
+
+function addRowTypes(variables: Map<string, string>, row: SqlDeclaration, alias: string, scope: RelationScope): void {
+    variables.set(quoteIdentifier(alias), row.name);
+    if (row.fields === undefined) return;
+    for (const [column, type] of row.fields) {
+        const field = quoteIdentifier(column);
+        variables.set(`${quoteIdentifier(alias)}.${field}`, type);
+        if (scope.aliases.size === 1 && !variables.has(field)) variables.set(field, type);
+    }
+}
+
+function listRowAliases(args: SqlArgument[], scope: RelationScope): Set<string> {
+    const names = new Set<string>();
+    if (scope.rows.size === 0) return names;
+    const nodes = args.map((arg) => arg.node);
+    for (const [kind, fields] of walkSqlNodes(nodes)) {
+        if (kind !== 'ColumnRef') continue;
+        const column: SqlNodeFields['ColumnRef'] = fields;
+        const [alias] = listNodeFields(column.fields, 'String');
+        const name = alias?.sval ?? '';
+        if (scope.rows.has(name) && scope.visible.has(name)) names.add(name);
+    }
+    return names;
+}
+
+function findRow(
     context: QueryContext,
     scope: RelationScope,
     alias: string,
@@ -86,6 +170,40 @@ export function findRow(
     return findDependency(lookup, context.trace.state).declaration;
 }
 
+export function getCallContext(context: QueryContext, scope: RelationScope, origin: SqlOrigin): QueryContext {
+    if (scope.aliases.size === 0) return context;
+    const variables = new Map(context.variables);
+    for (const alias of scope.aliases.keys()) {
+        if (!scope.visible.has(alias)) continue;
+        const row = findRow(context, scope, alias, origin);
+        if (row === undefined) continue;
+        addRowTypes(variables, row, alias, scope);
+    }
+    return { ...context, variables };
+}
+
+// A VALUES row supplies its arguments together. Never mix a command from one row with the reads from another.
+export function listArgumentRows(context: QueryContext, scope: RelationScope, args: SqlArgument[]): QueryContext[] {
+    const aliases = listRowAliases(args, scope);
+    if (aliases.size !== 1) return [context];
+    const [alias = ''] = aliases;
+    const table = scope.rows.get(alias);
+    const source = table?.subquery;
+    if (source === undefined || !('SelectStmt' in source)) return [context];
+    const columns = listNodeFields(table?.alias?.colnames, 'String');
+    const rows = listNodeFields(source.SelectStmt.valuesLists, 'List');
+    return rows.map((row) => {
+        const values = new Map(context.values);
+        const entries = row.items ?? [];
+        for (const [index, entry] of entries.entries()) {
+            const column = columns[index]?.sval ?? `column${String(index + 1)}`;
+            const value = getArgumentValue(context, entry);
+            values.set(JSON.stringify([alias, column]), value);
+        }
+        return { ...context, values };
+    });
+}
+
 export function rememberRow(context: QueryContext, expression: Node | undefined, target: string): void {
     const name = getRowName(expression);
     if (name === undefined) context.rows.delete(target);
@@ -93,60 +211,34 @@ export function rememberRow(context: QueryContext, expression: Node | undefined,
 }
 
 export function checkTriggerField(context: QueryContext, use: Extract<SqlUse, { kind: 'field' }>): void {
-    const { names, scope } = use;
-    const column = names.at(-1);
+    const column = use.names.at(-1);
     if (column === undefined) return;
-    const alias = names.at(-2);
-    if (alias === undefined && (scope.aliases.size !== 1 || context.variables.has(column))) return;
-    const name = alias ?? scope.aliases.keys().next().value!;
-    const row = context.rows.get(name) ?? name;
+    const name = findQualifier(context, use, column);
+    if (name === undefined) return;
     const origin = getFieldOrigin(context, use);
-    if ((row === 'new' || row === 'old') && !scope.aliases.has(name)) {
-        if (alias !== undefined) checkRowField(context, origin, row, column);
-        return;
-    }
-    const relation = findRow(context, scope, name, origin);
-    if (relation !== undefined && (!scope.tables.has(name) || alias !== undefined))
-        checkColumn(context, origin, relation, column);
+    checkQualifiedField(context, { name, column }, use, origin);
 }
 
-export function checkJsonField(
-    context: QueryContext,
-    use: Extract<SqlUse, { kind: 'expression' }>,
-    origin: SqlOrigin,
-): void {
+export function checkJsonField(context: QueryContext, use: Extract<SqlUse, { kind: 'expression' }>): void {
     const { name, lexpr, rexpr } = use.expression;
-    const op = listNodeFields(name, 'String')[0]?.sval;
-    if (op !== '->' && op !== '->>' && op !== '?') return;
-    const variable = getRowName(lexpr);
+    const operator = listNodeFields(name, 'String')[0]?.sval;
+    if (operator === undefined || !['->', '->>', '?'].includes(operator)) return;
+    const row = getJsonRow(context, lexpr);
+    if (row === undefined) return;
     const key = getSqlValue(rexpr, context.source, context.values);
-    if (key === undefined) return;
-    if (variable === undefined) {
-        if (lexpr !== undefined && 'ColumnRef' in lexpr && rexpr !== undefined && 'A_Const' in rexpr) {
-            const source = getSqlName(lexpr.ColumnRef.fields);
-            requestEvidence(context, origin, `Test that the JSON value in ${source} has the key ${key.text}.`);
-        }
-        return;
-    }
-    const row = context.rows.get(variable) ?? variable;
-    if (row === 'new' || row === 'old') {
-        checkRowField(context, key.origin(0), row, key.text);
-        return;
-    }
-    const table = findRow(context, use.scope, row, origin);
-    if (table !== undefined) checkColumn(context, key.origin(0), table, key.text);
-    else if (rexpr !== undefined && 'A_Const' in rexpr)
-        requestEvidence(context, origin, `Test that the JSON value in ${row} has the key ${key.text}.`);
+    if (key !== undefined) checkJsonKey(context, use, row, key);
 }
 
 export function checkTriggerColumns(context: QueryContext): void {
-    const trigger = context.caller.trigger!;
+    const { trigger } = context.caller;
+    if (trigger === undefined) throw new Error('Missing trigger for row validation.');
     for (const { sval } of listNodeFields(trigger.fields.columns, 'String')) {
         if (sval !== undefined) checkColumn(context, trigger.origin, trigger.relation, sval);
     }
     for (const argument of trigger.args) {
         for (const match of argument.text.matchAll(TRIGGER_FIELD)) {
-            checkColumn(context, argument.origin(match.index + 1), trigger.relation, match[1]!);
+            const column = match[1];
+            if (column !== undefined) checkColumn(context, argument.origin(match.index + 1), trigger.relation, column);
         }
     }
 }

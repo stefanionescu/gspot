@@ -3,12 +3,10 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
-import type { Scope } from '#cli/types/settings.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
-import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { POSTGRES_MIGRATIONS_PATH } from '#cli/config/manifests.ts';
 import { SYNTAX_RULE, SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
@@ -140,6 +138,38 @@ async function readOrderedMigrations(
     };
 }
 
+function selectMigrationReporter(
+    active: readonly PlannedCheck[],
+    scopePath: string,
+    issue: 'syntax' | 'version' | 'schema',
+): string {
+    const readers = active.filter(
+        ({ check, scope }) =>
+            scope.path === scopePath &&
+            check.command === undefined &&
+            check.files?.paths.includes(POSTGRES_MIGRATIONS_PATH) === true,
+    );
+    if (readers.some(({ check }) => check.id === MIGRATION_ORDER_CHECK)) return MIGRATION_ORDER_CHECK;
+    if (issue === 'schema')
+        return readers.find(({ check }) => !DEPENDENCY_CHECKS.has(check.id))?.check.id ?? MIGRATION_ORDER_CHECK;
+    const reporter = readers.find(({ check }) => issue === 'syntax' || DEPENDENCY_CHECKS.has(check.id));
+    return reporter?.check.id ?? TEST_DEPENDENCIES_CHECK;
+}
+
+export function getMigrationIssue(
+    read: MigrationRead,
+    active: readonly PlannedCheck[],
+    path: string,
+    id: string,
+): { reporter: string; reason: string; findings: CheckFinding[] } | undefined {
+    const { findings, order } = read;
+    const isSyntax = findings.length > 0;
+    if (!isSyntax && (order.length === 0 || !DEPENDENCY_CHECKS.has(id))) return undefined;
+    const reporter = selectMigrationReporter(active, path, isSyntax ? 'syntax' : 'version');
+    const reason = isSyntax ? MIGRATION_SKIP : 'The migration order is unclear.';
+    return { reporter, reason, findings: isSyntax ? findings : order };
+}
+
 export function listVersionNumbers(version: string): bigint[] {
     if (version === '') return [];
     const numbers = version.replaceAll('_', '.').split('.').map(BigInt);
@@ -169,35 +199,6 @@ export async function readMigrations(session: MigrationSession, planned: Planned
 }
 
 /**
-A repository test run can read helpers in a child scope. Its migrations still have exactly
-the boundaries of the owner's scoped migration checks.
-*/
-export function selectMigrationFiles(planned: PlannedCheck, scope: Scope, scopes: readonly Scope[]): PlannedCheck {
-    const configuration = scope.configurations.find(({ name }) => name === 'postgres');
-    const check = configuration?.checks.find(({ id }) => id === MIGRATION_ORDER_CHECK);
-    if (check === undefined || configuration === undefined)
-        throw new Error(`Missing PostgreSQL configuration for ${scope.path}.`);
-    const input = { ...planned, scope, configuration, check, children: listNestedScopePaths(scopes, scope.path) };
-    return { ...input, files: listCheckedFiles(input) };
-}
-
-export function selectMigrationReporter(
-    active: readonly PlannedCheck[],
-    scopePath: string,
-    issue: 'syntax' | 'version',
-): string {
-    const readers = active.filter(
-        ({ check, scope }) =>
-            scope.path === scopePath &&
-            check.command === undefined &&
-            check.files?.paths.includes(POSTGRES_MIGRATIONS_PATH) === true,
-    );
-    if (readers.some(({ check }) => check.id === MIGRATION_ORDER_CHECK)) return MIGRATION_ORDER_CHECK;
-    const reporter = readers.find(({ check }) => issue === 'syntax' || DEPENDENCY_CHECKS.has(check.id));
-    return reporter?.check.id ?? TEST_DEPENDENCIES_CHECK;
-}
-
-/**
 Each scope reports an invalid input once. The plan order decides who reports it, independently of
 when a check finishes. The other checks cannot infer a complete schema from the remaining statements.
 */
@@ -209,21 +210,16 @@ export function guardMigrationChecks(
         consumers[id] = {
             ...code,
             check: async (session, planned, options) => {
-                const { findings, migrations, order } = await readMigrations(session, planned);
+                const read = await readMigrations(session, planned);
                 const active = options.active ?? [planned];
-                const reporter = selectMigrationReporter(active, planned.scope.path, 'syntax');
-                if (findings.length > 0) {
-                    if (reporter === id) return findings;
-                    throw new CheckStop('skipped', `${MIGRATION_SKIP} ${reporter} reports where.`);
-                }
-                if (order.length > 0 && DEPENDENCY_CHECKS.has(id)) {
-                    const owner = selectMigrationReporter(active, planned.scope.path, 'version');
-                    if (owner === id) return order;
-                    throw new CheckStop('skipped', `The migration order is unclear. ${owner} reports where.`);
+                const issue = getMigrationIssue(read, active, planned.scope.path, id);
+                if (issue !== undefined) {
+                    if (id === issue.reporter) return issue.findings;
+                    throw new CheckStop('skipped', `${issue.reason} ${issue.reporter} reports where.`);
                 }
                 const result = await code.check(session, planned, options);
-                if (reporter !== id) return result;
-                const { issues } = buildDatabaseSchema(migrations, session.cache);
+                if (id !== selectMigrationReporter(active, planned.scope.path, 'schema')) return result;
+                const { issues } = buildDatabaseSchema(read.migrations, session.cache);
                 return [...result, ...issues];
             },
         };

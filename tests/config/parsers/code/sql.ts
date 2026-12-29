@@ -250,7 +250,7 @@ WHERE app.allowed(visible.id::app.account_id);
 UPDATE log AS l SET id=l.id, paid=true;
 CALL app.save(1);`;
 export const QUERY_VALUES = [
-    { value: "format('SELECT %I',labels[1])", sql: 'SELECT "visible"',word:'visible' } ,
+    { value: "format('SELECT %I',labels[1])", sql: 'SELECT "visible"', word: 'visible' },
     { value: "'SELECT it''s ' || 'ready()'", sql: "SELECT it's ready()", word: 'ready' },
     { value: `format('SELECT %2$I(%1$L)', 'two', 'total')`, sql: `SELECT "total"('two')`, word: 'total' },
     {

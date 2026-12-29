@@ -10,7 +10,6 @@ import { nonemptyStringSchema, namingExceptionSchema } from '#cli/schemas/manife
 
 import {
     globSchema,
-    filePathSchema,
     relativePathSchema,
     nonemptyPathsSchema,
     buildReasonedFields,
@@ -251,7 +250,7 @@ export const ruleFilesSchema = z.strictObject({
 export const sqlTestRunSchema = z
     .strictObject({
         name: nonemptyStringSchema.trim().min(1).describe('A name unique among the test runs in this scope.'),
-        setup: filePathSchema.array().describe('Setup files in execution order. Load repeated paths each time.'),
+        setup: relativePathSchema.array().describe('Setup files in execution order. Load repeated paths each time.'),
         files: globSchema
             .array()
             .optional()
@@ -260,7 +259,10 @@ export const sqlTestRunSchema = z
     .refine(
         ({ setup, files }) => setup.length > 0 || (files?.length ?? 0) > 0,
         'List at least one setup file or case pattern.',
-    );
+    )
+    .meta({
+        not: { properties: { setup: { const: [] }, files: { const: [] } } },
+    });
 
 export const sqlTestRunsSchema = sqlTestRunSchema
     .array()

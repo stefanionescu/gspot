@@ -4,7 +4,14 @@ import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { testdir, createFileTree, type DirectoryJSON, type TestdirResult } from 'testdirs';
 import { buildSandboxSettings, BASH_SYNTAX_PUSH_CHECK } from '#tests/setup/cli/settings.ts';
-import { PUSH_CONTENT, CHANGED_CONTEXT, NESTED_SCOPE_FILES } from '#tests/config/setup/sandboxes.ts';
+
+import {
+    SQL_FILES,
+    SQL_SETTINGS,
+    PUSH_CONTENT,
+    CHANGED_CONTEXT,
+    NESTED_SCOPE_FILES,
+} from '#tests/config/setup/sandboxes.ts';
 
 export async function preparePushRepository(
     root: string,
@@ -48,4 +55,10 @@ export async function createGitSandbox(
     runGitStep(sandbox.path, ['init', '--quiet']);
     if (options.commit === true) commitAll(sandbox.path);
     return sandbox;
+}
+
+export function createSqlSandbox(changes: DirectoryJSON = {}): Promise<TestdirResult> {
+    const settings = buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS });
+    const files = { 'gspot.toml': settings, ...SQL_FILES, ...changes };
+    return createGitSandbox(files, { commit: true });
 }

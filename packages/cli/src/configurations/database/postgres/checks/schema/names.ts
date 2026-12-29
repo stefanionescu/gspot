@@ -1,14 +1,10 @@
-import type { SqlOrigin } from '#cli/types/parsers/sql.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
+import type { SqlOrigin, SqlStatement } from '#cli/types/parsers/sql.ts';
 import type { SqlTarget, DependencyStep } from '#cli/types/configurations/postgres/dependencies.ts';
 import type { Node, RangeVar, TypeName, Constraint, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
+import { SQL_KINDS, SIMPLE_SQL_NAME, SQL_NAME_COMPONENT } from '#cli/config/configurations/postgres/dependencies.ts';
 
-import {
-    SQL_KINDS,
-    SIMPLE_SQL_NAME,
-    SQL_NAME_COMPONENT,
-} from '#cli/config/configurations/postgres/dependencies.ts';
 import {
     PUBLIC_SCHEMA,
     MAX_NAME_BYTES,
@@ -17,12 +13,59 @@ import {
     CONSTRAINT_SUFFIXES,
 } from '#cli/config/configurations/postgres/schema.ts';
 
-function getTargetName(node:Node,kind:string): string | undefined {
+function getTargetName(node: Node, kind: string): string | undefined {
     if ('RangeVar' in node) return getRelationName(node.RangeVar);
     if ('List' in node) return getSqlName(node.List.items);
     if (!('String' in node)) return undefined;
-    const name=node.String.sval ?? '';
-    return kind==='extension'?name:quoteIdentifier(name);
+    const name = node.String.sval ?? '';
+    return kind === 'extension' ? name : quoteIdentifier(name);
+}
+
+function getRelationTarget(
+    relation: RangeVar | undefined,
+    kind: SqlTarget['kind'] = 'relation',
+): SqlTarget | undefined {
+    if (relation === undefined) return undefined;
+    const name = getRelationName(relation);
+    return { kind, name };
+}
+
+function getCreatedType(statement: SqlStatement): SqlTarget | undefined {
+    switch (statement.kind) {
+        case 'CreateDomainStmt': {
+            return { kind: 'type', name: getSqlName(statement.fields.domainname) };
+        }
+        case 'CompositeTypeStmt': {
+            return getRelationTarget(statement.fields.typevar, 'type');
+        }
+        case 'CreateRangeStmt':
+        case 'CreateEnumStmt': {
+            return { kind: 'type', name: getSqlName(statement.fields.typeName) };
+        }
+        default: {
+            return undefined;
+        }
+    }
+}
+
+function getCreatedRelation(statement: SqlStatement): SqlTarget | undefined {
+    switch (statement.kind) {
+        case 'CreateStmt': {
+            return getRelationTarget(statement.fields.relation);
+        }
+        case 'CreateTableAsStmt': {
+            return getRelationTarget(statement.fields.into?.rel);
+        }
+        case 'ViewStmt': {
+            return getRelationTarget(statement.fields.view);
+        }
+        case 'CreateSeqStmt': {
+            return getRelationTarget(statement.fields.sequence, 'sequence');
+        }
+        default: {
+            return getCreatedType(statement);
+        }
+    }
 }
 
 // Cut a name to at most the given bytes, as Postgres cuts a name that is too long, without splitting a character.
@@ -96,8 +139,10 @@ export function quoteIdentifier(name: string): string {
 
 export function listIdentifiers(name: string): string[] {
     const components = name.match(SQL_NAME_COMPONENT);
-    if (components === null || components.join('.') !== name) return [];
-    return components.map(value=>value.startsWith('"') ? value.slice(1,-1).replaceAll('""','"'):value.toLowerCase());
+    if (components?.join('.') !== name) return [];
+    return components.map((value) =>
+        value.startsWith('"') ? value.slice(1, -1).replaceAll('""', '"') : value.toLowerCase(),
+    );
 }
 
 export function getSqlName(nodes: Node[] | undefined): string {
@@ -105,9 +150,9 @@ export function getSqlName(nodes: Node[] | undefined): string {
     return names.join('.');
 }
 
-export function getRelationName({ schemaname, relname = '' }: RangeVar): string {
+export function getRelationName({ schemaname, relname = '', relpersistence }: RangeVar): string {
     const name = quoteIdentifier(relname);
-    if (schemaname === undefined) return name;
+    if (schemaname === undefined) return relpersistence === 't' ? `pg_temp.${name}` : name;
     return `${quoteIdentifier(schemaname)}.${name}`;
 }
 
@@ -117,11 +162,15 @@ export function getTypeName(type: TypeName | undefined): string {
     return (type?.arrayBounds?.length ?? 0) > 0 ? `${base}[]` : base;
 }
 
-export function listVisibleNames(name: string, search: string[] | null): string[] {
+export function listVisibleNames(name: string, search: string[] | null, kind: SqlTarget['kind']): string[] {
     if (listIdentifiers(name).length > 1) return [name];
     if (search === null) return [];
     const schemas = search.includes(BUILT_IN_SCHEMA) ? search : [BUILT_IN_SCHEMA, ...search];
-    return schemas.map((schema) => `${quoteIdentifier(schema)}.${name}`);
+    // PostgreSQL searches the temporary schema first for relations and types, and never for routines.
+    const isRoutine = kind === 'function' || kind === 'procedure';
+    const path = isRoutine ? schemas.filter((schema) => schema !== 'pg_temp') : [...schemas];
+    if (!isRoutine && !path.includes('pg_temp')) path.unshift('pg_temp');
+    return path.map((schema) => `${quoteIdentifier(schema)}.${name}`);
 }
 
 export function getSearchPath(setting: VariableSetStmt, search: string[] | null): string[] | null {
@@ -155,7 +204,7 @@ export function getNodeTarget(node: Node, kind: string | undefined): SqlTarget |
     const key = SQL_KINDS[kind ?? ''];
     if (key === undefined) return undefined;
     const name = getTargetName(node, key);
-    return name === undefined ? undefined : {kind:key,name};
+    return name === undefined ? undefined : { kind: key, name };
 }
 
 export function findNameOrigin(step: DependencyStep, name: string): SqlOrigin {
@@ -165,4 +214,35 @@ export function findNameOrigin(step: DependencyStep, name: string): SqlOrigin {
         (word) => word.text === name || word.text.toLowerCase() === first || word.text === quoteIdentifier(first ?? ''),
     );
     return token === undefined ? step.origin : source.origin(statement.start + token.start);
+}
+
+export function getCreatedTarget(statement: SqlStatement): SqlTarget | undefined {
+    switch (statement.kind) {
+        case 'CreateSchemaStmt': {
+            return {
+                kind: 'schema',
+                name: quoteIdentifier(statement.fields.schemaname ?? statement.fields.authrole?.rolename ?? ''),
+            };
+        }
+        case 'CreateFunctionStmt': {
+            return {
+                kind: statement.fields.is_procedure === true ? 'procedure' : 'function',
+                name: getSqlName(statement.fields.funcname),
+            };
+        }
+        case 'CreateExtensionStmt': {
+            return { kind: 'extension', name: statement.fields.extname ?? '' };
+        }
+        default: {
+            return getCreatedRelation(statement);
+        }
+    }
+}
+
+export function getDeclarationName(target: SqlTarget, search: string[] | null): { name: string; schema: string } {
+    if (target.kind === 'schema' || target.kind === 'extension') return { schema: '', name: target.name };
+    const identifiers = listIdentifiers(target.name);
+    const schema = identifiers.at(SCHEMA_NAME_INDEX) ?? search?.[0] ?? PUBLIC_SCHEMA;
+    const name = identifiers.length > 1 ? target.name : `${quoteIdentifier(schema)}.${target.name}`;
+    return { schema, name };
 }

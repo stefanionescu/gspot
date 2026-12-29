@@ -95,7 +95,6 @@ async function checkDatabaseLinks(page: Page, selector: string): Promise<PageFai
     return failures;
 }
 
-
 export async function checkContent(page: Page, route: string, index: PageIndex): Promise<PageFailure[]> {
     const data = await page.evaluate(() => {
         const page = globalThis.document;

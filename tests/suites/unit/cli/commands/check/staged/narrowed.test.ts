@@ -9,21 +9,12 @@ import { openFileSystem } from '#cli/system/files/open.ts';
 import { rm, writeFile, appendFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SQL_FILES, SQL_FAILURES } from '#tests/config/setup/sandboxes.ts';
 import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { runGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
-import { UNREAD_ARGUMENT_SCRIPTS, ARGUMENT_READING_LIBRARY } from '#tests/config/commands/check.ts';
-
-import {
-    SQL_CASE,
-    SQL_FILES,
-    SQL_SETUP,
-    SQL_PROVIDER,
-    SQL_CONSUMER,
-    SQL_FAILURES,
-    SQL_SETTINGS,
-} from '#tests/config/setup/sandboxes.ts';
+import { createSqlSandbox, createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { STAGED_SQL_CHANGES, UNREAD_ARGUMENT_SCRIPTS, ARGUMENT_READING_LIBRARY } from '#tests/config/commands/check.ts';
 
 const CHECKS = 'docs/missing-paths,bash/unread-arguments';
 
@@ -109,13 +100,7 @@ test('a staged deletion of .mise/tasks/lint reports the document that names its 
 test.each([...SQL_FAILURES])(
     'a repair outside the index cannot hide a staged $check failure',
     async ({ check, file, text, line, column, rule }) => {
-        await using sandbox = await createGitSandbox(
-            {
-                'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS }),
-                ...SQL_FILES,
-            },
-            { commit: true },
-        );
+        await using sandbox = await createSqlSandbox();
         const command = ['check', '--staged', '--only', check, '--json'];
         const path = join(sandbox.path, file);
         await writeFile(path, text);
@@ -134,49 +119,15 @@ test.each([...SQL_FAILURES])(
     },
 );
 
-test('moving a provider later keeps the unchanged staged caller and both sites', async () => {
-    await using sandbox = await createGitSandbox(
-        {
-            'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS }),
-            ...SQL_FILES,
-        },
-        { commit: true },
-    );
-    const check = 'postgres/migration-dependencies';
-    const moved = 'supabase/migrations/3_provider.sql';
-    runGitStep(sandbox.path, ['mv', SQL_PROVIDER, moved]);
-    await writeFile(join(sandbox.path, SQL_PROVIDER), SQL_FILES[SQL_PROVIDER]);
-    const failed = parseRunResult(await runGspot(sandbox.path, ['check', '--staged', '--only', check, '--json']));
-    expect(failed.code).toBe(1);
-    expect(failed.report.checks).toMatchObject([
-        {
-            check,
-            scope: '',
-            status: 'failed',
-            findings: [{ file: SQL_CONSUMER, rule: 'late-object', line: 1, column: 8 }],
-        },
-    ]);
-    expect(failed.report.checks[0]!.findings[0]!.message).toContain(`${moved}:4:1`);
-});
-
-test('deleting a child include activates the repository check despite an untracked replacement', async () => {
-    await using sandbox = await createGitSandbox(
-        {
-            'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS }),
-            ...SQL_FILES,
-        },
-        { commit: true },
-    );
-    const check = 'postgres/test-dependencies';
-    runGitStep(sandbox.path, ['rm', '--cached', SQL_CASE]);
-    const failed = parseRunResult(await runGspot(sandbox.path, ['check', '--staged', '--only', check, '--json']));
-    expect(failed.code).toBe(1);
-    expect(failed.report.checks).toMatchObject([
-        {
-            check,
-            scope: '',
-            status: 'failed',
-            findings: [{ file: SQL_SETUP, rule: 'invalid-include', line: 1, column: 1 }],
-        },
-    ]);
-});
+test.each([...STAGED_SQL_CHANGES])(
+    '$change keeps the unchanged staged caller visible to $check',
+    async ({ check, args, path, finding, site }) => {
+        await using sandbox = await createSqlSandbox();
+        runGitStep(sandbox.path, [...args]);
+        await writeFile(join(sandbox.path, path), SQL_FILES[path]);
+        const failed = parseRunResult(await runGspot(sandbox.path, ['check', '--staged', '--only', check, '--json']));
+        expect(failed.code).toBe(1);
+        expect(failed.report.checks).toMatchObject([{ check, scope: '', status: 'failed', findings: [finding] }]);
+        expect(failed.report.checks[0]!.findings[0]!.message).toContain(site);
+    },
+);

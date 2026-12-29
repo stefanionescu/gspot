@@ -86,7 +86,7 @@ test('distinguishes unknown values from unknown identifiers in format', async ()
 
 test('a quoted schema containing a dot is visible only in the routine that sets its path', async () => {
     const findings = await runMigrationCheck(VISIBLE_SQL);
-    expect(findings).toMatchObject([{ rule: 'missing-object', line: 10 }]);
+    expect(findings).toMatchObject([{ rule: 'missing-object', line: 9 }]);
     expect(findings[0]!.message).toContain('"Events"');
 });
 

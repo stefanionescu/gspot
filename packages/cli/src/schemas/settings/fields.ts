@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { getRequired } from '#cli/system/tables.ts';
 import { CASE_NAMES } from '#cli/config/manifests.ts';
-import { GLOB_EXCLUSION } from '#cli/config/system.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { NAMING_CATEGORY_DEFINITIONS } from '#cli/config/settings/tables.ts';
 import type { ReasonedFields, ReasonedFieldDefinition } from '#cli/types/settings.ts';
@@ -116,10 +115,6 @@ export const relativePathSchema = z
         RELATIVE_PATH_PATTERN,
         'Use a relative path with forward slashes, without parent traversal or a drive prefix.',
     )
-    .refine((path) => {
-        const relative = path.replace(GLOB_EXCLUSION, '');
-        return !relative.startsWith('/') && !relative.split('/').includes('..');
-    }, 'Use a relative path with forward slashes, without parent traversal or a drive prefix.')
     .meta({ path_role: 'source' });
 
 export const destinationPathSchema = relativePathSchema.meta({ path_role: 'destination' });

@@ -1,8 +1,8 @@
-import type {SqlValue} from '#cli/types/parsers/sql.ts';
 import { test, expect } from 'bun:test';
 import { openRunCache } from '#cli/system/cache.ts';
+import type { SqlValue } from '#cli/types/parsers/sql.ts';
 import { QUERY_VALUES } from '#tests/config/parsers/code/sql.ts';
-import { mapSqlSource, getSqlValue } from '#cli/parsers/code/sql/values.ts';
+import { getSqlValue, mapSqlSource } from '#cli/parsers/code/sql/values.ts';
 import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 
 test.each(QUERY_VALUES)('maps $value to its literal, parameter or format argument', async ({ value, sql, word }) => {
@@ -21,10 +21,10 @@ test.each(QUERY_VALUES)('maps $value to its literal, parameter or format argumen
     const command = getSqlValue(
         expression,
         source,
-        new Map<string,SqlValue>([
+        new Map<string, SqlValue>([
             ['v_index', { text: '0', origin: source.origin }],
-            ['tg_argv', {elements:[source, argument],lower:0}],
-['labels',{elements:[argument],lower:1}],
+            ['tg_argv', { elements: [source, argument], lower: 0 }],
+            ['labels', { elements: [argument], lower: 1 }],
         ]),
     );
     expect(command?.text).toBe(sql);

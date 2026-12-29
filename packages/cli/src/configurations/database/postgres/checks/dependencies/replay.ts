@@ -1,16 +1,17 @@
 import { getTable } from '#cli/settings/tables.ts';
+import type { VariableSetStmt } from '@pgsql/types';
 import type { Scope } from '#cli/types/settings.ts';
 import { mapSqlSource } from '#cli/parsers/code/sql/values.ts';
 import { SEARCH_PATH_SETTING } from '#cli/config/configurations/postgres/schema.ts';
-import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
-import { getSearchPath } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { getAssignedRole } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
 import type { Migration, MigrationSession } from '#cli/types/configurations/postgres/schema.ts';
 import { checkCycles } from '#cli/configurations/database/postgres/checks/dependencies/cycles.ts';
 import { changeTable } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
 import { flushEffects } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
+import { PGTAP_FUNCTIONS, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { applyAccessChange } from '#cli/configurations/database/postgres/checks/dependencies/privileges.ts';
 import { checkStatementUses } from '#cli/configurations/database/postgres/checks/dependencies/statements.ts';
+import { getSearchPath, getCreatedTarget } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { checkTrigger, checkReplacement } from '#cli/configurations/database/postgres/checks/dependencies/triggers.ts';
 
 import {
@@ -31,20 +32,40 @@ import {
     copyDependencyState,
     createDependencyState,
 } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
+import type {
+    QueryContext,
+    DependencyStep,
+    SqlDeclaration,
+    DependencyTrace,
+    DependencyAnalysis,
+} from '#cli/types/configurations/postgres/dependencies.ts';
 import {
     parseRoutineBody,
     getRoutineContext,
     getDependencyStep,
     checkRoutineQueries,
 } from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
-import type {
-    QueryContext,
-    DependencyStep,
-    SqlDeclaration,
-    DependencyTrace,
-    DependencyState,
-    DependencyAnalysis,
-} from '#cli/types/configurations/postgres/dependencies.ts';
+
+function applySetting(context: QueryContext, fields: VariableSetStmt): void {
+    const { state, transaction } = context.trace;
+    const isPersists = fields.is_local !== true;
+    const isSession = context.mode === 'statement' || context.mode === 'helper';
+    if (fields.name === SEARCH_PATH_SETTING || fields.kind === 'VAR_RESET_ALL') {
+        context.search = getSearchPath(fields, context.search);
+        if (!isSession) return;
+        state.search = context.search;
+        if (transaction !== undefined && isPersists) transaction.search = state.search;
+        return;
+    }
+    if (isSession) changeRole(context, fields);
+}
+
+function changeRole(context: QueryContext, fields: VariableSetStmt): void {
+    if (fields.name !== 'role' && fields.name !== 'session_authorization') return;
+    const { state, transaction } = context.trace;
+    state.role = getAssignedRole(fields, state.role.session);
+    if (transaction !== undefined && fields.is_local !== true) transaction.role = state.role;
+}
 
 function changeSettings(context: QueryContext, step: DependencyStep): void {
     const { statement } = step;
@@ -52,28 +73,15 @@ function changeSettings(context: QueryContext, step: DependencyStep): void {
         checkRequestHook(context, statement.fields.setstmt, step);
     if (statement.kind !== 'VariableSetStmt') return;
     const { fields } = statement;
-    const { trace } = context;
-    const { state, transaction } = trace;
+    if (fields.is_local === true && context.trace.transaction === undefined && context.mode === 'statement') return;
     checkRequestHook(context, fields, step);
-    if (fields.is_local === true && transaction === undefined && context.mode === 'statement') return;
-    if (fields.name === SEARCH_PATH_SETTING || fields.kind === 'VAR_RESET_ALL') {
-        context.search = getSearchPath(fields, context.search);
-        if (context.mode === 'body' || context.mode === 'trigger' || context.mode === 'job') return;
-        state.search = context.search;
-        if (transaction !== undefined && fields.is_local !== true) transaction.search = state.search;
-    }
-    if (context.mode !== 'statement' && context.mode !== 'helper') return;
-    if (!(fields.name === 'role' || fields.name === 'session_authorization')) {
-        return;
-    }
-
-    state.role = getAssignedRole(fields, state.role.session);
-    if (transaction !== undefined && fields.is_local !== true) transaction.role = state.role;
+    applySetting(context, fields);
 }
 
 async function inspectRoutine(context: QueryContext, step: DependencyStep, declaration: SqlDeclaration): Promise<void> {
     const { body } = declaration;
     if (body === undefined) return;
+    if (body.dynamic === true) context.trace.state.invoked.add(declaration.id);
     const routine = getRoutineContext(context, declaration);
     await checkStatementUses({ ...routine, search: context.search }, step.statement, declaration);
     await checkRoutineQueries(routine, body);
@@ -82,21 +90,9 @@ async function inspectRoutine(context: QueryContext, step: DependencyStep, decla
 
 function inspectBeforeChange(trace: DependencyTrace, step: DependencyStep): void {
     const { kind, fields } = step.statement;
-    if (
-        kind === 'DropStmt' ||
-        kind === 'AlterTableStmt' ||
-        kind === 'RenameStmt' ||
-        kind === 'AlterObjectSchemaStmt' ||
-        ('replace' in fields && fields.replace)
-    )
-        checkCycles(trace);
-    if (
-        kind === 'CreateFunctionStmt' ||
-        kind === 'CreateTrigStmt' ||
-        kind === 'AlterTableStmt' ||
-        kind === 'CreateStmt' ||
-        kind === 'RenameStmt'
-    )
+    const isEndsLifetime = ['DropStmt', 'AlterTableStmt', 'RenameStmt', 'AlterObjectSchemaStmt'].includes(kind);
+    if (isEndsLifetime || ('replace' in fields && fields.replace)) checkCycles(trace);
+    if (['CreateFunctionStmt', 'CreateTrigStmt', 'AlterTableStmt', 'CreateStmt', 'RenameStmt'].includes(kind))
         trace.dirty = true;
 }
 
@@ -124,12 +120,21 @@ async function applyStatement(context: QueryContext, step: DependencyStep): Prom
         await inspectRoutine(context, step, declaration);
         return;
     }
+    await applySchemaChange(context, step, declaration);
+    if (statement.kind === 'DoStmt' && body !== undefined) await checkRoutineQueries(context, body);
+}
+
+async function applySchemaChange(
+    context: QueryContext,
+    step: DependencyStep,
+    declaration: SqlDeclaration | undefined,
+): Promise<void> {
+    const { statement } = step;
     const caller =
         declaration === undefined
             ? context.caller
             : { id: String(declaration.id), name: describeDeclaration(declaration) };
     await checkStatementUses({ ...context, caller }, statement);
-    if (statement.kind === 'DoStmt' && body !== undefined) await checkRoutineQueries(context, body);
     applyAccessChange(context, step);
     changeTable(context, step, declaration);
     changeDeclarations(context, step);
@@ -139,9 +144,16 @@ async function applyStatement(context: QueryContext, step: DependencyStep): Prom
 // Stored code is checked where it is written. A definition found inside a job
 // or stored body cannot create declarations in the surrounding migration.
 async function visitStatement(context: QueryContext, step: DependencyStep): Promise<void> {
-    if (context.mode === 'statement' || context.mode === 'helper') {
+    if (context.mode === 'statement') {
         await applyStatement(context, step);
         return;
+    }
+    if (getCreatedTarget(step.statement)?.name.startsWith('pg_temp.') === true) {
+        if (context.mode === 'helper' && context.caller.routine === undefined) {
+            await applyStatement(context, step);
+            return;
+        }
+        if (context.caller.routine !== undefined) context.trace.state.invoked.add(context.caller.routine.id);
     }
     changeSettings(context, step);
     await checkStatementUses(context, step.statement);
@@ -156,7 +168,6 @@ function getContext(trace: DependencyTrace, step: DependencyStep): QueryContext 
         source: step.source,
         search: trace.state.search,
         mode: 'statement',
-        depth: 0,
         run: visitStatement,
         variables: new Map(),
         values: new Map(),
@@ -167,7 +178,9 @@ function getContext(trace: DependencyTrace, step: DependencyStep): QueryContext 
     };
 }
 
-function startTrace(session: MigrationSession, state: DependencyState, nextId: number): DependencyTrace {
+function startTrace(session: MigrationSession, base: Scope | DependencyAnalysis): DependencyTrace {
+    const state = 'state' in base ? copyDependencyState(base.state) : createDependencyState(base);
+    const nextId = 'nextId' in base ? base.nextId : 1;
     return {
         session,
         state,
@@ -185,14 +198,13 @@ function startTrace(session: MigrationSession, state: DependencyState, nextId: n
 }
 
 async function replay(trace: DependencyTrace, steps: DependencyStep[], policy: 'implicit' | 'explicit'): Promise<void> {
-    const inspect = () => {
-        checkCycles(trace);
-    };
     await replayTransaction(trace, steps, policy, {
         apply: (step) => visitStatement(getContext(trace, step), step),
-        inspect,
+        inspect: checkCycles,
         flush: () => {
-            flushEffects(trace, inspect);
+            flushEffects(trace, () => {
+                checkCycles(trace);
+            });
         },
         stop: (step, message) => {
             const { caller } = getContext(trace, step);
@@ -222,7 +234,7 @@ export async function checkMigrations(
     scope: Scope,
     migrations: readonly Migration[],
 ): Promise<DependencyAnalysis> {
-    const trace = startTrace(session, createDependencyState(scope), 1);
+    const trace = startTrace(session, scope);
     const settings = getTable(scope.settings, 'postgres');
     if (settings.jobs_last) trace.finalFile = migrations.at(-1)?.path;
     for (const migration of migrations) {
@@ -241,7 +253,13 @@ export async function checkTestScript(
     steps: DependencyStep[],
     mode: 'setup' | 'case',
 ): Promise<DependencyAnalysis> {
-    const trace = startTrace(session, copyDependencyState(base.state), base.nextId);
+    const trace = startTrace(session, base);
+    trace.script = mode;
+    // The Supabase test runner provides pgTAP to test cases outside migration replay.
+    if (trace.state.platform && mode === 'case') {
+        for (const name of Object.keys(PGTAP_FUNCTIONS))
+            trace.state.extensions.set(`extensions.${name}`, { extension: 'pgtap', kind: 'function' });
+    }
     await replay(trace, steps, mode === 'setup' ? 'implicit' : 'explicit');
     return finishTrace(trace);
 }

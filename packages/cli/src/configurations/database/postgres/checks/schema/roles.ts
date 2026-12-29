@@ -1,6 +1,6 @@
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
+import type { Node, RoleSpec, VariableSetStmt, AlterDefaultPrivilegesStmt } from '@pgsql/types';
 import { TRANSACTION_ENDS, TRANSACTION_STARTS } from '#cli/config/configurations/postgres/schema.ts';
-import type {Node, RoleSpec, VariableSetStmt, AlterDefaultPrivilegesStmt} from '@pgsql/types';
 
 import type {
     SchemaState,

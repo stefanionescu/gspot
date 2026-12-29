@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { compareText } from '#cli/system/text/order.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { parseRunResult } from '#tests/setup/cli/commands.ts';
@@ -7,6 +8,13 @@ import { GSPOT_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { changeSandbox, writeSandboxChanges } from '#tests/setup/sandboxes/changes.ts';
 import type { Sandbox, SampleFix, SampleRun, CheckSample, SandboxChanges } from '#tests/types/setup.ts';
+
+function getSampleFix(sample: CheckSample, cleanSource?: string): SampleFix {
+    if (sample.corrected !== undefined) return sample.corrected;
+    if (cleanSource === undefined) return { files: {} };
+    const files = Object.fromEntries(Object.keys(sample.files).map((path) => [path, cleanSource]));
+    return { files };
+}
 
 export async function listReportedChecks(
     sandbox: Sandbox,
@@ -44,12 +52,7 @@ export async function assertCheckSample(
     listChecks: typeof listReportedChecks = listReportedChecks,
     cleanSource?: string,
 ): Promise<void> {
-    const sampleFix: SampleFix = sample.corrected ?? {
-        files:
-            cleanSource === undefined
-                ? {}
-                : Object.fromEntries(Object.keys(sample.files).map((path) => [path, cleanSource])),
-    };
+    const sampleFix = getSampleFix(sample, cleanSource);
     const failed = await listChecks(sandbox, sample);
     const corrected = await listChecks(sandbox, {
         check: sample.check,
@@ -60,19 +63,31 @@ export async function assertCheckSample(
         removed: sampleFix.removed,
     });
     const { check, scope = '', noFiles = [] } = sample;
-    const skipped = noFiles.map((name) =>
-        matchFields<CheckResult>({ check, scope: name, status: 'skipped', cause: 'no-files', findings: [] }),
-    );
+    const scopes = [scope, ...noFiles].toSorted(compareText);
     const findings = (sample.findings ?? [sample.expected]).map((finding) => ({ check, ...finding }));
     expect([failed.code, failed.report.exitCode, corrected.code, corrected.report.exitCode]).toStrictEqual([
         1, 1, 0, 0,
     ]);
-    expect(failed.report.checks).toStrictEqual([
-        ...skipped,
-        matchFields<CheckResult>({ check, scope, status: 'failed', findings: matchFields<Finding[]>(findings) }),
-    ]);
-    expect(corrected.report.checks).toStrictEqual([
-        ...skipped,
-        matchFields<CheckResult>({ check, scope, status: 'passed', findings: [] }),
-    ]);
+    for (const [status, report] of [
+        ['failed', failed.report],
+        ['passed', corrected.report],
+    ] as const) {
+        const expected = scopes.map((name) => {
+            if (name !== scope)
+                return matchFields<CheckResult>({
+                    check,
+                    scope: name,
+                    status: 'skipped',
+                    cause: 'no-files',
+                    findings: [],
+                });
+            return matchFields<CheckResult>({
+                check,
+                scope,
+                status,
+                findings: status === 'failed' ? matchFields<Finding[]>(findings) : [],
+            });
+        });
+        expect(report.checks).toStrictEqual(expected);
+    }
 }

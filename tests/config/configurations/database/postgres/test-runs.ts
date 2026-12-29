@@ -14,6 +14,40 @@ BEGIN
     END;
 END
 $body$;`;
+export const RETURNED_SQL = `CREATE FUNCTION select_command(p_name text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN format('SELECT %I()',p_name);
+END $$;
+CREATE FUNCTION wrap_command(p_name text) RETURNS text LANGUAGE sql AS $$
+    SELECT format('SELECT (%s)',select_command(p_name))
+$$;
+CREATE PROCEDURE run_command(p_sql text) LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE p_sql;
+END $$;`;
+export const COMMAND_CALLS = `SELECT wrap_command('unused');
+CALL run_command(wrap_command('called'));`;
+export const STATEMENT_ROWS = `SELECT run_change(t.change, ARRAY[t.query])
+FROM (VALUES
+    ('CREATE TEMP TABLE red (id int)', 'SELECT * FROM red'),
+    ('CREATE TEMP TABLE blue (id int)', 'SELECT * FROM blue')
+) AS t(change,query);`;
+export const PARTIAL_READS = `SELECT run_change(NULL, ARRAY[
+    'SELECT before_unknown()',
+    current_setting('test.next_query'),
+    'SELECT after_unknown()'
+]);`;
+export const FORWARDED_SQL = `CREATE FUNCTION forward_query(p_sql text) RETURNS void LANGUAGE sql AS $$
+SELECT run_change(NULL,ARRAY[format('SELECT future_call(%L)',p_sql)]) $$;
+CREATE FUNCTION future_call(p text) RETURNS text LANGUAGE sql RETURN p;`;
+export const GUARDED_COMMAND = String.raw`CREATE PROCEDURE run_sql(p_sql text) LANGUAGE plpgsql AS $body$
+BEGIN
+    IF p_sql ~* '^\s*(SELECT|WITH)\M' OR p_sql ~* '\mRETURNING\M' THEN
+        EXECUTE format('WITH t AS (%s) SELECT count(*) FROM t', p_sql);
+    ELSE
+        EXECUTE p_sql;
+    END IF;
+END $body$;`;
 export const TEMPORARY_SQL = `SELECT run_change(
     $change$
     ALTER FUNCTION public.send(text,jsonb) RENAME TO saved;
@@ -36,6 +70,27 @@ export const ORDINARY_RUN =
 export const SETUP_ONLY = '[postgres]\ntest_runs=[{name="ordinary",setup=["harness/index.pgsql"]}]';
 export const SETUP_PATH = 'harness/index.pgsql';
 export const CASE_PATH = 'cases/first.test.sql';
+
+// temporary tables
+export const CASE_REPLACEMENT = `CREATE TEMP TABLE posts(id int);
+CREATE OR REPLACE FUNCTION deliver() RETURNS void LANGUAGE sql AS $$
+    INSERT INTO pg_temp.posts VALUES (1);
+$$;`;
+export const TEMPORARY_TABLES = `CREATE FUNCTION read_results() RETURNS int LANGUAGE sql SET search_path = ''
+AS $$ SELECT count(*) FROM pg_temp.results $$;
+CREATE PROCEDURE prepare_results() LANGUAGE plpgsql AS $$
+BEGIN
+    CREATE TEMPORARY TABLE results (id int);
+    CREATE TEMPORARY VIEW current_results AS SELECT * FROM pg_temp.results;
+END $$;
+CREATE FUNCTION prepare_case() RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    CALL prepare_results();
+END $$;`;
+export const READY_CASE = `SELECT prepare_case();
+SELECT read_results();
+SELECT * FROM current_results;
+SELECT * FROM pg_temp.results;`;
 
 // includes
 export const INCLUDE_SQL = String.raw`-- \ir nope.sql

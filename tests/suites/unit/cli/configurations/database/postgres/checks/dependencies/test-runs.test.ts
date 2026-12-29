@@ -14,15 +14,24 @@ import {
     SETUP_ONLY,
     SETUP_PATH,
     OWNER_RUNS,
+    READY_CASE,
     INCLUDE_SQL,
     ORDINARY_RUN,
     INVALID_RUNS,
+    RETURNED_SQL,
     TEMPORARY_SQL,
+    PARTIAL_READS,
+    FORWARDED_SQL,
     INCLUDE_FILES,
     ORDERED_SETUP,
     ORDERED_FILES,
+    COMMAND_CALLS,
+    STATEMENT_ROWS,
     CHANGE_ROUTINE,
     REPEATED_SETUP,
+    GUARDED_COMMAND,
+    TEMPORARY_TABLES,
+    CASE_REPLACEMENT,
 } from '#tests/config/configurations/database/postgres/test-runs.ts';
 
 async function checkRun(tables: string, files: Record<string, string>) {
@@ -140,6 +149,84 @@ test('case changes cannot leak across cases or mutate the migration schema', asy
     ]);
 });
 
+test('a nested routine can return a command without running it', async () => {
+    const findings = await checkRun(ORDINARY_RUN, { [SETUP_PATH]: RETURNED_SQL, [CASE_PATH]: COMMAND_CALLS });
+    expect(findings).toMatchObject([
+        {
+            rule: 'missing-object',
+            file: CASE_PATH,
+            line: 2,
+            column: COMMAND_CALLS.split('\n', 2)[1]!.indexOf('called') + 1,
+        },
+    ]);
+    expect(findings[0]!.message).toContain('called');
+});
+
+test('a SQL command and its reads come from the same VALUES row', async () => {
+    const files = { [SETUP_PATH]: CHANGE_ROUTINE, [CASE_PATH]: STATEMENT_ROWS };
+    expect(await checkRun(ORDINARY_RUN, files)).toStrictEqual([]);
+    const sql = STATEMENT_ROWS.replace('FROM blue', 'FROM red');
+    const findings = await checkRun(ORDINARY_RUN, { ...files, [CASE_PATH]: sql });
+    expect(findings).toMatchObject([
+        { rule: 'missing-object', file: CASE_PATH, line: 4, column: sql.split('\n', 4)[3]!.lastIndexOf('red') + 1 },
+    ]);
+});
+
+test('an unknown read leaves the commands on either side visible', async () => {
+    const findings = await checkRun(ORDINARY_RUN, { [SETUP_PATH]: CHANGE_ROUTINE, [CASE_PATH]: PARTIAL_READS });
+    expect(findings).toMatchObject([
+        { file: CASE_PATH, line: 2, rule: 'missing-object' },
+        { file: CASE_PATH, line: 3, rule: 'needs-evidence' },
+        { file: CASE_PATH, line: 4, rule: 'missing-object' },
+    ]);
+});
+
+test('a fixed call inside a forwarded command still depends on its target at definition time', async () => {
+    const findings = await checkRun(SETUP_ONLY, { [SETUP_PATH]: `${CHANGE_ROUTINE}\n${FORWARDED_SQL}` });
+    expect(findings).toMatchObject([
+        { file: SETUP_PATH, rule: 'late-object', column: FORWARDED_SQL.split('\n', 2)[1]!.indexOf('future_call') + 1 },
+    ]);
+    expect(findings[0]!.message).toContain('public.forward_query');
+    expect(findings[0]!.message).toContain('future_call');
+});
+
+test('a word test selects the command that runs instead of trying to put SET inside a CTE', async () => {
+    const findings = await checkRun(ORDINARY_RUN, {
+        [SETUP_PATH]: GUARDED_COMMAND,
+        [CASE_PATH]: "CALL run_sql('SET CONSTRAINTS ALL IMMEDIATE'); CALL run_sql(' select missing()');",
+    });
+    expect(findings).toMatchObject([{ file: CASE_PATH, line: 1, rule: 'missing-object' }]);
+    expect(findings[0]!.message).toContain('missing');
+});
+
+test('a case replacement must use the temporary table that its case supplies', async () => {
+    const files = {
+        [SETUP_PATH]: "CREATE FUNCTION deliver() RETURNS void LANGUAGE sql AS 'SELECT 1';",
+        [CASE_PATH]: CASE_REPLACEMENT,
+    };
+    expect(await checkRun(ORDINARY_RUN, files)).toStrictEqual([]);
+    const missing = CASE_REPLACEMENT.replace('pg_temp.posts', 'pg_temp.other');
+    const findings = await checkRun(ORDINARY_RUN, { ...files, [CASE_PATH]: missing });
+    expect(findings).toMatchObject([{ file: CASE_PATH, line: 3, rule: 'missing-object' }]);
+    expect(findings[0]!.message).toContain('pg_temp.other');
+});
+
+test('a nested setup procedure creates temporary relations at its call in one case', async () => {
+    const files = { [SETUP_PATH]: TEMPORARY_TABLES, [CASE_PATH]: READY_CASE };
+    expect(await checkRun(ORDINARY_RUN, files)).toStrictEqual([]);
+    const second = 'cases/second.test.sql';
+    const findings = await checkRun(ORDINARY_RUN, {
+        ...files,
+        [second]: 'SELECT read_results(); SELECT * FROM current_results;',
+    });
+    expect(findings).toMatchObject([
+        { file: SETUP_PATH, line: 2, rule: 'missing-object' },
+        { file: second, line: 1, rule: 'missing-object' },
+    ]);
+    expect(findings[0]!.message).toContain(second);
+    expect(findings[0]!.message).toContain('pg_temp.results');
+});
+
 test('a protected helper executes a temporary wrapper and five reads, then restores the old signature', async () => {
     const files = { [DEPENDENCY_SQL]: APP_SEND, [SETUP_PATH]: CHANGE_ROUTINE, [CASE_PATH]: TEMPORARY_SQL };
     expect(await checkRun(ORDINARY_RUN, files)).toStrictEqual([]);
@@ -169,8 +256,8 @@ test('owners use their own migrations, even when the setup or case belongs to a 
         'app/suites/one.case.sql': 'SELECT lost();',
     });
     expect(findings).toMatchObject([
-        { file: 'app/suites/one.case.sql', rule: 'missing-object' },
         { file: 'setup.sql', rule: 'missing-object' },
+        { file: 'app/suites/one.case.sql', rule: 'missing-object' },
     ]);
 });
 

@@ -7,7 +7,7 @@ import { stat, readFile, writeFile } from 'node:fs/promises';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { createSqlSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { createGspotProject } from '#tests/setup/sandboxes/projects/gspot.ts';
 import { parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
@@ -85,8 +85,13 @@ Run the tests.
         ['bash/shellcheck', 'format/prettier'].map((check) => ({ check, status: 'failed' })),
     );
     expect(new Set(checks[0]!.findings.map(({ file }) => file))).toStrictEqual(new Set(['broken.sh']));
-    expect(checks[1]!.findings.map(({ file }) => file)).toContain('source.js');
-    await writeFile(join(root, 'source.js'), "const greeting = 'hello'\n");
+    const unformatted = checks[1]!.findings.map(({ file }) => file);
+    expect(unformatted).toContain('source.js');
+    const fixed = parsePassingReport(
+        await sandbox.offline.run(root, ['check', '--only', 'format/prettier', '--fix', '--json']),
+    );
+    expect(fixed.checks).toMatchObject([{ check: 'format/prettier', scope: '' }]);
+    expect(new Set(fixed.fixes?.changed)).toStrictEqual(new Set(unformatted));
     await writeFile(join(root, 'broken.sh'), 'echo example\n');
     const corrected = await sandbox.offline.run(root, command);
     expect(parsePassingReport(corrected).checks).toMatchObject([
@@ -130,9 +135,8 @@ test.each(['broken', 'repaired'])(
     'the installed CLI checks a %s index even when the working file differs',
     async (staged) => {
         await using project = await createGspotProject();
-        const settings = buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS });
         const isBroken = staged === 'broken';
-        await using sandbox = await createGitSandbox({ 'gspot.toml': settings, ...SQL_FILES }, { commit: true });
+        await using sandbox = await createSqlSandbox();
         const root = sandbox.path;
         for (const { file, text, check, rule, line, column } of SQL_FAILURES) {
             const path = join(root, file);
@@ -159,9 +163,8 @@ test.each(['broken', 'repaired'])(
 
 test.each(['move', 'delete'])('a staged %s leaves unchanged callers visible to the installed CLI', async (action) => {
     await using project = await createGspotProject();
-    const settings = buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS });
     const moved = 'supabase/migrations/3_provider.sql';
-    await using sandbox = await createGitSandbox({ 'gspot.toml': settings, ...SQL_FILES }, { commit: true });
+    await using sandbox = await createSqlSandbox();
     const root = sandbox.path;
     if (action === 'move') {
         runGitStep(root, ['mv', SQL_PROVIDER, moved]);

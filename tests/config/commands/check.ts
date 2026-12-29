@@ -1,5 +1,6 @@
 import cliPackage from '#cli-package' with { type: 'json' };
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
+import { SQL_CASE, SQL_SETUP, SQL_PROVIDER, SQL_CONSUMER } from '#tests/config/setup/sandboxes.ts';
 import { PUSH_INPUT_MESSAGE, INVALID_PUSH_INPUT_MESSAGE } from '#cli/config/repository/revisions.ts';
 
 // check cancellation
@@ -149,3 +150,24 @@ say one
 // staged snapshot
 export const NOTES_MARKDOWN = '# Notes\n';
 export const UPPERCASE_NOTES_MARKDOWN = '# NOTES\n';
+
+// staged SQL dependencies
+const MOVED_PROVIDER = 'supabase/migrations/3_provider.sql';
+export const STAGED_SQL_CHANGES = [
+    {
+        change: 'moving a provider later',
+        check: 'postgres/migration-dependencies',
+        args: ['mv', SQL_PROVIDER, MOVED_PROVIDER],
+        path: SQL_PROVIDER,
+        finding: { file: SQL_CONSUMER, rule: 'late-object', line: 1, column: 8 },
+        site: `${MOVED_PROVIDER}:4:1`,
+    },
+    {
+        change: 'deleting a child include',
+        check: 'postgres/test-dependencies',
+        args: ['rm', '--cached', SQL_CASE],
+        path: SQL_CASE,
+        finding: { file: SQL_SETUP, rule: 'invalid-include', line: 1, column: 1 },
+        site: SQL_CASE,
+    },
+] as const;

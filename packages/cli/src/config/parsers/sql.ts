@@ -14,6 +14,8 @@ export const LIST_COMMA = /^\s*,\s*$/u;
 export const NOT_WHITE_SPACE = /\S/u;
 // How the PL/pgSQL parser reads the text of an expression.
 export const PARSE_MODES = { query: 0, expression: 2 } as const;
+// The PL/pgSQL parser turns each simple CASE label into a test of a synthetic variable.
+export const PLPGSQL_CASE_LABEL = /^"__Case__Variable_\d+__" IN \((?<label>[\s\S]+)\)$/u;
 export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     dynexecute: 'query',
     dynfors: 'query',
@@ -40,16 +42,19 @@ export const TOKEN_INSIDE = '\u{0}';
 // sql
 export const ATOMIC_FRAME = /(?<![\w$])(?:BEGIN\s+ATOMIC|END)(?![\w$])/giu;
 export const BODY_RETURN = /(?<![\w$])RETURN(?![\w$])/giu;
-export const CALL_NODES: Readonly<Record<string,'function'|'procedure'>>={FuncCall:'function',funccall:'procedure'};
+export const CALL_NODES: Readonly<Record<string, 'function' | 'procedure'>> = {
+    FuncCall: 'function',
+    funccall: 'procedure',
+};
 export const DOLLAR_TAG_BLOCKER = /[\p{L}\p{N}_$]/u;
 export const IDENTIFIER_START = /[A-Za-z_]/u;
 // Outside strings and comments, a Postgres operator is a run of operator characters.
 export const POSTGRES_WORD =
     /[A-Za-z_\u{80}-\u{10FFFF}][\w$\u{80}-\u{10FFFF}]*|\$\d+|\d[\d_]*|[+*/<>=~!@#%^&|\u{60}?-]+|\S/gu;
-export const SQL_QUOTE_FUNCTIONS = new Set(['quote_ident','quote_literal','quote_nullable']);
-export const RANGE_CHILDREN=new Set(['JoinExpr','larg','rarg']);
-export const RELATION_NODES=new Set(['RangeVar','relation','pktable','table','sequence']);
-export const TYPE_NODES=new Set(['TypeName','typeName','argType','returnType']);
+export const SQL_QUOTE_FUNCTIONS = new Set(['quote_ident', 'quote_literal', 'quote_nullable']);
+export const RANGE_CHILDREN = new Set(['JoinExpr', 'larg', 'rarg']);
+export const RELATION_NODES = new Set(['RangeVar', 'relation', 'pktable', 'table', 'sequence']);
+export const TYPE_NODES = new Set(['TypeName', 'typeName', 'argType', 'returnType']);
 export const WRITE_EVENTS: Readonly<Record<string, 'INSERT' | 'UPDATE' | 'DELETE' | 'TRUNCATE'>> = {
     InsertStmt: 'INSERT',
     UpdateStmt: 'UPDATE',

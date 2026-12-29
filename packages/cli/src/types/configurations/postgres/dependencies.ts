@@ -31,7 +31,7 @@ export type SqlArgument = {
     node?: Node | undefined;
     variadic?: boolean | undefined;
 };
-export type SqlKind = 'relation' | 'function' | 'procedure' | 'type' | 'schema' | 'extension' | 'sequence';
+type SqlKind = 'relation' | 'function' | 'procedure' | 'type' | 'schema' | 'extension' | 'sequence';
 export type SqlDeclaration = {
     id: number;
     kind: SqlKind;
@@ -48,12 +48,15 @@ export type SqlDeclaration = {
     accessSite?: SqlOrigin | undefined;
     search?: string[] | null | undefined;
 };
+export type ScoredRoutine = { score: number; declaration?: SqlDeclaration };
 export type RoutineBody = {
     block: CodeBlock;
     source: SqlSource;
     queries: RoutineQuery[];
     parsed?: PlpgsqlFunction | undefined;
     standard?: StandardBody | undefined;
+    dynamic?: boolean;
+    result?: { expression: Node; source: SqlSource };
 };
 export type RoutineQuery = { command: SqlCommand; procedural?: PlpgsqlQuery | undefined; unread?: boolean };
 export type SqlTarget = {
@@ -76,7 +79,7 @@ export type SqlCaller = {
     routine?: SqlDeclaration;
     trigger?: RowTrigger;
 };
-export type DeclarationSite = { step: number; declaration: SqlDeclaration };
+export type DeclarationSite = { step: number; declaration: SqlDeclaration; extension?: boolean };
 export type SqlObservation = {
     caller: SqlCaller;
     step: number;
@@ -94,6 +97,7 @@ export type DependencyEdge = {
     via?: SqlOrigin[] | undefined;
 };
 export type DependencyGraph = Map<number, DependencyEdge[]>;
+export type GuardResult = { value: boolean; changed?: never } | { value?: never; changed: string[] };
 export type WriteGuard = { condition?: string | undefined; changed?: string[] | undefined };
 export type RoutineCall = WriteGuard & { from: number; lookup: SqlLookup; to?: number | undefined };
 export type TableWrite = SqlWrite & WriteGuard & { origin: SqlOrigin; table: number };
@@ -127,13 +131,14 @@ export type DependencyState = {
     actions: ForeignAction[];
     deferred: Map<string, boolean>;
     pending: Set<number>;
-    jobs: Map<string, SqlOrigin>;
+    invoked: Set<number>;
+    jobs: Map<string, { origin: SqlOrigin; step: number; name: string | undefined }>;
     role: DatabaseRole;
     search: string[] | null;
     defaults: Map<string, ReadonlyMap<string, boolean>>;
     roles: Map<string, ReadonlySet<string>>;
     noInherit: Set<string>;
-    extensions: Map<string, string>;
+    extensions: Map<string, { extension: string; kind: SqlKind }>;
     platform: boolean;
 };
 export type DependencyAnalysis = { nextId: number; state: DependencyState; findings: CheckFinding[]; blocked: boolean };
@@ -151,6 +156,7 @@ export type DependencyTrace = {
     dirty: boolean;
     running: Set<number>;
     firing: Set<number>;
+    script?: 'setup' | 'case';
     cycles: Map<string, SqlObservation>;
 };
 type TransactionSettings = { role: DatabaseRole; search: string[] | null };
@@ -162,7 +168,7 @@ type DependencyTransaction = TransactionSettings & {
 export type TransactionSteps = {
     apply: (step: DependencyStep) => Promise<void>;
     flush: () => void;
-    inspect: () => void;
+    inspect: (trace: DependencyTrace) => void;
     stop: (step: DependencyStep, message: string) => void;
 };
 export type QueryContext = WriteGuard & {
@@ -171,17 +177,16 @@ export type QueryContext = WriteGuard & {
     source: SqlSource;
     search: string[] | null;
     variables: Map<string, string>;
-    values: Map<string, SqlValue>;
-    predicates: Map<string, boolean | string[]>;
+    values: Map<string | SqlNodeFields['FuncCall'], SqlValue>;
+    predicates: Map<string, GuardResult>;
     transitions: Map<string, string[]>;
     bounds: Map<string, number>;
     rows: Map<string, string>;
     run: (context: QueryContext, step: DependencyStep) => Promise<void>;
+    callee?: SqlCaller;
     mode: 'statement' | 'body' | 'trigger' | 'helper' | 'job';
-    depth: number;
 };
 export type DependencyStep = { statement: SqlStatement; source: SqlSource; origin: SqlOrigin };
-export type TestScript = { path: string; steps: DependencyStep[] };
 export type ScriptReader = {
     session: CheckSession;
     scope: Scope;
