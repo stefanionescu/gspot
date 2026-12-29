@@ -48,7 +48,7 @@ function isLazyRef(call: TSESTree.CallExpression, source: TSESLint.SourceCode): 
     const guard =
         test === undefined || ref === undefined
             ? ''
-            : source.getText(test).replaceAll(SPACES, '').replaceAll(`${ref.name}.current`, '`');
+            : source.getText(test).replaceAll(SPACES, '').replaceAll(`${ref.name}.current`, '§');
     return ref !== undefined && REF_GUARD.test(guard) && isRefVariable(ref, source);
 }
 
