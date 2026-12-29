@@ -41,6 +41,6 @@ help = "Correct the message, or add the missing key to the locale."
 name = "messages"
 runs = "scope"
 stage = "push"
-summary = "Checks the next-intl JSON/ICU files under `translations.messages_folder`: each message parses, none stays empty, and each locale holds all keys of the base, and holds no key the base lacks."
+summary = "Checks next-intl messages in `translations.messages_folder` for invalid JSON or ICU syntax, empty messages, and keys missing from or added to the base set."
 when = { dependencies = ["next-intl"], setting = "translations.messages_folder" }
 why = "next-intl loads one locale at a time, so only a comparison with the base finds a missing key."

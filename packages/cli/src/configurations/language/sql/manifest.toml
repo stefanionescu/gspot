@@ -27,16 +27,16 @@ command = ["sqlfluff", "lint", "--config", "{config_file:sqlfluff}", "--ignore-l
 example = "The query `select id from user_accounts;` reports CP01 for lowercase keywords. Write it as `SELECT id FROM user_accounts;`."
 exit_codes = [1]
 fix = ["sqlfluff", "fix", "--config", "{config_file:sqlfluff}", "--ignore-local-config", "--disable-progress-bar", "--processes", "{processes}", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves, then fix each line that SQLFluff still names."
+help = "Run the `fix:` command in the report, then review the remaining SQLFluff findings."
 name = "sqlfluff"
 output = { format = "json", children = ["violations"], fields = { file = "filepath", line = "start_line_no", column = "start_line_pos", rule = "code", message = "description", fixable = "fixes" } }
 stage = "commit"
-summary = "Lints every SQL file for layout, capitalization, aliasing, and ambiguous references, in the dialect that `sql.dialect` names."
+summary = "Uses the dialect in `sql.dialect` to check layout, capitalization, aliases, and ambiguous references."
 why = "When every SQL file follows one style, a reviewer can focus on what each statement does."
 
 [[check]]
 example = "`if v_id is null then` in a function body reports `keyword-case` on `if` and `then`. Run `gspot check --fix` to write them in upper case."
-help = "Run `gspot check --fix --only sql/keywords`, which writes the keywords and types in upper case, the space before each bracket, and each PL/pgSQL name in one case."
+help = "Run `gspot check --fix --only sql/keywords` to uppercase keywords and types, fix spacing, and make PL/pgSQL names consistent."
 name = "keywords"
 stage = "commit"
 summary = "Checks PostgreSQL keyword case and spacing in SQL and PL/pgSQL."

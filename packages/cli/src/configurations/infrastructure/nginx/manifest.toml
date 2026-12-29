@@ -1,7 +1,7 @@
 allowed_words = ["nginx", "NGINX"]
 
 [configuration]
-description = "Check Nginx directives and validate the configuration with Nginx."
+description = "Check nginx directives and validate the configuration with nginx."
 title = "nginx"
 
 [files]
@@ -32,7 +32,7 @@ help = "Change the block the way the rule page says."
 name = "gixy"
 output = { format = "json", fields = { file = "path", line = "line", rule = "plugin", message = "summary" } }
 stage = "commit"
-summary = "Checks every nginx file for mistakes that expose a server: request forgery, path traversal through alias, header injection, and a disclosed version."
+summary = "Checks nginx configs for request forgery, path traversal through `alias`, header injection, and exposed version numbers."
 why = "These mistakes parse and serve traffic, so they look like any other location block until an attacker uses them."
 
 [[check]]

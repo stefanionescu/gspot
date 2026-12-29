@@ -1,7 +1,7 @@
 route_files = ["+page.*", "+layout.*", "+server.*", "+error.*"]
 
 [configuration]
-description = "Check Svelte components with svelte-check."
+description = "Check Svelte components for type errors, compiler warnings, and accessibility issues."
 requires = ["javascript"]
 suggests = ["typescript", "css"]
 title = "Svelte"
@@ -61,12 +61,12 @@ rules = ["import-x/no-default-export"]
 [[check]]
 example = "A component containing `<img src={source} />` reports `a11y_missing_attribute`. Give the image a text alternative, such as `<img src={source} alt={caption} />`."
 files = { extensions = [".svelte"] }
-help = "Fix each warning and error svelte-check prints; both fail the check."
+help = "Resolve each warning and error from `svelte-check`. Both fail the check."
 instead_of = "typescript/tsc"
 name = "svelte-check"
 needs = ["project-code"]
 runs = "scope"
 stage = "push"
-summary = "Runs svelte-check over the scope for compiler and accessibility warnings, and the types of every component and TypeScript file."
+summary = "Runs `svelte-check` on Svelte components and TypeScript files. Reports compiler warnings, accessibility issues, and type errors."
 tool = "svelte-check"
-why = "tsc cannot parse a component file, and the Svelte compiler warns about markup that no browser reports."
+why = "`tsc` cannot read Svelte components. The Svelte compiler also catches accessibility issues in the markup."

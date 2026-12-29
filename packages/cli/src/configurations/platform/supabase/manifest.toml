@@ -69,7 +69,7 @@ help = "Add a policy on storage.objects for the bucket in a migration."
 name = "storage-policies"
 runs = "scope"
 stage = "commit"
-summary = "Checks that a policy on `storage.objects` names each bucket in the Supabase project file. It cannot verify access or find buckets created only by SQL."
+summary = "Checks that a policy on `storage.objects` names each bucket listed in the Supabase project file. This check cannot verify access or find buckets created only by SQL."
 why = "A missing bucket name can reveal a gap in the storage policies. Review the roles and conditions to confirm who can access the files."
 
 [[check]]
@@ -88,7 +88,7 @@ files = { tags = ["javascript", "typescript", "vue", "svelte", "astro", "swift",
 help = "Move code to edge functions or tests."
 name = "service-role-key"
 stage = "commit"
-summary = "Checks that only edge functions and test files name a secret or service role key."
+summary = "Flags references to secret or service role keys outside Edge Functions and test files."
 why = "Secret and service role keys bypass row-level security, so a client bundle that holds either exposes privileged database access."
 
 [[check]]
@@ -98,7 +98,7 @@ help = "Change the code the way the rule says; `deno lint --rules` explains each
 name = "deno-lint"
 runs = "scope"
 stage = "commit"
-summary = "Runs `deno lint` over every edge function, with the function's deno.json when it has one."
+summary = "Runs `deno lint` on each Edge Function using the function's own `deno.json` when present."
 tool = "deno"
 why = "Edge functions run under Deno, and its linter covers runtime APIs that the Node rules miss."
 
@@ -109,7 +109,7 @@ name = "deno-check"
 needs = ["network"]
 runs = "scope"
 stage = "push"
-summary = "Runs `deno check` on the entry file of every edge function."
+summary = "Runs `deno check` on the entry file of each Edge Function."
 tool = "deno"
 why = "The project compiler cannot resolve the import map of a function, so only Deno can check its types."
 

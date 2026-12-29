@@ -47,7 +47,7 @@ reads_deleted_paths = true
 rules = ["DOCS.md", "WRITING.md"]
 runs = "once"
 stage = "commit"
-summary = "Checks that documented paths point to tracked files, and that each documented `run` command of mise or a package manager names a task or script."
+summary = "Checks that paths in the docs point to tracked files and that `run` commands name an existing mise task or package script."
 why = "A stale path in the docs sends the reader to a deleted file."
 
 [[check]]
@@ -59,5 +59,5 @@ name = "version-strings"
 rules = ["DOCS.md", "WRITING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Reports the version of a package manifest of the scope in Markdown and test files, except changelogs."
+summary = "Finds copies of the current package version in Markdown and test files. Skips changelogs."
 why = "A copied version goes stale at the next release."

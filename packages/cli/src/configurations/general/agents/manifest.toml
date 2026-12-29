@@ -14,7 +14,7 @@ title = "Agents"
 [[check]]
 example = "A tracked `packages/cli/AGENTS.md` reports `nested-agents-file`. Move its rules into the root `AGENTS.md`, then delete it."
 files = { filenames = ["AGENTS.md"] }
-help = "Move the rules into the AGENTS.md at the root of the repository, and delete this file."
+help = "Move the rules to `AGENTS.md` at the repository root, then delete the nested file."
 name = "nested-files"
 rules = ["WORKING.md"]
 stage = "commit"

@@ -117,7 +117,7 @@ needs = ["build", "network"]
 operating_systems = ["macos", "linux"]
 runs = "scope"
 stage = "push"
-summary = "Builds the package or Xcode scheme once per scope, and reports the compiler errors and the warnings in your own sources. A package build treats warnings as errors."
+summary = "Builds the package or Xcode scheme once per scope. Reports compiler errors and warnings in your code. Package builds treat warnings as errors."
 tool = ["swift", "xcodebuild"]
 why = "Swift checks types only during a build."
 
@@ -129,7 +129,7 @@ needs = ["build", "network"]
 operating_systems = ["macos"]
 runs = "scope"
 stage = "manual"
-summary = "Runs the SwiftLint analyzer rules over the compiler log of the build: unused imports and captured variables."
+summary = "Uses SwiftLint and the compiler log to find unused imports and captured variables."
 tool = "swiftlint"
 why = "An unused import slows the build and hides the real dependencies, and a captured variable can keep an object alive or read a stale value."
 
@@ -140,7 +140,7 @@ name = "periphery"
 needs = ["build", "network"]
 runs = "scope"
 stage = "push"
-summary = "Scans the built project for declarations nothing uses."
+summary = "Finds unused declarations in the built project."
 tool = "periphery"
 why = "People read, maintain, and migrate dead code without knowing that nothing uses it."
 

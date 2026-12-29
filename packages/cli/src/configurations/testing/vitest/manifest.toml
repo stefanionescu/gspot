@@ -50,6 +50,6 @@ needs = ["project-code"]
 output = { format = "regex", pattern = "^(?:ERROR: (?=Coverage for )| FAIL  (?<file>\\S+) (?:> |(?=\\[)))(?<message>.+)$" }
 runs = "scope"
 stage = "push"
-summary = "Runs Vitest with coverage, and fails on a failed test or when lines, branches, functions, or statements fall under their minimums."
+summary = "Runs Vitest and checks coverage for lines, branches, functions, and statements against the configured minimums."
 tool = ["vitest", "@vitest/coverage-v8"]
 why = "A coverage minimum keeps new code from arriving untested."

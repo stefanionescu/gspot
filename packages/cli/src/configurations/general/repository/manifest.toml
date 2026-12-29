@@ -31,7 +31,7 @@ files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] 
 help = "Keep the side of the conflict that you want, and delete the marker lines."
 name = "conflict-markers"
 stage = "commit"
-summary = "Reports each line of a tracked text file that a Git merge conflict leaves behind."
+summary = "Finds unresolved Git merge markers in tracked text files."
 why = "A file with conflict markers holds both sides of a merge, and a fixer can turn the markers into content that passes."
 
 [[check]]

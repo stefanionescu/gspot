@@ -88,7 +88,7 @@ level = "all"
 name = "script-layout"
 rules = ["BASH.md"]
 stage = "commit"
-summary = "Checks each Bash script for a shebang, strict mode, a final `main` call when it defines functions, declarative libraries, and removed temporary files."
+summary = "Checks the shebang, strict mode, temporary file cleanup, and the final `main` call in scripts with functions. Checks that libraries contain only declarations."
 why = "A script without strict mode runs on after a failed command, and one without a shebang runs in whichever shell starts it."
 
 [[check]]
@@ -100,7 +100,7 @@ name = "unused-functions"
 rules = ["BASH.md", "SAFETY.md", "OPERATIONS.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds shell functions no script in the scope calls."
+summary = "Finds shell functions that no script in the scope calls."
 why = "A function that nothing calls still costs reading and upkeep, and it hides which code runs."
 
 [[check]]
@@ -123,7 +123,7 @@ limits = ["max_function_lines", "max_function_branches", "max_block_nesting", "m
 name = "function-size"
 rules = ["BASH.md"]
 stage = "commit"
-summary = "Checks every shell function against the size ceilings: code lines, branches, nesting, and assignments."
+summary = "Checks the limits on lines of code, branches, nesting depth, and assignments in each shell function."
 why = "A long script holds more than one job, and many branches or assignments hide several functions under one name."
 
 [[check]]

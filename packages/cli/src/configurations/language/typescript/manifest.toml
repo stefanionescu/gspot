@@ -45,22 +45,22 @@ rules = ["import-x/no-default-export"]
 
 [[check]]
 example = "`const count: number = \"one\";` reports an incompatible assignment. Assign a number, such as `const count: number = 1;`."
-help = "Fix the first error tsc prints; later errors often come from the same mistake."
+help = "Fix the first error from `tsc`. It may explain the errors that follow."
 name = "tsc"
 needs = ["dependencies"]
 rules = ["TYPESCRIPT.md"]
 runs = "scope"
 stage = "push"
-summary = "Runs tsc on each tsconfig project, or on the TypeScript files of a scope that has no tsconfig, with the strict options of the level."
+summary = "Runs `tsc` for each TypeScript project with the options for the selected level. Without a `tsconfig.json`, it checks the TypeScript files in the scope."
 tool = "tsc"
-why = "A type error left in a file can crash the program at run time, though the editor already showed it."
+why = "A type error can cause a crash at runtime. Running `tsc` checks the whole project before you push."
 
 [[check]]
 example = "A tsconfig with `strict` set to `false` reports a finding. Set `strict` to `true`, and fix the new type errors."
-help = "Turn on the reported compiler option in your tsconfig."
+help = "Enable the reported compiler option in `tsconfig.json`."
 name = "tsconfig"
 rules = ["TYPESCRIPT.md"]
 runs = "scope"
 stage = "commit"
-summary = "Requires strict in every tsconfig you write. Level all also requires noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitOverride, noFallthroughCasesInSwitch, noImplicitReturns, and noPropertyAccessFromIndexSignature."
-why = "One tsconfig that drops strict lets untyped code back in for that whole scope."
+summary = "Requires `strict` in each project `tsconfig.json`. Level `all` also requires `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noImplicitReturns`, and `noPropertyAccessFromIndexSignature`."
+why = "Disabling `strict` weakens type checks for every file in that TypeScript project."

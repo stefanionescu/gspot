@@ -39,5 +39,5 @@ needs = ["project-code"]
 output = { format = "regex", pattern = "^(?:Jest: \"global\" |  (?=● (?!Console$)))(?<message>coverage threshold for .+ not met: .+|● .+)$" }
 runs = "scope"
 stage = "push"
-summary = "Runs Jest with coverage, and fails on a failed test or when lines, branches, functions, or statements fall under their minimums."
+summary = "Runs Jest and checks coverage for lines, branches, functions, and statements against the configured minimums."
 why = "A coverage minimum keeps new code from arriving untested."

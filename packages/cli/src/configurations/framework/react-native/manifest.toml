@@ -1,5 +1,5 @@
 [configuration]
-description = "Check list keys, long lists and other React Native component choices."
+description = "Check list keys, how the app renders long lists, and how it tracks window size."
 requires = ["react"]
 suggests = ["typescript"]
 title = "React Native"

@@ -36,7 +36,7 @@ help = "Follow the advice squawk prints for the rule."
 name = "squawk"
 output = { format = "json", line_base = 0, fields = { file = "file", line = "line", column = "column", rule = "rule_name", message = ["message", "help"] } }
 stage = "commit"
-summary = "Checks each migration after postgres.frozen_through for changes that lock or rewrite a table, or break the running application."
+summary = "Checks migrations after `postgres.frozen_through` for changes that could lock or rewrite tables or break the running application."
 why = "A migration that takes an exclusive lock on a large table stops the application for as long as it runs."
 
 [[check]]
@@ -46,7 +46,7 @@ help = "Rename the new migration with a version later than the newest committed 
 name = "migration-order"
 runs = "scope"
 stage = "commit"
-summary = "Checks that every migration has a version, that no two share one, and that a new migration sorts after the committed ones."
+summary = "Checks for missing or duplicate migration versions and new versions that sort before committed migrations."
 why = "A migration that sorts before an applied one never runs on databases already past it."
 
 [[check]]
@@ -109,7 +109,7 @@ name = "definer-search-path"
 runs = "scope"
 stage = "commit"
 summary = "Checks the search path and required explanation for a `SECURITY DEFINER` function."
-why = "A definer function runs with its owner's rights, and a caller who controls the search path chooses the objects it touches. A reader of the migration needs to know why the function runs with those rights."
+why = "A `SECURITY DEFINER` function runs with its owner's privileges. An unsafe search path can let a caller substitute objects. Document why the function needs those privileges."
 
 [[check]]
 example = "A foreign key on `orders.customer_id` without a full index starting with that column reports a missing index. Add `SET lock_timeout = '1s'; SET statement_timeout = '60s'; CREATE INDEX orders_customer_id_index ON orders (customer_id);` in the migration set."
@@ -118,7 +118,7 @@ help = "Add a full index that starts with all foreign key columns. If a partial 
 name = "foreign-key-indexes"
 runs = "scope"
 stage = "commit"
-summary = "Checks for a full index starting with every foreign key column in any order, or a primary or unique key made only of those columns."
+summary = "Checks that the foreign key columns come first in a full index, in any order, or form a primary or unique key on their own."
 why = "A parent update or delete looks up child rows. A partial index may serve a particular lookup, but the rule requires an index covering all rows."
 
 [[check]]
@@ -131,7 +131,7 @@ limits = ["max_function_lines", "max_function_statements", "max_block_nesting", 
 name = "function-size"
 runs = "scope"
 stage = "commit"
-summary = "Checks each function whose last definition comes after the frozen migrations against the size limits of `limits.sql`: code lines, statements, nesting, and parameters."
+summary = "Applies `limits.sql` to functions last defined after the frozen migrations. Counts lines of code, statements, nesting depth, and parameters."
 why = "A long database function does several jobs, and none of them can be read, tested, or reviewed alone."
 
 [[check]]
@@ -165,7 +165,7 @@ help = "Build the statement with `format()` and `%I` for names and `%L` for valu
 name = "dynamic-sql"
 runs = "scope"
 stage = "commit"
-summary = "Reports an EXECUTE in a PL/pgSQL function that builds its SQL with `||`, or with `%s` in `format()`."
+summary = "Flags PL/pgSQL functions that build SQL for `EXECUTE` with `||` or with `%s` in `format()`."
 why = "Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection."
 
 [[check]]
@@ -198,7 +198,7 @@ level = "all"
 name = "policy-names"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each policy that a migration after the frozen ones creates or renames is named for its role, its action, and what it guards."
+summary = "Checks policies created or renamed after the frozen migrations. Each name must identify the role, action, and resource it protects."
 why = "A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions."
 
 [[check]]
@@ -209,8 +209,8 @@ level = "all"
 name = "constraint-names"
 runs = "scope"
 stage = "commit"
-summary = "Checks the names of the constraints and indexes that the migrations after the frozen ones create or rename. Each name joins its table, what it covers, and the suffix of its kind."
-why = "Postgres names the broken constraint in the error of a write, and a migration drops a constraint or an index by its name. A name built from the table, what it covers, and the kind tells a reader what each one is."
+summary = "Checks constraints and indexes created or renamed after the frozen migrations. Each name must identify the table, what the constraint or index covers, and its type."
+why = "PostgreSQL reports constraint names when a write fails. A name that identifies the table, columns, and type helps you locate the constraint or index in a migration."
 
 [[check]]
 example = "`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;` reports `function-layout`. Run `gspot check --fix` to put each clause on its own line and write `SECURITY INVOKER`."

@@ -319,7 +319,7 @@ example = "The declaration `const unused = 1;` reports no-unused-vars. Delete th
 exit_codes = [1]
 files = { eslint_plugins = true, extensions = [".js", ".jsx", ".mjs", ".cjs"], filenames = ["package.json"], tags = ["shebang:node"] }
 fix = ["eslint", "--fix", "--config", "{config_file:eslint}", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves, then read each remaining line; `gspot explain javascript/eslint <rule>` links the rule documentation."
+help = "Run the `fix:` command in the report. For each remaining rule, use `gspot explain javascript/eslint <rule>` to find its documentation."
 limit_languages = ["javascript", "typescript"]
 limits = { "max-lines" = "max_file_lines", "max-lines-per-function" = "max_function_lines", "max-params" = "max_function_parameters", "max-statements" = "max_function_statements", "max-depth" = "max_block_nesting", "max-nested-callbacks" = "max_callback_nesting", "complexity" = "max_cyclomatic_complexity", "gspot/no-trivial-files" = "max_index_exports", "gspot/no-trivial-functions" = "trivial_function_statements" }
 name = "eslint"
@@ -327,7 +327,7 @@ needs = ["dependencies"]
 output = { children = ["messages"], format = "json", fields = { column = "column", file = "filePath", fixable = "fix", line = "line", message = "message", rule = "ruleId" } }
 rules = ["JAVASCRIPT.md", "TYPESCRIPT.md", "WORKING.md", "NAMING.md", "TESTING.md", "ERRORS.md", "COMMENTS.md"]
 stage = "commit"
-summary = "Runs the shipped ESLint rules on JavaScript, TypeScript, component files, and package.json."
+summary = "Runs ESLint on JavaScript, TypeScript, component files, and `package.json`."
 tool = ["eslint", "node"]
 why = "ESLint catches mistakes that the runtime accepts: unused code, unsafe patterns, and functions that only forward."
 
@@ -355,20 +355,20 @@ runs = "scope"
 stage = "push"
 summary = "Type-checks plain JavaScript through its JSDoc comments."
 tool = "tsc"
-why = "A wrong call in JavaScript crashes at run time, and written types let the checker catch it first."
+why = "JSDoc types let the compiler catch calls with missing arguments or incompatible types."
 
 [[check]]
 command = ["knip", "--config", "{config_file:knip}", "--no-progress", "--reporter", "json", "{workspace:--workspace}"]
 cwd = "root"
 example = "An export that no entry point uses reports a finding. Remove it, or list a dynamically loaded file in `javascript.entry_files`."
-help = "Import the file from the code or test that uses it. Delete it when nothing will. For a file that a tool loads by path, add it to `javascript.entry_files`."
+help = "Import the file where you use it, or delete it if unused. List files that tools load by path in `javascript.entry_files`."
 name = "knip"
 needs = ["dependencies", "project-code"]
 output = { format = "knip" }
 rules = ["WORKING.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds files, exports, and dependencies nothing uses."
+summary = "Finds unused files, exports, and dependencies."
 when = { filenames = ["package.json"] }
 why = "Code that nothing uses still gets read, maintained, and shipped."
 

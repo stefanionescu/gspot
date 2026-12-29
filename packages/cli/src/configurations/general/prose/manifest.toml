@@ -252,7 +252,7 @@ help = "Write the date in ISO form, such as 2026-09-17, or with the month name."
 name = "dates"
 rules = ["WRITING.md"]
 stage = "commit"
-summary = "Reports a date such as 03/04/2026 in Markdown text and in code comments."
+summary = "Flags ambiguous dates such as `03/04/2026` in Markdown and code comments."
 why = "03/04/2026 means March or April, depending on where the reader lives."
 
 [[check]]
@@ -275,6 +275,6 @@ name = "commit-message"
 output = { format = "vale" }
 rules = ["WRITING.md"]
 stage = "message"
-summary = "Runs the word rules of WRITING.md on a new commit message, except the rule on history."
+summary = "Checks new commit messages against the wording rules in `WRITING.md`, except the rule about history."
 tool = "vale"
 why = "A commit message stays in the history, and a hedge or a private path stays with it."

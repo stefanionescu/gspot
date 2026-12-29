@@ -331,7 +331,7 @@ limits = { "C901" = "max_cyclomatic_complexity", "PLR0915" = "max_function_state
 name = "ruff"
 output = { format = "json", fields = { file = "filename", line = "location.row", column = "location.column", rule = "code", message = "message", fixable = "fix.applicability" } }
 stage = "commit"
-summary = "Lints every Python file with the Ruff rules for the level, security rules included."
+summary = "Runs Ruff with the rules for the selected level, including security checks."
 why = "Undefined names, unused code, and insecure calls fail at run time or open a security hole, and a reader misses them."
 
 [[check]]
@@ -366,7 +366,7 @@ needs = ["python-environment"]
 output = { format = "json", list = "generalDiagnostics", line_base = 0, fields = { file = "file", line = "range.start.line", column = "range.start.character", rule = "rule", message = "message" } }
 runs = "scope"
 stage = "push"
-summary = "Type checks the project. At level `all`, it also requires annotations."
+summary = "Checks Python types. At level `all`, it also requires type annotations."
 why = "The type checker finds a wrong type before a user hits the crash."
 
 [[check]]
@@ -391,7 +391,7 @@ needs = ["python-environment"]
 output = { format = "regex", pattern = "^(?<file>[^:\\s][^:]*?)(?::(?<line>\\d+):(?<column>\\d+))?: (?<rule>DEP\\d+) (?<message>.*)$" }
 runs = "scope"
 stage = "push"
-summary = "Compares the imports of the project with the dependencies it declares: missing, unused, and transitive ones."
+summary = "Compares imports with declared dependencies. Reports missing and unused packages and direct imports of transitive dependencies."
 tool = ["uv", "deptry"]
 why = "An import that works through somebody else's dependency breaks the day they drop it."
 
@@ -404,7 +404,7 @@ level = "all"
 name = "vulture"
 runs = "scope"
 stage = "push"
-summary = "Finds functions, classes, methods, attributes, and properties that no Python file of the scope uses, and code that never runs."
+summary = "Finds unreachable code and unused functions, classes, methods, attributes, and properties in the scope."
 tool = "vulture"
 why = "Code that nothing calls still costs a reader time and still has to compile and pass review."
 
@@ -438,5 +438,5 @@ help = "Say what the function or class does that its name does not, or for whom 
 level = "all"
 name = "placeholder-docstrings"
 stage = "commit"
-summary = "Finds docstrings that hold a placeholder word, repeat the name of their function or class, or start a class docstring with `Class that`, `Class for`, or `A class`."
+summary = "Flags placeholders in docstrings, repeated function or class names, and class descriptions that start with `Class that`, `Class for`, or `A class`."
 why = "A docstring that says nothing satisfies the lint rule and wastes the line."

@@ -48,7 +48,7 @@ name = "build"
 needs = ["build"]
 runs = "scope"
 stage = "push"
-summary = "Runs `site.build_command`, and fails on an error or a missing output folder."
+summary = "Runs `site.build_command` and reports build errors or a missing output folder."
 why = "Other site checks read the built files, so a failed build hides their findings."
 
 [[check]]
@@ -94,7 +94,7 @@ name = "sitemap"
 needs = ["build"]
 runs = "scope"
 stage = "push"
-summary = "Compares the sitemap with the built pages, and reports a listed route with no page or a page left out."
+summary = "Finds missing pages in the sitemap and sitemap entries without a built page."
 why = "Search engines find an unlisted page late, and get an error for a listed route with no page."
 
 [[check]]
@@ -105,5 +105,5 @@ name = "unused-assets"
 rules = ["SITE.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds files under an assets folder that no page, stylesheet, or script names."
+summary = "Finds files in asset folders that no page, stylesheet, or script references."
 why = "An asset that no page names still ships with every deploy."

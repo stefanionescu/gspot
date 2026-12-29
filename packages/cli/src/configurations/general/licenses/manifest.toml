@@ -11,7 +11,7 @@ name = "allowed"
 needs = ["network"]
 runs = "scope"
 stage = "push"
-summary = "Compares the license of each locked package with the allowed list and package records, through osv-scanner."
+summary = "Uses OSV-Scanner to check each locked package against the allowed licenses and package exceptions."
 tool = "osv-scanner"
 when = { setting = "licenses.allowed" }
 why = "A license the project cannot accept arrives silently with a transitive dependency."

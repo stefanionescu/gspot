@@ -25,6 +25,6 @@ name = "semgrep"
 output = { format = "semgrep" }
 rules = ["SECURITY.md"]
 stage = "push"
-summary = "Runs the Semgrep rules of the selected configurations and the files in security.semgrep_rules over the files of the run."
+summary = "Runs Semgrep with the rules from the selected configurations and any files listed in `security.semgrep_rules`."
 when = { config_file = "semgrep" }
 why = "An injection or a logged secret reads like ordinary code, and a pattern rule finds it before a reviewer has to."

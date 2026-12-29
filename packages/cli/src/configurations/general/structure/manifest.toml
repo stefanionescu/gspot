@@ -25,7 +25,7 @@ name = "jscpd"
 rules = ["WORKING.md"]
 runs = "scope"
 stage = "push"
-summary = "Reports every block of code copied between files, naming both places."
+summary = "Finds duplicate code across files and reports both locations."
 tool = "jscpd"
 why = "A fix in one place leaves the copied block broken in the other."
 
@@ -49,7 +49,7 @@ name = "empty-folders"
 rules = ["WORKING.md"]
 runs = "once"
 stage = "commit"
-summary = "Finds a folder that holds no files, directly or through its subfolders, and a folder that holds only `.gitkeep` or `.keep`."
+summary = "Finds empty folders, including ones that contain only `.gitkeep` or `.keep`."
 why = "An empty folder promises code that is not there, and Git does not keep it, so it exists on one machine only."
 
 [[check]]
@@ -60,7 +60,7 @@ name = "lone-files"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds a folder that holds one code file and nothing else."
+summary = "Finds folders that contain just one code file."
 why = "A folder with one file adds a level to every import path and groups nothing."
 
 [[check]]
@@ -71,7 +71,7 @@ name = "pass-through-folders"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds a folder whose only entry is one folder."
+summary = "Finds folders that contain only one subfolder."
 why = "A folder that only holds one folder adds a level to every path and groups nothing."
 
 [[check]]
@@ -94,7 +94,7 @@ name = "file-folder-clashes"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds a file and a folder with the same name, apart from the extension, in the same place, such as `turn.ts` beside `turn/`."
+summary = "Finds a file and folder that share a name, such as `turn.ts` next to `turn/`."
 why = "An import of ./turn names both, and a reader cannot tell which one loads."
 
 [[check]]
