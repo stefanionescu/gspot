@@ -26,12 +26,12 @@ test.each([
     { name: 'invalid versions', response: '["0.0.1","unexpected"]' },
     { name: 'empty registry result', response: '[]' },
 ])('an npm $name stops tag creation and publication for both packages', async ({ response }) => {
-    for (const pkg of [plugin, cli]) {
+    for (const { name, version } of [plugin, cli]) {
         for (const action of [RELEASE_REQUEST, PUBLISH_REQUEST]) {
-            const query = pkg === cli ? RELEASE_COMMANDS.cli : RELEASE_COMMANDS.plugin;
+            const query = name === cli.name ? RELEASE_COMMANDS.cli : RELEASE_COMMANDS.plugin;
             const { calls, run, writes } = recordRelease({ [query]: response });
             const error = await captureRejection(runRelease(action, run));
-            expect(error.message).toContain(`${pkg.name}@${pkg.version}`);
+            expect(error.message).toContain(`${name}@${version}`);
             expect(error.message).not.toContain('private-marker');
             expect(calls).not.toContain(RELEASE_COMMANDS.build);
             expect(writes).toStrictEqual([]);

@@ -205,7 +205,7 @@ function findPrevious(
         (each) =>
             each.kind === target.kind &&
             each.parameters.length === parameters.length &&
-            each.parameters.every((param, index) => param.type === parameters[index]?.type),
+            each.parameters.every((parameter, index) => parameter.type === parameters[index]?.type),
     );
 }
 

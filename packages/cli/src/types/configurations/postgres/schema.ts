@@ -112,7 +112,7 @@ export type MigrationSession = Session & Pick<CheckSession, 'selection'>;
 export type MigrationSnapshot = { bytes?: Array<Buffer | undefined>; read?: Promise<MigrationRead> };
 
 export type MigrationCheck = Pick<CheckCode, 'explanations' | 'fingerprint' | 'fix'> & {
-    check: (...args: Parameters<BuiltInCheck>) => Promise<CheckFinding[]>;
+    check: (...callArguments: Parameters<BuiltInCheck>) => Promise<CheckFinding[]>;
 };
 
 export type MigrationRead = { migrations: Migration[]; findings: CheckFinding[]; order: CheckFinding[] };

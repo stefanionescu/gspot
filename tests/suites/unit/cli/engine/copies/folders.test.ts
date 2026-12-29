@@ -97,12 +97,12 @@ test('a copy survives another check removing its parent during creation', async 
     let isRemoved = false;
     using _creation = spyOn(fs, 'mkdtempSync').mockImplementation(
         new Proxy(create, {
-            apply(target, receiver, args) {
+            apply(target, receiver, callArguments) {
                 if (!isRemoved) {
                     isRemoved = true;
                     previous[Symbol.dispose]();
                 }
-                return Reflect.apply(target, receiver, args) as string | Buffer;
+                return Reflect.apply(target, receiver, callArguments) as string | Buffer;
             },
         }),
     );
@@ -117,10 +117,10 @@ test('a copies folder that vanishes on each try stops the copy with the error af
     let tries = 0;
     using _creation = spyOn(fs, 'mkdtempSync').mockImplementation(
         new Proxy(create, {
-            apply(target, receiver, args) {
+            apply(target, receiver, callArguments) {
                 tries += 1;
                 fs.rmSync(join(sandbox.path, '.gspot-copies'), { recursive: true, force: true });
-                return Reflect.apply(target, receiver, args) as string | Buffer;
+                return Reflect.apply(target, receiver, callArguments) as string | Buffer;
             },
         }),
     );

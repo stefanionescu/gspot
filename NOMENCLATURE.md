@@ -56,7 +56,6 @@ for the folder of a repository path. Use `findLocalPath` when a path outside a f
 | `command`           | An executable and its arguments. `launchCommand` is the command after program lookup.                        |
 | `commandArguments`  | Arguments after the executable name, in order.                                                               |
 | `callArguments`     | Values passed to a function or procedure. A call record stores them in `arguments`.                          |
-| `cache`             | Values shared within a run. Use `toolCache` for the separate cache of program lookups.                       |
 
 Use `manifestCommand` for the command as written in a manifest and `plannedCommand` for the command after coverage
 selection. Pass `planned.check` or `planned` to `getRequiredCommand` to choose which one to read.
@@ -562,7 +561,7 @@ config/configurations/sql.ts
     value POSITIONAL_SET_BRANCH  POSTGRES_OPERATOR  QUALIFIED_OPERATOR  QUALIFIER  ROWS_FROM  ROWS_FROM_ALIAS
     value ROWS_FROM_TABLE_RULES  SAVEPOINT_KINDS  SAVEPOINT_WORDS  SELECT_LIST_END  SELECT_LIST_START  SPECIAL_NAME
     value SQLFLUFF_ALIAS_RULE  SQLFLUFF_BODY_RULES_OFF  SQLFLUFF_CHECK  SQLFLUFF_COLUMN_RULES
-    value SQLFLUFF_CONSISTENCY_ARGS  SQLFLUFF_CONSISTENCY_RULE  SQLFLUFF_EXCLUDE_FLAG
+    value SQLFLUFF_CONSISTENCY_ARGUMENTS  SQLFLUFF_CONSISTENCY_RULE  SQLFLUFF_EXCLUDE_FLAG
     value SQLFLUFF_IGNORE_PARSING_ARGUMENTS  SQLFLUFF_JOIN_RULE  SQLFLUFF_KEYWORD_CALLS  SQLFLUFF_NAME_RULES
     value SQLFLUFF_OFFSET_RULE  SQLFLUFF_PARSE_RULE  SQLFLUFF_POSTGRES_RULE_OPTIONS  SQLFLUFF_REFERENCE_RULE
     value SQLFLUFF_RULE_OPTIONS  SQLFLUFF_SELECT_RULES  SQLFLUFF_SPACE_RULE  SQLFLUFF_SPACING_RULES
@@ -5821,7 +5820,7 @@ unit/cli/configurations/tsc.test.ts
 unit/cli/engine/copies/dependencies.test.ts
 unit/cli/engine/copies/files.test.ts
 unit/cli/engine/copies/folders.test.ts
-    _creation.apply(target, receiver, args)  selectCheckCode()  selectCheckCode.check()
+    _creation.apply(target, receiver, callArguments)  selectCheckCode()  selectCheckCode.check()
 unit/cli/engine/copies/revision.test.ts
 unit/cli/engine/outputs/formats.test.ts
     value ESLINT_PATH_CASES  ROOT  ROOT_FOLDERS

@@ -79,7 +79,7 @@ test.each([...PROTECTED_MIGRATIONS])(
                     seen.push(file);
                     await writeFile(join(options.cwd, file), UNSPACED_ANY.replace('select', 'SELECT'));
                 }
-            return sqlfluffOutput(files.map((filepath) => ({ filepath, violations: [] })));
+            return sqlfluffOutput(files.map((path) => ({ filepath: path, violations: [] })));
         });
         const result = await runSandboxChecks(root, {
             only: ['postgres/statement-layout', 'sql/sqlfluff', 'sql/keywords', 'postgres/edited-migrations'],

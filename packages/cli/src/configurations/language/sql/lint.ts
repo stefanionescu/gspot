@@ -28,7 +28,7 @@ import {
     SQLFLUFF_EXCLUDE_FLAG,
     SQLFLUFF_BODY_RULES_OFF,
     SQLFLUFF_CONSISTENCY_RULE,
-    SQLFLUFF_CONSISTENCY_ARGS,
+    SQLFLUFF_CONSISTENCY_ARGUMENTS,
     SQLFLUFF_IGNORE_PARSING_ARGUMENTS,
 } from '#cli/config/configurations/sql.ts';
 
@@ -182,11 +182,11 @@ async function lintCopies(
     const recheck = writeReferenceCopies(fileSystem, files, sources, result);
     if (recheck.length > 0) {
         const paths = new Set(recheck.map(({ path }) => path));
-        const at = command.findIndex((arg) => FILES_PLACEHOLDER.test(arg));
+        const at = command.findIndex((argument) => FILES_PLACEHOLDER.test(argument));
         const next = await runCommandCheck(session, planned, {
             root: folder.path,
             files: recheck,
-            command: command.toSpliced(at, 0, ...SQLFLUFF_CONSISTENCY_ARGS),
+            command: command.toSpliced(at, 0, ...SQLFLUFF_CONSISTENCY_ARGUMENTS),
         });
         if (!RAN_STATUSES.has(next.status)) return next;
         result = mergeCheckResults(

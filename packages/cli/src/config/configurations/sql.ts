@@ -299,24 +299,24 @@ export const SQLFLUFF_ALIAS_RULE = 'AL03';
 // The body copy leaves gaps outside queries. Its indentation follows PL/pgSQL blocks.
 export const SQLFLUFF_BODY_RULES_OFF: ReadonlySet<string> = new Set(['LT02', 'LT12', 'LT13', 'LT15']);
 export const SQLFLUFF_CHECK = 'sql/sqlfluff';
-export const SQLFLUFF_COLUMN_RULES = new Set(['RF02', 'RF03']);
 export const SQLFLUFF_CONSISTENCY_RULE = 'RF03';
-export const SQLFLUFF_CONSISTENCY_ARGS = ['--rules', 'RF03'] as const;
+export const SQLFLUFF_COLUMN_RULES = new Set(['RF02', SQLFLUFF_CONSISTENCY_RULE]);
+export const SQLFLUFF_CONSISTENCY_ARGUMENTS = ['--rules', SQLFLUFF_CONSISTENCY_RULE] as const;
 export const SQLFLUFF_EXCLUDE_FLAG = '--exclude-rules';
 // The run on the copy of function bodies drops parse errors: Postgres checks the syntax of a body when the migration
 // runs.
 export const SQLFLUFF_IGNORE_PARSING_ARGUMENTS = ['--ignore', 'parsing'] as const;
 export const SQLFLUFF_JOIN_RULE = 'AM08';
 // These rules read the names of the columns of a select list, which a positional list does not give.
-export const SQLFLUFF_NAME_RULES: ReadonlySet<string> = new Set(['AL03', 'AL08']);
+export const SQLFLUFF_NAME_RULES: ReadonlySet<string> = new Set([SQLFLUFF_ALIAS_RULE, 'AL08']);
 export const SQLFLUFF_OFFSET_RULE = 'AM09';
 export const SQLFLUFF_PARSE_RULE = 'PRS';
 export const SQLFLUFF_REFERENCE_RULE = 'RF01';
 // These rules read the names and the count of the columns of a select list. A query that fills PL/pgSQL variables or
 // the function result by position needs neither.
-export const SQLFLUFF_SELECT_RULES: ReadonlySet<string> = new Set(['AM04', 'AL03', 'AL08']);
+export const SQLFLUFF_SELECT_RULES: ReadonlySet<string> = new Set(['AM04', ...SQLFLUFF_NAME_RULES]);
 export const SQLFLUFF_SPACE_RULE = 'LT01';
-export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set(['LT01', 'LT06']);
+export const SQLFLUFF_SPACING_RULES: ReadonlySet<string> = new Set([SQLFLUFF_SPACE_RULE, 'LT06']);
 export const SQLFLUFF_SUBQUERY_RULE = 'ST05';
 // The rule that asks for each target of a select list on its own line.
 export const SQLFLUFF_TARGETS_RULE = 'LT09';
