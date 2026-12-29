@@ -117,10 +117,10 @@ STABLE
 SET search_path = ''
 AS $$
 DECLARE
-    v_id UUID;
+    "编号" UUID;
 BEGIN
-    SELECT x.id INTO v_id FROM app.items AS x WHERE x.id = p_id;
-    RETURN v_id;
+    SELECT x.id INTO "编号" FROM app.items AS x WHERE x.id = p_id;
+    RETURN "编号";
 END
 $$;
 `;
@@ -162,7 +162,7 @@ EXECUTE FUNCTION app.touch();
 
 export const BODY_CONTROLS = [
     {
-        name: 'extra space outside the blanked INTO',
+        name: 'extra space after a multibyte INTO target',
         source: INTO_GAP_SQL.replace('WHERE x.id', 'WHERE  x.id'),
         rules: ['LT01'],
         expected: [['check.sql', 10, 52, 'LT01']],

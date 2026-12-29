@@ -91,11 +91,13 @@ export type MaskedBody = { text: string; body: SqlText; masked: string };
 
 // A query or an expression of a function body, written as SQL at its file offset. Its source is the range of the body
 // that a SQL linter reads through it. A positional query assigns values to variables or the function result by
-// position. The blanked ranges hold the source text that it leaves out, such as an INTO target.
+// position. A synthetic SELECT stands in for an expression or PERFORM. The blanked ranges hold omitted text such as
+// an INTO target.
 export type LintQuery = SqlText & {
     names: ReadonlySet<string>;
     source: TextRange;
     positional: boolean;
+    synthetic: boolean;
     blanked: TextRange[];
 };
 

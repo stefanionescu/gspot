@@ -12,6 +12,7 @@ import {
     CHAIN,
     TALLY,
     TARGETS,
+    INTO_SQL,
     BODY_CASES,
     CALL_CASES,
     NESTED_SQL,
@@ -77,6 +78,18 @@ test.each(['\n', '\r\n'])(
         ]);
     },
 );
+
+test.each(['\n', '\r\n'])('a table after a multibyte INTO target keeps its column with %j endings', async (ending) => {
+    const lines = INTO_SQL.split('\n');
+    const sql = lines.join(ending);
+    const table = 'CREATE TABLE public.assets(id int);';
+    const findings = await runMigrationCheck(sql, { later: table });
+    expect(findings).toMatchObject([
+        { rule: 'late-object', file: DEPENDENCY_SQL, line: 4, column: lines[3]!.indexOf('public.assets') + 1 },
+    ]);
+    expect(findings[0]!.message).toContain('public.assets');
+    expect(await runMigrationCheck(table + ending + sql)).toStrictEqual([]);
+});
 
 test('dropping an operator preserves the function with the same name and argument types', async () => {
     expect(await runMigrationCheck(OPERATOR_SQL)).toStrictEqual([]);

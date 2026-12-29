@@ -2388,13 +2388,13 @@ parsers/code/sql/plpgsql.ts
     visitFields(value, statement, names, line)  walkStatements(statements)
 parsers/code/sql/queries.ts
     appendLintQuery(text, queries, previous, query)  findExpressionStart({ text, body, masked }, from, expression)
-    findLintQuery(body, from, source)  findQueryStart({ text, body, masked }, from, search)
-    findSourceStart(body, from, source)  getQueryBranches(parsed)  getQueryBranches.visit(statements, parents)
-    getQueryText(found, source)  getWrittenSource(source)
+    findLintQuery(body, from, source)  findQuery(body, from, source)
+    findStatementQuery({ text, body, masked }, from, source)  getQueryBranches(parsed)
+    getQueryBranches.visit(statements, parents)  getWrittenSource(source)
     groupQuerySources({ variables, body, records, names }, purpose)  groupQuerySources.visit(statements, scope)
-    isQueryAt(text, start, query)  listBlankedRanges(text, start, query)
-    listBodyStatements(text, statement, body, cache)  listLintQueries(text, statement, body, cache)
-    listPlpgsqlLintQueries(bodyText, parsed)  listPlpgsqlQueries(text, body, parsed)  maskFunctionBody(text, body)
+    listBlankedRanges(text, start, query)  listBodyStatements(text, statement, body, cache)
+    listLintQueries(text, statement, body, cache)  listPlpgsqlLintQueries(bodyText, parsed)
+    listPlpgsqlQueries(text, body, parsed)  maskFunctionBody(text, body)  matchQuery(text, start, search)
 parsers/code/sql/references.ts
     addAlias(names, value, sources?)  addRelations(names, value, sources?)
     classifyColumn(node, parameters, visible)  getAssignments(fields)  getChildScope(key, child, scope)
@@ -4691,9 +4691,9 @@ config/configurations/database/postgres/definer-search-path.ts
     value SECURITY_ALTERATIONS
 config/configurations/database/postgres/dependencies.ts
     value BODY_CASES  CALLS  CALL_CASES  CHAIN  COLUMN_TYPES  DEPENDENCY_SQL  DYNAMIC_SQL  EXTENSION_SQL
-    value FORWARD_SQL  INVALID_SAVEPOINT  JOBS  JOB_LIFETIMES  NESTED_SQL  OPERATOR_SIGNATURES  OPERATOR_SQL
-    value REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS  TARGET_SQL  UNRESOLVED_COLUMN_TYPES
-    value VISIBLE_SQL
+    value FORWARD_SQL  INTO_SQL  INVALID_SAVEPOINT  JOBS  JOB_LIFETIMES  NESTED_SQL  OPERATOR_SIGNATURES
+    value OPERATOR_SQL  REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS  TARGET_SQL
+    value UNRESOLVED_COLUMN_TYPES  VISIBLE_SQL
 config/configurations/database/postgres/dynamic-sql.ts
     value DYNAMIC_SQL_CASES  DYNAMIC_SQL_FINDING
 config/configurations/database/postgres/function-headers.ts
@@ -5033,10 +5033,10 @@ config/parsers/code/bash.ts
     value BASH_FUNCTIONS  CONTINUED_TRAP_SOURCE  FORWARDING_CALL_CASES  MKTEMP_CLEANUP_CASES  QUOTED_TRAP_CALLS
     value TRAP_CALLS
 config/parsers/code/sql.ts
-    value BODY_STATEMENT_CASES  BYTE_LOCATION_SAMPLE  MASKED_SQL  MASKED_SQL_RESULT  NESTED_COMMENT_SQL
-    value PLPGSQL_FUNCTION_SQL  PLPGSQL_LINT_QUERIES  PLPGSQL_TOP_STATEMENTS  PLPGSQL_VARIABLES  QUERY_TARGETS
-    value QUERY_VALUES  QUOTED_PSQL_SOURCES  SQL_LANGUAGE_FUNCTION  SQL_REFERENCES  TRIGGER_ASSIGNMENTS
-    value UNDECLARED_LOOP_SQL
+    value BODY_STATEMENT_CASES  BYTE_LOCATION_SAMPLE  MASKED_SQL  MASKED_SQL_RESULT  MULTIBYTE_INTO
+    value NESTED_COMMENT_SQL  PLPGSQL_FUNCTION_SQL  PLPGSQL_LINT_QUERIES  PLPGSQL_TOP_STATEMENTS  PLPGSQL_VARIABLES
+    value QUERY_TARGETS  QUERY_VALUES  QUOTED_PSQL_SOURCES  SQL_LANGUAGE_FUNCTION  SQL_REFERENCES
+    value TRIGGER_ASSIGNMENTS  UNDECLARED_LOOP_SQL
 config/parsers/comments.ts
     value COMMENT_BOUNDARIES  COMPONENT_COMMENTS  DOCSTRING_CASES  EMPTY_COMMENT_COMPONENT  MDX_EXPORT_COMMENT
     value OVERLAPPING_COMMENTS  QUOTED_EMPTY_COMMENTS

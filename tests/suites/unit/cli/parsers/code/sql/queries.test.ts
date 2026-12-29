@@ -8,6 +8,7 @@ import type { SqlText, CodeBlock } from '#cli/types/parsers/sql.ts';
 import { listLintQueries, listBodyStatements } from '#cli/parsers/code/sql/queries.ts';
 
 import {
+    MULTIBYTE_INTO,
     TRIGGER_ASSIGNMENTS,
     UNDECLARED_LOOP_SQL,
     BODY_STATEMENT_CASES,
@@ -46,6 +47,23 @@ test('lint queries preserve the source positions of PL/pgSQL statements and expr
     ).toStrictEqual(PLPGSQL_LINT_QUERIES.map((query) => ({ ...query, blanked: [...query.blanked] })));
 });
 
+test('a lint query blanks a multibyte INTO target without moving the FROM clause', async () => {
+    const queries = await listFromBody(MULTIBYTE_INTO, listLintQueries);
+    const start = MULTIBYTE_INTO.indexOf('SELECT');
+    const target = MULTIBYTE_INTO.indexOf('INTO');
+    const end = MULTIBYTE_INTO.indexOf(';', start);
+    expect(queries).toMatchObject([
+        {
+            start,
+            text: 'SELECT 1          FROM data;',
+            synthetic: false,
+            source: { start, end },
+            blanked: [{ start: target, end: target + 'INTO "数"'.length }],
+        },
+    ]);
+    expect(await listFromBody(MULTIBYTE_INTO, listBodyStatements)).toMatchObject([{ kind: 'SelectStmt', start, end }]);
+});
+
 test('a SQL function body is one statement that ends with a semicolon', async () => {
     const start = SQL_LANGUAGE_FUNCTION.indexOf('$$') + 2;
     expect(await listFromBody(SQL_LANGUAGE_FUNCTION, listLintQueries)).toStrictEqual([
@@ -55,6 +73,7 @@ test('a SQL function body is one statement that ends with a semicolon', async ()
             text: ' SELECT 1;',
             source: { start, end: start + ' SELECT 1'.length },
             positional: true,
+            synthetic: false,
             blanked: [],
         },
     ]);

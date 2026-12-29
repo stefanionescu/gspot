@@ -29,13 +29,29 @@ import {
     PLPGSQL_POSITIONAL_KINDS,
 } from '#cli/config/parsers/sql.ts';
 
-function isQueryAt(text: string, start: number, query: string): boolean {
-    for (const [index, character] of query.split('').entries()) {
-        // The parser blanks an INTO clause of the query, so a blank matches any source character.
-        if (character === ' ') continue;
-        if ((text[start + index] ?? '').toLowerCase() !== character.toLowerCase()) return false;
+/**
+PostgreSQL replaces each byte of a PL/pgSQL INTO clause with a space. Keep one
+space per UTF-16 unit in the matched query so later offsets still index the file.
+*/
+function matchQuery(text: string, start: number, search: string): string | undefined {
+    let query = '';
+    let index = 0;
+    const sample = text.slice(start, start + search.length);
+    for (const character of sample) {
+        if (search[index] === ' ') {
+            const bytes = Buffer.byteLength(character);
+            if (!search.startsWith(' '.repeat(bytes), index)) return undefined;
+            query += ' '.repeat(character.length);
+            index += bytes;
+        } else {
+            const expected = search.slice(index, index + character.length);
+            if (expected.toLowerCase() !== character.toLowerCase()) return undefined;
+            query += expected;
+            index += character.length;
+        }
+        if (index === search.length) return query;
     }
-    return true;
+    return undefined;
 }
 
 /**
@@ -55,10 +71,13 @@ function listBlankedRanges(text: string, start: number, query: string): TextRang
 }
 
 /**
-Find the file offset where the body holds the text of a query, from an offset of the body, outside strings and
-comments.
+Find a statement outside strings and comments. A PERFORM keeps the parser's SELECT at the shifted position.
 */
-function findQueryStart({ text, body, masked }: MaskedBody, from: number, search: string): number | undefined {
+function findStatementQuery(
+    { text, body, masked }: MaskedBody,
+    from: number,
+    source: QuerySource,
+): SqlText | undefined {
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
         if (
@@ -66,7 +85,8 @@ function findQueryStart({ text, body, masked }: MaskedBody, from: number, search
             (WORD_CHARACTER.test(text.charAt(at - 1)) && WORD_CHARACTER.test(text.charAt(at)))
         )
             continue;
-        if (isQueryAt(text, at, search)) return at;
+        const query = matchQuery(text, at, source.search);
+        if (query !== undefined) return { start: at + source.shift, text: source.shift === 0 ? query : source.text };
     }
     return undefined;
 }
@@ -88,26 +108,36 @@ function findExpressionStart({ text, body, masked }: MaskedBody, from: number, e
 }
 
 /**
-Keep the source column when building a lint query. Leave a query as written. Prefix an expression or assignment
-value with SELECT so the expression starts at its file position. Skip it when the line has no room for SELECT.
+Place the SELECT before an expression so the expression keeps its original offset.
+*/
+function findQuery(body: MaskedBody, from: number, source: QuerySource): SqlText | undefined {
+    if (source.search === '') return undefined;
+    if (source.mode === PARSE_MODES.query) return findStatementQuery(body, from, source);
+    const found = findExpressionStart(body, from, source.search);
+    if (found === undefined) return undefined;
+    const at = found + source.search.length - source.text.trimStart().length;
+    return { start: at - EXPRESSION_SELECT.length, text: EXPRESSION_SELECT + source.text.trim() };
+}
+
+/**
+A linter can only read an expression when its line has room for the SELECT prefix.
 */
 function findLintQuery(body: MaskedBody, from: number, source: QuerySource): LintQuery | undefined {
-    const atSource = findSourceStart(body, from, source);
-    if (atSource === undefined) return undefined;
-    const found = atSource + source.shift;
-    const { text } = body;
-    const { positional, names } = source;
-    if (source.mode === PARSE_MODES.query) {
-        const range = { start: found, end: found + source.text.length };
-        const blanked = listBlankedRanges(text, found, source.text);
-        return { names, start: found, text: `${source.text};`, source: range, positional, blanked };
-    }
-    const expression = source.text.trim();
-    const at = found + source.search.length - source.text.trimStart().length;
-    const start = at - EXPRESSION_SELECT.length;
-    if (expression === '' || text.slice(start, at).includes('\n')) return undefined;
-    const range = { start: at, end: at + expression.length };
-    return { names, start, text: `${EXPRESSION_SELECT}${expression};`, source: range, positional: true, blanked: [] };
+    const query = findQuery(body, from, source);
+    if (query === undefined) return undefined;
+    const { start, text } = query;
+    const isExpression = source.mode !== PARSE_MODES.query;
+    const range = { start: isExpression ? start + EXPRESSION_SELECT.length : start, end: start + text.length };
+    if (range.start === range.end || body.text.slice(start, range.start).includes('\n')) return undefined;
+    return {
+        names: source.names,
+        start,
+        text: `${text};`,
+        source: range,
+        positional: isExpression || source.positional,
+        synthetic: isExpression || source.shift !== 0,
+        blanked: isExpression ? [] : listBlankedRanges(body.text, start, text),
+    };
 }
 
 /**
@@ -168,12 +198,6 @@ function groupQuerySources(
     return groups;
 }
 
-function findSourceStart(body: MaskedBody, from: number, source: QuerySource): number | undefined {
-    if (source.search === '') return undefined;
-    if (source.mode === PARSE_MODES.query) return findQueryStart(body, from, source.search);
-    return findExpressionStart(body, from, source.search);
-}
-
 /**
 Keep a lint query unless it lands on another one, and return the query that the next source of its group follows. An
 expression that lands on the expression before it, with only a comma between them, joins the SELECT of that one
@@ -217,12 +241,6 @@ function listPlpgsqlLintQueries(bodyText: MaskedBody, parsed: PlpgsqlFunction): 
         }
     }
     return queries.toSorted((one, other) => one.start - other.start);
-}
-
-function getQueryText(found: number, source: QuerySource): SqlText {
-    if (source.mode === PARSE_MODES.query) return { start: found + source.shift, text: source.text };
-    const at = found + source.search.length - source.text.trimStart().length;
-    return { start: at - EXPRESSION_SELECT.length, text: EXPRESSION_SELECT + source.text.trim() };
 }
 
 function maskFunctionBody(text: string, body: SqlText): MaskedBody {
@@ -269,12 +287,8 @@ export function listPlpgsqlQueries(text: string, body: SqlText, parsed: PlpgsqlF
     const queries = sources.map((source): PlpgsqlQuery => {
         const { owner, variable, search } = source;
         const from = Math.max(lines[source.line - 1] ?? Infinity, ends.get(search) ?? 0);
-        const found = findSourceStart(contents, from, source);
-        let query: SqlText | undefined;
-        if (found !== undefined) {
-            ends.set(search, found + search.length);
-            query = getQueryText(found, source);
-        }
+        const query = findQuery(contents, from, source);
+        if (query !== undefined) ends.set(search, query.start + query.text.length);
         const target = owner?.kind === 'assign' ? owner.targets[0] : variable;
         return {
             source,
@@ -311,6 +325,7 @@ export async function listLintQueries(
                 text: written,
                 source,
                 positional: true,
+                synthetic: false,
                 blanked: [],
             },
         ];
@@ -336,7 +351,7 @@ export async function listBodyStatements(
     const queries = await listLintQueries(text, statement, body, cache);
     const parsed = await Promise.all(
         queries
-            .filter(({ start, text: query, source }) => isQueryAt(text, start, query.slice(0, source.end - start)))
+            .filter(({ synthetic }) => !synthetic)
             .map(async ({ start, text: query }) => {
                 const { statements } = await parseSqlFile(query, cache);
                 return statements.map((each) => ({ ...each, start: start + each.start, end: start + each.end }));

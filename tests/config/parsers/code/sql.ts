@@ -1,4 +1,9 @@
 // plpgsql
+export const MULTIBYTE_INTO = `DO $$
+DECLARE "数" integer;
+BEGIN
+    SELECT 1 INTO "数" FROM data;
+END $$;`;
 export const TRIGGER_ASSIGNMENTS = `CREATE FUNCTION clean() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE label text;
 BEGIN

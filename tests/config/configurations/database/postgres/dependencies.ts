@@ -166,6 +166,14 @@ DROP FUNCTION kept();
 SELECT kept();
 CREATE FUNCTION kept() RETURNS int LANGUAGE sql RETURN 0;`;
 
+// multibyte target
+export const INTO_SQL = `CREATE FUNCTION public.read_asset() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE "résultat" text;
+BEGIN
+    SELECT '東京' INTO STRICT /* 📦 */ "résultat" FROM public.assets;
+    RETURN "résultat";
+END $$;`;
+
 // operators
 export const OPERATOR_SIGNATURES = `CREATE FUNCTION positive(n bigint) RETURNS boolean LANGUAGE sql RETURN n > 0;
 CREATE OPERATOR public.!! (PROCEDURE = positive, RIGHTARG = integer);

@@ -197,7 +197,10 @@ Preserve SQLFluff input and formatting behavior.
 - Follow SQL only in executable arguments. Support constant concatenation, fixed `format` strings, bound trigger arguments,
   and values passed through a resolved helper to `EXECUTE`. Track known identifiers separately from unknown data values.
 - Compose source ranges through quoting, escape sequences, replacement text, multibyte characters, and both line endings.
-  An expression with no source position needs evidence. A comment or ordinary message creates no edge.
+  An expression with no source position needs evidence.
+- Preserve the column after an `INTO` target in both SQLFluff and dependency checks.
+  PostgreSQL replaces each byte with a space. Convert the padding to the width of the source text.
+- A comment or ordinary message creates no edge.
   The diagnostic strings in sources `0054` and `0061` must never form a cycle.
 
 ## 7. Check jobs and request hooks
@@ -495,7 +498,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 ### Local results for 0.5.0
 
-On macOS, 6,146 unit tests, 378 integration tests, and ten end-to-end tests passed.
+On macOS, 6,149 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
 The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
 
