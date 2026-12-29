@@ -1,9 +1,9 @@
 import type { Node, FuncCall } from '@pgsql/types';
+import { walkSqlNodes } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlValue, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { BUILT_IN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
-import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { ARGUMENT_COST } from '#cli/config/configurations/postgres/dependencies.ts';
 import { getSqlArgument, getExpressionOrigin } from '#cli/parsers/code/sql/values.ts';
-import type { SqlValue, SqlStatement, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { IMPLICIT_CASTS, BUILT_IN_SIGNATURES } from '#cli/config/configurations/postgres/builtins.ts';
 
 import {
@@ -24,6 +24,7 @@ import type {
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
 function scoreArgument(type: string, expected: string): number | undefined {
+    if (expected === '?') return ARGUMENT_COST.unknown;
     if (type === expected) return ARGUMENT_COST.exact;
     if (type === 'literal') return expected === 'text' ? ARGUMENT_COST.implicit : ARGUMENT_COST.unknown;
     if (['?', 'null'].includes(type)) return ARGUMENT_COST.unknown;
@@ -77,8 +78,13 @@ function getInputPosition(parameters: SqlParameter[], index: number, argument: S
 
 function matchIdentity(parameters: SqlParameter[], callArguments: SqlArgument[]) {
     if (parameters.length !== callArguments.length) return undefined;
-    if (!parameters.every((parameter, index) => parameter.type === callArguments[index]?.type)) return undefined;
-    return ARGUMENT_COST.exact;
+    let score: number = ARGUMENT_COST.exact;
+    for (const [index, { type }] of parameters.entries()) {
+        const input = callArguments[index]?.type;
+        if (type === '?' || input === '?') score = ARGUMENT_COST.unknown;
+        else if (type !== input) return undefined;
+    }
+    return score;
 }
 
 function scoreInput(parameter: SqlParameter, argument: SqlArgument, use: 'first' | 'repeated'): number | undefined {
@@ -132,6 +138,21 @@ function listOverloads(lookup: SqlLookup, state: DependencyState) {
         addBuiltIns(overloads, name.slice('pg_catalog.'.length), target.arguments);
     }
     return overloads;
+}
+
+function selectOverload(viable: ScoredRoutine[], target: SqlTarget): SqlMatch {
+    const best = Math.min(...viable.map(({ score }) => score));
+    const matches = viable.filter(({ score }) => score === best);
+    const declaration = matches.find((match) => match.declaration !== undefined)?.declaration;
+    if (declaration === undefined) return { status: 'found' };
+    if (matches.length > 1)
+        return { status: 'unclear', detail: 'Several overloads match. Test the call with explicit argument types.' };
+    if (
+        declaration.parameters.some(({ type }) => type === '?') ||
+        (target.exact === true && target.arguments?.some(({ type }) => type === '?') === true)
+    )
+        return { status: 'unclear', detail: 'Check the column types in the routine signature.' };
+    return { status: 'found', declaration };
 }
 
 function addBuiltIns(overloads: Map<string, ScoredRoutine>, key: string, callArguments: SqlArgument[] = []): void {
@@ -221,18 +242,6 @@ export function getArgumentValues(
     return values;
 }
 
-export function listParameters(statement: SqlStatement<'CreateFunctionStmt'>): SqlParameter[] {
-    const parameters = listNodeFields(statement.fields.parameters, 'FunctionParameter');
-    return parameters
-        .filter(({ mode }) => mode !== 'FUNC_PARAM_OUT' && mode !== 'FUNC_PARAM_TABLE')
-        .map(({ name, mode, argType, defexpr }) => ({
-            name,
-            type: getTypeName(argType),
-            optional: defexpr !== undefined,
-            variadic: mode === 'FUNC_PARAM_VARIADIC',
-        }));
-}
-
 // A cast names an exact argument type. A string literal may still acquire a type,
 // and an expression with no static type must not rule out an overload.
 export function getArgumentType(node: Node | undefined, context: QueryContext): string {
@@ -282,11 +291,5 @@ export function matchRoutineCall(lookup: SqlLookup, state: DependencyState): Sql
         .filter(({ score }) => Number.isFinite(score))
         .toArray();
     if (viable.length === 0) return { status: 'wrong' };
-    const best = Math.min(...viable.map(({ score }) => score));
-    const matches = viable.filter(({ score }) => score === best);
-    const declaration = matches[0]?.declaration;
-    if (matches.length > 1 && matches.some((match) => match.declaration !== undefined))
-        return { status: 'unclear', detail: 'Several overloads match. Test the call with explicit argument types.' };
-    if (declaration === undefined) return { status: 'found' };
-    return { status: 'found', declaration };
+    return selectOverload(viable, lookup.target);
 }

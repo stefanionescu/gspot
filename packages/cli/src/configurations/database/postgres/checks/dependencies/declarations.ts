@@ -3,7 +3,6 @@ import { findValueAt } from '#cli/system/tables.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { SqlOrigin, SqlStatement, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { PUBLIC_SCHEMA, SEARCH_PATH_SETTING } from '#cli/config/configurations/postgres/schema.ts';
-import { listParameters } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 import { getTableColumns } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
 import { DEPENDENCY_RULES, EXTENSION_MEMBERS } from '#cli/config/configurations/postgres/dependencies.ts';
 import { getRoutineAccess } from '#cli/configurations/database/postgres/checks/dependencies/privileges.ts';
@@ -21,24 +20,25 @@ import type {
     DependencyState,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 import {
-    formatSite,
-    buildLookup,
-    checkLookup,
-    matchDependency,
-    reportDependency,
-    formatDeclaration,
-} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
-import {
-    getTypeName,
-    getNodeTarget,
     getSearchPath,
     findNameOrigin,
     listIdentifiers,
     quoteIdentifier,
     getCreatedTarget,
-    getRoutineTarget,
     getDeclarationName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import {
+    formatSite,
+    buildLookup,
+    checkLookup,
+    getNodeTarget,
+    getRoutineType,
+    listParameters,
+    matchDependency,
+    getRoutineTarget,
+    reportDependency,
+    formatDeclaration,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
 // A call can acquire a target while its caller is still live. Keep the first
 // missing reference as an observation even after its graph edge is attached.
@@ -156,7 +156,7 @@ function moveTarget(
     const { relation, object: subject } = statement.fields;
     const node = subject ?? (relation === undefined ? undefined : { RangeVar: relation });
     if (node === undefined) return;
-    const target = getNodeTarget(node, kind);
+    const target = getNodeTarget(context, node, kind);
     if (target === undefined) return;
     const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
     if (declaration === undefined) return;
@@ -200,7 +200,7 @@ function findPrevious(
     parameters: SqlDeclaration['parameters'],
 ): SqlDeclaration | undefined {
     const entries = state.declarations.get(target.name);
-    if (entries === undefined) return undefined;
+    if (entries === undefined || parameters.some(({ type }) => type === '?')) return undefined;
     return entries.find(
         (each) =>
             each.kind === target.kind &&
@@ -241,7 +241,7 @@ function getRoutineProperties(
     return {
         ...rights,
         access: previous?.access ?? getRoutineAccess(state, schema),
-        returns: getTypeName(returnType),
+        returns: getRoutineType(context, returnType),
         search: getRoutinePath(options, context.search),
     };
 }
@@ -252,7 +252,7 @@ function alterRoutine(
     { func, objtype, actions }: SqlNodeFields['AlterFunctionStmt'],
 ): void {
     if (func === undefined) return;
-    const target = getRoutineTarget(func, objtype);
+    const target = getRoutineTarget(context, func, objtype);
     const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
     if (declaration === undefined) return;
     const search = getRoutinePath(actions, context.search, declaration.search);
@@ -270,7 +270,8 @@ export function declareSql(
     const { trace, search } = context;
     const { state } = trace;
     const { name, schema } = getDeclarationName(target, search);
-    const parameters = statement.kind === 'CreateFunctionStmt' ? listParameters(statement) : [];
+    const parameters =
+        statement.kind === 'CreateFunctionStmt' ? listParameters(context, statement.fields.parameters) : [];
     const previous = findPrevious(state, { ...target, name }, parameters);
     if (previous !== undefined && !canReplace(context, step, previous)) return undefined;
     const properties = getRoutineProperties(statement, context, schema, previous);
@@ -302,7 +303,7 @@ export function changeDeclarations(context: QueryContext, step: DependencyStep):
     }
     const { objects: targets = [], removeType: kind, missing_ok: optional } = statement.fields;
     for (const node of targets) {
-        const target = getNodeTarget(node, kind);
+        const target = getNodeTarget(context, node, kind);
         if (target === undefined) continue;
         const lookup = buildLookup(target, findNameOrigin(step, target.name), context.search);
         const result = optional === true ? matchDependency(lookup, context.trace.state) : checkLookup(context, lookup);

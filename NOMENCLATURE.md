@@ -948,10 +948,10 @@ configurations/database/postgres/checks/dependencies/calls.ts
     getArrayType(elements, context)  getCallResults(context, node)  getConstantType(literal)
     getExpressionType(node, context)  getInputPosition(parameters, index, argument)  getReturnType(call, context)
     getReturnedText(context, call)  hasUnknownElement(value)  isPolymorphicMatch(type, expected)
-    listCallArguments(call, context)  listOverloads(lookup, state)  listParameters(statement)
-    matchIdentity(parameters, callArguments)  matchRoutineCall(lookup, state)  scoreArgument(type, expected)
-    scoreArguments(parameters, callArguments, mode)  scoreBuiltIn(signature, callArguments)
-    scoreInput(parameter, argument, use)  scoreRoutine(declaration, target)  scoreVariadic(parameter, argument)
+    listCallArguments(call, context)  listOverloads(lookup, state)  matchIdentity(parameters, callArguments)
+    matchRoutineCall(lookup, state)  scoreArgument(type, expected)  scoreArguments(parameters, callArguments, mode)
+    scoreBuiltIn(signature, callArguments)  scoreInput(parameter, argument, use)  scoreRoutine(declaration, target)
+    scoreVariadic(parameter, argument)  selectOverload(viable, target)
 configurations/database/postgres/checks/dependencies/conditions.ts
     applyBranch(context, guard, expressions, branch)  compareValues(context, operator, lexpr, rexpr)
     evaluateBoolean(node, context)  evaluateComparison(expression, context)  evaluateGuard(node, context)
@@ -994,8 +994,10 @@ configurations/database/postgres/checks/dependencies/lookup.ts
     canSupplyTarget({ declaration, extension }, target)  checkLookup(context, lookup, rule?)
     findExternal(state, name, target)  findLaterSite(trace, observation)  findPlatformMember(name, target)
     formatDeclaration(declaration)  formatDependency(trace, observation)
-    formatSite({ file, text, offset, via = [] })  getTargetLabel(target)  isBuiltIn(name, target)
-    isCompatibleKind(declaration, target)  listDependencyFindings(trace)  matchDependency(lookup, state)
+    formatSite({ file, text, offset, via = [] })  getNodeTarget(context, node, kind)
+    getRoutineTarget(context, routine, kind)  getRoutineType(context, type)  getTargetLabel(target)
+    getTargetName(node, kind)  isBuiltIn(name, target)  isCompatibleKind(declaration, target)
+    listDependencyFindings(trace)  listParameters(context, nodes)  matchDependency(lookup, state)
     matchNamedDeclaration({ names, target }, state)  reportDependency(context, origin, rule, issue)
     requestEvidence(context, origin, detail)
 configurations/database/postgres/checks/dependencies/migrations.ts
@@ -1217,11 +1219,10 @@ configurations/database/postgres/checks/schema/indexes.ts
 configurations/database/postgres/checks/schema/names.ts
     buildConstraintName(table, node, keys)  buildDefaultName(table, columns, label)  clipName(name, bytes)
     findNameOrigin(step, name)  getCreatedRelation(statement)  getCreatedTarget(statement)
-    getCreatedType(statement)  getDeclarationName(target, search)  getNodeTarget(node, kind)
+    getCreatedType(statement)  getDeclarationName(target, search)
     getRelationName({ schemaname, relname = '', relpersistence })  getRelationTarget(relation, kind?)
-    getRoutineTarget(routine, kind)  getSearchPath(setting, search)  getSqlName(nodes)  getTargetName(node, kind)
-    getTypeName(type)  listIdentifiers(name)  listVisibleNames(name, search, kind)  qualifyNameList(names)
-    qualifyRelation(relation)  quoteIdentifier(name)
+    getSearchPath(setting, search)  getSqlName(nodes)  getTypeName(type)  listIdentifiers(name)
+    listVisibleNames(name, search, kind)  qualifyNameList(names)  qualifyRelation(relation)  quoteIdentifier(name)
 configurations/database/postgres/checks/schema/policies.ts
     applyAlterPolicy(statement, state, migration)  applyCreatePolicy(statement, state, migration)
     renamePolicy(state, source, previous, name)  setPolicyClause(policy, clause, value, source)
@@ -1920,7 +1921,7 @@ configurations/platform/supabase/checks/hook-dependencies.ts
     value SUPABASE_HOOK_DEPENDENCIES_CHECKS
     checkDatabaseHook(state, hook, file)  checkHookAccess(state, routine, hook, file)
     checkHookDependencies(session, planned)  formatAccessSite(declaration)  getHookLocation(syntax, name, key)
-    listDatabaseHooks(project, syntax)  parseHookAddress(value)
+    listDatabaseHooks(project, syntax)  matchHookSignature(state, name)  parseHookAddress(value)
 configurations/platform/supabase/checks/project-file.ts
     readSupabaseProjectFile(session, planned)
 configurations/platform/supabase/checks/service-role-key.ts
@@ -4684,9 +4685,9 @@ config/configurations/database/postgres/definer-search-path.ts
     value DEFINER_FUNCTION_SQL  DEFINER_PATH_MESSAGES  DEFINER_REASON_CASES  DEFINER_REASON_MESSAGE  DEFINER_REPAIRS
     value SECURITY_ALTERATIONS
 config/configurations/database/postgres/dependencies.ts
-    value BODY_CASES  CALLS  CALL_CASES  CHAIN  DEPENDENCY_SQL  DYNAMIC_SQL  EXTENSION_SQL  FORWARD_SQL  JOBS
-    value JOB_LIFETIMES  NESTED_SQL  REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS  TARGET_SQL
-    value VISIBLE_SQL
+    value BODY_CASES  CALLS  CALL_CASES  CHAIN  COLUMN_TYPES  DEPENDENCY_SQL  DYNAMIC_SQL  EXTENSION_SQL
+    value FORWARD_SQL  JOBS  JOB_LIFETIMES  NESTED_SQL  REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS
+    value TARGET_SQL  UNRESOLVED_COLUMN_TYPES  VISIBLE_SQL
 config/configurations/database/postgres/dynamic-sql.ts
     value DYNAMIC_SQL_CASES  DYNAMIC_SQL_FINDING
 config/configurations/database/postgres/function-headers.ts
@@ -4895,9 +4896,10 @@ config/configurations/library/zustand.ts
 config/configurations/platform/cloudflare.ts
     value CLOUDFLARE_HEADERS  CLOUDFLARE_REDIRECTS  SECURITY_HEADER_CASES
 config/configurations/platform/supabase.ts
-    value AUTH_HOOK  AVATARS_BUCKET_CONFIG  DENO_PANIC_OUTPUT  HOOK_DEFAULTS  HOOK_FILE  HOOK_GRANT  HOOK_MIGRATION
-    value HOOK_OWNER  HOOK_REVOKE  HOOK_SCHEMA_GRANT  HOOK_SIGNATURES  HOOK_SQL  HOOK_USAGE  SERVICE_KEY_SETTINGS
-    value STOPPED_DATABASE_OUTPUTS  STORAGE_POLICIES  TOKEN_FUNCTION  TWO_BUCKETS  UNEXPLAINED_VERIFY_JWT_FORMS
+    value AUTH_HOOK  AVATARS_BUCKET_CONFIG  DENO_PANIC_OUTPUT  HOOK_COLUMN_TYPES  HOOK_DEFAULTS  HOOK_FILE
+    value HOOK_GRANT  HOOK_MIGRATION  HOOK_OWNER  HOOK_REVOKE  HOOK_SCHEMA_GRANT  HOOK_SIGNATURES  HOOK_SQL
+    value HOOK_TABLE  HOOK_USAGE  HOOK_VIEW  SERVICE_KEY_SETTINGS  STOPPED_DATABASE_OUTPUTS  STORAGE_POLICIES
+    value TOKEN_FUNCTION  TWO_BUCKETS  UNEXPLAINED_VERIFY_JWT_FORMS
 config/configurations/shared.ts
     value BASH_SANDBOX  BINARY_OUTPUT_HEX  BROKEN_ASSET_CONTENTS  BROKEN_JSON_SAMPLE  BROKEN_TOML_SAMPLE
     value BUN_PROJECT_FILES  CLOUDFLARE_ENV_SOURCE  DATABASE_SCHEMAS  GENERATOR_CASES  IGNORE_SYNTAX_CASES

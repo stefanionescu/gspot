@@ -1,9 +1,9 @@
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { SqlOrigin, SqlStatement } from '#cli/types/parsers/sql.ts';
+import type { Node, RangeVar, TypeName, Constraint, VariableSetStmt } from '@pgsql/types';
 import type { SqlTarget, DependencyStep } from '#cli/types/configurations/postgres/dependencies.ts';
-import type { Node, RangeVar, TypeName, Constraint, ObjectWithArgs, VariableSetStmt } from '@pgsql/types';
-import { SQL_KINDS, SIMPLE_SQL_NAME, SQL_NAME_COMPONENT } from '#cli/config/configurations/postgres/dependencies.ts';
+import { SIMPLE_SQL_NAME, SQL_NAME_COMPONENT } from '#cli/config/configurations/postgres/dependencies.ts';
 
 import {
     PUBLIC_SCHEMA,
@@ -12,14 +12,6 @@ import {
     SCHEMA_NAME_INDEX,
     CONSTRAINT_SUFFIXES,
 } from '#cli/config/configurations/postgres/schema.ts';
-
-function getTargetName(node: Node, kind: string): string | undefined {
-    if ('RangeVar' in node) return getRelationName(node.RangeVar);
-    if ('List' in node) return getSqlName(node.List.items);
-    if (!('String' in node)) return undefined;
-    const name = node.String.sval ?? '';
-    return kind === 'extension' ? name : quoteIdentifier(name);
-}
 
 function getRelationTarget(
     relation: RangeVar | undefined,
@@ -179,32 +171,6 @@ export function getSearchPath(setting: VariableSetStmt, search: string[] | null)
     const names = listNodeFields(setting.args, 'A_Const').map(({ sval }) => sval?.sval ?? '');
     if (names.includes('$user')) return null;
     return names.filter((name) => name !== '');
-}
-
-export function getRoutineTarget(routine: ObjectWithArgs, kind: string | undefined): SqlTarget {
-    const name = getSqlName(routine.objname);
-    const parameters = listNodeFields(routine.objfuncargs, 'FunctionParameter');
-    const types =
-        parameters.length > 0
-            ? parameters
-                  .filter((parameter) => parameter.mode !== 'FUNC_PARAM_OUT' && parameter.mode !== 'FUNC_PARAM_TABLE')
-                  .map((parameter) => parameter.argType)
-            : listNodeFields(routine.objargs, 'TypeName');
-    return {
-        name,
-        kind: kind === 'OBJECT_PROCEDURE' ? 'procedure' : 'function',
-        exact: true,
-        arguments: routine.args_unspecified === true ? undefined : types.map((type) => ({ type: getTypeName(type) })),
-    };
-}
-
-export function getNodeTarget(node: Node, kind: string | undefined): SqlTarget | undefined {
-    if ('ObjectWithArgs' in node) return getRoutineTarget(node.ObjectWithArgs, kind);
-    if ('TypeName' in node) return { kind: 'type', name: getSqlName(node.TypeName.names) };
-    const key = SQL_KINDS[kind ?? ''];
-    if (key === undefined) return undefined;
-    const name = getTargetName(node, key);
-    return name === undefined ? undefined : { kind: key, name };
 }
 
 export function findNameOrigin(step: DependencyStep, name: string): SqlOrigin {

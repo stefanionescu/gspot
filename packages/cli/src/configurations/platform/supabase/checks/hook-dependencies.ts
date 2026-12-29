@@ -83,6 +83,19 @@ function checkHookAccess(
     return findings;
 }
 
+function matchHookSignature(state: DependencyState, name: string) {
+    const routines = state.declarations.get(name) ?? [];
+    const functions = routines.filter(({ kind, parameters }) => kind === 'function' && parameters.length === 1);
+    const routine = functions.find(
+        ({ parameters, returns }) => parameters[0]?.type === HOOK_TYPE && returns === HOOK_TYPE,
+    );
+    const isUnclear = functions.some(({ parameters, returns }) => {
+        const type = parameters[0]?.type;
+        return (type === '?' && (returns === HOOK_TYPE || returns === '?')) || (type === HOOK_TYPE && returns === '?');
+    });
+    return { routine, isUnclear, site: routines[0]?.origin ?? state.dropped.get(name) };
+}
+
 function checkDatabaseHook(state: DependencyState, hook: DatabaseHook, file: string): CheckFinding[] {
     const { line, column, target, key } = hook;
     const at = { file, line, column, rule: DEPENDENCY_RULES.hook };
@@ -97,16 +110,16 @@ function checkDatabaseHook(state: DependencyState, hook: DatabaseHook, file: str
             },
         ];
     const name = `${target.schema}.${target.name}`;
-    const routines = state.declarations.get(name) ?? [];
-    const routine = routines.find(
-        (declaration) =>
-            declaration.kind === 'function' &&
-            declaration.parameters.length === 1 &&
-            declaration.parameters[0]?.type === HOOK_TYPE &&
-            declaration.returns === HOOK_TYPE,
-    );
+    const { routine, isUnclear, site } = matchHookSignature(state, name);
     if (routine !== undefined) return checkHookAccess(state, routine, hook, file);
-    const site = routines[0]?.origin ?? state.dropped.get(name);
+    if (isUnclear)
+        return [
+            {
+                ...at,
+                rule: DEPENDENCY_RULES.evidence,
+                message: `Check the column types in the signature of ${name} for ${key}.`,
+            },
+        ];
     const where = site === undefined ? '' : ` Check ${formatSite(site)}.`;
     return [{ ...at, message: `${key} requires function ${name}(${HOOK_TYPE}) returning ${HOOK_TYPE}.${where}` }];
 }

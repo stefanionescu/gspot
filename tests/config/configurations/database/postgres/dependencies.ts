@@ -63,6 +63,30 @@ export const CALL_CASES = [
     },
 ];
 
+// column types
+export const COLUMN_TYPES = `CREATE SCHEMA "app.current";
+SET search_path = "app.current", public;
+CREATE TABLE items ("item.id" int);
+CREATE FUNCTION lookup(p items."item.id"%TYPE) RETURNS "app.current".items."item.id"%TYPE LANGUAGE sql RETURN p;
+CREATE FUNCTION consume(p int) RETURNS int LANGUAGE sql RETURN p;
+GRANT EXECUTE ON FUNCTION lookup(int) TO PUBLIC;
+ALTER TABLE items ALTER COLUMN "item.id" TYPE text;
+SELECT consume(lookup(1));
+SELECT lookup('bad'::text);
+CREATE FUNCTION lookup(p items."item.id"%TYPE) RETURNS text LANGUAGE sql RETURN p;
+ALTER FUNCTION lookup(items."item.id"%TYPE) SET search_path = public;
+SELECT lookup(2), lookup('ok'::text);
+DROP FUNCTION lookup(items."item.id"%TYPE);
+SELECT lookup(3);
+SELECT lookup('gone'::text);`;
+export const UNRESOLVED_COLUMN_TYPES = `CREATE TABLE items (id int);
+CREATE FUNCTION absent(p items.wrong%TYPE) RETURNS int LANGUAGE sql RETURN 1;
+CREATE FUNCTION early() RETURNS later.id%TYPE LANGUAGE sql RETURN 2;
+CREATE TABLE later (id int);
+CREATE VIEW external_data AS SELECT 1 AS id;
+CREATE FUNCTION uncertain(p external_data.id%TYPE) RETURNS int LANGUAGE sql RETURN 1;
+SELECT uncertain(1);`;
+
 // declaration order
 export const DEPENDENCY_SQL = 'migrations/2_call.sql';
 export const TARGET_SQL = 'migrations/10_define.sql';

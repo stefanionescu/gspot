@@ -20,11 +20,13 @@ import {
     DYNAMIC_SQL,
     FORWARD_SQL,
     VISIBLE_SQL,
+    COLUMN_TYPES,
     REPLACED_SQL,
     EXTENSION_SQL,
     JOB_LIFETIMES,
     DEPENDENCY_SQL,
     REQUEST_HOOK_SQL,
+    UNRESOLVED_COLUMN_TYPES,
 } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
 test('numeric order, one finding per target and a frozen migration with two calls on the same line', async () => {
@@ -73,6 +75,29 @@ test.each(['\n', '\r\n'])(
         ]);
     },
 );
+
+test('a column type binds at declaration and each later signature uses the current column', async () => {
+    const findings = await runMigrationCheck(COLUMN_TYPES);
+    expect(findings).toMatchObject([
+        { rule: 'late-object', line: 9, column: 8 },
+        { rule: 'wrong-signature', line: 15, column: 8 },
+    ]);
+    expect(findings[0]!.message).toContain(`${DEPENDENCY_SQL}:10:1`);
+    expect(findings[1]!.message).toContain(`${DEPENDENCY_SQL}:13:1`);
+});
+
+test('column types distinguish a missing field, a later table and an unknown view shape', async () => {
+    const findings = await runMigrationCheck(UNRESOLVED_COLUMN_TYPES);
+    expect(findings).toMatchObject([
+        { rule: 'invalid-field', line: 2, column: 26 },
+        { rule: 'late-object', line: 3, column: 33 },
+        { rule: 'needs-evidence', line: 6, column: 29 },
+        { rule: 'needs-evidence', line: 7, column: 8 },
+    ]);
+    expect(findings[0]!.message).toContain('items.wrong');
+    expect(findings[1]!.message).toContain(`${DEPENDENCY_SQL}:4:1`);
+    expect(findings[2]!.message).toContain('external_data.id');
+});
 
 test('distinguishes unknown values from unknown identifiers in format', async () => {
     const findings = await runMigrationCheck(DYNAMIC_SQL);

@@ -204,11 +204,8 @@ function checkRelation(context: QueryContext, use: Extract<SqlUse, { kind: 'rela
 
 function checkType(context: QueryContext, use: Extract<SqlUse, { kind: 'type' }>, origin: SqlOrigin): void {
     const name = getSqlName(use.type.names);
-    if (name === '') return;
-    if (use.type.pct_type === true) {
-        const relation = getSqlName(use.type.names?.slice(0, -1));
-        checkLookup(context, buildLookup({ kind: 'relation', name: relation }, origin, context.search));
-    } else checkLookup(context, buildLookup({ kind: 'type', name }, origin, context.search));
+    if (name === '' || use.type.pct_type === true) return;
+    checkLookup(context, buildLookup({ kind: 'type', name }, origin, context.search));
 }
 
 async function checkUse(context: QueryContext, use: SqlUse): Promise<void> {

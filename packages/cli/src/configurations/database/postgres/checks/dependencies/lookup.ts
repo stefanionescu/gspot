@@ -1,12 +1,21 @@
 import type { CheckFinding } from '#cli/types/engine.ts';
 import type { SqlOrigin } from '#cli/types/parsers/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import type { Node, TypeName, ObjectWithArgs } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { SUPABASE_DATABASE_MEMBERS } from '#cli/config/configurations/supabase.ts';
-import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
-import { listIdentifiers, listVisibleNames } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { SQL_KINDS, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { BUILT_IN_TYPES, BUILT_IN_SCHEMAS, BUILT_IN_RELATIONS } from '#cli/config/configurations/postgres/schema.ts';
 import { scoreArguments, matchRoutineCall } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 
+import {
+    getSqlName,
+    getTypeName,
+    getRelationName,
+    listIdentifiers,
+    quoteIdentifier,
+    listVisibleNames,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
     SqlMatch,
     SqlCaller,
@@ -14,12 +23,21 @@ import type {
     SqlLookup,
     RowTrigger,
     QueryContext,
+    SqlParameter,
     SqlDeclaration,
     SqlObservation,
     DependencyTrace,
     DependencyState,
     DeclarationSite,
 } from '#cli/types/configurations/postgres/dependencies.ts';
+
+function getTargetName(node: Node, kind: string): string | undefined {
+    if ('RangeVar' in node) return getRelationName(node.RangeVar);
+    if ('List' in node) return getSqlName(node.List.items);
+    if (!('String' in node)) return undefined;
+    const name = node.String.sval ?? '';
+    return kind === 'extension' ? name : quoteIdentifier(name);
+}
 
 function isCompatibleKind(declaration: SqlDeclaration, target: SqlTarget): boolean {
     if (target.kind === 'type' && declaration.kind === 'relation') return true;
@@ -201,4 +219,62 @@ export function checkLookup(context: QueryContext, lookup: SqlLookup, rule?: str
         : `${label}, which is missing. Define it before this use.`;
     reportDependency(context, origin, kind, { target: label, message, lookup });
     return result;
+}
+
+// PostgreSQL binds %TYPE to the column's type at declaration time. A later
+// table change must not change an existing routine's signature.
+export function getRoutineType(context: QueryContext, type: TypeName | undefined): string {
+    if (type?.pct_type !== true) return getTypeName(type);
+    const names = listNodeFields(type.names, 'String').map(({ sval = '' }) => sval);
+    const column = names.pop() ?? '';
+    const name = names.map((identifier) => quoteIdentifier(identifier)).join('.');
+    const origin = context.source.origin(context.source.offset(type.location));
+    const lookup = buildLookup({ kind: 'relation', name }, origin, context.search);
+    const { status, declaration } = checkLookup(context, lookup);
+    if (status !== 'found') return '?';
+    const target = `${name}.${quoteIdentifier(column)}`;
+    if (declaration?.fields === undefined) {
+        requestEvidence(context, origin, `Check the column type of ${target} in the database.`);
+        return '?';
+    }
+    const field = declaration.fields.get(column);
+    if (field !== undefined) return field;
+    reportDependency(context, origin, DEPENDENCY_RULES.field, {
+        target,
+        message: `the missing column ${target}. Declare the column before using its type.`,
+    });
+    return '?';
+}
+
+export function listParameters(context: QueryContext, nodes: Node[] | undefined): SqlParameter[] {
+    const parameters: SqlParameter[] = [];
+    for (const { name, mode, argType, defexpr } of listNodeFields(nodes, 'FunctionParameter')) {
+        const type = getRoutineType(context, argType);
+        if (mode !== 'FUNC_PARAM_OUT' && mode !== 'FUNC_PARAM_TABLE')
+            parameters.push({ name, type, optional: defexpr !== undefined, variadic: mode === 'FUNC_PARAM_VARIADIC' });
+    }
+    return parameters;
+}
+
+export function getRoutineTarget(context: QueryContext, routine: ObjectWithArgs, kind: string | undefined): SqlTarget {
+    const target = {
+        name: getSqlName(routine.objname),
+        kind: kind === 'OBJECT_PROCEDURE' ? 'procedure' : 'function',
+        exact: true,
+    } as const;
+    if (routine.args_unspecified === true) return target;
+    const callArguments =
+        (routine.objfuncargs?.length ?? 0) === 0
+            ? listNodeFields(routine.objargs, 'TypeName').map((type) => ({ type: getRoutineType(context, type) }))
+            : listParameters(context, routine.objfuncargs).map(({ type }) => ({ type }));
+    return { ...target, arguments: callArguments };
+}
+
+export function getNodeTarget(context: QueryContext, node: Node, kind: string | undefined): SqlTarget | undefined {
+    if ('ObjectWithArgs' in node) return getRoutineTarget(context, node.ObjectWithArgs, kind);
+    if ('TypeName' in node) return { kind: 'type', name: getSqlName(node.TypeName.names) };
+    const key = SQL_KINDS[kind ?? ''];
+    if (key === undefined) return undefined;
+    const name = getTargetName(node, key);
+    return name === undefined ? undefined : { kind: key, name };
 }

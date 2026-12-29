@@ -5,8 +5,10 @@ import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     HOOK_SQL,
+    HOOK_VIEW,
     AUTH_HOOK,
     HOOK_FILE,
+    HOOK_TABLE,
     HOOK_GRANT,
     HOOK_OWNER,
     HOOK_USAGE,
@@ -15,6 +17,7 @@ import {
     HOOK_MIGRATION,
     TOKEN_FUNCTION,
     HOOK_SIGNATURES,
+    HOOK_COLUMN_TYPES,
     HOOK_SCHEMA_GRANT,
 } from '#tests/config/configurations/platform/supabase.ts';
 
@@ -33,6 +36,14 @@ test.each(HOOK_SIGNATURES)('the hook requires the exact function signature inste
     expect(findings).toMatchObject([{ rule: 'hook-target', file: HOOK_FILE, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('accounts.set_token_role(jsonb) returning jsonb');
     expect(findings[0]!.message).toContain(`${HOOK_MIGRATION}:2:1`);
+});
+
+test('a hook and its grant use the column type in the signature', async () => {
+    expect(await checkHook(HOOK_COLUMN_TYPES)).toStrictEqual([]);
+    const view = HOOK_COLUMN_TYPES.replace(HOOK_TABLE, () => HOOK_VIEW);
+    const findings = await checkHook(view);
+    expect(findings).toMatchObject([{ rule: 'needs-evidence', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings[0]!.message).toContain('accounts.set_token_role');
 });
 
 test('a hook sees grants on its own overload and the final names, including a rolled-back revoke', async () => {

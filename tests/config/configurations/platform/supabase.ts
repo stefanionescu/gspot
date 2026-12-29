@@ -179,6 +179,15 @@ ${TOKEN_FUNCTION}
 REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
 ${HOOK_USAGE}
 ${HOOK_GRANT}`;
+export const HOOK_TABLE = 'CREATE TABLE accounts.tokens (payload jsonb);';
+export const HOOK_COLUMN_TYPES = `CREATE SCHEMA accounts;
+${HOOK_TABLE}
+CREATE FUNCTION accounts.set_token_role(event accounts.tokens.payload%TYPE)
+RETURNS accounts.tokens.payload%TYPE LANGUAGE sql RETURN event;
+REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
+${HOOK_USAGE}
+GRANT EXECUTE ON FUNCTION accounts.set_token_role(accounts.tokens.payload%TYPE) TO supabase_auth_admin;`;
+export const HOOK_VIEW = "CREATE VIEW accounts.tokens AS SELECT '{}'::jsonb AS payload;";
 export const HOOK_SIGNATURES = [
     'CREATE PROCEDURE accounts.set_token_role(event jsonb) LANGUAGE sql AS $$ SELECT event $$;',
     'CREATE FUNCTION accounts.set_token_role(event text) RETURNS jsonb LANGUAGE sql RETURN to_jsonb(event);',

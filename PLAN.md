@@ -151,7 +151,8 @@ Keep nested parsing asynchronous and apply each resulting statement in order.
 
 Separate [object names](packages/cli/src/configurations/database/postgres/checks/schema/names.ts) from
 [routine identities](packages/cli/src/configurations/database/postgres/checks/schema/routines.ts).
-The latter handle grants and changes to a declared signature. Calls with omitted arguments need a separate lookup.
+The [dependency lookup](packages/cli/src/configurations/database/postgres/checks/dependencies/lookup.ts)
+binds grants and changes to the declared signature. Calls can omit arguments with defaults.
 
 - Keep schema, quoted components, object kind, and input types separate. Preserve dots inside quoted names.
   Apply the effective search path, including routine settings, local changes, and restoration. Distinguish an unknown path from a known empty path.
@@ -160,6 +161,8 @@ The latter handle grants and changes to a declared signature. Calls with omitted
 - Bind positional and named inputs, defaults, input and output parameters, explicit casts, and variadic arguments.
   Exclude output columns. Distinguish `CALL` from a function expression. Prefer a unique exact match.
   Use [PostgreSQL resolution](https://www.postgresql.org/docs/17/typeconv-func.html) for supported conversions.
+- Bind `table.column%TYPE` to the column type at declaration. A later column change leaves that signature intact.
+  Resolve grants, alterations, and drops at their own statements. Report missing columns and request evidence for unknown layouts.
 - Record known built ins, installed extension objects, and platform objects separately. A project object with a matching name
   does not automatically shadow every overload. Never allow a whole schema by prefix.
 - Report an incompatible signature only when all candidates fail. If runtime types, visibility, or external definitions
@@ -488,7 +491,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 ### Local results for 0.5.0
 
-On macOS, 6,132 unit tests, 378 integration tests, and ten end-to-end tests passed.
+On macOS, 6,135 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
 The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
 

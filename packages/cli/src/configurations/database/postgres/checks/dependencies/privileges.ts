@@ -1,13 +1,17 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { PUBLIC_ROLE, FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { findNameOrigin } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { isCallGrant } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 import type { RoleSpec, GrantStmt, GrantRoleStmt, AlterDefaultPrivilegesStmt } from '@pgsql/types';
 import { getRole, listDefaultTargets } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
-import { getNodeTarget, findNameOrigin } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { buildLookup, checkLookup } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import { replaceDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
 
+import {
+    buildLookup,
+    checkLookup,
+    getNodeTarget,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import type {
     SqlTarget,
     QueryContext,
@@ -62,7 +66,7 @@ function listGrantTargets(context: QueryContext, step: DependencyStep, grant: Gr
     const declarations: SqlDeclaration[] = [];
     const targets = grant.objects ?? [];
     for (const node of targets) {
-        const target = getNodeTarget(node, grant.objtype);
+        const target = getNodeTarget(context, node, grant.objtype);
         if (target === undefined) continue;
         const match = findGrantTarget(context, step, target);
         if (match !== undefined) declarations.push(match);
@@ -87,7 +91,7 @@ function changeInheritance(state: DependencyState, role: string | undefined, opt
 function changeOwner(context: QueryContext, step: DependencyStep): void {
     const { statement } = step;
     if (statement.kind !== 'AlterOwnerStmt' || statement.fields.object === undefined) return;
-    const target = getNodeTarget(statement.fields.object, statement.fields.objectType);
+    const target = getNodeTarget(context, statement.fields.object, statement.fields.objectType);
     if (target === undefined) return;
     const declaration = findGrantTarget(context, step, target);
     if (declaration === undefined) return;

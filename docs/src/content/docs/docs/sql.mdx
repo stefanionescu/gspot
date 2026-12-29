@@ -167,6 +167,8 @@ Run your database tests separately to verify behavior with real data and permiss
 The PostgreSQL checks read migrations in version order to work out which tables, functions, policies and
 grants remain. A later `ALTER`, `REVOKE` or `DROP` can change the result.
 If gspot cannot tell which overload a statement targets, specify its input types.
+When a function declares a parameter or return value with `table.column%TYPE`, it keeps the column type
+from that point in the migration. Changing the column later leaves the function signature unchanged.
 
 Set [`postgres.frozen_through`](/docs/reference/gspot-toml/#postgres.frozen_through) to the newest migration
 version that every database has applied. For example, run this command at the repository root.
