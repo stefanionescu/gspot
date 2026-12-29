@@ -81,27 +81,29 @@ selection. Pass `planned.check` or `planned` to `getRequiredCommand` to choose w
 
 ## SQL
 
-| Name               | Meaning                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------- |
-| `migration`        | One versioned file. Its `statements` run in source order.                                               |
-| `statement`        | A parsed SQL statement. A `step` pairs it with its source and position in a run.                        |
-| `source`           | SQL text with a way to find the position in the file it came from. A single position is an `origin`.    |
-| `body`             | The code of a routine or a `DO` block. A `query` is one query or expression inside the body.            |
-| `LintQuery`        | SQL with the file offsets and blank ranges a linter needs.                                              |
-| `PlpgsqlQuery`     | A query inside PL/pgSQL with the branches and loops that control it.                                    |
-| `positional`       | A query assigns values by position. A generic record takes the column names from the query.             |
-| `routine`          | A PostgreSQL function or procedure. Its `signature` distinguishes overloads.                            |
-| `parameter`        | An input or output in a routine definition. An `argument` supplies a value at a call.                   |
-| `declaration`      | One named database object and its lifetime. Its `id` survives a rename.                                 |
-| `caller`           | The routine, job, trigger or statement making a reference. A `target` describes what it needs.          |
-| `lookup`           | A target, its origin and the names visible on the search path. A `match` records the result.            |
-| `relation`         | A table or view. A `row` belongs to a relation. A `column` names a value in that row.                   |
-| `trigger`          | A trigger on a relation for one event. A `write` can fire that trigger.                                 |
-| `triggerArguments` | Strings passed to the trigger function through `TG_ARGV`.                                               |
-| `runtimeRoutines`  | Routines the check revisits at each call because the caller supplies a value or a temporary table.      |
-| `state`            | Objects, rights and pending changes visible at a point in the replay.                                   |
-| `trace`            | The steps and observations of one replay. A rollback restores the state and keeps earlier observations. |
-| `run`              | One SQL test run. Its `setup` prepares the schema. Each `case` starts from that same schema.            |
+| Name               | Meaning                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `migration`        | One versioned file. Its `statements` run in source order.                                                     |
+| `statement`        | A parsed SQL statement. A `step` pairs it with its source and position in a run.                              |
+| `source`           | SQL text with a way to find the position in the file it came from. A single position is an `origin`.          |
+| `body`             | The code of a routine or a `DO` block. A `query` is one query or expression inside the body.                  |
+| `LintQuery`        | SQL with the file offsets and blank ranges a linter needs.                                                    |
+| `PlpgsqlQuery`     | A query inside PL/pgSQL with the branches and loops that control it.                                          |
+| `positional`       | A query assigns values by position. A generic record takes the column names from the query.                   |
+| `routine`          | A PostgreSQL function or procedure. Its `signature` distinguishes overloads.                                  |
+| `operator`         | An operation whose `leftarg` and `rightarg` types select its function. A prefix operator has only `rightarg`. |
+| `CreatedTarget`    | A database name and its kind. A `SqlTarget` specifies what a reference can match.                             |
+| `parameter`        | An input or output in a routine definition. An `argument` supplies a value at a call.                         |
+| `declaration`      | One named database object and its lifetime. Its `id` survives a rename.                                       |
+| `caller`           | The routine, job, trigger or statement making a reference. A `target` describes what it needs.                |
+| `lookup`           | A target, its origin and the names visible on the search path. A `match` records the result.                  |
+| `relation`         | A table or view. A `row` belongs to a relation. A `column` names a value in that row.                         |
+| `trigger`          | A trigger on a relation for one event. A `write` can fire that trigger.                                       |
+| `triggerArguments` | Strings passed to the trigger function through `TG_ARGV`.                                                     |
+| `runtimeRoutines`  | Routines the check revisits at each call because the caller supplies a value or a temporary table.            |
+| `state`            | Objects, rights and pending changes visible at a point in the replay.                                         |
+| `trace`            | The steps and observations of one replay. A rollback restores the state and keeps earlier observations.       |
+| `run`              | One SQL test run. Its `setup` prepares the schema. Each `case` starts from that same schema.                  |
 
 Use `findStandardBody` for `RETURN` and `BEGIN ATOMIC`. Use `findDollarBody` for linting at file offsets.
 Use `findQuotedBody` to map a decoded single-quoted or dollar-quoted body back to its source.
@@ -493,10 +495,10 @@ config/configurations/postgres/schema.ts
     value AMBIGUOUS_ROUTINE_RULE  BUILT_IN_RELATIONS  BUILT_IN_SCHEMA  BUILT_IN_SCHEMAS  BUILT_IN_TYPES
     value CALL_PRIVILEGE  CASE_COLUMN_NAME  CONSTRAINT_NAME_EXPLANATIONS  CONSTRAINT_NAME_RULE  CONSTRAINT_SUFFIXES
     value DEFAULT_INDEX_SUFFIX  DISABLED_OPTION_VALUES  EXPRESSION_COLUMN_NAME  EXPRESSION_KEYWORDS
-    value FOREIGN_KEY_FINGERPRINT  FOREIGN_KEY_INDEX_EXPLANATIONS  FOREIGN_KEY_INDEX_RULE  FUNCTION_KINDS
-    value INDEX_NAME_RULE  INDEX_NAME_SUFFIX  KEYWORD_ROLES  KEY_CONSTRAINT_KINDS  MAX_NAME_BYTES  PUBLIC_ROLE
-    value PUBLIC_SCHEMA  RELATION_KINDS  SCHEMA_NAME_INDEX  SEARCH_PATH_SETTING  SECURITY_INVOKER_OPTION
-    value TRANSACTION_ENDS  TRANSACTION_STARTS  TRIGGER_RETURN_TYPES
+    value FOREIGN_KEY_FINGERPRINT  FOREIGN_KEY_INDEX_EXPLANATIONS  FOREIGN_KEY_INDEX_RULE  INDEX_NAME_RULE
+    value INDEX_NAME_SUFFIX  KEYWORD_ROLES  KEY_CONSTRAINT_KINDS  MAX_NAME_BYTES  PUBLIC_ROLE  PUBLIC_SCHEMA
+    value RELATION_KINDS  ROUTINE_KINDS  ROUTINE_TARGETS  SCHEMA_NAME_INDEX  SEARCH_PATH_SETTING
+    value SECURITY_INVOKER_OPTION  TRANSACTION_ENDS  TRANSACTION_STARTS  TRIGGER_RETURN_TYPES
 config/configurations/postgres/sections.ts
     value BANNER_LINE_MESSAGE  BANNER_TITLE_MESSAGE  CHECK_FUNCTIONS_SECTION  COMMENT_PREFIX  CRON_SCHEMA
     value DATA_API_CHANNEL  FILE_HEADER_TITLE  FUNCTION_SECTIONS  KIND_SECTIONS  MIGRATION_SECTIONS
@@ -943,15 +945,15 @@ configurations/database/postgres/checks/dependencies/bodies.ts
     setReturnExpression(context, query, source, statements)  setVariable(context, expression, target)
     visitQuery(context, step, procedural?)
 configurations/database/postgres/checks/dependencies/calls.ts
-    addBuiltIns(overloads, key, callArguments?)  canCast(type, expected)  getArgumentType(node, context)
+    addBuiltIns(overloads, key, target)  canCast(type, expected)  getArgumentType(node, context)
     getArgumentValue(context, node)  getArgumentValues(context, parameters, callArguments)
     getArrayType(elements, context)  getCallResults(context, node)  getConstantType(literal)
     getExpressionType(node, context)  getInputPosition(parameters, index, argument)  getReturnType(call, context)
     getReturnedText(context, call)  hasUnknownElement(value)  isPolymorphicMatch(type, expected)
     listCallArguments(call, context)  listOverloads(lookup, state)  matchIdentity(parameters, callArguments)
     matchRoutineCall(lookup, state)  scoreArgument(type, expected)  scoreArguments(parameters, callArguments, mode)
-    scoreBuiltIn(signature, callArguments)  scoreInput(parameter, argument, use)  scoreRoutine(declaration, target)
-    scoreVariadic(parameter, argument)  selectOverload(viable, target)
+    scoreBuiltIn(types, callArguments, mode)  scoreInput(parameter, argument, use)
+    scoreRoutine(declaration, target)  scoreVariadic(parameter, argument)  selectOverload(viable, target)
 configurations/database/postgres/checks/dependencies/conditions.ts
     applyBranch(context, guard, expressions, branch)  compareValues(context, operator, lexpr, rexpr)
     evaluateBoolean(node, context)  evaluateComparison(expression, context)  evaluateGuard(node, context)
@@ -995,11 +997,10 @@ configurations/database/postgres/checks/dependencies/lookup.ts
     findExternal(state, name, target)  findLaterSite(trace, observation)  findPlatformMember(name, target)
     formatDeclaration(declaration)  formatDependency(trace, observation)
     formatSite({ file, text, offset, via = [] })  getNodeTarget(context, node, kind)
-    getRoutineTarget(context, routine, kind)  getRoutineType(context, type)  getTargetLabel(target)
-    getTargetName(node, kind)  isBuiltIn(name, target)  isCompatibleKind(declaration, target)
-    listDependencyFindings(trace)  listParameters(context, nodes)  matchDependency(lookup, state)
-    matchNamedDeclaration({ names, target }, state)  reportDependency(context, origin, rule, issue)
-    requestEvidence(context, origin, detail)
+    getRoutineTarget(context, routine, kind?)  getRoutineType(context, type)  getTargetLabel(target)
+    getTargetName(node, kind)  isBuiltIn(name, target)  listDependencyFindings(trace)
+    listParameters(context, nodes)  matchDependency(lookup, state)  matchNamedDeclaration({ names, target }, state)
+    reportDependency(context, origin, rule, issue)  requestEvidence(context, origin, detail)
 configurations/database/postgres/checks/dependencies/migrations.ts
     value ANALYSES  POSTGRES_DEPENDENCY_CHECKS
     buildDependencyAnalysis(session, scope, migrations)  checkMigrationDependencies(session, planned)
@@ -1025,11 +1026,12 @@ configurations/database/postgres/checks/dependencies/replay.ts
     startTrace(session, base)  visitStatement(context, step)
 configurations/database/postgres/checks/dependencies/statements.ts
     addCall(context, call, match)  checkArguments(context, declaration, callArguments, body)
-    checkCall(context, use, origin)  checkRecursion(context, lookup)  checkRelation(context, use, origin)
-    checkRoutineCall(context, declaration, callArguments, scope)  checkStatementUses(context, statement, routine?)
-    checkType(context, use, origin)  checkUse(context, use)  deferTable(context, lookup)
-    getUseContext(context, routine, use)  getWriter(context)  hasExit(context)  isRelationRequired(statement)
-    isTransitionTable(context, use)  isUseInScope(context, use)  recordCall(context, lookup, match)
+    checkCall(context, use, origin)  checkOperator(context, fields)  checkRecursion(context, lookup)
+    checkRelation(context, use, origin)  checkRoutineCall(context, declaration, callArguments, scope)
+    checkStatementUses(context, statement, routine?)  checkType(context, type, origin)  checkUse(context, use)
+    deferTable(context, lookup)  getUseContext(context, routine, use)  getWriter(context)  hasExit(context)
+    isRelationRequired(statement)  isTransitionTable(context, use)  isUseInScope(context, statement, use)
+    recordCall(context, lookup, match)
 configurations/database/postgres/checks/dependencies/tables.ts
     addForeignAction(context, table, key, columns)  canChange(write, column)  changeColumns(state, table, commands)
     changeRelation(context, statement)  changeTable(context, step, declaration)  getColumnTypes(nodes)
@@ -1222,8 +1224,9 @@ configurations/database/postgres/checks/schema/names.ts
     findNameOrigin(step, name)  getCreatedRelation(statement)  getCreatedTarget(statement)
     getCreatedType(statement)  getDeclarationName(target, search)
     getRelationName({ schemaname, relname = '', relpersistence })  getRelationTarget(relation, kind?)
-    getSearchPath(setting, search)  getSqlName(nodes)  getTypeName(type)  listIdentifiers(name)
-    listVisibleNames(name, search, kind)  qualifyNameList(names)  qualifyRelation(relation)  quoteIdentifier(name)
+    getSearchPath(setting, search)  getSqlName(nodes)  getTypeName(type)  isCompatibleKind(kind, expected)
+    listIdentifiers(name)  listVisibleNames(name, search, kind)  qualifyNameList(names)  qualifyRelation(relation)
+    quoteIdentifier(name)
 configurations/database/postgres/checks/schema/policies.ts
     applyAlterPolicy(statement, state, migration)  applyCreatePolicy(statement, state, migration)
     renamePolicy(state, source, previous, name)  setPolicyClause(policy, clause, value, source)
@@ -1237,7 +1240,7 @@ configurations/database/postgres/checks/schema/roles.ts
     listDefaultTargets(options, name)  setDefaultAccess(state, { options, action })
 configurations/database/postgres/checks/schema/routines.ts
     applyDropFunction(statement, state, migration)  dropFunctions(state, isDropped)
-    findRoutineKey(state, routine, kind, { migration, statement })  isRoutineKind(routine, kind)
+    findRoutineKey(state, routine, kind, { migration, statement })  isRoutineKind(routine, kind?)
     listArgumentTypes(parameters)  moveFunctions(state, { object: declaration, newname, newschema }, kind, at)
 configurations/database/postgres/checks/schema/schemas.ts
     dropSchema(statement, state)
@@ -3123,11 +3126,11 @@ types/configurations/naming.ts
 types/configurations/platform.ts
     type DatabaseHook  FunctionEntrypoint  SupabaseProjectFile
 types/configurations/postgres/dependencies.ts
-    type DeclarationSite  DependencyAnalysis  DependencyEdge  DependencyGraph  DependencyState  DependencyStep
-    type DependencyTrace  DependencyTransaction  ForeignAction  GuardResult  IncludeSite  QueryContext  RoutineBody
-    type RoutineCall  RoutineQuery  RowTrigger  ScoredRoutine  ScriptReader  ScriptRun  SqlArgument  SqlCaller
-    type SqlDeclaration  SqlKind  SqlLookup  SqlMatch  SqlObservation  SqlParameter  SqlTarget  SqlTestRun
-    type TableWrite  TransactionSettings  TransactionSteps  WriteGuard
+    type CreatedTarget  DeclarationSite  DependencyAnalysis  DependencyEdge  DependencyGraph  DependencyState
+    type DependencyStep  DependencyTrace  DependencyTransaction  ForeignAction  GuardResult  IncludeSite
+    type QueryContext  RoutineBody  RoutineCall  RoutineQuery  RowTrigger  ScoredRoutine  ScriptReader  ScriptRun
+    type SqlArgument  SqlCaller  SqlDeclaration  SqlKind  SqlLookup  SqlMatch  SqlObservation  SqlParameter
+    type SqlTarget  SqlTestRun  TableWrite  TransactionSettings  TransactionSteps  WriteGuard
 types/configurations/postgres/layout.ts
     type CheckConstraint  CheckFunction  CommentLine  FunctionClause  FunctionHeader  InsertedRows  LayoutFormat
     type MigrationBanner  MigrationLayout  MigrationSection  MigrationSectionName  OuterComment  Paragraph
@@ -4688,8 +4691,9 @@ config/configurations/database/postgres/definer-search-path.ts
     value SECURITY_ALTERATIONS
 config/configurations/database/postgres/dependencies.ts
     value BODY_CASES  CALLS  CALL_CASES  CHAIN  COLUMN_TYPES  DEPENDENCY_SQL  DYNAMIC_SQL  EXTENSION_SQL
-    value FORWARD_SQL  INVALID_SAVEPOINT  JOBS  JOB_LIFETIMES  NESTED_SQL  REPLACED_SQL  REQUEST_HOOK_SQL
-    value SAVEPOINTS  TALLY  TARGETS  TARGET_SQL  UNRESOLVED_COLUMN_TYPES  VISIBLE_SQL
+    value FORWARD_SQL  INVALID_SAVEPOINT  JOBS  JOB_LIFETIMES  NESTED_SQL  OPERATOR_SIGNATURES  OPERATOR_SQL
+    value REPLACED_SQL  REQUEST_HOOK_SQL  SAVEPOINTS  TALLY  TARGETS  TARGET_SQL  UNRESOLVED_COLUMN_TYPES
+    value VISIBLE_SQL
 config/configurations/database/postgres/dynamic-sql.ts
     value DYNAMIC_SQL_CASES  DYNAMIC_SQL_FINDING
 config/configurations/database/postgres/function-headers.ts

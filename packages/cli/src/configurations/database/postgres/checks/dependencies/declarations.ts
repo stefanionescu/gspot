@@ -251,8 +251,8 @@ function alterRoutine(
     origin: SqlOrigin,
     { func, objtype, actions }: SqlNodeFields['AlterFunctionStmt'],
 ): void {
-    if (func === undefined) return;
     const target = getRoutineTarget(context, func, objtype);
+    if (target === undefined) return;
     const { declaration } = checkLookup(context, buildLookup(target, origin, context.search));
     if (declaration === undefined) return;
     const search = getRoutinePath(actions, context.search, declaration.search);

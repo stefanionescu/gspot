@@ -173,7 +173,6 @@ export const EXPRESSION_KEYWORDS: Readonly<Record<string, string>> = {
     IS_LEAST: 'least',
     RowExpr: 'row',
 };
-export const FUNCTION_KINDS: ReadonlySet<string> = new Set(['OBJECT_FUNCTION', 'OBJECT_PROCEDURE', 'OBJECT_ROUTINE']);
 // Postgres reserves the role name public for PUBLIC.
 export const PUBLIC_ROLE = 'public';
 // The name of each role that a keyword stands for, by the type that the parser gives it.
@@ -191,6 +190,12 @@ export const PUBLIC_SCHEMA = 'public';
 // The replay keeps state only for tables and views. A rename or a SET SCHEMA of one of them moves what the replay keeps
 // under its old name.
 export const RELATION_KINDS: ReadonlySet<string> = new Set(['OBJECT_TABLE', 'OBJECT_VIEW']);
+export const ROUTINE_KINDS: ReadonlyMap<string, 'function' | 'procedure' | 'routine'> = new Map([
+    ['OBJECT_FUNCTION', 'function'],
+    ['OBJECT_PROCEDURE', 'procedure'],
+    ['OBJECT_ROUTINE', 'routine'],
+]);
+export const ROUTINE_TARGETS: ReadonlySet<string> = new Set(ROUTINE_KINDS.values());
 export const SCHEMA_NAME_INDEX = -2;
 export const SEARCH_PATH_SETTING = 'search_path';
 export const SECURITY_INVOKER_OPTION = 'security_invoker';

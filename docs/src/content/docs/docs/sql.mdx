@@ -117,6 +117,9 @@ finding shows a path back to the caller. For `needs-evidence`, test the conditio
 For example, call a recursive function with one remaining entry and with an empty list to verify
 that it stops. A table name built from request data also needs a runtime test.
 
+Define the function behind a custom operator before `CREATE OPERATOR`. Its parameters must match
+the operand types in left to right order. Dropping the operator leaves its function in place.
+
 A scheduled job needs a callable target when you schedule it. To require job registrations in the
 final migration, set [`postgres.jobs_last`](/docs/reference/gspot-toml/#postgres.jobs_last) to `true`.
 The default allows a registration in any migration.
@@ -167,6 +170,7 @@ Run your database tests separately to verify behavior with real data and permiss
 The PostgreSQL checks read migrations in version order to work out which tables, functions, policies and
 grants remain. A later `ALTER`, `REVOKE` or `DROP` can change the result.
 If gspot cannot tell which overload a statement targets, specify its input types.
+Use `ALTER ROUTINE` or `DROP ROUTINE` to name either a function or a procedure by its signature.
 When a function declares a parameter or return value with `table.column%TYPE`, it keeps the column type
 from that point in the migration. Changing the column later leaves the function signature unchanged.
 

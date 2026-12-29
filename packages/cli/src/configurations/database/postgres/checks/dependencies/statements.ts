@@ -1,11 +1,12 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import { walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
 import { listSqlUses } from '#cli/parsers/code/sql/references.ts';
-import type { SqlUse, SqlOrigin, SqlStatement, RelationScope } from '#cli/types/parsers/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { queueEffects } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
 import { applyJobCall } from '#cli/configurations/database/postgres/checks/dependencies/registrations.ts';
 import { getSqlName, getRelationName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { listInactiveFields } from '#cli/configurations/database/postgres/checks/dependencies/conditions.ts';
+import type { SqlUse, SqlOrigin, SqlStatement, SqlNodeFields, RelationScope } from '#cli/types/parsers/sql.ts';
 
 import {
     getArgumentValues,
@@ -17,19 +18,21 @@ import {
     checkRoutineQueries,
 } from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
 import {
-    buildLookup,
-    checkLookup,
-    matchDependency,
-    requestEvidence,
-} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
-import {
     getCallContext,
     checkJsonField,
     listArgumentRows,
     checkTriggerField,
 } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
+import {
+    buildLookup,
+    checkLookup,
+    getRoutineType,
+    matchDependency,
+    requestEvidence,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import type {
     SqlMatch,
+    SqlTarget,
     SqlLookup,
     RoutineCall,
     RoutineBody,
@@ -202,10 +205,38 @@ function checkRelation(context: QueryContext, use: Extract<SqlUse, { kind: 'rela
     }
 }
 
-function checkType(context: QueryContext, use: Extract<SqlUse, { kind: 'type' }>, origin: SqlOrigin): void {
-    const name = getSqlName(use.type.names);
-    if (name === '' || use.type.pct_type === true) return;
+function checkType(context: QueryContext, type: SqlNodeFields['TypeName'], origin: SqlOrigin): void {
+    const name = getSqlName(type.names);
+    if (name === '' || type.pct_type === true) return;
     checkLookup(context, buildLookup({ kind: 'type', name }, origin, context.search));
+}
+
+// PostgreSQL represents both the operand types and the function names as TypeName.
+// The operand sides determine the signature even when RIGHTARG comes first.
+function checkOperator(context: QueryContext, fields: SqlNodeFields['DefineStmt']): void {
+    const options = new Map(
+        listNodeFields(fields.definition, 'DefElem').map(({ defname, arg }) => [
+            defname,
+            arg !== undefined && 'TypeName' in arg ? arg.TypeName : undefined,
+        ]),
+    );
+    const { source, search } = context;
+    const callArguments: SqlArgument[] = [];
+    for (const side of ['leftarg', 'rightarg']) {
+        const type = options.get(side);
+        if (type === undefined) continue;
+        checkType(context, type, source.origin(source.offset(type.location)));
+        callArguments.push({ type: getRoutineType(context, type) });
+    }
+    for (const key of ['function', 'procedure', 'restrict', 'join']) {
+        const routine = options.get(key);
+        if (routine === undefined) continue;
+        const name = getSqlName(routine.names);
+        const origin = source.origin(source.offset(routine.location));
+        const target: SqlTarget = { kind: 'function', name, exact: true };
+        if (key === 'function' || key === 'procedure') target.arguments = callArguments;
+        checkLookup(context, buildLookup(target, origin, search));
+    }
 }
 
 async function checkUse(context: QueryContext, use: SqlUse): Promise<void> {
@@ -217,7 +248,7 @@ async function checkUse(context: QueryContext, use: SqlUse): Promise<void> {
             break;
         }
         case 'type': {
-            checkType(context, use, origin);
+            checkType(context, use.type, origin);
             break;
         }
         case 'relation': {
@@ -235,7 +266,8 @@ async function checkUse(context: QueryContext, use: SqlUse): Promise<void> {
     }
 }
 
-function isUseInScope(context: QueryContext, use: SqlUse): boolean {
+function isUseInScope(context: QueryContext, statement: SqlStatement, use: SqlUse): boolean {
+    if (use.kind === 'relation' && !isRelationRequired(statement)) return false;
     if (context.mode !== 'helper') return true;
     if (use.kind === 'procedure' || use.kind === 'function') return true;
     if (use.kind !== 'relation') return false;
@@ -261,11 +293,14 @@ export async function checkStatementUses(
     routine?: SqlDeclaration,
 ): Promise<void> {
     if (['DropStmt', 'GrantStmt', 'ConstraintsSetStmt'].includes(statement.kind)) return;
+    if (statement.kind === 'DefineStmt' && statement.fields.kind === 'OBJECT_OPERATOR') {
+        checkOperator(context, statement.fields);
+        return;
+    }
     const inactive = listInactiveFields(statement, context);
     for (const use of listSqlUses(statement)) {
         if (inactive.has(use.location) && ['field', 'expression'].includes(use.kind)) continue;
-        if (!isUseInScope(context, use)) continue;
-        if (use.kind === 'relation' && !isRelationRequired(statement)) continue;
+        if (!isUseInScope(context, statement, use)) continue;
         const caller = getUseContext(context, routine, use);
         await checkUse(caller, use);
     }

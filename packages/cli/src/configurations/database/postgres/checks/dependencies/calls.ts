@@ -10,6 +10,7 @@ import {
     getSqlName,
     getTypeName,
     listVisibleNames,
+    isCompatibleKind,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
     SqlMatch,
@@ -102,22 +103,22 @@ function scoreVariadic(parameter: SqlParameter, argument: SqlArgument): number |
     return cost + ARGUMENT_COST.variadic;
 }
 
-function scoreBuiltIn(signature: string, callArguments: SqlArgument[]): number {
-    const types = signature === '' ? [] : signature.split(',');
+function scoreBuiltIn(types: string[], callArguments: SqlArgument[], mode: 'identity' | 'call'): number {
     const hasRest = types.at(-1) === '...';
     const count = types.length - Number(hasRest);
-    if (callArguments.length < count) return Infinity;
-    if (!hasRest && callArguments.length !== count) return Infinity;
+    if (hasRest ? callArguments.length < count : callArguments.length !== count) return Infinity;
     let score = 0;
     for (const [index, argument] of callArguments.entries()) {
         const type = types[index] ?? '...';
-        score += scoreArgument(argument.type, type) ?? Infinity;
+        const cost = scoreArgument(argument.type, type);
+        if (cost === undefined || (mode === 'identity' && cost === ARGUMENT_COST.implicit)) return Infinity;
+        score += cost;
     }
     return score;
 }
 
 function scoreRoutine(declaration: SqlDeclaration, target: SqlTarget): number {
-    if (declaration.kind !== target.kind) return Infinity;
+    if (!isCompatibleKind(declaration.kind, target.kind)) return Infinity;
     if (target.arguments === undefined) return ARGUMENT_COST.exact;
     const mode = target.exact === true ? 'identity' : 'call';
     return scoreArguments(declaration.parameters, target.arguments, mode) ?? Infinity;
@@ -134,8 +135,8 @@ function listOverloads(lookup: SqlLookup, state: DependencyState) {
             if (overloads.has(signature)) continue;
             overloads.set(signature, { declaration, score: scoreRoutine(declaration, target) });
         }
-        if (!name.startsWith('pg_catalog.') || target.kind !== 'function') continue;
-        addBuiltIns(overloads, name.slice('pg_catalog.'.length), target.arguments);
+        if (!name.startsWith('pg_catalog.') || !isCompatibleKind('function', target.kind)) continue;
+        addBuiltIns(overloads, name.slice('pg_catalog.'.length), target);
     }
     return overloads;
 }
@@ -155,11 +156,15 @@ function selectOverload(viable: ScoredRoutine[], target: SqlTarget): SqlMatch {
     return { status: 'found', declaration };
 }
 
-function addBuiltIns(overloads: Map<string, ScoredRoutine>, key: string, callArguments: SqlArgument[] = []): void {
+function addBuiltIns(overloads: Map<string, ScoredRoutine>, key: string, target: SqlTarget): void {
     const signatures = BUILT_IN_SIGNATURES[key] ?? [];
+    const mode = target.exact === true ? 'identity' : 'call';
     for (const signature of signatures) {
         if (overloads.has(signature)) continue;
-        overloads.set(signature, { score: scoreBuiltIn(signature, callArguments) });
+        const types = signature === '' ? [] : signature.split(',');
+        const score =
+            target.arguments === undefined ? ARGUMENT_COST.exact : scoreBuiltIn(types, target.arguments, mode);
+        overloads.set(signature, { score });
     }
 }
 

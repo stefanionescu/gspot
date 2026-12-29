@@ -162,6 +162,9 @@ binds grants and changes to the declared signature. Calls can omit arguments wit
 - Bind positional and named inputs, defaults, input and output parameters, explicit casts, and variadic arguments.
   Exclude output columns. Distinguish `CALL` from a function expression. Prefer a unique exact match.
   Use [PostgreSQL resolution](https://www.postgresql.org/docs/17/typeconv-func.html) for supported conversions.
+- Match `ROUTINE` to a function or procedure. Keep operators separate from functions with the same name.
+  Resolve a [custom operator](https://www.postgresql.org/docs/17/sql-createoperator.html) against its function
+  with the exact operand types in left to right order, including prefix operators.
 - Bind `table.column%TYPE` to the column type at declaration. A later column change leaves that signature intact.
   Resolve grants, alterations, and drops at their own statements. Report missing columns and request evidence for unknown layouts.
 - Record known built ins, installed extension objects, and platform objects separately. A project object with a matching name
@@ -492,7 +495,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 ### Local results for 0.5.0
 
-On macOS, 6,137 unit tests, 378 integration tests, and ten end-to-end tests passed.
+On macOS, 6,146 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
 The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
 

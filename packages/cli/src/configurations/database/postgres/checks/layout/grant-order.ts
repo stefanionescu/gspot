@@ -4,7 +4,7 @@ import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import { FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
+import { ROUTINE_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
@@ -33,7 +33,7 @@ import {
 } from '#cli/config/configurations/postgres/layout.ts';
 
 function selectFunctionGrantGroup(statement: SqlStatement): number | undefined {
-    if (statement.kind !== 'GrantStmt' || !FUNCTION_KINDS.has(statement.fields.objtype ?? '')) return undefined;
+    if (statement.kind !== 'GrantStmt' || !ROUTINE_KINDS.has(statement.fields.objtype ?? '')) return undefined;
     return GRANT_GROUPS.indexOf(statement.fields.is_grant === true ? 'function grant' : 'function revoke');
 }
 

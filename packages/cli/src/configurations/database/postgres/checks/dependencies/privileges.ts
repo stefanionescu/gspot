@@ -1,11 +1,11 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
-import { PUBLIC_ROLE, FUNCTION_KINDS } from '#cli/config/configurations/postgres/schema.ts';
-import { findNameOrigin } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import { PUBLIC_ROLE, ROUTINE_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import { isCallGrant } from '#cli/configurations/database/postgres/checks/schema/functions.ts';
 import type { RoleSpec, GrantStmt, GrantRoleStmt, AlterDefaultPrivilegesStmt } from '@pgsql/types';
 import { getRole, listDefaultTargets } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
 import { replaceDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
+import { findNameOrigin, isCompatibleKind } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
 import {
     buildLookup,
@@ -30,16 +30,13 @@ function hasUsageGrant(grant: GrantStmt): boolean {
 }
 
 function listSchemaRoutines(state: DependencyState, grant: GrantStmt): SqlDeclaration[] {
-    if (!FUNCTION_KINDS.has(grant.objtype ?? '')) return [];
+    const kind = ROUTINE_KINDS.get(grant.objtype ?? '');
+    if (kind === undefined) return [];
     const schemas = new Set(listNodeFields(grant.objects, 'String').map(({ sval }) => sval));
     return state.declarations
         .values()
         .flatMap((values) => values)
-        .filter((declaration) => {
-            if (!schemas.has(declaration.schema)) return false;
-            if (declaration.kind === 'function') return grant.objtype !== 'OBJECT_PROCEDURE';
-            return declaration.kind === 'procedure' && grant.objtype !== 'OBJECT_FUNCTION';
-        })
+        .filter((declaration) => schemas.has(declaration.schema) && isCompatibleKind(declaration.kind, kind))
         .toArray();
 }
 

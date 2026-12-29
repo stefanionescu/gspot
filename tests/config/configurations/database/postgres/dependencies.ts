@@ -16,6 +16,18 @@ export const CALL_CASES = [
     { sql: 'SELECT rate(z=>2),rate(TRUE);', expected: ['wrong-signature', 'wrong-signature'] },
     { sql: 'SELECT flush(1); CALL rate(1);', expected: ['wrong-signature', 'wrong-signature'] },
     { sql: 'SELECT rate(NULL);', expected: ['needs-evidence'] },
+    { sql: 'GRANT EXECUTE ON ROUTINE app.flush(int), app.rate(uuid) TO PUBLIC;', expected: [] },
+    { sql: 'ALTER ROUTINE app.flush(int) RENAME TO apply; CALL app.apply(1);', expected: [] },
+    { sql: 'DROP ROUTINE app.flush(int); CALL app.flush(1);', expected: ['missing-object'] },
+    {
+        sql: 'CREATE OPERATOR app.@@ (FUNCTION = pg_catalog.int4eq, LEFTARG = int, RIGHTARG = int, RESTRICT = eqsel, JOIN = eqjoinsel);',
+        expected: [],
+    },
+    {
+        sql: 'CREATE OPERATOR app.@@ (FUNCTION = pg_catalog.int4eq, LEFTARG = smallint, RIGHTARG = int);',
+        expected: ['wrong-signature'],
+    },
+    { sql: 'CREATE OPERATOR app.!! (FUNCTION = app.flush, RIGHTARG = int);', expected: ['wrong-signature'] },
     { sql: 'GRANT EXECUTE ON FUNCTION app.rate TO PUBLIC;', expected: ['needs-evidence'] },
     { sql: 'GRANT EXECUTE ON FUNCTION app.rate() TO PUBLIC;', expected: ['wrong-signature'] },
     { sql: 'SELECT rate(random_input) FROM (VALUES (1)) AS src(random_input);', expected: ['needs-evidence'] },
@@ -153,6 +165,16 @@ SELECT f(),kept();
 DROP FUNCTION kept();
 SELECT kept();
 CREATE FUNCTION kept() RETURNS int LANGUAGE sql RETURN 0;`;
+
+// operators
+export const OPERATOR_SIGNATURES = `CREATE FUNCTION positive(n bigint) RETURNS boolean LANGUAGE sql RETURN n > 0;
+CREATE OPERATOR public.!! (PROCEDURE = positive, RIGHTARG = integer);
+CREATE OPERATOR public.@@ (LEFTARG = text, RIGHTARG = text, FUNCTION = public.same);
+CREATE FUNCTION public.same(a text, b text) RETURNS boolean LANGUAGE sql RETURN a = b;`;
+export const OPERATOR_SQL = `CREATE FUNCTION public."@@"(a integer, b text) RETURNS boolean LANGUAGE sql RETURN a::text = b;
+CREATE OPERATOR public.@@ (FUNCTION = public."@@", RIGHTARG = text, LEFTARG = integer);
+DROP OPERATOR public.@@ (integer, text);
+SELECT public."@@"(1, '1'::text);`;
 
 // registration order
 export const JOBS = `SELECT cron.schedule('daily','0 0 * * *','SELECT tally()');

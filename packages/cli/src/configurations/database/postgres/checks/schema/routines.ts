@@ -3,9 +3,14 @@ import type { TypeName, ObjectWithArgs } from '@pgsql/types';
 import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
-import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { PUBLIC_SCHEMA, BUILT_IN_SCHEMA, AMBIGUOUS_ROUTINE_RULE } from '#cli/config/configurations/postgres/schema.ts';
+import { qualifyNameList, isCompatibleKind } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
+import {
+    PUBLIC_SCHEMA,
+    ROUTINE_KINDS,
+    BUILT_IN_SCHEMA,
+    AMBIGUOUS_ROUTINE_RULE,
+} from '#cli/config/configurations/postgres/schema.ts';
 import type {
     Migration,
     SchemaState,
@@ -27,9 +32,10 @@ export function listArgumentTypes(parameters: Array<TypeName | undefined>): stri
     });
 }
 
-export function isRoutineKind(routine: DatabaseFunction, kind: string | undefined): boolean {
-    if (kind === 'OBJECT_ROUTINE') return true;
-    return (kind === 'OBJECT_PROCEDURE') === routine.procedure;
+export function isRoutineKind(routine: DatabaseFunction, kind = ''): boolean {
+    const expected = ROUTINE_KINDS.get(kind);
+    if (expected === undefined) return false;
+    return isCompatibleKind(routine.procedure ? 'procedure' : 'function', expected);
 }
 
 /**

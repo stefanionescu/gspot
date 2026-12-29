@@ -5,15 +5,22 @@ import type { Node, TypeName, ObjectWithArgs } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { SUPABASE_DATABASE_MEMBERS } from '#cli/config/configurations/supabase.ts';
 import { SQL_KINDS, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
-import { BUILT_IN_TYPES, BUILT_IN_SCHEMAS, BUILT_IN_RELATIONS } from '#cli/config/configurations/postgres/schema.ts';
 import { scoreArguments, matchRoutineCall } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 
+import {
+    ROUTINE_KINDS,
+    BUILT_IN_TYPES,
+    ROUTINE_TARGETS,
+    BUILT_IN_SCHEMAS,
+    BUILT_IN_RELATIONS,
+} from '#cli/config/configurations/postgres/schema.ts';
 import {
     getSqlName,
     getTypeName,
     getRelationName,
     listIdentifiers,
     quoteIdentifier,
+    isCompatibleKind,
     listVisibleNames,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
@@ -39,14 +46,8 @@ function getTargetName(node: Node, kind: string): string | undefined {
     return kind === 'extension' ? name : quoteIdentifier(name);
 }
 
-function isCompatibleKind(declaration: SqlDeclaration, target: SqlTarget): boolean {
-    if (target.kind === 'type' && declaration.kind === 'relation') return true;
-    if (target.kind === 'relation' && declaration.kind === 'sequence') return true;
-    return target.kind === declaration.kind;
-}
-
 function canSupplyTarget({ declaration, extension }: DeclarationSite, target: SqlTarget): boolean {
-    if (!isCompatibleKind(declaration, target)) return false;
+    if (!isCompatibleKind(declaration.kind, target.kind)) return false;
     if (target.arguments === undefined || extension === true) return true;
     return (
         scoreArguments(declaration.parameters, target.arguments, target.exact === true ? 'identity' : 'call') !==
@@ -57,7 +58,8 @@ function canSupplyTarget({ declaration, extension }: DeclarationSite, target: Sq
 function findPlatformMember(name: string, target: SqlTarget): SqlMatch | undefined {
     const entry = SUPABASE_DATABASE_MEMBERS[name];
     if (entry === target.kind) return { status: 'found' };
-    if (entry === undefined || typeof entry === 'string' || target.kind !== 'function') return undefined;
+    if (entry === undefined || typeof entry === 'string' || !isCompatibleKind('function', target.kind))
+        return undefined;
     const counts = typeof entry === 'number' ? [entry] : entry;
     const isAccepted = target.arguments === undefined || counts.includes(target.arguments.length);
     return { status: isAccepted ? 'found' : 'wrong' };
@@ -73,7 +75,7 @@ function isBuiltIn(name: string, target: SqlTarget): boolean {
 function findExternal(state: DependencyState, name: string, target: SqlTarget): SqlMatch | undefined {
     if (target.kind === 'schema' && BUILT_IN_SCHEMAS.has(name)) return { status: 'found' };
     const extension = state.extensions.get(name);
-    if (extension?.kind === target.kind) return { status: 'found' };
+    if (extension !== undefined && isCompatibleKind(extension.kind, target.kind)) return { status: 'found' };
     if (isBuiltIn(name, target)) return { status: 'found' };
     if (state.platform) return findPlatformMember(name, target);
     return undefined;
@@ -90,7 +92,7 @@ function getTargetLabel(target: SqlTarget): string {
 
 function matchNamedDeclaration({ names, target }: SqlLookup, state: DependencyState): SqlMatch {
     for (const name of names) {
-        const declaration = state.declarations.get(name)?.find((each) => isCompatibleKind(each, target));
+        const declaration = state.declarations.get(name)?.find((each) => isCompatibleKind(each.kind, target.kind));
         if (declaration !== undefined) return { status: 'found', declaration };
         const external = findExternal(state, name, target);
         if (external !== undefined) return external;
@@ -184,7 +186,7 @@ export function formatDeclaration(declaration: SqlDeclaration): string {
 export function matchDependency(lookup: SqlLookup, state: DependencyState): SqlMatch {
     const { names, target } = lookup;
     if (names.length === 0) return { status: 'unclear', detail: `Test ${target.name} with the runtime search path.` };
-    if (target.kind === 'function' || target.kind === 'procedure') {
+    if (ROUTINE_TARGETS.has(target.kind)) {
         const match = matchRoutineCall(lookup, state);
         if (match.status !== 'missing') return match;
         for (const name of names) {
@@ -256,17 +258,16 @@ export function listParameters(context: QueryContext, nodes: Node[] | undefined)
     return parameters;
 }
 
-export function getRoutineTarget(context: QueryContext, routine: ObjectWithArgs, kind: string | undefined): SqlTarget {
-    const target = {
-        name: getSqlName(routine.objname),
-        kind: kind === 'OBJECT_PROCEDURE' ? 'procedure' : 'function',
-        exact: true,
-    } as const;
+export function getRoutineTarget(
+    context: QueryContext,
+    routine: ObjectWithArgs | undefined,
+    kind = '',
+): SqlTarget | undefined {
+    const routineKind = ROUTINE_KINDS.get(kind);
+    if (routine === undefined || routineKind === undefined) return undefined;
+    const target = { name: getSqlName(routine.objname), kind: routineKind, exact: true };
     if (routine.args_unspecified === true) return target;
-    const callArguments =
-        (routine.objfuncargs?.length ?? 0) === 0
-            ? listNodeFields(routine.objargs, 'TypeName').map((type) => ({ type: getRoutineType(context, type) }))
-            : listParameters(context, routine.objfuncargs).map(({ type }) => ({ type }));
+    const callArguments = listParameters(context, routine.objfuncargs).map(({ type }) => ({ type }));
     return { ...target, arguments: callArguments };
 }
 

@@ -22,10 +22,12 @@ import {
     VISIBLE_SQL,
     COLUMN_TYPES,
     REPLACED_SQL,
+    OPERATOR_SQL,
     EXTENSION_SQL,
     JOB_LIFETIMES,
     DEPENDENCY_SQL,
     REQUEST_HOOK_SQL,
+    OPERATOR_SIGNATURES,
     UNRESOLVED_COLUMN_TYPES,
 } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
@@ -75,6 +77,24 @@ test.each(['\n', '\r\n'])(
         ]);
     },
 );
+
+test('dropping an operator preserves the function with the same name and argument types', async () => {
+    expect(await runMigrationCheck(OPERATOR_SQL)).toStrictEqual([]);
+    const broken = OPERATOR_SQL.replace('LEFTARG = integer', 'LEFTARG = bigint');
+    expect(await runMigrationCheck(broken)).toMatchObject([{ rule: 'wrong-signature', line: 2, column: 39 }]);
+});
+
+test('an operator needs its function with the exact operand types before registration', async () => {
+    const findings = await runMigrationCheck(OPERATOR_SIGNATURES);
+    expect(findings).toMatchObject([
+        { rule: 'wrong-signature', line: 2, column: 40 },
+        { rule: 'late-object', line: 3, column: 72 },
+    ]);
+    expect(findings[0]!.message).toContain('function positive(int4)');
+    expect(findings[1]!.message).toContain(`${DEPENDENCY_SQL}:4:1`);
+    const [positive, prefix, binary, same] = OPERATOR_SIGNATURES.replace('n bigint', 'n integer').split('\n', 4);
+    expect(await runMigrationCheck([positive, prefix, same, binary].join('\n'))).toStrictEqual([]);
+});
 
 test('a column type binds at declaration and each later signature uses the current column', async () => {
     const findings = await runMigrationCheck(COLUMN_TYPES);

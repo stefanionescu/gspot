@@ -19,8 +19,8 @@ import type {
 import {
     PUBLIC_ROLE,
     KEYWORD_ROLES,
+    ROUTINE_KINDS,
     CALL_PRIVILEGE,
-    FUNCTION_KINDS,
     BUILT_IN_SCHEMA,
     SEARCH_PATH_SETTING,
     TRIGGER_RETURN_TYPES,
@@ -160,7 +160,7 @@ function isTriggerType(type: TypeName | undefined): boolean {
 Tell whether a GRANT or a REVOKE changes who may call functions. A REVOKE GRANT OPTION FOR leaves the privilege itself.
 */
 export function isCallGrant(grant: GrantStmt): boolean {
-    if (!FUNCTION_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
+    if (!ROUTINE_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
         return false;
     const privileges = listNodeFields(grant.privileges, 'AccessPriv');
     return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);

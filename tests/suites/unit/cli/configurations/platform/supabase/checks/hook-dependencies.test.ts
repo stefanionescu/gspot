@@ -107,6 +107,17 @@ test('a creator default for an unrelated role does not grant the hook access', a
     expect(await checkHook(uncertain)).toMatchObject([{ rule: 'needs-evidence' }]);
 });
 
+test('a default grant applies only in the schema named by the creator', async () => {
+    const grants = HOOK_DEFAULTS.replace('owner GRANT', 'owner IN SCHEMA public GRANT').replace(
+        'TO reader',
+        'TO supabase_auth_admin',
+    );
+    const findings = await checkHook(grants);
+    expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings[0]!.message).toContain('EXECUTE');
+    expect(await checkHook(grants.replace('IN SCHEMA public', 'IN SCHEMA accounts'))).toStrictEqual([]);
+});
+
 test('a membership grants execution only when the hook role inherits it', async () => {
     const role = 'supabase_auth_admin';
     const membership = `GRANT reader TO ${role}`;

@@ -32,10 +32,9 @@ export type SqlArgument = {
     variadic?: boolean | undefined;
 };
 type SqlKind = 'relation' | 'function' | 'procedure' | 'type' | 'schema' | 'extension' | 'sequence';
-export type SqlDeclaration = {
+export type CreatedTarget = { kind: SqlKind; name: string };
+export type SqlDeclaration = CreatedTarget & {
     id: number;
-    kind: SqlKind;
-    name: string;
     schema: string;
     origin: SqlOrigin;
     parameters: SqlParameter[];
@@ -60,7 +59,7 @@ export type RoutineBody = {
 };
 export type RoutineQuery = { command: SqlCommand; procedural?: PlpgsqlQuery | undefined; unread?: boolean };
 export type SqlTarget = {
-    kind: SqlKind;
+    kind: SqlKind | 'routine';
     name: string;
     arguments?: SqlArgument[] | undefined;
     exact?: boolean | undefined;

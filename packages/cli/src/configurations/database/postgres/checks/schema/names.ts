@@ -2,27 +2,28 @@ import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { SqlOrigin, SqlStatement } from '#cli/types/parsers/sql.ts';
 import type { Node, RangeVar, TypeName, Constraint, VariableSetStmt } from '@pgsql/types';
-import type { SqlTarget, DependencyStep } from '#cli/types/configurations/postgres/dependencies.ts';
 import { SIMPLE_SQL_NAME, SQL_NAME_COMPONENT } from '#cli/config/configurations/postgres/dependencies.ts';
+import type { SqlTarget, CreatedTarget, DependencyStep } from '#cli/types/configurations/postgres/dependencies.ts';
 
 import {
     PUBLIC_SCHEMA,
     MAX_NAME_BYTES,
     BUILT_IN_SCHEMA,
+    ROUTINE_TARGETS,
     SCHEMA_NAME_INDEX,
     CONSTRAINT_SUFFIXES,
 } from '#cli/config/configurations/postgres/schema.ts';
 
 function getRelationTarget(
     relation: RangeVar | undefined,
-    kind: SqlTarget['kind'] = 'relation',
-): SqlTarget | undefined {
+    kind: CreatedTarget['kind'] = 'relation',
+): CreatedTarget | undefined {
     if (relation === undefined) return undefined;
     const name = getRelationName(relation);
     return { kind, name };
 }
 
-function getCreatedType(statement: SqlStatement): SqlTarget | undefined {
+function getCreatedType(statement: SqlStatement): CreatedTarget | undefined {
     switch (statement.kind) {
         case 'CreateDomainStmt': {
             return { kind: 'type', name: getSqlName(statement.fields.domainname) };
@@ -40,7 +41,7 @@ function getCreatedType(statement: SqlStatement): SqlTarget | undefined {
     }
 }
 
-function getCreatedRelation(statement: SqlStatement): SqlTarget | undefined {
+function getCreatedRelation(statement: SqlStatement): CreatedTarget | undefined {
     switch (statement.kind) {
         case 'CreateStmt': {
             return getRelationTarget(statement.fields.relation);
@@ -154,12 +155,19 @@ export function getTypeName(type: TypeName | undefined): string {
     return (type?.arrayBounds?.length ?? 0) > 0 ? `${base}[]` : base;
 }
 
+export function isCompatibleKind(kind: CreatedTarget['kind'], expected: SqlTarget['kind']): boolean {
+    if (expected === 'routine') return ROUTINE_TARGETS.has(kind);
+    if (expected === 'type' && kind === 'relation') return true;
+    if (expected === 'relation' && kind === 'sequence') return true;
+    return kind === expected;
+}
+
 export function listVisibleNames(name: string, search: string[] | null, kind: SqlTarget['kind']): string[] {
     if (listIdentifiers(name).length > 1) return [name];
     if (search === null) return [];
     const schemas = search.includes(BUILT_IN_SCHEMA) ? search : [BUILT_IN_SCHEMA, ...search];
     // PostgreSQL searches the temporary schema first for relations and types, and never for routines.
-    const isRoutine = kind === 'function' || kind === 'procedure';
+    const isRoutine = ROUTINE_TARGETS.has(kind);
     const path = isRoutine ? schemas.filter((schema) => schema !== 'pg_temp') : [...schemas];
     if (!isRoutine && !path.includes('pg_temp')) path.unshift('pg_temp');
     return path.map((schema) => `${quoteIdentifier(schema)}.${name}`);
@@ -182,7 +190,7 @@ export function findNameOrigin(step: DependencyStep, name: string): SqlOrigin {
     return token === undefined ? step.origin : source.origin(statement.start + token.start);
 }
 
-export function getCreatedTarget(statement: SqlStatement): SqlTarget | undefined {
+export function getCreatedTarget(statement: SqlStatement): CreatedTarget | undefined {
     switch (statement.kind) {
         case 'CreateSchemaStmt': {
             return {
