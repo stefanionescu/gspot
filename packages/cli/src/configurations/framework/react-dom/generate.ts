@@ -10,8 +10,8 @@ function buildReactDomBlocks(scope: Pick<EslintScope, 'settings'>): Configuratio
             fields: { files: REACT_FILES },
             presets: [{ package: 'eslint-plugin-jsx-a11y-x', path: 'configs.recommended', merge: 'rules' }],
             calls: [
-                { name: 'addPlugins', args: [{ plugins: ['eslint-plugin-jsx-a11y-x'] }] },
-                { name: 'mergeRuleOptions', args: [{ value: REACT_DOM_RULE_OPTIONS }] },
+                { name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-jsx-a11y-x'] }] },
+                { name: 'mergeRuleOptions', arguments: [{ value: REACT_DOM_RULE_OPTIONS }] },
             ],
         });
     }

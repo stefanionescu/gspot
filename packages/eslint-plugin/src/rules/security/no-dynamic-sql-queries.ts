@@ -23,16 +23,16 @@ export const noDynamicSqlQueries = createRule<[], 'builtQuery'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'CallExpression[arguments.length>0]': function (node: TSESTree.CallExpression) {
-                const [query] = node.arguments;
+            'CallExpression[arguments.length>0]': function (call: TSESTree.CallExpression) {
+                const [query] = call.arguments;
                 const method =
                     query?.type === AST_NODE_TYPES.CallExpression &&
                     query.callee.type === AST_NODE_TYPES.MemberExpression
                         ? ASTUtils.getPropertyName(query.callee)
                         : null;
                 const isBuilt = query !== undefined && (isDynamicString(query) || SQL_BUILDING_METHODS.has(method));
-                if (isBuilt && SQL_FUNCTIONS.has(getQualifiedName(node.callee, source)))
-                    context.report({ node: node.callee, messageId: 'builtQuery' });
+                if (isBuilt && SQL_FUNCTIONS.has(getQualifiedName(call.callee, source)))
+                    context.report({ node: call.callee, messageId: 'builtQuery' });
             },
         };
     },

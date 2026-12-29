@@ -1,8 +1,8 @@
 import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
 import { PLAYWRIGHT_LOCATOR } from '../../config/testing.ts';
+import { getAssertion } from '../../libraries/assertions.ts';
 import { readPackageFacts } from '../../language/packages.ts';
-import { readAssertion } from '../../libraries/assertions.ts';
 import { isVersionRequired } from '../../language/versions.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import type { MatcherSuggestion, ComparisonAssertion } from '../../types/assertions.ts';
@@ -241,7 +241,7 @@ export const preferMatcherAssertions = createRule<[], 'matcher' | 'length' | 're
         const canUseSize = canUseJasmineSize(context);
         return {
             CallExpression(node) {
-                const assertion = readAssertion(node, context);
+                const assertion = getAssertion(node, context);
                 if (assertion?.kind !== 'comparison') return;
                 const locator = getLocatorSuggestion(assertion, source);
                 const suggestion = getSuggestion(assertion, source);

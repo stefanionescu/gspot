@@ -4,7 +4,7 @@ import { recordRename } from '#cli/configurations/database/postgres/checks/schem
 
 import {
     renameConstraint,
-    rememberConstraint,
+    setConstraintKind,
 } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 import {
     qualifyNameList,
@@ -121,7 +121,7 @@ export function adoptIndex(state: SchemaState, table: string, node: Constraint):
     if (index === undefined) return;
     index.name = node.conname ?? index.name;
     index.constraint = index.name;
-    rememberConstraint(state, table, index.name, node.contype ?? '');
+    setConstraintKind(state, table, index.name, node.contype ?? '');
 }
 
 export function renameIndex(state: SchemaState, previous: string, name: string, source: MigrationStatement): void {

@@ -6,10 +6,10 @@ import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { listPlpgsqlQueries } from '#cli/parsers/code/sql/queries.ts';
 import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
-import { findStandardBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { RAISE_EXCEPTION_LEVEL } from '#cli/config/configurations/postgres/functions.ts';
-import { rememberRow } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
+import { setRowAlias } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
 import { getArgumentType } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
+import { findQuotedBody, findStandardBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { copyDependencyState } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
 
 import {
@@ -17,6 +17,18 @@ import {
     listLoopValues,
     recordCondition,
 } from '#cli/configurations/database/postgres/checks/dependencies/conditions.ts';
+import {
+    requestEvidence,
+    reportDependency,
+    formatDeclaration,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
+import {
+    getSqlValue,
+    mapSqlSource,
+    getSqlArgument,
+    findUnknownValue,
+    getCommandParameter,
+} from '#cli/parsers/code/sql/values.ts';
 import type {
     CodeBlock,
     SqlSource,
@@ -25,11 +37,6 @@ import type {
     SqlStatement,
     PlpgsqlStatement,
 } from '#cli/types/parsers/sql.ts';
-import {
-    requestEvidence,
-    reportDependency,
-    describeDeclaration,
-} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import type {
     RoutineBody,
     QueryContext,
@@ -37,14 +44,6 @@ import type {
     DependencyStep,
     SqlDeclaration,
 } from '#cli/types/configurations/postgres/dependencies.ts';
-import {
-    findSqlBody,
-    getSqlValue,
-    mapSqlSource,
-    getSqlArgument,
-    findUnknownValue,
-    getCommandParameter,
-} from '#cli/parsers/code/sql/values.ts';
 
 function buildRoutineQuery(body: SqlCommand, procedural: PlpgsqlQuery): RoutineQuery {
     const { query } = procedural;
@@ -67,8 +66,8 @@ function getExpression(statement: SqlStatement): Node | undefined {
     return listNodeFields(statement.fields.targetList, 'ResTarget')[0]?.val;
 }
 
-function rememberValue(context: QueryContext, expression: Node | undefined, target: string): void {
-    if (context.caller.trigger !== undefined) rememberRow(context, expression, target);
+function setVariable(context: QueryContext, expression: Node | undefined, target: string): void {
+    if (context.caller.trigger !== undefined) setRowAlias(context, expression, target);
     const value = expression === undefined ? undefined : getSqlArgument(expression, context.source, context.values);
     if (value === undefined) context.values.delete(target);
     else context.values.set(target, value);
@@ -77,8 +76,8 @@ function rememberValue(context: QueryContext, expression: Node | undefined, targ
 
 function getUsingRows(context: QueryContext, query: PlpgsqlQuery) {
     const rows = new Map(context.rows);
-    const args = query.statement?.sources.slice(1) ?? [];
-    for (const [index, using] of args.entries()) {
+    const usingValues = query.statement?.sources.slice(1) ?? [];
+    for (const [index, using] of usingValues.entries()) {
         const name = using.text.trim().toLowerCase();
         if (name === 'new' || name === 'old') rows.set(`$${String(index + 1)}`, name);
     }
@@ -91,7 +90,7 @@ function isRoutineInput(query: PlpgsqlQuery, routine: SqlDeclaration, name: stri
     return query.guards.some(({ statement }) => statement.kind === 'foreach_a' && statement.targets.includes(name));
 }
 
-function awaitsArguments(context: QueryContext, query: PlpgsqlQuery, node: Node | undefined): boolean {
+function isCommandDeferred(context: QueryContext, query: PlpgsqlQuery, node: Node | undefined): boolean {
     const expression = query.statement?.dynamic;
     if (expression === undefined) return false;
     const name = expression.trim().toLowerCase();
@@ -116,7 +115,7 @@ async function checkDynamicCommand(
         return;
     }
     if (context.mode === 'helper' && context.caller.routine !== undefined) return;
-    if (awaitsArguments(context, query, expression)) return;
+    if (isCommandDeferred(context, query, expression)) return;
     reportUnknownCommand(context, expression);
 }
 
@@ -131,7 +130,7 @@ function reportUnknownCommand(context: QueryContext, expression: Node | undefine
     );
 }
 
-function rememberReturn(
+function setReturnExpression(
     context: QueryContext,
     query: RoutineQuery,
     source: SqlSource,
@@ -159,7 +158,7 @@ function getReturnExpression(statements: SqlStatement[], query: RoutineQuery): N
 }
 
 function getExceptionSnapshot(context: QueryContext, block: PlpgsqlStatement, query: RoutineQuery) {
-    const action = catchAction(block);
+    const action = getExceptionEffect(block);
     if (action === 'undo') return copyDependencyState(context.trace.state);
     if (action === 'unclear')
         requestEvidence(
@@ -174,14 +173,14 @@ async function visitQuery(context: QueryContext, step: DependencyStep, procedura
     const nested = { ...context, source: step.source };
     const expression = getExpression(step.statement);
     if (procedural !== undefined && expression !== undefined) recordCondition(nested, expression, procedural);
-    if (procedural?.target !== undefined) rememberValue(nested, expression, procedural.target);
+    if (procedural?.target !== undefined) setVariable(nested, expression, procedural.target);
     await context.run(nested, step);
     if (procedural !== undefined && procedural.statement?.dynamic === procedural.source.text)
         await checkDynamicCommand(nested, expression, procedural);
     context.search = nested.search;
 }
 
-function catchAction(block: PlpgsqlStatement): 'undo' | 'unclear' | undefined {
+function getExceptionEffect(block: PlpgsqlStatement): 'undo' | 'unclear' | undefined {
     if (block.catches.length === 0) return undefined;
     const last = block.children.findLast((statement) => statement.line > 0);
     if (last?.kind !== 'raise' || last.raiseLevel !== RAISE_EXCEPTION_LEVEL) return undefined;
@@ -228,7 +227,7 @@ export async function parseRoutineBody(source: SqlSource, block: CodeBlock, cach
         routine.standard = findStandardBody({ text: source.text, source: source.text }, block);
         return routine;
     }
-    const body = findSqlBody(source, block);
+    const body = findQuotedBody(source, block);
     if (body === undefined) return routine;
     if (language === 'sql') routine.queries.push({ command: body });
     if (language !== 'plpgsql') return routine;
@@ -274,7 +273,7 @@ export async function checkSqlCommand(context: QueryContext, query: RoutineQuery
         return;
     }
     const source = mapSqlSource(command, parsed);
-    rememberReturn(context, query, source, parsed.statements);
+    setReturnExpression(context, query, source, parsed.statements);
     for (const statement of parsed.statements) {
         await visitQuery(context, getDependencyStep(source, statement), procedural);
     }
@@ -306,7 +305,7 @@ export function getRoutineContext(context: QueryContext, routine: SqlDeclaration
         if (parameter.name !== undefined) variables.set(parameter.name, parameter.type);
     }
     const search = routine.search === undefined ? context.search : routine.search;
-    const caller = { routine, name: describeDeclaration(routine), id: String(routine.id) };
+    const caller = { routine, name: formatDeclaration(routine), id: String(routine.id) };
     return {
         ...context,
         caller,

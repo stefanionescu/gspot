@@ -1,5 +1,5 @@
 import { createRule } from '../../rule.ts';
-import { readAssertion } from '../../libraries/assertions.ts';
+import { getAssertion } from '../../libraries/assertions.ts';
 import { ASTUtils, type TSESLint, type TSESTree } from '@typescript-eslint/utils';
 import type { Assertion, AssertedValue, ConstantFinding } from '../../types/assertions.ts';
 import { FRESH_VALUES, DEEP_MATCHERS, IDENTITY_STYLES, FRESH_PREDICATES } from '../../config/assertions/matchers.ts';
@@ -92,7 +92,7 @@ export const noConstantAssertions = createRule<[], 'constant' | 'fresh' | 'ident
         const source = context.sourceCode;
         return {
             'CallExpression, MemberExpression': function (node: TSESTree.CallExpression | TSESTree.MemberExpression) {
-                const assertion = readAssertion(node, context);
+                const assertion = getAssertion(node, context);
                 if (assertion === undefined) return;
                 const finding =
                     assertion.kind === 'predicate'

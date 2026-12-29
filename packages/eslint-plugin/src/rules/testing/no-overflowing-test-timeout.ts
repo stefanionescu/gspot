@@ -28,15 +28,15 @@ export const noOverflowingTestTimeout = createRule<[], 'overflow'>({
         if (!listImportedModules(source).has('chai')) return {};
         return {
             'CallExpression[callee.object.type="ThisExpression"][callee.property.name="timeout"]': function (
-                node: TSESTree.CallExpression,
+                call: TSESTree.CallExpression,
             ) {
-                const value = getLiteralValue(node.arguments[0], source);
+                const value = getLiteralValue(call.arguments[0], source);
                 if (
                     typeof value === 'number' &&
                     value > MAXIMUM_TIMER_DELAY &&
-                    hasEnclosingTestCall(node, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
+                    hasEnclosingTestCall(call, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
                 )
-                    context.report({ node: node.arguments[0] ?? node, messageId: 'overflow' });
+                    context.report({ node: call.arguments[0] ?? call, messageId: 'overflow' });
             },
         };
     },

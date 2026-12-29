@@ -72,7 +72,7 @@ export function isConfigurationSelected(
     return scopes.some((scope) => scope.configurations.some((configuration) => configuration.name === name));
 }
 
-export function describeMissingScope(settings: Settings, checkId: string, owner: string): string | undefined {
+export function formatMissingScope(settings: Settings, checkId: string, owner: string): string | undefined {
     for (const folder of settings.scopes.keys()) {
         const selected = selectConfigurationsForScope(settings, folder);
         if (selected.some((configuration) => configuration.name === owner))
@@ -81,20 +81,20 @@ export function describeMissingScope(settings: Settings, checkId: string, owner:
     return undefined;
 }
 
-export function describeUnselectedCheck(
+export function formatUnselectedCheck(
     { scopes, settings }: { scopes: readonly Scope[]; settings: Settings },
     checkId: string,
 ): string | undefined {
     const owner = findUnselectedOwner(scopes, checkId);
     if (owner === undefined) return undefined;
     return (
-        describeMissingScope(settings, checkId, owner) ??
+        formatMissingScope(settings, checkId, owner) ??
         `${checkId} belongs to ${owner}, which no scope selects. Run gspot add ${owner}.`
     );
 }
 
 export function assertCheckSelected(session: { scopes: readonly Scope[]; settings: Settings }, checkId: string): void {
-    const message = describeUnselectedCheck(session, checkId);
+    const message = formatUnselectedCheck(session, checkId);
     if (message !== undefined) throw new GspotError('arguments', message);
 }
 

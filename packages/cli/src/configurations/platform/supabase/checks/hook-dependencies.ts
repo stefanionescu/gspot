@@ -49,7 +49,7 @@ function listDatabaseHooks(project: SupabaseProjectFile, syntax: TomlSyntax): Da
     return hooks;
 }
 
-function describeAccessSite(declaration: SqlDeclaration | undefined): string {
+function formatAccessSite(declaration: SqlDeclaration | undefined): string {
     const site = declaration?.accessSite ?? declaration?.origin;
     if (site === undefined) return '';
     return ` Check ${formatSite(site)}.`;
@@ -72,7 +72,7 @@ function checkHookAccess(
         const access =
             declaration === undefined ? routine.schema === 'public' : hasDatabaseAccess(state, declaration, HOOK_ROLE);
         if (access === true) continue;
-        const where = describeAccessSite(declaration);
+        const where = formatAccessSite(declaration);
         const advice =
             access === false
                 ? `Grant ${privilege} on ${resource} to ${HOOK_ROLE}.`

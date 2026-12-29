@@ -37,10 +37,10 @@ export const preferNativeAxios = createRule<[], 'helper' | 'cancelToken'>({
                     if (option !== undefined) context.report({ node: option, messageId: 'cancelToken' });
                 }
             },
-            'MemberExpression[property.name="CancelToken"]': function (node: TSESTree.MemberExpression) {
-                const name = getModuleName(node, source);
+            'MemberExpression[property.name="CancelToken"]': function (member: TSESTree.MemberExpression) {
+                const name = getModuleName(member, source);
                 const isCancelToken = name === AXIOS_CANCEL_TOKEN;
-                if (isCancelToken) context.report({ node, messageId: 'cancelToken' });
+                if (isCancelToken) context.report({ node: member, messageId: 'cancelToken' });
             },
         };
     },

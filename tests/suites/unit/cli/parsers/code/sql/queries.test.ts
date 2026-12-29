@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { openRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody } from '#cli/parsers/code/sql/bodies.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import type { SqlText, CodeBlock } from '#cli/types/parsers/sql.ts';
 import { listLintQueries, listBodyStatements } from '#cli/parsers/code/sql/queries.ts';
@@ -21,26 +21,26 @@ Parse a sample and list what a reader of bodies finds in the body of its first s
 */
 async function listFromBody<Found>(
     text: string,
-    readBody: (text: string, statement: CodeBlock, body: SqlText, cache: RunCache) => Promise<Found[]>,
+    listBodyEntries: (text: string, statement: CodeBlock, body: SqlText, cache: RunCache) => Promise<Found[]>,
 ): Promise<Found[]> {
     const cache = openRunCache(process.cwd());
     const parsed = await parseSqlFile(text, cache);
     const [statement] = parsed.statements;
     if (statement?.kind !== 'CreateFunctionStmt' && statement?.kind !== 'DoStmt')
         throw new Error('The sample holds no function and no DO block.');
-    const body = findFunctionBody(text, statement);
+    const body = findDollarBody(text, statement);
     if (body === undefined) throw new Error('The sample holds no body in dollar quotes.');
-    return readBody(text, statement, body, cache);
+    return listBodyEntries(text, statement, body, cache);
 }
 
 test('lint queries preserve the source positions of PL/pgSQL statements and expressions', async () => {
     const queries = await listFromBody(PLPGSQL_FUNCTION_SQL, listLintQueries);
     expect(
-        queries.map(({ start, text, source, fills, blanked }) => ({
+        queries.map(({ start, text, source, positional, blanked }) => ({
             ...getPosition(PLPGSQL_FUNCTION_SQL, start),
             text: text.split('\n', 1)[0],
             source: PLPGSQL_FUNCTION_SQL.slice(source.start, source.end).split('\n', 1)[0],
-            fills,
+            positional,
             blanked: blanked.map((range) => PLPGSQL_FUNCTION_SQL.slice(range.start, range.end)),
         })),
     ).toStrictEqual(PLPGSQL_LINT_QUERIES.map((query) => ({ ...query, blanked: [...query.blanked] })));
@@ -54,7 +54,7 @@ test('a SQL function body is one statement that ends with a semicolon', async ()
             start,
             text: ' SELECT 1;',
             source: { start, end: start + ' SELECT 1'.length },
-            fills: true,
+            positional: true,
             blanked: [],
         },
     ]);

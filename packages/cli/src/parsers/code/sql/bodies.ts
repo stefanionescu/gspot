@@ -1,7 +1,22 @@
+import { decodeSqlLiteral } from '#cli/parsers/code/sql/values.ts';
 import { BODY_RETURN, ATOMIC_FRAME } from '#cli/config/parsers/sql.ts';
 import { listSqlTokens, maskSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
-import type { SqlText, CodeBlock, SqlStatement, StandardBody } from '#cli/types/parsers/sql.ts';
 import { walkSqlNodes, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlText, CodeBlock, SqlSource, SqlCommand, SqlStatement, StandardBody } from '#cli/types/parsers/sql.ts';
+
+/**
+PostgreSQL stores a function body in a list and a DO body as a single string.
+Keep the byte offset of AS so the caller can map the decoded text to the file.
+*/
+function findBodyLiteral(statement: CodeBlock) {
+    const options = statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options;
+    const option = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'as');
+    if (option?.arg === undefined) return undefined;
+    const { arg: body, location } = option;
+    const [listed] = listNodeFields('List' in body ? body.List.items : undefined, 'String');
+    const text = 'String' in body ? body.String.sval : listed?.sval;
+    return text === undefined ? undefined : { text, location };
+}
 
 /**
 The tree locates expressions in bytes but leaves out the opening keyword. Search backwards from the first
@@ -42,20 +57,6 @@ export function findStandardBody(
 }
 
 /**
-Get the body of a function or of a DO block as its parse tree holds it. A function keeps it in a list, and a DO block
-as one string.
-*/
-export function getBodySource(statement: CodeBlock): string | undefined {
-    const body = listNodeFields(
-        statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options,
-        'DefElem',
-    ).find(({ defname }) => defname === 'as')?.arg;
-    if (body === undefined) return undefined;
-    const [listed] = listNodeFields('List' in body ? body.List.items : undefined, 'String');
-    return ('String' in body ? body.String.sval : undefined) ?? listed?.sval;
-}
-
-/**
 Get the language of a function or of a DO block. A DO block without one is PL/pgSQL.
 */
 export function getFunctionLanguage(statement: CodeBlock): string | undefined {
@@ -71,14 +72,30 @@ export function getFunctionLanguage(statement: CodeBlock): string | undefined {
 Find the dollar-quoted body of a function or of a DO block in the file text, so that its lines keep their file
 positions.
 */
-export function findFunctionBody(text: string, statement: CodeBlock): SqlText | undefined {
-    const source = getBodySource(statement);
+export function findDollarBody(text: string, statement: CodeBlock): SqlText | undefined {
+    const literal = findBodyLiteral(statement);
+    if (literal === undefined) return undefined;
     const statementText = text.slice(statement.start, statement.end);
     for (const { start, end, kind } of listSqlTokens(statementText)) {
         if (kind !== 'dollar') continue;
         const tagLength = statementText.indexOf('$', start + 1) - start + 1;
         const inner = statementText.slice(start + tagLength, end - tagLength);
-        if (inner === source) return { start: statement.start + start + tagLength, text: inner };
+        if (inner === literal.text) return { start: statement.start + start + tagLength, text: inner };
+    }
+    return undefined;
+}
+
+/**
+Map each character of a single-quoted or dollar-quoted body to its position in the enclosing command.
+*/
+export function findQuotedBody(source: SqlSource, statement: CodeBlock): SqlCommand | undefined {
+    const literal = findBodyLiteral(statement);
+    if (literal === undefined) return undefined;
+    const start = source.offset(literal.location);
+    const tokens = listSqlTokens(source.text.slice(start, statement.end));
+    for (const token of tokens) {
+        if (token.kind === 'dollar' || token.kind === 'other')
+            return decodeSqlLiteral(source, start + token.start, literal.text);
     }
     return undefined;
 }

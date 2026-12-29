@@ -37,25 +37,25 @@ import {
     NODE_ASSERT_CHECKS,
 } from '../config/assertions/styles.ts';
 
-function getExpectAssertion(node: TSESTree.CallExpression, style: AssertionStyles['expect']): Assertion | undefined {
-    const callee = node.callee;
+function getExpectAssertion(call: TSESTree.CallExpression, style: AssertionStyles['expect']): Assertion | undefined {
+    const callee = call.callee;
     if (style === undefined || callee.type !== AST_NODE_TYPES.MemberExpression) return undefined;
     const expect = getExpectCall(callee.object);
     if (expect?.call.arguments.length !== 1) return undefined;
     const received = expect.call.arguments.find((argument) => argument.type !== AST_NODE_TYPES.SpreadElement);
     if (received === undefined) return undefined;
     const matcher = ASTUtils.getPropertyName(callee);
-    const predicate = node.arguments.length === 0 ? EXPECT_PREDICATES.get(matcher) : undefined;
+    const predicate = call.arguments.length === 0 ? EXPECT_PREDICATES.get(matcher) : undefined;
     const { negated } = expect;
     if (predicate !== undefined)
-        return { received, negated, style, kind: 'predicate', predicate, node, report: received };
+        return { received, negated, style, kind: 'predicate', predicate, node: call, report: received };
     const checks = { style, comparison: EXPECT_COMPARISONS.get(matcher), negated };
-    return getCheckedCall(node, checks, callee.property, [received, ...node.arguments]);
+    return getCheckedCall(call, checks, callee.property, [received, ...call.arguments]);
 }
 
-function getChaiPredicate(node: TSESTree.MemberExpression): Assertion | undefined {
-    const chain = getChaiChain(node.object);
-    const predicate = CHAI_PREDICATES.get(ASTUtils.getPropertyName(node));
+function getChaiPredicate(member: TSESTree.MemberExpression): Assertion | undefined {
+    const chain = getChaiChain(member.object);
+    const predicate = CHAI_PREDICATES.get(ASTUtils.getPropertyName(member));
     if (chain === undefined || predicate === undefined) return undefined;
     const isNegated = chain.names.includes('not');
     return {
@@ -64,13 +64,13 @@ function getChaiPredicate(node: TSESTree.MemberExpression): Assertion | undefine
         predicate,
         received: chain.received,
         negated: isNegated,
-        node,
+        node: member,
         report: chain.received,
     };
 }
 
-function getChaiCall(node: TSESTree.CallExpression, styles: AssertionStyles): Assertion | undefined {
-    const member = node.callee;
+function getChaiCall(call: TSESTree.CallExpression, styles: AssertionStyles): Assertion | undefined {
+    const member = call.callee;
     if (!styles.chai || member.type !== AST_NODE_TYPES.MemberExpression) return undefined;
     const chain = getChaiChain(member.object);
     const comparison = CHAI_COMPARISONS.get(ASTUtils.getPropertyName(member));
@@ -80,7 +80,7 @@ function getChaiCall(node: TSESTree.CallExpression, styles: AssertionStyles): As
         comparison: chain.names.includes('deep') ? 'deep' : comparison,
         negated: chain.names.includes('not'),
     };
-    return getCheckedCall(node, checks, member.property, [chain.received, ...node.arguments]);
+    return getCheckedCall(call, checks, member.property, [chain.received, ...call.arguments]);
 }
 
 function getCypressChecks(chainer: TSESTree.Node | undefined): AssertionChecks | undefined {
@@ -96,21 +96,21 @@ function getCypressChecks(chainer: TSESTree.Node | undefined): AssertionChecks |
 }
 
 function getCypressCall(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     styles: AssertionStyles,
     source: TSESLint.SourceCode,
 ): Assertion | undefined {
-    const { callee } = node;
-    const [chainer, ...values] = node.arguments;
+    const { callee } = call;
+    const [chainer, ...values] = call.arguments;
     const isMethod =
         callee.type === AST_NODE_TYPES.MemberExpression && CYPRESS_ASSERTIONS.has(ASTUtils.getPropertyName(callee));
     return isMethod && styles.cypress && values.length === 1 && isCypressChain(callee.object, source)
-        ? getCheckedCall(node, getCypressChecks(chainer), callee.property, [callee.object, ...values])
+        ? getCheckedCall(call, getCypressChecks(chainer), callee.property, [callee.object, ...values])
         : undefined;
 }
 
 function getCheckedCall(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     checks: AssertionChecks | undefined,
     report: TSESTree.Node,
     values: readonly TSESTree.CallExpressionArgument[],
@@ -121,10 +121,10 @@ function getCheckedCall(
     if (received === undefined || checks === undefined) return undefined;
     const { style, predicate, comparison, negated } = checks;
     if (predicate !== undefined)
-        return { style, kind: 'predicate', predicate, received, negated, node, report: received };
+        return { style, kind: 'predicate', predicate, received, negated, node: call, report: received };
     return expected === undefined || comparison === undefined
         ? undefined
-        : { style, kind: 'comparison', comparison, received, expected, negated, node, report };
+        : { style, kind: 'comparison', comparison, received, expected, negated, node: call, report };
 }
 
 function getAssertChecks(name: string, styles: AssertionStyles): AssertionChecks | undefined {
@@ -134,9 +134,9 @@ function getAssertChecks(name: string, styles: AssertionStyles): AssertionChecks
     return chai ?? nodeAssert;
 }
 
-function isGlobalExpect(node: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
-    const root = getMemberRoot(node.callee);
-    const callee = root !== node.callee && root.type === AST_NODE_TYPES.CallExpression ? root.callee : undefined;
+function isGlobalExpect(call: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
+    const root = getMemberRoot(call.callee);
+    const callee = root !== call.callee && root.type === AST_NODE_TYPES.CallExpression ? root.callee : undefined;
     const isNamed = callee?.type === AST_NODE_TYPES.Identifier && GLOBAL_EXPECTS.has(callee.name);
     return isNamed || (callee !== undefined && PLAYWRIGHT_EXPECT.test(getModuleName(callee, source) ?? ''));
 }
@@ -147,16 +147,16 @@ function getAssertReceiver(callee: TSESTree.Node): TSESTree.Identifier | undefin
     return isAssert && member.object.type === AST_NODE_TYPES.Identifier ? member.object : undefined;
 }
 
-function getParameterOwner(node: TSESTree.Identifier, source: TSESLint.SourceCode): TSESTree.Node | undefined {
-    const definition = ASTUtils.findVariable(source.getScope(node), node)?.defs.at(0);
+function getParameterOwner(identifier: TSESTree.Identifier, source: TSESLint.SourceCode): TSESTree.Node | undefined {
+    const definition = ASTUtils.findVariable(source.getScope(identifier), identifier)?.defs.at(0);
     const owner = definition?.node;
     const isFirst =
         owner !== undefined && ASTUtils.isFunction(owner) && owner.params[0]?.range[0] === definition?.name.range[0];
     return isFirst ? owner : undefined;
 }
 
-function isNodeTestAssertion(node: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
-    const receiver = getAssertReceiver(node.callee);
+function isNodeTestAssertion(call: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
+    const receiver = getAssertReceiver(call.callee);
     const test = receiver === undefined ? undefined : getParameterOwner(receiver, source)?.parent;
     return (
         test?.type === AST_NODE_TYPES.CallExpression && NODE_TEST_NAME.test(getModuleName(test.callee, source) ?? '')
@@ -164,24 +164,24 @@ function isNodeTestAssertion(node: TSESTree.CallExpression, source: TSESLint.Sou
 }
 
 function isRunnerAssertion(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     name: string,
     styles: AssertionStyles,
     source: TSESLint.SourceCode,
 ): boolean {
-    const { callee } = node;
+    const { callee } = call;
     const isRunner = RUNNER_ASSERTION.test(name) && !EXPECT_SETUP.test(name);
     const isCypress =
         styles.cypress &&
         callee.type === AST_NODE_TYPES.MemberExpression &&
         CYPRESS_ASSERTIONS.has(ASTUtils.getPropertyName(callee)) &&
         isCypressChain(callee.object, source);
-    return isRunner || isCypress || (styles.globalExpect && isGlobalExpect(node, source));
+    return isRunner || isCypress || (styles.globalExpect && isGlobalExpect(call, source));
 }
 
 const styleCache = new WeakMap<TSESLint.SourceCode, AssertionStyles>();
 
-export function readAssertionStyles(context: FileContext): AssertionStyles {
+export function getAssertionStyles(context: FileContext): AssertionStyles {
     const cached = styleCache.get(context.sourceCode);
     if (cached !== undefined) return cached;
     const expect = selectFramework(context, EXPECT_STYLES.keys().toArray());
@@ -242,11 +242,11 @@ export function getExpectCall(node: TSESTree.Node): ExpectCall | undefined {
         : undefined;
 }
 
-export function readAssertion(
+export function getAssertion(
     node: TSESTree.CallExpression | TSESTree.MemberExpression,
     context: FileContext,
 ): Assertion | undefined {
-    const styles = readAssertionStyles(context);
+    const styles = getAssertionStyles(context);
     if (node.type === AST_NODE_TYPES.MemberExpression) return styles.chai ? getChaiPredicate(node) : undefined;
     const source = context.sourceCode;
     const checks = getAssertChecks(getModuleName(node.callee, source) ?? source.getText(node.callee), styles);
@@ -263,15 +263,15 @@ Classify a call that asserts with a test library the file can use. Chai, sinon, 
 and the aws-cdk assertions also assert outside a test runner, so they return `script`. Vitest, Bun, Cypress, and the
 `expect` of Jest, Jasmine, and Playwright return `runner`, and a type-level assertion returns `type`.
 */
-export function readAssertionKind(node: TSESTree.CallExpression, context: FileContext): AssertionKind | undefined {
+export function detectAssertionKind(call: TSESTree.CallExpression, context: FileContext): AssertionKind | undefined {
     const source = context.sourceCode;
-    const styles = readAssertionStyles(context);
-    const name = getModuleName(node.callee, source) ?? '';
+    const styles = getAssertionStyles(context);
+    const name = getModuleName(call.callee, source) ?? '';
     const isScript =
         SCRIPT_ASSERTIONS.some((pattern) => pattern.test(name)) ||
         (styles.nodeAssert && NODE_ASSERTION.test(name)) ||
-        isNodeTestAssertion(node, source);
+        isNodeTestAssertion(call, source);
     if (TYPE_ASSERTION.test(name)) return 'type';
     if (isScript) return 'script';
-    return isRunnerAssertion(node, name, styles, source) ? 'runner' : undefined;
+    return isRunnerAssertion(call, name, styles, source) ? 'runner' : undefined;
 }

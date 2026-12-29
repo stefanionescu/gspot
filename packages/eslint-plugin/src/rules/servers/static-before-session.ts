@@ -46,14 +46,15 @@ function listMiddlewareNames(
 
 function checkMiddlewareOrder(
     context: Readonly<TSESLint.RuleContext<'staticAfterSession', []>>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     names: ReadonlyArray<string | undefined>,
     session: TSESTree.CallExpression | undefined,
 ): TSESTree.CallExpression | undefined {
     let lastSession = session;
     for (const name of names) {
-        if (SESSION_MIDDLEWARES.has(name)) lastSession = node;
-        else if (lastSession && name === STATIC_MIDDLEWARE) context.report({ node, messageId: 'staticAfterSession' });
+        if (SESSION_MIDDLEWARES.has(name)) lastSession = call;
+        else if (lastSession && name === STATIC_MIDDLEWARE)
+            context.report({ node: call, messageId: 'staticAfterSession' });
     }
     return lastSession;
 }

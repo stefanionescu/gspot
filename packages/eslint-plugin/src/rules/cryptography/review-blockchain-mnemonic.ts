@@ -6,11 +6,11 @@ import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescr
 
 function findHardcodedPhrase(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
 ): TSESTree.Node | undefined {
-    const callee = node.callee.type === AST_NODE_TYPES.MemberExpression ? node.callee.property : node.callee;
+    const callee = call.callee.type === AST_NODE_TYPES.MemberExpression ? call.callee.property : call.callee;
     if (!ASTUtils.isIdentifier(callee) || !MNEMONIC_FUNCTIONS.has(callee.name)) return undefined;
-    const phrase = getExpressionValue(node.arguments[0], source);
+    const phrase = getExpressionValue(call.arguments[0], source);
     return phrase && ASTUtils.getStringIfConstant(phrase) !== null ? phrase : undefined;
 }
 

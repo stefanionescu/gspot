@@ -39,12 +39,12 @@ export const noSetterInComponent = createRule<[], 'setter'>({
         const source = context.sourceCode;
         return {
             'CallExpression[callee.type="Identifier"][arguments.length=1]': function (
-                node: TSESTree.CallExpression & { callee: TSESTree.Identifier },
+                call: TSESTree.CallExpression & { callee: TSESTree.Identifier },
             ) {
-                const hook = getStateHook(node.callee, source);
+                const hook = getStateHook(call.callee, source);
                 const isSetter = hook !== undefined && hook.name === hook.setter;
-                if (isSetter && isComponentBody(hook, node, source))
-                    context.report({ node: node.callee, messageId: 'setter' });
+                if (isSetter && isComponentBody(hook, call, source))
+                    context.report({ node: call.callee, messageId: 'setter' });
             },
         };
     },

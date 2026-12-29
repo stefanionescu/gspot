@@ -10,7 +10,7 @@ import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts'
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
 import { buildRuleLookup } from '#cli/configurations/general/structure/checks/rule-lookup.ts';
-import { listWrittenScopes, describeMissingScope, listUnselectedIgnores } from '#cli/settings/scopes.ts';
+import { listWrittenScopes, formatMissingScope, listUnselectedIgnores } from '#cli/settings/scopes.ts';
 import type { PathVisitor, SettingLocation, UnselectedIgnore, WrittenScopeTable } from '#cli/types/settings.ts';
 
 import {
@@ -114,7 +114,7 @@ function checkUnmatchedPaths(session: Session): CheckFinding[] {
             line,
             rule: GSPOT_RULES.unselectedCheck,
             message:
-                describeMissingScope(session.settings, check, configuration) ??
+                formatMissingScope(session.settings, check, configuration) ??
                 `${check} under [[ignore]] belongs to ${configuration}, which no scope selects. ${advice}`,
         };
     });

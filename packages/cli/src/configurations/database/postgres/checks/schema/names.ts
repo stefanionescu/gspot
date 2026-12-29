@@ -194,7 +194,7 @@ export function getRoutineTarget(routine: ObjectWithArgs, kind: string | undefin
         name,
         kind: kind === 'OBJECT_PROCEDURE' ? 'procedure' : 'function',
         exact: true,
-        args: routine.args_unspecified === true ? undefined : types.map((type) => ({ type: getTypeName(type) })),
+        arguments: routine.args_unspecified === true ? undefined : types.map((type) => ({ type: getTypeName(type) })),
     };
 }
 

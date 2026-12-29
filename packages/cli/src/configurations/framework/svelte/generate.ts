@@ -20,7 +20,7 @@ export const SVELTE_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>>
                 calls: [
                     {
                         name: 'setComponentParser',
-                        args: [SVELTE_ESLINT_PARSER, ...(isTyped ? [TYPESCRIPT_ESLINT_PARSER] : [])],
+                        arguments: [SVELTE_ESLINT_PARSER, ...(isTyped ? [TYPESCRIPT_ESLINT_PARSER] : [])],
                     },
                 ],
             },

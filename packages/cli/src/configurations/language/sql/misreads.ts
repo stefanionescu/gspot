@@ -212,7 +212,7 @@ The list runs from SELECT to the first FROM outside brackets, or to the end of t
 export function listSelectRanges(query: LintQuery): TextRange[] {
     const masked = maskSqlTokens(query.text);
     const select = findTopWord(masked, SELECT_LIST_START, 0);
-    if (!query.fills || select === undefined) return [];
+    if (!query.positional || select === undefined) return [];
     const start = select + 'select'.length;
     const end = findTopWord(masked, SELECT_LIST_END, start) ?? masked.length;
     return listTopRanges(masked, { start, end }).map((range) => ({

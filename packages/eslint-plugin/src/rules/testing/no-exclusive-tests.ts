@@ -36,19 +36,19 @@ export const noExclusiveTests = createRule<[], 'exclusive' | 'removeOnly'>({
     },
     create(context) {
         return {
-            'MemberExpression[computed=false][property.name="only"]': function (node: TSESTree.MemberExpression) {
-                const { object } = node;
+            'MemberExpression[computed=false][property.name="only"]': function (member: TSESTree.MemberExpression) {
+                const { object } = member;
                 const isExclusive =
                     (object.type === AST_NODE_TYPES.Identifier && EXCLUSIVE_TEST_NAMES.has(object.name)) ||
                     isPlaywrightSuite(object);
-                if (!isExclusive || !isCalled(node)) return;
+                if (!isExclusive || !isCalled(member)) return;
                 context.report({
-                    node: node.property,
+                    node: member.property,
                     messageId: 'exclusive',
                     suggest: [
                         {
                             messageId: 'removeOnly',
-                            fix: (fixer) => fixer.removeRange([object.range[1], node.property.range[1]]),
+                            fix: (fixer) => fixer.removeRange([object.range[1], member.property.range[1]]),
                         },
                     ],
                 });

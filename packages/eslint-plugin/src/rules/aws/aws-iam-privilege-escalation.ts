@@ -1,6 +1,7 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
+import type { TSESLint } from '@typescript-eslint/utils';
 import type { PolicyStatement } from '../../types/aws.ts';
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { ESCALATION_ACTIONS, ESCALATION_RESOURCE } from '../../config/aws.ts';
 import { getCdkProperty, listCdkStrings, listAllowStatements } from '../../libraries/aws.ts';
 
@@ -45,8 +46,8 @@ export const awsIamPrivilegeEscalation = createRule<[], 'escalation'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'NewExpression, CallExpression': function (node: TSESTree.NewExpression | TSESTree.CallExpression) {
-                const escalations = listAllowStatements(source, node).map((policy) => findEscalation(source, policy));
+            'NewExpression, CallExpression': function (call: CallNode) {
+                const escalations = listAllowStatements(source, call).map((policy) => findEscalation(source, policy));
                 for (const escalation of escalations) if (escalation) context.report(escalation);
             },
         };

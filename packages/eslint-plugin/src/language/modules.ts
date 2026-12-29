@@ -32,13 +32,13 @@ function getImportedName(
 }
 
 function getCalledModule(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     source: TSESLint.SourceCode,
     seen: Set<TSESTree.Node>,
 ): string | undefined {
-    const { callee } = node;
+    const { callee } = call;
     if (!(ASTUtils.isIdentifier(callee) && callee.name === 'require')) return getModuleName(callee, source, seen);
-    const [argument] = node.arguments;
+    const [argument] = call.arguments;
     return argument?.type === AST_NODE_TYPES.Literal && typeof argument.value === 'string' ? argument.value : undefined;
 }
 
@@ -51,14 +51,14 @@ function getDestructuredName(identifier: TSESTree.Node, module: string): string 
 }
 
 function getBoundModule(
-    node: TSESTree.Identifier,
+    identifier: TSESTree.Identifier,
     source: TSESLint.SourceCode,
     seen: Set<TSESTree.Node>,
 ): string | undefined {
-    const variable = ASTUtils.findVariable(source.getScope(node), node);
+    const variable = ASTUtils.findVariable(source.getScope(identifier), identifier);
     if (variable === null) return undefined;
     const definition = variable.defs[0];
-    if (definition === undefined) return node.name;
+    if (definition === undefined) return identifier.name;
     const imported = getImportedName(definition.node, source, seen);
     if (imported !== undefined) return imported;
     if (definition.node.type !== AST_NODE_TYPES.VariableDeclarator) return undefined;

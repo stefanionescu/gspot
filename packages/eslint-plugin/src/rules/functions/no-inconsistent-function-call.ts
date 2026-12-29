@@ -1,12 +1,10 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
-function findCalledVariable(
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
-    source: TSESLint.SourceCode,
-): TSESLint.Scope.Variable | undefined {
-    if (node.callee.type !== AST_NODE_TYPES.Identifier) return undefined;
-    const variable = ASTUtils.findVariable(source.getScope(node), node.callee);
+function findCalledVariable(call: CallNode, source: TSESLint.SourceCode): TSESLint.Scope.Variable | undefined {
+    if (call.callee.type !== AST_NODE_TYPES.Identifier) return undefined;
+    const variable = ASTUtils.findVariable(source.getScope(call), call.callee);
     return variable === null || variable.defs.length === 0 ? undefined : variable;
 }
 
@@ -33,21 +31,21 @@ export const noInconsistentFunctionCall = createRule<[], 'inconsistent'>({
         const constructed = new Map<TSESLint.Scope.Variable, TSESTree.Node>();
         const called = new Map<TSESLint.Scope.Variable, TSESTree.Node>();
         const reported = new Set<TSESLint.Scope.Variable>();
-        const inspect = (node: TSESTree.CallExpression | TSESTree.NewExpression) => {
-            const variable = findCalledVariable(node, context.sourceCode);
+        const inspect = (call: CallNode) => {
+            const variable = findCalledVariable(call, context.sourceCode);
             if (variable === undefined || reported.has(variable)) return;
             const [same, opposite, other] =
-                node.type === AST_NODE_TYPES.NewExpression
+                call.type === AST_NODE_TYPES.NewExpression
                     ? ([constructed, called, 'without'] as const)
                     : ([called, constructed, 'with'] as const);
             const earlier = opposite.get(variable);
             if (earlier === undefined) {
-                same.set(variable, node);
+                same.set(variable, call);
                 return;
             }
             reported.add(variable);
             context.report({
-                node: node.callee,
+                node: call.callee,
                 messageId: 'inconsistent',
                 data: { line: earlier.loc.start.line, other },
             });

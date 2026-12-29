@@ -6,9 +6,9 @@ import { CSRF_MODULE, CSRF_SAFE_METHODS, MIDDLEWARE_METHOD, CSRF_CHANGING_METHOD
 
 function findIgnoredMethod(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
 ): TSESTree.Node | undefined {
-    const [options] = node.arguments;
+    const [options] = call.arguments;
     const methods =
         options?.type === AST_NODE_TYPES.ObjectExpression
             ? getOptionProperties(options, source).get('ignoreMethods')
@@ -48,12 +48,12 @@ export const requireCsrfMiddleware = createRule<[], 'ignoredMethod' | 'unprotect
         const source = context.sourceCode;
         const isImported = listImportedModules(source).has(CSRF_MODULE);
         let isAppProtected = false;
-        const checkRoute = (node: TSESTree.CallExpression, method: string | null): void => {
-            const values = method === MIDDLEWARE_METHOD ? listArgumentValues(node.arguments, source) : node.arguments;
+        const checkRoute = (call: TSESTree.CallExpression, method: string | null): void => {
+            const values = method === MIDDLEWARE_METHOD ? listArgumentValues(call.arguments, source) : call.arguments;
             const isProtected = values.some((value) => getQualifiedName(value, source) === CSRF_MODULE);
             if (method === MIDDLEWARE_METHOD) isAppProtected ||= isProtected;
             else if (isImported && !isAppProtected && !isProtected && CSRF_CHANGING_METHODS.has(method))
-                context.report({ node: node.callee, messageId: 'unprotectedRoute' });
+                context.report({ node: call.callee, messageId: 'unprotectedRoute' });
         };
         return {
             CallExpression(node) {

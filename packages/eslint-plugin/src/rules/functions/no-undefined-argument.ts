@@ -4,10 +4,10 @@ import { UNDEFINED_NAME } from '../../config/plugin.ts';
 import type { TypeReader } from '../../types/plugin.ts';
 import { type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
-function isOptionalParameter(node: TSESTree.CallExpression, types: TypeReader): boolean {
-    const declaration = types.checker.getResolvedSignature(types.map.get(node))?.declaration;
+function isOptionalParameter(call: TSESTree.CallExpression, types: TypeReader): boolean {
+    const declaration = types.checker.getResolvedSignature(types.map.get(call))?.declaration;
     const parameters = declaration !== undefined && 'parameters' in declaration ? declaration.parameters : [];
-    const parameter = parameters[node.arguments.length - 1];
+    const parameter = parameters[call.arguments.length - 1];
     return (
         parameter !== undefined &&
         !('tagName' in parameter) &&

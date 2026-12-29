@@ -5,13 +5,13 @@ import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescr
 import { getOptionValue, getExpressionValue, getOptionProperties } from '../../language/expressions.ts';
 
 function isUnsignedVerify(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     options: TSESTree.ObjectExpression,
     source: TSESLint.SourceCode,
 ): boolean {
     const algorithms = getOptionProperties(options, source).get('algorithms');
     const list = algorithms ? getExpressionValue(algorithms.value, source) : undefined;
-    const [, key] = node.arguments;
+    const [, key] = call.arguments;
     return list?.type === AST_NODE_TYPES.ArrayExpression
         ? list.elements.some(
               (element) =>
@@ -22,12 +22,12 @@ function isUnsignedVerify(
 }
 
 function findUnsignedUse(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     options: TSESTree.ObjectExpression,
     source: TSESLint.SourceCode,
 ): 'unsignedSign' | 'unsignedVerify' | undefined {
-    const name = getQualifiedName(node, source);
-    if (name === JWT_FUNCTIONS.verify) return isUnsignedVerify(node, options, source) ? 'unsignedVerify' : undefined;
+    const name = getQualifiedName(call, source);
+    if (name === JWT_FUNCTIONS.verify) return isUnsignedVerify(call, options, source) ? 'unsignedVerify' : undefined;
     const algorithm = name === JWT_FUNCTIONS.sign ? getOptionValue(options, 'algorithm', source) : undefined;
     return algorithm?.value === NO_ALGORITHM ? 'unsignedSign' : undefined;
 }

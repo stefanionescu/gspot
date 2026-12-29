@@ -23,7 +23,7 @@ export const PLPGSQL_DYNAMIC_FIELDS: Readonly<Record<string, string>> = {
     open: 'dynquery',
 };
 // The select list of these statements fills variables or the function result by position.
-export const PLPGSQL_FILLING_KINDS: ReadonlySet<string> = new Set(['perform', 'fors', 'return_query']);
+export const PLPGSQL_POSITIONAL_KINDS: ReadonlySet<string> = new Set(['perform', 'fors', 'return_query']);
 export const PLPGSQL_IMPLICIT_VARIABLES: ReadonlySet<string> = new Set(['found', 'sqlstate', 'sqlerrm']);
 export const PLPGSQL_NUMBERED_READS = ['curvar', 'retvarno'] as const;
 export const PLPGSQL_QUERY_FIELDS: Readonly<Record<string, string>> = {

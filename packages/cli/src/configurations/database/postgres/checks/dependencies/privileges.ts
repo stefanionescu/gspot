@@ -128,14 +128,14 @@ function changeDefaultAccess(state: DependencyState, { action, options }: AlterD
     }
 }
 
-function changesInheritance(grant: GrantRoleStmt): boolean {
+function canChangeInheritance(grant: GrantRoleStmt): boolean {
     if (grant.is_grant === true) return true;
     if (grant.opt === undefined) return true;
     return getInheritance(grant.opt) !== undefined;
 }
 
 function changeMembership(state: DependencyState, grant: GrantRoleStmt): void {
-    if (!changesInheritance(grant)) return;
+    if (!canChangeInheritance(grant)) return;
     const inherit = getInheritance(grant.opt);
     const roles = listNodeFields(grant.granted_roles, 'AccessPriv').map(({ priv_name = '' }) => priv_name);
     for (const grantee of listNodeFields(grant.grantee_roles, 'RoleSpec')) {

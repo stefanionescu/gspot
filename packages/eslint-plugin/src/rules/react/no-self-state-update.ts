@@ -23,13 +23,13 @@ export const noSelfStateUpdate = createRule<[], 'useless'>({
         const source = context.sourceCode;
         return {
             'CallExpression[callee.type="Identifier"][arguments.length=1][arguments.0.type="Identifier"]': function (
-                node: TSESTree.CallExpression & { callee: TSESTree.Identifier; arguments: [TSESTree.Identifier] },
+                call: TSESTree.CallExpression & { callee: TSESTree.Identifier; arguments: [TSESTree.Identifier] },
             ) {
-                const hook = getStateHook(node.callee, source);
-                const [argument] = node.arguments;
+                const hook = getStateHook(call.callee, source);
+                const [argument] = call.arguments;
                 const value = getStateHook(argument, source);
                 if (hook !== undefined && hook.name === hook.setter && value?.name === hook.value)
-                    context.report({ node, messageId: 'useless' });
+                    context.report({ node: call, messageId: 'useless' });
             },
         };
     },

@@ -26,7 +26,7 @@ function formatTomlLine(key: string, value: TomlValue): string {
 /**
 Join the line at `start` with the lines that continue its paragraph or list item, up to a blank line or a new block.
 */
-function readBlock(lines: readonly string[], start: number): { text: string; end: number } {
+function joinBlockLines(lines: readonly string[], start: number): { text: string; end: number } {
     let text = lines[start] ?? '';
     let end = start;
     let next = lines[end + 1];
@@ -80,7 +80,7 @@ export function wrapMarkdown(text: string, width: number): string {
             index += 1;
             continue;
         }
-        const block = readBlock(source, index);
+        const block = joinBlockLines(source, index);
         const [marker = ''] = MARKDOWN_LIST_MARKER.exec(block.text) ?? [];
         const segments = wrapWords(block.text.slice(marker.length), width - marker.length);
         lines.push(

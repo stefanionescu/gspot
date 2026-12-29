@@ -16,9 +16,9 @@ import {
     ASSERTION_DEPTHS,
 } from '../../config/assertions/evidence.ts';
 
-function getCallKind(node: TSESTree.CallExpression, kinds: ReadonlyMap<string, string>): string | undefined {
-    const { callee } = node;
-    if (callee.type !== AST_NODE_TYPES.MemberExpression || node.arguments.length > 0) return undefined;
+function getCallKind(call: TSESTree.CallExpression, kinds: ReadonlyMap<string, string>): string | undefined {
+    const { callee } = call;
+    if (callee.type !== AST_NODE_TYPES.MemberExpression || call.arguments.length > 0) return undefined;
     const name = [getSafeKind(callee.object, kinds), ASTUtils.getPropertyName(callee)].join('.');
     return STRING_CALLS.has(name) ? 'string' : undefined;
 }
@@ -60,12 +60,12 @@ function isSafeArgument(
     return isSelector ? isSelectorText : getSafeKind(argument, new Map()) !== undefined;
 }
 
-function isRetriedQuery(node: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
-    const { callee } = node;
+function isRetriedQuery(call: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
+    const { callee } = call;
     const method = callee.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(callee) : null;
     return (
         CYPRESS_QUERIES.has(method) &&
-        node.arguments.every((value, index) =>
+        call.arguments.every((value, index) =>
             isSafeArgument(value, { isSelector: method === 'get' && index === 0, source }),
         )
     );
@@ -77,11 +77,15 @@ function isQueryChain(node: TSESTree.Node, source: TSESLint.SourceCode): boolean
     return isCalled && calls.every((call) => isRetriedQuery(call, source));
 }
 
-function isReference(node: TSESTree.Identifier): boolean {
-    const { parent } = node;
-    const isProperty = parent.type === AST_NODE_TYPES.MemberExpression && !parent.computed && parent.property === node;
+function isReference(identifier: TSESTree.Identifier): boolean {
+    const { parent } = identifier;
+    const isProperty =
+        parent.type === AST_NODE_TYPES.MemberExpression && !parent.computed && parent.property === identifier;
     const isKey =
-        parent.type === AST_NODE_TYPES.Property && !parent.computed && parent.key === node && parent.value !== node;
+        parent.type === AST_NODE_TYPES.Property &&
+        !parent.computed &&
+        parent.key === identifier &&
+        parent.value !== identifier;
     return !isProperty && !isKey;
 }
 

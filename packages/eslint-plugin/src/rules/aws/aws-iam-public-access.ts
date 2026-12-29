@@ -1,4 +1,5 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import type { PolicyStatement } from '../../types/aws.ts';
 import { listArgumentValues } from '../../language/expressions.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -50,8 +51,8 @@ export const awsIamPublicAccess = createRule<[], 'publicPrincipal'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'NewExpression, CallExpression': function (node: TSESTree.NewExpression | TSESTree.CallExpression) {
-                const principals = listAllowStatements(source, node).map((policy) =>
+            'NewExpression, CallExpression': function (call: CallNode) {
+                const principals = listAllowStatements(source, call).map((policy) =>
                     findPublicPrincipal(source, policy),
                 );
                 for (const principal of principals)

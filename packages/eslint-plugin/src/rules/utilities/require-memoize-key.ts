@@ -15,9 +15,9 @@ function isMissingKey(keyFunction: TSESTree.CallExpressionArgument | undefined):
     return isVoid || isEmpty;
 }
 
-function getMemoizedFunction(node: TSESTree.CallExpression, source: TSESLint.SourceCode): LocalFunction | undefined {
-    const [target, keyFunction] = node.arguments;
-    const name = getQualifiedName(node.callee, source) ?? '';
+function getMemoizedFunction(call: TSESTree.CallExpression, source: TSESLint.SourceCode): LocalFunction | undefined {
+    const [target, keyFunction] = call.arguments;
+    const name = getQualifiedName(call.callee, source) ?? '';
     const isUnkeyed = MEMOIZE_FUNCTIONS.has(name) && isMissingKey(keyFunction);
     return isUnkeyed && target !== undefined ? getLocalFunction(target, source) : undefined;
 }

@@ -33,14 +33,17 @@ function isChangedLater(reference: TSESLint.Scope.Reference): boolean {
     return Object.is(getMemberRoot(action.left), reference.identifier);
 }
 
-function getStableVariable(node: TSESTree.Identifier, source: TSESLint.SourceCode) {
-    const variable = ASTUtils.findVariable(source.getScope(node), node);
-    if (variable?.scope !== source.getScope(node).variableScope) return undefined;
+function getStableVariable(identifier: TSESTree.Identifier, source: TSESLint.SourceCode) {
+    const variable = ASTUtils.findVariable(source.getScope(identifier), identifier);
+    if (variable?.scope !== source.getScope(identifier).variableScope) return undefined;
     return variable.references.slice(1).some((reference) => isChangedLater(reference)) ? undefined : variable;
 }
 
-function getVariableLiteral(node: TSESTree.Identifier, source: TSESLint.SourceCode): { value: unknown } | undefined {
-    const definitions = getStableVariable(node, source)?.defs ?? [];
+function getVariableLiteral(
+    identifier: TSESTree.Identifier,
+    source: TSESLint.SourceCode,
+): { value: unknown } | undefined {
+    const definitions = getStableVariable(identifier, source)?.defs ?? [];
     const [definition] = definitions;
     const declarator = definitions.length === 1 ? definition?.node : undefined;
     return declarator?.type !== AST_NODE_TYPES.VariableDeclarator || declarator.init === null

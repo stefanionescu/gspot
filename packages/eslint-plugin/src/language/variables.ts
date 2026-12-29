@@ -33,10 +33,10 @@ export function findAssignedVariable(node: TSESTree.Node, source: TSESLint.Sourc
 }
 
 export function findMemberAssignment(
-    node: TSESTree.AssignmentExpression,
+    assignment: TSESTree.AssignmentExpression,
     source: TSESLint.SourceCode,
 ): MemberAssignment | undefined {
-    const { left } = node;
+    const { left } = assignment;
     if (left.type !== AST_NODE_TYPES.MemberExpression || !ASTUtils.isIdentifier(left.object)) return undefined;
     const variable = ASTUtils.findVariable(source.getScope(left), left.object);
     const property = ASTUtils.getPropertyName(left);

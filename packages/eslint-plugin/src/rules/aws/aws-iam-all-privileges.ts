@@ -1,6 +1,6 @@
 import { createRule } from '../../rule.ts';
 import { ANY_PRINCIPAL } from '../../config/aws.ts';
-import type { TSESTree } from '@typescript-eslint/utils';
+import type { CallNode } from '../../types/plugin.ts';
 import { getCdkProperty, listCdkStrings, listAllowStatements } from '../../libraries/aws.ts';
 
 export const awsIamAllPrivileges = createRule<[], 'allActions'>({
@@ -23,8 +23,8 @@ export const awsIamAllPrivileges = createRule<[], 'allActions'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'NewExpression, CallExpression': function (node: TSESTree.NewExpression | TSESTree.CallExpression) {
-                for (const { statement, keys } of listAllowStatements(source, node)) {
+            'NewExpression, CallExpression': function (call: CallNode) {
+                for (const { statement, keys } of listAllowStatements(source, call)) {
                     const actions = getCdkProperty(source, statement, keys.actions);
                     const action = listCdkStrings(source, actions).find(({ value }) => value === ANY_PRINCIPAL);
                     if (action) context.report({ node: action, messageId: 'allActions' });

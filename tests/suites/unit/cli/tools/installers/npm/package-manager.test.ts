@@ -21,11 +21,11 @@ const PNPM_MINIMUM = RELEASE_AGE_VERSIONS.pnpm;
 const PNPM_MINIMUM_PATTERN = PNPM_MINIMUM.replaceAll('.', String.raw`\.`);
 
 const PNPM_AGE_CASES = [
-    { name: 'at the release age floor is accepted', version: PNPM_MINIMUM, outcome: { status: 'fulfilled' } },
+    { name: 'at the release age floor is accepted', version: PNPM_MINIMUM, expected: { status: 'fulfilled' } },
     {
         name: 'below the release age floor names the pin to change',
         version: `${String(semver.major(PNPM_MINIMUM))}.0.0`,
-        outcome: {
+        expected: {
             status: 'rejected',
             reason: {
                 name: 'GspotError',
@@ -69,7 +69,7 @@ test('an install with an unpinned package manager runs its version command once 
     expect(install.steps).toStrictEqual([['npm', '--version']]);
 });
 
-test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) => {
+test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, expected }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
         'package.json': JSON.stringify({ private: true, packageManager: `pnpm@${version}` }),
@@ -80,7 +80,7 @@ test.each(PNPM_AGE_CASES)('a pinned pnpm $name', async ({ version, outcome }) =>
     using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
     const [checked] = await Promise.allSettled([assertPackageManagerVersion(install)]);
-    expect(checked).toMatchObject(outcome);
+    expect(checked).toMatchObject(expected);
 });
 
 test('a pinned pnpm that runs another major names both versions', async () => {

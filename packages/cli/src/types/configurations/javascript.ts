@@ -155,7 +155,7 @@ export type ListedPlugins = { plugins: ReadonlyArray<string | EslintReference>; 
 
 export type EslintCallArgument = EslintReference | ListedPlugins | Pick<ListedPlugins, 'plugins'> | { value: unknown };
 
-type EslintCall = { name: string; args: readonly EslintCallArgument[] };
+type EslintCall = { name: string; arguments: readonly EslintCallArgument[] };
 
 export type EslintLanguageRules = {
     code: Record<string, unknown>;

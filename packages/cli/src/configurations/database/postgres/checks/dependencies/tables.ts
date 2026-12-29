@@ -3,7 +3,7 @@ import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { WrittenConstraint } from '#cli/types/configurations/postgres/schema.ts';
 import { replaceDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
-import { buildLookup, findDependency } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
+import { buildLookup, matchDependency } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import { listKeyColumns, listConstraints } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 
 import {
@@ -38,7 +38,7 @@ function addForeignAction(
     const name = getRelationName(node.pktable);
     const origin = context.source.origin(context.source.offset(node.location));
     const lookup = buildLookup({ kind: 'relation', name }, origin, context.search);
-    const { declaration } = findDependency(lookup, state);
+    const { declaration } = matchDependency(lookup, state);
     if (declaration === undefined) return;
     const keys = listNodeFields(node.pk_attrs, 'String').map((field) => field.sval ?? '');
     state.actions.push({
@@ -124,7 +124,7 @@ function changeRelation(
     const { state } = context.trace;
     const name = getRelationName(relation);
     const origin = context.source.origin(context.source.offset(relation.location));
-    const { declaration } = findDependency(buildLookup({ kind: 'relation', name }, origin, context.search), state);
+    const { declaration } = matchDependency(buildLookup({ kind: 'relation', name }, origin, context.search), state);
     if (declaration === undefined) return undefined;
     if (statement.kind === 'RenameStmt') {
         renameTableMember(state, declaration, statement);

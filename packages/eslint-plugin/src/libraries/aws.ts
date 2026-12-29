@@ -1,3 +1,4 @@
+import type { CallNode } from '../types/plugin.ts';
 import { UNDEFINED_NAME } from '../config/plugin.ts';
 import { getMemberRoot } from '../language/syntax.ts';
 import { getQualifiedName } from '../language/modules.ts';
@@ -156,12 +157,12 @@ export function getCdkName(source: Readonly<TSESLint.SourceCode>, node: TSESTree
 
 export function listCdkIssues(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     check: CdkPropertyCheck,
 ): CdkIssue[] {
-    const argument = node.arguments[check.position ?? CDK_PROPS_POSITION];
+    const argument = call.arguments[check.position ?? CDK_PROPS_POSITION];
     if (argument === undefined || (ASTUtils.isIdentifier(argument) && argument.name === UNDEFINED_NAME))
-        return check.required ? [{ node: node.callee, kind: 'omitted' }] : [];
+        return check.required ? [{ node: call.callee, kind: 'omitted' }] : [];
     const { targets, issues } = listPathTargets(source, { value: argument, report: argument }, check.path, check);
     return [...issues, ...targets.flatMap((target) => checkCdkValue(source, target, check))];
 }
@@ -173,14 +174,14 @@ issues, because its arguments stay unknown.
 */
 export function listCdkTableIssues(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     table: Readonly<Record<string, readonly CdkPropertyCheck[]>>,
 ): CdkFinding[] {
-    const name = getCdkName(source, node.callee) ?? '';
+    const name = getCdkName(source, call.callee) ?? '';
     const checks = Object.hasOwn(table, name) ? table[name] : undefined;
-    if (checks === undefined || node.arguments.some(({ type }) => type === AST_NODE_TYPES.SpreadElement)) return [];
+    if (checks === undefined || call.arguments.some(({ type }) => type === AST_NODE_TYPES.SpreadElement)) return [];
     return checks.flatMap((check) =>
-        listCdkIssues(source, node, check).map((issue) => ({ ...issue, property: check.path.join('.') })),
+        listCdkIssues(source, call, check).map((issue) => ({ ...issue, property: check.path.join('.') })),
     );
 }
 
@@ -248,16 +249,13 @@ List the statements of an identity and access management policy that a call or a
 their actions. A statement without an effect allows them too. The calls read `new iam.PolicyStatement(props)`,
 `iam.PolicyStatement.fromJson(json)`, and `iam.PolicyDocument.fromJson(json)`, which makes each of its statements.
 */
-export function listAllowStatements(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
-): PolicyStatement[] {
-    const name = getCdkName(source, node.callee);
-    const [argument] = node.arguments;
-    if (argument === undefined || node.arguments.some(({ type }) => type === AST_NODE_TYPES.SpreadElement)) return [];
+export function listAllowStatements(source: Readonly<TSESLint.SourceCode>, call: CallNode): PolicyStatement[] {
+    const name = getCdkName(source, call.callee);
+    const [argument] = call.arguments;
+    if (argument === undefined || call.arguments.some(({ type }) => type === AST_NODE_TYPES.SpreadElement)) return [];
     const statement = getCdkResult(source, argument);
     let statements: PolicyStatement[] = [];
-    if (node.type === AST_NODE_TYPES.NewExpression)
+    if (call.type === AST_NODE_TYPES.NewExpression)
         statements = name === POLICY_STATEMENT ? [{ statement, keys: POLICY_CONSTRUCT_KEYS }] : [];
     else if (name === POLICY_FROM_JSON) statements = [{ statement, keys: POLICY_JSON_KEYS }];
     else if (name === POLICY_DOCUMENT_FROM_JSON) statements = listDocumentStatements(source, argument);

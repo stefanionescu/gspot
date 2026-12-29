@@ -54,7 +54,7 @@ async function readScopeStyles(session: CheckSession, planned: PlannedCheck): Pr
 Tell whether the styles of a scope hold a selector as a whole name. A selector that starts or ends with a name character
 does not match inside a longer name, such as `hr` inside `three`, or `canvas` inside `--color-canvas`.
 */
-function holdsSelector(styles: string, selector: string): boolean {
+function hasSelector(styles: string, selector: string): boolean {
     const hasNameStart = SELECTOR_NAME_CHARACTER.test(selector.charAt(0));
     const hasNameEnd = SELECTOR_NAME_CHARACTER.test(selector.slice(-1));
     for (let index = styles.indexOf(selector); index !== -1; index = styles.indexOf(selector, index + 1)) {
@@ -98,7 +98,7 @@ async function checkPurgecss(session: CheckSession, planned: PlannedCheck): Prom
         sheet.rejected
             .filter((selector) => {
                 const owned = selector.replaceAll(STYLE_SCOPING, '').replaceAll(WHITESPACE_RUN, '');
-                return owned !== '' && holdsSelector(styles, owned);
+                return owned !== '' && hasSelector(styles, owned);
             })
             .map((selector) => {
                 const buildFolderPath = getTable(planned.scope.settings, 'site').build_folder;

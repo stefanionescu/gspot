@@ -157,7 +157,7 @@ export const STAGED_SQL_CHANGES = [
     {
         change: 'moving a provider later',
         check: 'postgres/migration-dependencies',
-        args: ['mv', SQL_PROVIDER, MOVED_PROVIDER],
+        commandArguments: ['mv', SQL_PROVIDER, MOVED_PROVIDER],
         path: SQL_PROVIDER,
         finding: { file: SQL_CONSUMER, rule: 'late-object', line: 1, column: 8 },
         site: `${MOVED_PROVIDER}:4:1`,
@@ -165,7 +165,7 @@ export const STAGED_SQL_CHANGES = [
     {
         change: 'deleting a child include',
         check: 'postgres/test-dependencies',
-        args: ['rm', '--cached', SQL_CASE],
+        commandArguments: ['rm', '--cached', SQL_CASE],
         path: SQL_CASE,
         finding: { file: SQL_SETUP, rule: 'invalid-include', line: 1, column: 1 },
         site: SQL_CASE,

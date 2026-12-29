@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { TABLE_CALL } from '../../config/testing.ts';
 import type { TableCall } from '../../types/testing.ts';
-import { readTestTable } from '../../libraries/testing.ts';
+import { getTestTable } from '../../libraries/testing.ts';
 import { hasSameTokens, unwrapExpression } from '../../language/syntax.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -64,8 +64,8 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            [TABLE_CALL](node: TableCall) {
-                const table = readTestTable(node, context);
+            [TABLE_CALL](call: TableCall) {
+                const table = getTestTable(call, context);
                 if (table === undefined) return;
                 const value = unwrapExpression(table);
                 if (value.type !== AST_NODE_TYPES.ArrayExpression) return;
@@ -74,7 +74,7 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
                 for (const copies of groups) {
                     const removals = copies.map((row) => getRowRemoval(row, source));
                     context.report({
-                        node: copies[0] ?? node,
+                        node: copies[0] ?? call,
                         messageId: 'duplicate',
                         fix: (fixer) =>
                             !hasHoles && removals.every((range) => range !== undefined)

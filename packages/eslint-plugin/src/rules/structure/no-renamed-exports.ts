@@ -16,29 +16,29 @@ function listPropertyRenames(property: TSESTree.Property | TSESTree.RestElement)
 
 function findExportRename(
     node: TSESTree.ExportSpecifier,
-    sourceCode: TSESLint.SourceCode,
+    source: TSESLint.SourceCode,
 ): { name: string; source: string } | undefined {
-    const local = sourceCode.getText(node.local);
+    const local = source.getText(node.local);
     const name = node.exported.type === AST_NODE_TYPES.Identifier ? node.exported.name : node.exported.value;
     if (local === 'default' || name === 'default') return undefined;
-    const source = findSourceName(node, local, sourceCode);
-    return source === name ? undefined : { name, source };
+    const sourceName = getSourceName(node, local, source);
+    return sourceName === name ? undefined : { name, source: sourceName };
 }
 
-function findSourceName(node: TSESTree.ExportSpecifier, local: string, sourceCode: TSESLint.SourceCode): string {
-    const definition = ASTUtils.findVariable(sourceCode.getScope(node), local)?.defs[0]?.node;
+function getSourceName(node: TSESTree.ExportSpecifier, local: string, source: TSESLint.SourceCode): string {
+    const definition = ASTUtils.findVariable(source.getScope(node), local)?.defs[0]?.node;
     if (definition?.type !== AST_NODE_TYPES.ImportSpecifier) return local;
     const { imported } = definition;
     return imported.type === AST_NODE_TYPES.Identifier ? imported.name : imported.value;
 }
 
-function listRenamedValues(declarator: TSESTree.VariableDeclarator, sourceCode: TSESLint.SourceCode): RenamedValue[] {
+function listRenamedValues(declarator: TSESTree.VariableDeclarator, source: TSESLint.SourceCode): RenamedValue[] {
     const { id, init } = declarator;
     if (id.type === AST_NODE_TYPES.ObjectPattern)
         return id.properties.flatMap((property) => listPropertyRenames(property));
-    return init === null || id.type !== AST_NODE_TYPES.Identifier || !isAlias(init, sourceCode.getScope(init))
+    return init === null || id.type !== AST_NODE_TYPES.Identifier || !isAlias(init, source.getScope(init))
         ? []
-        : [{ node: declarator, name: id.name, source: sourceCode.getText(init) }];
+        : [{ node: declarator, name: id.name, source: source.getText(init) }];
 }
 
 export const noRenamedExports = createRule<[], 'renamed'>({

@@ -40,14 +40,14 @@ function buildTypeScriptBlocks(
                 settings: { 'import-x/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx', '.mts', '.cts'] } },
             },
             calls: [
-                { name: 'addPlugins', args: [{ plugins: [{ package: 'typescript-eslint', path: 'plugin' }] }] },
+                { name: 'addPlugins', arguments: [{ plugins: [{ package: 'typescript-eslint', path: 'plugin' }] }] },
                 {
                     name: 'setRootFolder',
-                    args: [{ value: [['languageOptions', 'parserOptions', 'tsconfigRootDir']] }],
+                    arguments: [{ value: [['languageOptions', 'parserOptions', 'tsconfigRootDir']] }],
                 },
                 {
                     name: 'setImportLookup',
-                    args: [{ package: 'eslint-import-resolver-typescript' }, { value: projects }],
+                    arguments: [{ package: 'eslint-import-resolver-typescript' }, { value: projects }],
                 },
             ],
         },

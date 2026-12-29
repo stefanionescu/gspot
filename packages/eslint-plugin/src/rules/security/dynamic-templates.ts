@@ -5,9 +5,9 @@ import { getAssignedValue } from '../../language/variables.ts';
 import { isDynamicString } from '../../language/expressions.ts';
 import { ASTUtils, TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
-function isCompiledTemplateCall(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): boolean {
-    if (node.callee.type !== AST_NODE_TYPES.Identifier) return false;
-    const variable = ASTUtils.findVariable(source.getScope(node.callee), node.callee);
+function isCompiledTemplateCall(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): boolean {
+    if (call.callee.type !== AST_NODE_TYPES.Identifier) return false;
+    const variable = ASTUtils.findVariable(source.getScope(call.callee), call.callee);
     if (variable === null || variable.defs.some(({ type }) => type === TSESLint.Scope.DefinitionType.ImportBinding))
         return false;
     return getAssignedValue(variable)?.type === AST_NODE_TYPES.CallExpression;
@@ -42,12 +42,12 @@ export const dynamicTemplates = createRule<[], 'builtTemplate'>({
         const source = context.sourceCode;
         return {
             'CallExpression[arguments.length>0]': function (
-                node: TSESTree.CallExpression & { arguments: [TSESTree.CallExpressionArgument] },
+                call: TSESTree.CallExpression & { arguments: [TSESTree.CallExpressionArgument] },
             ) {
-                const [template] = node.arguments;
-                const name = getQualifiedName(node, source);
-                if (isBuiltTemplate(template) && TEMPLATE_FUNCTIONS.has(name) && !isCompiledTemplateCall(source, node))
-                    context.report({ node: node.callee, messageId: 'builtTemplate' });
+                const [template] = call.arguments;
+                const name = getQualifiedName(call, source);
+                if (isBuiltTemplate(template) && TEMPLATE_FUNCTIONS.has(name) && !isCompiledTemplateCall(source, call))
+                    context.report({ node: call.callee, messageId: 'builtTemplate' });
             },
         };
     },

@@ -2,11 +2,11 @@ import { createRule } from '../../rule.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getDetachedCallToken(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     first: TSESTree.CallExpressionArgument,
     source: TSESLint.SourceCode,
 ): TSESTree.Token | undefined {
-    const callee = node.typeArguments ?? node.callee;
+    const callee = call.typeArguments ?? call.callee;
     const closing = source.getTokensBetween(callee, first).findLast((token) => token.value === ')');
     const previous = closing ?? source.getLastToken(callee);
     const following = source.getTokenAfter(callee, (token) => token.value !== ')');

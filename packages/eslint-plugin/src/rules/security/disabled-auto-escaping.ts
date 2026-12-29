@@ -1,21 +1,21 @@
 import { createRule } from '../../rule.ts';
-import type { FunctionNode } from '../../types/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { getOptionValue } from '../../language/expressions.ts';
 import type { EscapingSetting } from '../../types/security.ts';
+import type { CallNode, FunctionNode } from '../../types/plugin.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { ESCAPING_CALLS, MUSTACHE_ESCAPE, MUSTACHE_GLOBAL, ESCAPING_CONSTRUCTIONS } from '../../config/security.ts';
 
 function isEscapingOff(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     settings: Readonly<Record<string, EscapingSetting>>,
 ): boolean {
-    const name = getQualifiedName(node, source) ?? '';
+    const name = getQualifiedName(call, source) ?? '';
     const setting = Object.hasOwn(settings, name) ? settings[name] : undefined;
     if (setting === undefined) return false;
-    return getOptionValue(node.arguments[setting.argument], setting.property, source)?.value === setting.value;
+    return getOptionValue(call.arguments[setting.argument], setting.property, source)?.value === setting.value;
 }
 
 function getReturnedValue(escape: FunctionNode): TSESTree.Node | null {

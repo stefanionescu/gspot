@@ -20,7 +20,7 @@ import type {
 } from '#cli/types/configurations/postgres/dependencies.ts';
 import {
     buildLookup,
-    findDependency,
+    matchDependency,
     requestEvidence,
     reportDependency,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
@@ -141,10 +141,10 @@ function addRowTypes(variables: Map<string, string>, row: SqlDeclaration, alias:
     }
 }
 
-function listRowAliases(args: SqlArgument[], scope: RelationScope): Set<string> {
+function listRowAliases(callArguments: SqlArgument[], scope: RelationScope): Set<string> {
     const names = new Set<string>();
     if (scope.rows.size === 0) return names;
-    const nodes = args.map((arg) => arg.node);
+    const nodes = callArguments.map((argument) => argument.node);
     for (const [kind, fields] of walkSqlNodes(nodes)) {
         if (kind !== 'ColumnRef') continue;
         const column: SqlNodeFields['ColumnRef'] = fields;
@@ -167,7 +167,7 @@ function findRow(
     if (relation.schemaname === undefined && trigger?.transitions.has(relation.relname ?? '') === true)
         return trigger.relation;
     const lookup = buildLookup({ name: getRelationName(relation), kind: 'relation' }, origin, context.search);
-    return findDependency(lookup, context.trace.state).declaration;
+    return matchDependency(lookup, context.trace.state).declaration;
 }
 
 export function getCallContext(context: QueryContext, scope: RelationScope, origin: SqlOrigin): QueryContext {
@@ -183,8 +183,12 @@ export function getCallContext(context: QueryContext, scope: RelationScope, orig
 }
 
 // A VALUES row supplies its arguments together. Never mix a command from one row with the reads from another.
-export function listArgumentRows(context: QueryContext, scope: RelationScope, args: SqlArgument[]): QueryContext[] {
-    const aliases = listRowAliases(args, scope);
+export function listArgumentRows(
+    context: QueryContext,
+    scope: RelationScope,
+    callArguments: SqlArgument[],
+): QueryContext[] {
+    const aliases = listRowAliases(callArguments, scope);
     if (aliases.size !== 1) return [context];
     const [alias = ''] = aliases;
     const table = scope.rows.get(alias);
@@ -204,7 +208,7 @@ export function listArgumentRows(context: QueryContext, scope: RelationScope, ar
     });
 }
 
-export function rememberRow(context: QueryContext, expression: Node | undefined, target: string): void {
+export function setRowAlias(context: QueryContext, expression: Node | undefined, target: string): void {
     const name = getRowName(expression);
     if (name === undefined) context.rows.delete(target);
     else context.rows.set(target, context.rows.get(name) ?? name);
@@ -235,7 +239,7 @@ export function checkTriggerColumns(context: QueryContext): void {
     for (const { sval } of listNodeFields(trigger.fields.columns, 'String')) {
         if (sval !== undefined) checkColumn(context, trigger.origin, trigger.relation, sval);
     }
-    for (const argument of trigger.args) {
+    for (const argument of trigger.arguments) {
         for (const match of argument.text.matchAll(TRIGGER_FIELD)) {
             const column = match[1];
             if (column !== undefined) checkColumn(context, argument.origin(match.index + 1), trigger.relation, column);

@@ -27,7 +27,7 @@ export function listArgumentTypes(parameters: Array<TypeName | undefined>): stri
     });
 }
 
-export function matchesRoutineKind(routine: DatabaseFunction, kind: string | undefined): boolean {
+export function isRoutineKind(routine: DatabaseFunction, kind: string | undefined): boolean {
     if (kind === 'OBJECT_ROUTINE') return true;
     return (kind === 'OBJECT_PROCEDURE') === routine.procedure;
 }
@@ -47,11 +47,11 @@ export function findRoutineKey(
     const signature = `${name}(${types.join(',')})`;
     if (routine.args_unspecified !== true) {
         const routine = state.functions.get(signature);
-        return routine === undefined || matchesRoutineKind(routine, kind) ? signature : undefined;
+        return routine === undefined || isRoutineKind(routine, kind) ? signature : undefined;
     }
     const keys = state.functions
         .entries()
-        .filter(([, routine]) => routine.name === name && matchesRoutineKind(routine, kind))
+        .filter(([, routine]) => routine.name === name && isRoutineKind(routine, kind))
         .map(([key]) => key)
         .toArray();
     if (keys.length === 0) return state.functions.has(signature) ? undefined : signature;

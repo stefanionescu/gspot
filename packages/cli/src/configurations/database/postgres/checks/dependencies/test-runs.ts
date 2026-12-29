@@ -77,9 +77,9 @@ function listReadablePaths(session: CheckSession, planned: PlannedCheck): Set<st
     );
 }
 
-function reportSelector(reader: ScriptReader, run: ScriptRun, key: KeyPath, path: string): void {
+function reportSelector(reader: ScriptReader, run: ScriptRun, selectorPath: KeyPath, path: string): void {
     run.ready = false;
-    const keyPath = [...run.keyPath, ...key];
+    const keyPath = [...run.keyPath, ...selectorPath];
     if (reader.unmatched.has(JSON.stringify(keyPath))) return;
     const line = findSettingLine(reader.syntax, keyPath);
     const message = `SQL test run ${run.name} needs a tracked, readable source file for ${path}. Check the path, file type and exclusions.`;

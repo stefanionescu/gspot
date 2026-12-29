@@ -85,8 +85,11 @@ function isCopiedOrigin(
     return value.type === AST_NODE_TYPES.MemberExpression && source.getText(value) === `${request}.headers.origin`;
 }
 
-function listPermissiveServers(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): TSESTree.Node[] {
-    const callback = findFunction(node.arguments[0], source);
+function listPermissiveServers(
+    source: Readonly<TSESLint.SourceCode>,
+    serverCall: TSESTree.CallExpression,
+): TSESTree.Node[] {
+    const callback = findFunction(serverCall.arguments[0], source);
     const calls = callback ? listResponseCalls(source, callback, 'writeHead') : [];
     return calls
         .filter((call) => {
@@ -106,20 +109,20 @@ function hasOpenOrigin(source: Readonly<TSESLint.SourceCode>, options: TSESTree.
 
 function listPermissiveMiddlewares(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
 ): TSESTree.Node[] {
-    const middleware = listArgumentValues(node.arguments, source).find(
+    const middleware = listArgumentValues(call.arguments, source).find(
         (value): value is TSESTree.CallExpression =>
             value.type === AST_NODE_TYPES.CallExpression && getQualifiedName(value, source) === CROSS_ORIGIN_MODULE,
     );
-    if (middleware?.arguments.length === 0) return [node];
+    if (middleware?.arguments.length === 0) return [call];
     const options = getExpressionValue(middleware?.arguments[0], source);
     if (options?.type !== AST_NODE_TYPES.ObjectExpression) return [];
-    return hasOpenOrigin(source, options) ? [node.callee] : [];
+    return hasOpenOrigin(source, options) ? [call.callee] : [];
 }
 
-function listCopiedOrigins(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): TSESTree.Node[] {
-    const callback = findFunction(node.arguments[1], source);
+function listCopiedOrigins(source: Readonly<TSESLint.SourceCode>, routeCall: TSESTree.CallExpression): TSESTree.Node[] {
+    const callback = findFunction(routeCall.arguments[1], source);
     const request = callback?.params[0];
     if (callback === undefined || !ASTUtils.isIdentifier(request)) return [];
     return listResponseCalls(source, callback, 'setHeader')
@@ -127,13 +130,13 @@ function listCopiedOrigins(source: Readonly<TSESLint.SourceCode>, node: TSESTree
         .map(({ callee }) => callee);
 }
 
-function listPermissiveNodes(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): TSESTree.Node[] {
-    const name = (getQualifiedName(node.callee, source) ?? '').replace('.Router.', '.');
+function listPermissiveNodes(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): TSESTree.Node[] {
+    const name = (getQualifiedName(call.callee, source) ?? '').replace('.Router.', '.');
     const [module, method, ...members] = name.split('.');
-    if (name === SERVER_FUNCTION) return listPermissiveServers(source, node);
+    if (name === SERVER_FUNCTION) return listPermissiveServers(source, call);
     if (module !== EXPRESS_MODULE || members.length > 0) return [];
-    if (method === MIDDLEWARE_METHOD) return listPermissiveMiddlewares(source, node);
-    return EXPRESS_ROUTE_METHODS.has(method) ? listCopiedOrigins(source, node) : [];
+    if (method === MIDDLEWARE_METHOD) return listPermissiveMiddlewares(source, call);
+    return EXPRESS_ROUTE_METHODS.has(method) ? listCopiedOrigins(source, call) : [];
 }
 
 export const noAnyOriginPolicy = createRule<[], 'permissive'>({

@@ -128,7 +128,7 @@ export function buildRuntimeBlocks(eslintFiles: EslintFiles, runtimeBlocks: Esli
             calls: [
                 {
                     name: 'setRuntime',
-                    args: [
+                    arguments: [
                         { package: 'globals' },
                         { value: names },
                         { value: runtime === 'commonjs' ? 'commonjs' : 'module' },

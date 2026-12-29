@@ -11,15 +11,15 @@ import {
 } from '../../config/testing.ts';
 
 function getRunningTest(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     source: TSESLint.SourceCode,
     framework: EarlyReturnFramework,
 ): TestCall | undefined {
-    const call = getTestCall(node, source);
-    const isFramework = framework !== 'playwright' || isFrameworkModule(call?.module, ['playwright']);
-    if (call?.kind !== 'test' || !isFramework) return undefined;
-    const isRunning = call.modifiers.every((modifier) => EARLY_RETURN_MODIFIERS[framework].has(modifier));
-    return isRunning && call.callback === node.arguments.at(-1) ? call : undefined;
+    const testCall = getTestCall(call, source);
+    const isFramework = framework !== 'playwright' || isFrameworkModule(testCall?.module, ['playwright']);
+    if (testCall?.kind !== 'test' || !isFramework) return undefined;
+    const isRunning = testCall.modifiers.every((modifier) => EARLY_RETURN_MODIFIERS[framework].has(modifier));
+    return isRunning && testCall.callback === call.arguments.at(-1) ? testCall : undefined;
 }
 
 export const noEarlyTestReturn = createRule<[], EarlyReturnFramework>({

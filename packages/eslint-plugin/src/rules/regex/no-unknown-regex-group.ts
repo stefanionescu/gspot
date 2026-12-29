@@ -66,14 +66,14 @@ function getOwner(groups: TSESTree.MemberExpression): TSESTree.Node {
 }
 
 function listUnknownGroups(
-    node: TSESTree.MemberExpression,
+    member: TSESTree.MemberExpression,
     source: TSESLint.SourceCode,
     matches: ReadonlyMap<TSESLint.Scope.Variable, Set<string>>,
 ): GroupRead[] {
-    const owner = ASTUtils.getPropertyName(node) === GROUPS_PROPERTY ? getOwner(node) : undefined;
+    const owner = ASTUtils.getPropertyName(member) === GROUPS_PROPERTY ? getOwner(member) : undefined;
     const variable = ASTUtils.isIdentifier(owner) ? ASTUtils.findVariable(source.getScope(owner), owner) : null;
     const names = variable === null ? undefined : matches.get(variable);
-    return names === undefined ? [] : listReadNames(node).filter(({ name }) => !names.has(name));
+    return names === undefined ? [] : listReadNames(member).filter(({ name }) => !names.has(name));
 }
 
 export const noUnknownRegexGroup = createRule<[], 'unknown'>({
@@ -106,8 +106,8 @@ export const noUnknownRegexGroup = createRule<[], 'unknown'>({
             VariableDeclarator: (node) => {
                 record(node.id, node.init);
             },
-            'AssignmentExpression[operator="="]': (node: TSESTree.AssignmentExpression) => {
-                record(node.left, node.right);
+            'AssignmentExpression[operator="="]': (assignment: TSESTree.AssignmentExpression) => {
+                record(assignment.left, assignment.right);
             },
             MemberExpression(node) {
                 const unknown = listUnknownGroups(node, source, matches);

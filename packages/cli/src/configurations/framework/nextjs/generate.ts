@@ -37,9 +37,12 @@ function buildNextjsBlocks(
                 { package: 'eslint-plugin-react-refresh', path: 'configs.next', merge: 'rules' },
             ],
             calls: [
-                { name: 'addPlugins', args: [{ plugins: ['@next/eslint-plugin-next'] }] },
-                { name: 'setRootFolder', args: [{ value: [['settings', 'next', 'rootDir']] }, { value: scopePath }] },
-                { name: 'mergeRuleOptions', args: [{ value: NEXT_RULE_OPTIONS }] },
+                { name: 'addPlugins', arguments: [{ plugins: ['@next/eslint-plugin-next'] }] },
+                {
+                    name: 'setRootFolder',
+                    arguments: [{ value: [['settings', 'next', 'rootDir']] }, { value: scopePath }],
+                },
+                { name: 'mergeRuleOptions', arguments: [{ value: NEXT_RULE_OPTIONS }] },
             ],
         },
         {

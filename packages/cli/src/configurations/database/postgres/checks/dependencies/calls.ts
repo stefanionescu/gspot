@@ -27,7 +27,7 @@ function scoreArgument(type: string, expected: string): number | undefined {
     if (type === expected) return ARGUMENT_COST.exact;
     if (type === 'literal') return expected === 'text' ? ARGUMENT_COST.implicit : ARGUMENT_COST.unknown;
     if (['?', 'null'].includes(type)) return ARGUMENT_COST.unknown;
-    if (matchesPolymorphicType(type, expected)) return ARGUMENT_COST.polymorphic;
+    if (isPolymorphicMatch(type, expected)) return ARGUMENT_COST.polymorphic;
     return canCast(type, expected) ? ARGUMENT_COST.implicit : undefined;
 }
 
@@ -37,7 +37,7 @@ function canCast(type: string, expected: string): boolean {
     return casts?.includes(isArray ? expected.slice(0, -'[]'.length) : expected) === true;
 }
 
-function matchesPolymorphicType(type: string, expected: string): boolean {
+function isPolymorphicMatch(type: string, expected: string): boolean {
     if (expected === '*' || expected === '...') return true;
     if (expected === '*range') return type.endsWith('range');
     return expected.startsWith('any') && BUILT_IN_TYPES.has(expected);
@@ -69,51 +69,52 @@ function getExpressionType(node: Node, context: QueryContext): string {
     return '?';
 }
 
-function getInputPosition(parameters: SqlParameter[], index: number, arg: SqlArgument): number {
-    const { name } = arg;
+function getInputPosition(parameters: SqlParameter[], index: number, argument: SqlArgument): number {
+    const { name } = argument;
     if (name === undefined) return Math.min(index, parameters.length - 1);
     return parameters.findIndex((parameter) => parameter.name === name);
 }
 
-function matchIdentity(parameters: SqlParameter[], args: SqlArgument[]) {
-    if (parameters.length !== args.length) return undefined;
-    if (!parameters.every((parameter, index) => parameter.type === args[index]?.type)) return undefined;
+function matchIdentity(parameters: SqlParameter[], callArguments: SqlArgument[]) {
+    if (parameters.length !== callArguments.length) return undefined;
+    if (!parameters.every((parameter, index) => parameter.type === callArguments[index]?.type)) return undefined;
     return ARGUMENT_COST.exact;
 }
 
-function scoreInput(parameter: SqlParameter, arg: SqlArgument, use: 'first' | 'repeated'): number | undefined {
-    if (arg.variadic === true && !parameter.variadic) return undefined;
-    if (parameter.variadic && arg.variadic !== true && arg.name === undefined) return scoreVariadic(parameter, arg);
+function scoreInput(parameter: SqlParameter, argument: SqlArgument, use: 'first' | 'repeated'): number | undefined {
+    if (argument.variadic === true && !parameter.variadic) return undefined;
+    if (parameter.variadic && argument.variadic !== true && argument.name === undefined)
+        return scoreVariadic(parameter, argument);
     if (use === 'repeated') return undefined;
-    return scoreArgument(arg.type, parameter.type);
+    return scoreArgument(argument.type, parameter.type);
 }
 
-function scoreVariadic(parameter: SqlParameter, arg: SqlArgument): number | undefined {
+function scoreVariadic(parameter: SqlParameter, argument: SqlArgument): number | undefined {
     const element = parameter.type.replace('[]', '');
-    const cost = scoreArgument(arg.type, element);
+    const cost = scoreArgument(argument.type, element);
     if (cost === undefined) return undefined;
     return cost + ARGUMENT_COST.variadic;
 }
 
-function scoreBuiltIn(signature: string, args: SqlArgument[]): number {
+function scoreBuiltIn(signature: string, callArguments: SqlArgument[]): number {
     const types = signature === '' ? [] : signature.split(',');
     const hasRest = types.at(-1) === '...';
     const count = types.length - Number(hasRest);
-    if (args.length < count) return Infinity;
-    if (!hasRest && args.length !== count) return Infinity;
+    if (callArguments.length < count) return Infinity;
+    if (!hasRest && callArguments.length !== count) return Infinity;
     let score = 0;
-    for (const [index, arg] of args.entries()) {
+    for (const [index, argument] of callArguments.entries()) {
         const type = types[index] ?? '...';
-        score += scoreArgument(arg.type, type) ?? Infinity;
+        score += scoreArgument(argument.type, type) ?? Infinity;
     }
     return score;
 }
 
 function scoreRoutine(declaration: SqlDeclaration, target: SqlTarget): number {
     if (declaration.kind !== target.kind) return Infinity;
-    if (target.args === undefined) return ARGUMENT_COST.exact;
+    if (target.arguments === undefined) return ARGUMENT_COST.exact;
     const mode = target.exact === true ? 'identity' : 'call';
-    return scoreArguments(declaration.parameters, target.args, mode) ?? Infinity;
+    return scoreArguments(declaration.parameters, target.arguments, mode) ?? Infinity;
 }
 
 function listOverloads(lookup: SqlLookup, state: DependencyState) {
@@ -128,16 +129,16 @@ function listOverloads(lookup: SqlLookup, state: DependencyState) {
             overloads.set(signature, { declaration, score: scoreRoutine(declaration, target) });
         }
         if (!name.startsWith('pg_catalog.') || target.kind !== 'function') continue;
-        addBuiltIns(overloads, name.slice('pg_catalog.'.length), target.args);
+        addBuiltIns(overloads, name.slice('pg_catalog.'.length), target.arguments);
     }
     return overloads;
 }
 
-function addBuiltIns(overloads: Map<string, ScoredRoutine>, key: string, args: SqlArgument[] = []): void {
+function addBuiltIns(overloads: Map<string, ScoredRoutine>, key: string, callArguments: SqlArgument[] = []): void {
     const signatures = BUILT_IN_SIGNATURES[key] ?? [];
     for (const signature of signatures) {
         if (overloads.has(signature)) continue;
-        overloads.set(signature, { score: scoreBuiltIn(signature, args) });
+        overloads.set(signature, { score: scoreBuiltIn(signature, callArguments) });
     }
 }
 
@@ -156,19 +157,19 @@ function getReturnedText(context: QueryContext, call: FuncCall): SqlValue | unde
     const name = getSqlName(call.funcname);
     const names = listVisibleNames(name, search, 'function');
     if (!names.some((key) => trace.state.declarations.has(key))) return undefined;
-    const args = listCallArguments(call, context);
+    const callArguments = listCallArguments(call, context);
     const lookup: SqlLookup = {
         names,
-        target: { kind: 'function', name, args },
+        target: { kind: 'function', name, arguments: callArguments },
         origin: source.origin(source.offset(call.location)),
     };
-    const { declaration } = findCalledRoutine(lookup, trace.state);
+    const { declaration } = matchRoutineCall(lookup, trace.state);
     if (declaration === undefined || trace.running.has(declaration.id)) return undefined;
     const result = declaration.body?.result;
     if (result === undefined) return undefined;
     trace.running.add(declaration.id);
     try {
-        const values = getArgumentValues(context, declaration.parameters, args);
+        const values = getArgumentValues(context, declaration.parameters, callArguments);
         const path = declaration.search === undefined ? search : declaration.search;
         return getArgumentValue({ ...context, values, search: path, source: result.source }, result.expression);
     } finally {
@@ -207,12 +208,12 @@ export function getArgumentValue(context: QueryContext, node: Node | undefined):
 export function getArgumentValues(
     context: QueryContext,
     parameters: SqlParameter[],
-    args: SqlArgument[],
+    callArguments: SqlArgument[],
 ): Map<string, SqlValue> {
     const values = new Map<string, SqlValue>();
-    for (const [index, arg] of args.entries()) {
-        const position = getInputPosition(parameters, index, arg);
-        const value = getArgumentValue(context, arg.node);
+    for (const [index, argument] of callArguments.entries()) {
+        const position = getInputPosition(parameters, index, argument);
+        const value = getArgumentValue(context, argument.node);
         const name = parameters[position]?.name;
         values.set(`$${String(position + 1)}`, value);
         if (name !== undefined) values.set(name, value);
@@ -243,28 +244,28 @@ export function getArgumentType(node: Node | undefined, context: QueryContext): 
 }
 
 export function listCallArguments(call: FuncCall, context: QueryContext): SqlArgument[] {
-    const args = call.args ?? [];
-    return args.map((node, index) => ({
+    const callArguments = call.args ?? [];
+    return callArguments.map((node, index) => ({
         name: 'NamedArgExpr' in node ? node.NamedArgExpr.name : undefined,
         type: getArgumentType('NamedArgExpr' in node ? node.NamedArgExpr.arg : node, context),
         node,
-        variadic: call.func_variadic === true && index === args.length - 1,
+        variadic: call.func_variadic === true && index === callArguments.length - 1,
     }));
 }
 
 export function scoreArguments(
     parameters: SqlParameter[],
-    args: SqlArgument[],
+    callArguments: SqlArgument[],
     mode: 'call' | 'identity',
 ): number | undefined {
-    if (mode === 'identity') return matchIdentity(parameters, args);
+    if (mode === 'identity') return matchIdentity(parameters, callArguments);
     const indices: number[] = [];
     let score = 0;
-    for (const [index, arg] of args.entries()) {
-        const position = getInputPosition(parameters, index, arg);
+    for (const [index, argument] of callArguments.entries()) {
+        const position = getInputPosition(parameters, index, argument);
         const parameter = parameters[position];
         if (parameter === undefined) return undefined;
-        const rank = scoreInput(parameter, arg, indices.includes(position) ? 'repeated' : 'first');
+        const rank = scoreInput(parameter, argument, indices.includes(position) ? 'repeated' : 'first');
         if (rank === undefined) return undefined;
         indices.push(position);
         score += rank;
@@ -273,7 +274,7 @@ export function scoreArguments(
     return score;
 }
 
-export function findCalledRoutine(lookup: SqlLookup, state: DependencyState): SqlMatch {
+export function matchRoutineCall(lookup: SqlLookup, state: DependencyState): SqlMatch {
     const overloads = listOverloads(lookup, state);
     if (overloads.size === 0) return { status: 'missing' };
     const viable = overloads

@@ -187,10 +187,10 @@ export const noAnyOriginMessages = createRule<[], 'anyTarget' | 'unverifiedOrigi
                 context.report({ node: report, messageId: 'unverifiedOrigin' });
         };
         return {
-            [POST_MESSAGE_SELECTOR](node: TSESTree.CallExpression) {
-                const target = getExpressionValue(node.arguments[1], source);
+            [POST_MESSAGE_SELECTOR](call: TSESTree.CallExpression) {
+                const target = getExpressionValue(call.arguments[1], source);
                 const isAny = target?.type === AST_NODE_TYPES.Literal && target.value === ANY_TARGET_ORIGIN;
-                const { callee } = node;
+                const { callee } = call;
                 if (
                     isAny &&
                     (callee.type === AST_NODE_TYPES.Identifier ||

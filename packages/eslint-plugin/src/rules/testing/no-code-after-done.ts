@@ -52,9 +52,10 @@ export const noCodeAfterDone = createRule<[], 'afterDone'>({
         const source = context.sourceCode;
         return {
             CallExpression(node) {
-                const call = getMarkedTestCall(node, source);
-                const isTest = call?.kind === 'test';
-                const calls = isTest && call.callback === node.arguments[1] ? listDoneCalls(call.callback, source) : [];
+                const testCall = getMarkedTestCall(node, source);
+                const isTest = testCall?.kind === 'test';
+                const calls =
+                    isTest && testCall.callback === node.arguments[1] ? listDoneCalls(testCall.callback, source) : [];
                 const after = calls.map((done) => findCodeAfter(done, source)).find((each) => each !== undefined);
                 if (after !== undefined) context.report({ node: after, messageId: 'afterDone' });
             },

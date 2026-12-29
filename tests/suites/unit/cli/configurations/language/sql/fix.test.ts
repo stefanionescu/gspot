@@ -73,7 +73,7 @@ test.each([...PROTECTED_MIGRATIONS])(
         using _pins = fakeToolExecutables(['sqlfluff']);
         const seen: string[] = [];
         using _run = fakeCommands('sqlfluff', async (command, options) => {
-            const files = command.filter((arg) => arg.endsWith('.sql'));
+            const files = command.filter((argument) => argument.endsWith('.sql'));
             if (command.includes('fix'))
                 for (const file of files) {
                     seen.push(file);

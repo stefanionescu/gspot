@@ -18,7 +18,7 @@ export function listConstraints(nodes: Node[] | undefined): WrittenConstraint[] 
     return [...inColumns, ...inTable];
 }
 
-export function rememberConstraint(state: SchemaState, table: string, name: string, kind: string): void {
+export function setConstraintKind(state: SchemaState, table: string, name: string, kind: string): void {
     const names = state.constraints.get(table) ?? new Map<string, string>();
     names.set(name, kind);
     state.constraints.set(table, names);
@@ -32,12 +32,12 @@ export function listKeyColumns(node: Constraint, column?: string): string[] {
 export function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
     if (!KEY_CONSTRAINT_KINDS.has(kind)) {
-        if (node.conname !== undefined) rememberConstraint(state, location.table, node.conname, kind);
+        if (node.conname !== undefined) setConstraintKind(state, location.table, node.conname, kind);
         return;
     }
     const columns = listKeyColumns(node, column);
     const name = buildConstraintName(location.table, node, columns);
-    rememberConstraint(state, location.table, name, kind);
+    setConstraintKind(state, location.table, name, kind);
     if (kind === 'CONSTR_FOREIGN') addForeignKey(state, location, node, columns);
     else if (columns.length > 0) {
         state.indexes.push({

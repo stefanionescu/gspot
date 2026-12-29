@@ -14,7 +14,7 @@ import type {
     DependencyState,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
-function comparesRowVersions(expression: SqlNodeFields['A_Expr'], write: TableWrite): boolean {
+function isRowComparison(expression: SqlNodeFields['A_Expr'], write: TableWrite): boolean {
     const [left, field] = listColumnNames(expression.lexpr);
     const [right, column] = listColumnNames(expression.rexpr);
     if (field === undefined || field !== column || canChange(write, field)) return false;
@@ -25,14 +25,14 @@ function comparesRowVersions(expression: SqlNodeFields['A_Expr'], write: TableWr
 function evaluatePredicate(condition: Node, write: TableWrite): boolean | undefined {
     if ('A_Const' in condition && condition.A_Const.boolval !== undefined)
         return condition.A_Const.boolval.boolval === true;
-    if (!('A_Expr' in condition) || !comparesRowVersions(condition.A_Expr, write)) return undefined;
+    if (!('A_Expr' in condition) || !isRowComparison(condition.A_Expr, write)) return undefined;
     const { kind, name } = condition.A_Expr;
     if (kind === 'AEXPR_NOT_DISTINCT') return true;
     if (kind === 'AEXPR_DISTINCT' || findValueAt(name, [0, 'String', 'sval']) === '<>') return false;
     return undefined;
 }
 
-function matchesWrite(trigger: RowTrigger, write: TableWrite): boolean {
+function canFire(trigger: RowTrigger, write: TableWrite): boolean {
     if (trigger.relation.id !== write.table || trigger.event !== write.event) return false;
     const { columns, row } = trigger.fields;
     if (row === true && write.empty === true) return false;
@@ -41,7 +41,7 @@ function matchesWrite(trigger: RowTrigger, write: TableWrite): boolean {
 }
 
 function getTriggerGuard(trigger: RowTrigger, write: TableWrite): WriteGuard | undefined {
-    if (!matchesWrite(trigger, write)) return undefined;
+    if (!canFire(trigger, write)) return undefined;
     const { whenClause } = trigger.fields;
     if (whenClause === undefined) return { condition: write.condition };
     const test = evaluatePredicate(whenClause, write);

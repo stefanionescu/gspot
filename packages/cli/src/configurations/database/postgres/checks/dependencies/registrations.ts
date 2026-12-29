@@ -30,10 +30,10 @@ import {
 } from '#cli/config/configurations/postgres/dependencies.ts';
 
 function getJobArguments(call: FuncCall, name: string, context: QueryContext): Map<string, SqlCommand | undefined> {
-    const args = call.args ?? [];
-    const offset = name === 'cron.schedule' && args.length === ANONYMOUS_JOB_ARGUMENTS ? 1 : 0;
+    const callArguments = call.args ?? [];
+    const offset = name === 'cron.schedule' && callArguments.length === ANONYMOUS_JOB_ARGUMENTS ? 1 : 0;
     const values = new Map<string, SqlCommand | undefined>();
-    for (const [index, node] of args.entries()) {
+    for (const [index, node] of callArguments.entries()) {
         const field = 'NamedArgExpr' in node ? node.NamedArgExpr.name : JOB_FIELDS[index + offset];
         if (field === undefined) continue;
         values.set(field, getSqlValue(node, context.source, context.values));
@@ -41,7 +41,7 @@ function getJobArguments(call: FuncCall, name: string, context: QueryContext): M
     return values;
 }
 
-function jobCaller(origin: SqlOrigin, name: string | undefined): SqlCaller {
+function buildJobCaller(origin: SqlOrigin, name: string | undefined): SqlCaller {
     const site = formatSite(origin);
     const label = name === undefined ? `job at ${site}` : `job ${name}`;
     return { name: label, id: site, job: true };
@@ -71,7 +71,7 @@ function removeJob(call: FuncCall, context: QueryContext, origin: SqlOrigin): vo
 function registerSchedule(call: FuncCall, name: string, context: QueryContext, origin: SqlOrigin) {
     const values = getJobArguments(call, name, context);
     const key = values.get('job_name')?.text;
-    const caller = jobCaller(origin, key);
+    const caller = buildJobCaller(origin, key);
     if (values.has('job_name') && key === undefined)
         requestEvidence(context, origin, 'Check the name passed to the scheduler.');
     registerJob({ ...context, caller }, origin, key);
@@ -85,7 +85,7 @@ function getHookName(setting: VariableSetStmt, step: DependencyStep) {
     return { text, origin };
 }
 
-export function listJobUses(
+export function applyJobCall(
     call: FuncCall,
     context: QueryContext,
     origin: SqlOrigin,
@@ -112,7 +112,7 @@ export function checkJobOrder(trace: DependencyTrace): void {
     for (const [key, { name, origin, step }] of trace.state.jobs) {
         if (origin.file === trace.finalFile) continue;
         trace.observations.push({
-            caller: jobCaller(origin, name),
+            caller: buildJobCaller(origin, name),
             step,
             origin,
             rule: DEPENDENCY_RULES.placement,
@@ -137,7 +137,7 @@ export function checkRequestHook(context: QueryContext, setting: VariableSetStmt
     const target = {
         kind: 'function' as const,
         name: names.map((identifier) => quoteIdentifier(identifier)).join('.'),
-        args: [],
+        arguments: [],
     };
     const caller = { name: REQUEST_HOOK, id: formatSite(origin) };
     checkLookup({ ...context, caller }, buildLookup(target, origin, context.search), DEPENDENCY_RULES.hook);

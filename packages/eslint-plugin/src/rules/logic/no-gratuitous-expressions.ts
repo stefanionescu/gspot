@@ -57,18 +57,20 @@ function listDecidedVariables(
     });
 }
 
-function isConditionOperand(node: TSESTree.Identifier): boolean {
-    const { parent } = node;
+function isConditionOperand(identifier: TSESTree.Identifier): boolean {
+    const { parent } = identifier;
     if (parent.type === AST_NODE_TYPES.LogicalExpression)
-        return parent.operator === '&&' || (parent.operator === '||' && parent.left === node);
+        return parent.operator === '&&' || (parent.operator === '||' && parent.left === identifier);
     return parent.type === AST_NODE_TYPES.IfStatement || isNegation(parent);
 }
 
-function isJsxGuard(node: TSESTree.Identifier, source: TSESLint.SourceCode): boolean {
-    const { parent } = node;
+function isJsxGuard(identifier: TSESTree.Identifier, source: TSESLint.SourceCode): boolean {
+    const { parent } = identifier;
     const isGuard =
-        isConjunction(parent) && parent.right === node && parent.parent.type !== AST_NODE_TYPES.LogicalExpression;
-    return isGuard && source.getAncestors(node).some(({ type }) => type === AST_NODE_TYPES.JSXExpressionContainer);
+        isConjunction(parent) && parent.right === identifier && parent.parent.type !== AST_NODE_TYPES.LogicalExpression;
+    return (
+        isGuard && source.getAncestors(identifier).some(({ type }) => type === AST_NODE_TYPES.JSXExpressionContainer)
+    );
 }
 
 export const noGratuitousExpressions = createRule<[], 'decided'>({

@@ -26,12 +26,12 @@ function isDirectMember(callee: TSESTree.Node): boolean {
     return member === undefined || (!member.computed && !isChained);
 }
 
-function getLibraryCall(node: TSESTree.CallExpression, source: TSESLint.SourceCode): LibraryCall | undefined {
-    const name = getQualifiedName(node.callee, source) ?? '';
+function getLibraryCall(call: TSESTree.CallExpression, source: TSESLint.SourceCode): LibraryCall | undefined {
+    const name = getQualifiedName(call.callee, source) ?? '';
     const separator = name.indexOf('.');
     const library = LIBRARY_NAMES.get(name.slice(0, separator));
     const method = METHOD_NAMES.get(name.slice(separator + 1).toLowerCase());
-    const isDirect = method !== undefined && library !== undefined && isDirectMember(node.callee);
+    const isDirect = method !== undefined && library !== undefined && isDirectMember(call.callee);
     return isDirect ? { method, library } : undefined;
 }
 
@@ -78,11 +78,11 @@ function getCollectionShape(
 
 function getShapedReplacement(
     method: string,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     source: TSESLint.SourceCode,
     types: TypeReader | undefined,
 ): NativeReplacement | undefined {
-    const [collection, argument] = node.arguments;
+    const [collection, argument] = call.arguments;
     const shape = getCollectionShape(collection, types);
     const isSearch = SEARCH_METHODS.has(method);
     if (!isSearch && !hasCallback(argument, source)) return undefined;
@@ -97,17 +97,17 @@ function getMessageId(replacement: NativeReplacement): NativeMessageId {
 }
 
 function findNativeReplacement(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     { source, types, year }: { source: TSESLint.SourceCode; types: TypeReader | undefined; year: number },
 ): TSESLint.ReportDescriptor<NativeMessageId> | undefined {
-    const call = getLibraryCall(node, source);
-    if (call === undefined) return undefined;
-    const { method } = call;
+    const libraryCall = getLibraryCall(call, source);
+    if (libraryCall === undefined) return undefined;
+    const { method } = libraryCall;
     const isShaped = SEARCH_METHODS.has(method) || CALLBACK_METHODS.has(method);
-    const replacement = isShaped ? getShapedReplacement(method, node, source, types) : NATIVE_REPLACEMENTS.get(method);
+    const replacement = isShaped ? getShapedReplacement(method, call, source, types) : NATIVE_REPLACEMENTS.get(method);
     if (replacement === undefined || year < replacement.year) return undefined;
-    const report = node.callee.type === AST_NODE_TYPES.MemberExpression ? node.callee.property : node.callee;
-    return { node: report, messageId: getMessageId(replacement), data: { ...replacement, ...call } };
+    const report = call.callee.type === AST_NODE_TYPES.MemberExpression ? call.callee.property : call.callee;
+    return { node: report, messageId: getMessageId(replacement), data: { ...replacement, ...libraryCall } };
 }
 
 export const preferNativeLodash = createRule<[], NativeMessageId>({

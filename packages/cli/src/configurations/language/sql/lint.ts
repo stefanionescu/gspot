@@ -6,7 +6,7 @@ import type { SqlText } from '#cli/types/parsers/sql.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
-import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody } from '#cli/parsers/code/sql/bodies.ts';
 import { listLintQueries } from '#cli/parsers/code/sql/queries.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
@@ -63,7 +63,7 @@ async function listBodyCopies(
             const bodyQueries = await Promise.all(
                 statements.flatMap((statement) => {
                     if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
-                    const body = findFunctionBody(source, statement);
+                    const body = findDollarBody(source, statement);
                     return body === undefined ? [] : [listLintQueries(source, statement, body, session.cache)];
                 }),
             );

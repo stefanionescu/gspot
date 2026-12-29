@@ -1,6 +1,7 @@
 import { unwrapExpression } from './syntax.ts';
 import { getQualifiedName } from './modules.ts';
 import { getAssignedValue } from './variables.ts';
+import type { CallNode } from '../types/plugin.ts';
 import { COLLECTION_TYPE_NAMES } from '../config/collections.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -92,14 +93,14 @@ export function listArgumentValues(
 }
 
 export function listOptionLiterals(
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     source: TSESLint.SourceCode,
     positions: Readonly<Record<string, readonly number[]>>,
 ): TSESTree.ObjectExpression[] {
-    const name = getQualifiedName(node, source);
+    const name = getQualifiedName(call, source);
     const indexes = name !== undefined && Object.hasOwn(positions, name) ? positions[name] : undefined;
     return (indexes ?? []).flatMap((index) => {
-        const value = getExpressionValue(node.arguments[index], source);
+        const value = getExpressionValue(call.arguments[index], source);
         return value?.type === AST_NODE_TYPES.ObjectExpression ? [value] : [];
     });
 }

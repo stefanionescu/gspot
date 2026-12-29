@@ -1,4 +1,5 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { isDynamicString } from '../../language/expressions.ts';
 import { SCRIPT_URL, EVAL_FUNCTIONS } from '../../config/security.ts';
@@ -32,15 +33,15 @@ export const noCodeEval = createRule<[], 'dynamicCode' | 'scriptUrl'>({
     },
     create(context) {
         const source = context.sourceCode;
-        const checkCall = (node: TSESTree.CallExpression | TSESTree.NewExpression): void => {
-            const isDynamic = node.arguments.some(
+        const checkCall = (call: CallNode): void => {
+            const isDynamic = call.arguments.some(
                 (argument) =>
                     argument.type !== AST_NODE_TYPES.Literal &&
                     (argument.type !== AST_NODE_TYPES.TemplateLiteral || argument.expressions.length > 0),
             );
-            const isNamed = ['Identifier', 'MemberExpression'].includes(node.callee.type);
-            if (isNamed && isDynamic && EVAL_FUNCTIONS.has(getQualifiedName(node, source)))
-                context.report({ node: node.callee, messageId: 'dynamicCode' });
+            const isNamed = ['Identifier', 'MemberExpression'].includes(call.callee.type);
+            if (isNamed && isDynamic && EVAL_FUNCTIONS.has(getQualifiedName(call, source)))
+                context.report({ node: call.callee, messageId: 'dynamicCode' });
         };
         return {
             CallExpression: checkCall,

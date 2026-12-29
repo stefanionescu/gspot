@@ -25,11 +25,11 @@ function isSkippedCall(call: TSESTree.CallExpression, framework: SkipFramework):
     return typeof title[0] === 'string' && (name === 'test' || isPlaywrightSuite(callee.object));
 }
 
-function getNodeTest(node: TSESTree.CallExpression, source: TSESLint.SourceCode): TestCall | undefined {
-    const call = getTestCall(node, source);
-    const isNodeTest = call?.module === undefined || isFrameworkModule(call.module, ['nodeTest']);
-    const isCalledByName = node.callee.type === AST_NODE_TYPES.Identifier && call?.name === 'test' && isNodeTest;
-    return isCalledByName ? call : undefined;
+function getNodeTest(call: TSESTree.CallExpression, source: TSESLint.SourceCode): TestCall | undefined {
+    const testCall = getTestCall(call, source);
+    const isNodeTest = testCall?.module === undefined || isFrameworkModule(testCall.module, ['nodeTest']);
+    const isCalledByName = call.callee.type === AST_NODE_TYPES.Identifier && testCall?.name === 'test' && isNodeTest;
+    return isCalledByName ? testCall : undefined;
 }
 
 function isSilentSkip(member: TSESTree.Node): boolean {
@@ -76,14 +76,14 @@ export const noUnexplainedTestSkips = createRule<[], 'skipped'>({
         const source = context.sourceCode;
         if (framework === 'nodeTest')
             return {
-                'CallExpression[arguments.length=2]': function (node: TSESTree.CallExpression) {
-                    const callback = getNodeTest(node, source)?.callback;
-                    const isLast = callback !== undefined && callback === node.arguments[1];
+                'CallExpression[arguments.length=2]': function (call: TSESTree.CallExpression) {
+                    const callback = getNodeTest(call, source)?.callback;
+                    const isLast = callback !== undefined && callback === call.arguments[1];
                     const skip = isLast ? findSilentSkip(callback, source) : undefined;
                     if (skip !== undefined) context.report({ node: skip, messageId: 'skipped' });
                 },
-                'CallExpression[arguments.length=3]': function (node: TSESTree.CallExpression) {
-                    const options = getNodeTest(node, source) && node.arguments[1];
+                'CallExpression[arguments.length=3]': function (call: TSESTree.CallExpression) {
+                    const options = getNodeTest(call, source) && call.arguments[1];
                     const skip = getOptionProperties(options, source).get('skip');
                     const value = getLiteralValue(skip?.value, source);
                     if (skip !== undefined && (value === true || value === ''))

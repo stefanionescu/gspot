@@ -19,8 +19,8 @@ function getPureMethod(callee: TSESTree.MemberExpression, types: TypeReader, sou
     return receiver !== undefined && PURE_METHODS[receiver]?.has(method) === true ? method : undefined;
 }
 
-function isIntended(method: string, node: TSESTree.CallExpression, types: TypeReader, source: TSESLint.SourceCode) {
-    const [first, second] = node.arguments;
+function isIntended(method: string, call: TSESTree.CallExpression, types: TypeReader, source: TSESLint.SourceCode) {
+    const [first, second] = call.arguments;
     if (method === REPLACE_METHOD && second !== undefined) return types.get(second).getCallSignatures().length > 0;
     const isInline =
         first?.type === AST_NODE_TYPES.ArrowFunctionExpression || first?.type === AST_NODE_TYPES.FunctionExpression;
@@ -55,12 +55,12 @@ export const noIgnoredReturn = createRule<[], 'ignored' | 'map'>({
         const types = getTypes(context);
         if (types === undefined) return {};
         return {
-            'ExpressionStatement > CallExpression': function (node: TSESTree.CallExpression) {
-                const { callee } = node;
+            'ExpressionStatement > CallExpression': function (call: TSESTree.CallExpression) {
+                const { callee } = call;
                 if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
                 const method = getPureMethod(callee, types, context.sourceCode);
-                if (method === undefined || isIntended(method, node, types, context.sourceCode)) return;
-                context.report({ node, messageId: method === 'map' ? 'map' : 'ignored', data: { method } });
+                if (method === undefined || isIntended(method, call, types, context.sourceCode)) return;
+                context.report({ node: call, messageId: method === 'map' ? 'map' : 'ignored', data: { method } });
             },
         };
     },

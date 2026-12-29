@@ -24,13 +24,13 @@ import {
 } from '#cli/configurations/database/postgres/checks/dependencies/registrations.ts';
 import {
     formatSite,
-    describeDeclaration,
+    formatDeclaration,
     listDependencyFindings,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import {
     replayTransaction,
     copyDependencyState,
-    createDependencyState,
+    buildDependencyState,
 } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
 import type {
     QueryContext,
@@ -48,13 +48,13 @@ import {
 
 function applySetting(context: QueryContext, fields: VariableSetStmt): void {
     const { state, transaction } = context.trace;
-    const isPersists = fields.is_local !== true;
+    const isPersistent = fields.is_local !== true;
     const isSession = context.mode === 'statement' || context.mode === 'helper';
     if (fields.name === SEARCH_PATH_SETTING || fields.kind === 'VAR_RESET_ALL') {
         context.search = getSearchPath(fields, context.search);
         if (!isSession) return;
         state.search = context.search;
-        if (transaction !== undefined && isPersists) transaction.search = state.search;
+        if (transaction !== undefined && isPersistent) transaction.search = state.search;
         return;
     }
     if (isSession) changeRole(context, fields);
@@ -81,7 +81,7 @@ function changeSettings(context: QueryContext, step: DependencyStep): void {
 async function inspectRoutine(context: QueryContext, step: DependencyStep, declaration: SqlDeclaration): Promise<void> {
     const { body } = declaration;
     if (body === undefined) return;
-    if (body.dynamic === true) context.trace.state.invoked.add(declaration.id);
+    if (body.dynamic === true) context.trace.state.runtimeRoutines.add(declaration.id);
     const routine = getRoutineContext(context, declaration);
     await checkStatementUses({ ...routine, search: context.search }, step.statement, declaration);
     await checkRoutineQueries(routine, body);
@@ -90,8 +90,8 @@ async function inspectRoutine(context: QueryContext, step: DependencyStep, decla
 
 function inspectBeforeChange(trace: DependencyTrace, step: DependencyStep): void {
     const { kind, fields } = step.statement;
-    const isEndsLifetime = ['DropStmt', 'AlterTableStmt', 'RenameStmt', 'AlterObjectSchemaStmt'].includes(kind);
-    if (isEndsLifetime || ('replace' in fields && fields.replace)) checkCycles(trace);
+    const canEndLifetime = ['DropStmt', 'AlterTableStmt', 'RenameStmt', 'AlterObjectSchemaStmt'].includes(kind);
+    if (canEndLifetime || ('replace' in fields && fields.replace)) checkCycles(trace);
     if (['CreateFunctionStmt', 'CreateTrigStmt', 'AlterTableStmt', 'CreateStmt', 'RenameStmt'].includes(kind))
         trace.dirty = true;
 }
@@ -133,7 +133,7 @@ async function applySchemaChange(
     const caller =
         declaration === undefined
             ? context.caller
-            : { id: String(declaration.id), name: describeDeclaration(declaration) };
+            : { id: String(declaration.id), name: formatDeclaration(declaration) };
     await checkStatementUses({ ...context, caller }, statement);
     applyAccessChange(context, step);
     changeTable(context, step, declaration);
@@ -153,7 +153,7 @@ async function visitStatement(context: QueryContext, step: DependencyStep): Prom
             await applyStatement(context, step);
             return;
         }
-        if (context.caller.routine !== undefined) context.trace.state.invoked.add(context.caller.routine.id);
+        if (context.caller.routine !== undefined) context.trace.state.runtimeRoutines.add(context.caller.routine.id);
     }
     changeSettings(context, step);
     await checkStatementUses(context, step.statement);
@@ -179,7 +179,7 @@ function getContext(trace: DependencyTrace, step: DependencyStep): QueryContext 
 }
 
 function startTrace(session: MigrationSession, base: Scope | DependencyAnalysis): DependencyTrace {
-    const state = 'state' in base ? copyDependencyState(base.state) : createDependencyState(base);
+    const state = 'state' in base ? copyDependencyState(base.state) : buildDependencyState(base);
     const nextId = 'nextId' in base ? base.nextId : 1;
     return {
         session,

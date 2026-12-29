@@ -86,12 +86,12 @@ export const awsPublicBucketGrants = createRule<[], 'accessLevel' | 'unrestricte
                 for (const finding of findings) context.report(finding);
             },
             [`CallExpression > MemberExpression.callee[computed=false][property.name="${GRANT_PUBLIC_ACCESS}"]`](
-                node: TSESTree.MemberExpression,
+                member: TSESTree.MemberExpression,
             ) {
-                const owner = getExpressionValue(node.object, source);
+                const owner = getExpressionValue(member.object, source);
                 const isBucket =
                     owner?.type === AST_NODE_TYPES.NewExpression && getCdkName(source, owner) === S3_BUCKET;
-                if (isBucket) context.report({ node: node.property, messageId: 'unrestricted' });
+                if (isBucket) context.report({ node: member.property, messageId: 'unrestricted' });
             },
         };
     },

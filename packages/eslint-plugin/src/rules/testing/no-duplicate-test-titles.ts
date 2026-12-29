@@ -8,16 +8,16 @@ import { getTestCall, selectFramework } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { TEST_CALL_FRAMEWORKS, RUNNING_TEST_MODIFIERS } from '../../config/testing.ts';
 
-function getRunningCall(call: TestCall | undefined, kind: TestCall['kind']): TestCall | undefined {
-    if (call?.kind !== kind) return undefined;
-    return call.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) &&
-        (kind === 'suite' || call.callback !== undefined)
-        ? call
+function getRunningCall(testCall: TestCall | undefined, kind: TestCall['kind']): TestCall | undefined {
+    if (testCall?.kind !== kind) return undefined;
+    return testCall.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) &&
+        (kind === 'suite' || testCall.callback !== undefined)
+        ? testCall
         : undefined;
 }
 
-function checkTitle(node: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
-    const [title] = node.arguments;
+function checkTitle(call: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
+    const [title] = call.arguments;
     const text = title === undefined ? null : ASTUtils.getStringIfConstant(title);
     if (title === undefined || text === null) return;
     if (titles.has(text)) scan.report(title);
@@ -33,23 +33,23 @@ function scanFunctionBody(node: TSESTree.Node, titles: Map<string, TSESTree.Node
     for (const child of children) scanFunctionBody(child, titles, scan);
 }
 
-function scanCall(node: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
-    const call = getTestCall(node, scan.source);
-    const body = getRunningCall(call, 'suite')?.callback?.body;
+function scanCall(call: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
+    const testCall = getTestCall(call, scan.source);
+    const body = getRunningCall(testCall, 'suite')?.callback?.body;
     if (body !== undefined) scanFunctionBody(body, new Map(), scan);
-    if (call?.kind === 'suite') return;
-    checkCall(node, titles, scan);
-    if (getRunningCall(call, 'test') !== undefined) return;
-    const children = listChildren(node, scan.source.visitorKeys).filter((child) => !FUNCTION_NODES.has(child.type));
+    if (testCall?.kind === 'suite') return;
+    checkCall(call, titles, scan);
+    if (getRunningCall(testCall, 'test') !== undefined) return;
+    const children = listChildren(call, scan.source.visitorKeys).filter((child) => !FUNCTION_NODES.has(child.type));
     for (const child of children) scanFunctionBody(child, titles, scan);
 }
 
-function checkCall(node: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
-    if (getRunningCall(getTestCall(node, scan.source), 'test') !== undefined) {
-        checkTitle(node, titles, scan);
+function checkCall(call: TSESTree.CallExpression, titles: Map<string, TSESTree.Node>, scan: TitleScan): void {
+    if (getRunningCall(getTestCall(call, scan.source), 'test') !== undefined) {
+        checkTitle(call, titles, scan);
         return;
     }
-    const body = getLocalFunction(node.callee, scan.source)?.body;
+    const body = getLocalFunction(call.callee, scan.source)?.body;
     if (body === undefined || scan.path.has(body)) return;
     scan.path.add(body);
     scanFunctionBody(body, titles, scan);

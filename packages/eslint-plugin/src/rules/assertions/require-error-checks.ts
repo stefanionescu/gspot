@@ -29,19 +29,19 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
         const source = context.sourceCode;
         return {
             'CallExpression[callee.type="MemberExpression"][callee.property.name="throw"]': function (
-                node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
+                call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
             ) {
-                const [first, ...rest] = node.arguments;
+                const [first, ...rest] = call.arguments;
                 const isVague =
                     first === undefined ||
                     (rest.length === 0 && ASTUtils.isIdentifier(first) && first.name === 'Error');
-                const isPositive = getChaiChain(node.callee.object)?.names.includes('not') === false;
+                const isPositive = getChaiChain(call.callee.object)?.names.includes('not') === false;
                 if (
                     isVague &&
                     isPositive &&
-                    hasEnclosingTestCall(node, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
+                    hasEnclosingTestCall(call, source, ({ name }) => MOCHA_CONSTRUCTS.has(name))
                 )
-                    context.report({ node: node.callee.property, messageId: 'errorType' });
+                    context.report({ node: call.callee.property, messageId: 'errorType' });
             },
             'CatchClause[param.type="Identifier"]': function (
                 node: TSESTree.CatchClause & { param: TSESTree.Identifier },

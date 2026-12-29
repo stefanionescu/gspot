@@ -1,7 +1,7 @@
 import { getRequired } from '#cli/system/tables.ts';
 import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { listWriteEdges } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
-import { formatSite, describeDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
+import { formatSite, formatDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
 import type {
     DependencyEdge,
@@ -15,7 +15,7 @@ function listLiveNames(state: DependencyState): Map<number, string> {
     for (const declarations of state.declarations.values()) {
         for (const declaration of declarations) {
             if (declaration.kind === 'function' || declaration.kind === 'procedure')
-                names.set(declaration.id, describeDeclaration(declaration));
+                names.set(declaration.id, formatDeclaration(declaration));
         }
     }
     for (const trigger of state.triggers.values()) {
@@ -125,7 +125,7 @@ function listNeighbors(graph: DependencyGraph, node: number, group: Set<number>,
     return policy === 'all' ? members : members.filter((edge) => edge.condition === undefined);
 }
 
-function findReturn(
+function findReturnPath(
     graph: DependencyGraph,
     group: Set<number>,
     start: number,
@@ -146,12 +146,12 @@ function findReturn(
     return undefined;
 }
 
-function findShortestCycle(graph: DependencyGraph, group: Set<number>): DependencyEdge[] {
+function selectShortestCycle(graph: DependencyGraph, group: Set<number>): DependencyEdge[] {
     const starts = [...group].toSorted((a, b) => a - b);
     for (const policy of ['proved', 'all'] as const) {
         let shortest: DependencyEdge[] | undefined;
         for (const start of starts) {
-            const cycle = findReturn(graph, group, start, policy);
+            const cycle = findReturnPath(graph, group, start, policy);
             if (cycle === undefined) continue;
             if (cycle.length === 1) return cycle;
             if (shortest === undefined || cycle.length < shortest.length) shortest = cycle;
@@ -192,6 +192,6 @@ export function checkCycles(trace: DependencyTrace): void {
     for (const group of listComponents(graph)) {
         trace.session.cancelSignal?.throwIfAborted();
         if (!group.values().some((id) => id >= trace.firstId || trace.firing.has(id))) continue;
-        recordCycle(trace, names, findShortestCycle(graph, group));
+        recordCycle(trace, names, selectShortestCycle(graph, group));
     }
 }

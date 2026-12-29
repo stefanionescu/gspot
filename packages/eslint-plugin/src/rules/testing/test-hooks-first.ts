@@ -19,8 +19,8 @@ function listMembers(body: TSESTree.Statement[], source: TSESLint.SourceCode): S
     });
 }
 
-function getSuiteBody(node: TSESTree.CallExpression, source: TSESLint.SourceCode): TSESTree.Statement[] {
-    const suite = getMarkedTestCall(node, source);
+function getSuiteBody(call: TSESTree.CallExpression, source: TSESLint.SourceCode): TSESTree.Statement[] {
+    const suite = getMarkedTestCall(call, source);
     const body = suite?.kind === 'suite' ? suite.callback?.body : undefined;
     return body?.type === AST_NODE_TYPES.BlockStatement ? body.body : [];
 }

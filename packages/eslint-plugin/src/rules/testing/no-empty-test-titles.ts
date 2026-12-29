@@ -21,16 +21,16 @@ export const noEmptyTestTitles = createRule<[], 'empty'>({
     create(context) {
         if (selectFramework(context, TEST_CALL_FRAMEWORKS) === undefined) return {};
         return {
-            'CallExpression[arguments.0.type=/^(Literal|TemplateLiteral)$/]': function (node: TSESTree.CallExpression) {
-                const call = getTestCall(node, context.sourceCode);
+            'CallExpression[arguments.0.type=/^(Literal|TemplateLiteral)$/]': function (call: TSESTree.CallExpression) {
+                const testCall = getTestCall(call, context.sourceCode);
                 if (
-                    call === undefined ||
-                    !call.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) ||
-                    call.kind === 'hook' ||
-                    call.callback === undefined
+                    testCall === undefined ||
+                    !testCall.modifiers.every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) ||
+                    testCall.kind === 'hook' ||
+                    testCall.callback === undefined
                 )
                     return;
-                const title = node.arguments.find(
+                const title = call.arguments.find(
                     (argument, index) => index === 0 && ASTUtils.getStringIfConstant(argument)?.trim() === '',
                 );
                 if (title !== undefined) context.report({ node: title, messageId: 'empty' });

@@ -13,10 +13,10 @@ function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBl
             fields: { files: ASTRO_FILES, rules: ASTRO_RULES },
             presets: [{ package: 'eslint-plugin-astro', path: 'configs.flat/jsx-a11y-recommended', merge: 'rules' }],
             calls: [
-                { name: 'mergeRuleOptions', args: [{ value: ASTRO_RULE_OPTIONS }] },
+                { name: 'mergeRuleOptions', arguments: [{ value: ASTRO_RULE_OPTIONS }] },
                 {
                     name: 'setRootFolder',
-                    args: [{ value: [['languageOptions', 'parserOptions', 'tsconfigRootDir']] }],
+                    arguments: [{ value: [['languageOptions', 'parserOptions', 'tsconfigRootDir']] }],
                 },
             ],
         },
@@ -32,7 +32,7 @@ function buildAstroBlocks(scope: Pick<EslintScope, 'settings'>): ConfigurationBl
                         parserOptions: { project: true, projectService: false, extraFileExtensions: ['.astro'] },
                     },
                 },
-                calls: [{ name: 'setScriptParser', args: [TYPESCRIPT_ESLINT_PARSER] }],
+                calls: [{ name: 'setScriptParser', arguments: [TYPESCRIPT_ESLINT_PARSER] }],
             },
             {
                 fields: { files: ASTRO_SCRIPT_FILES },

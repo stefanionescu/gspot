@@ -2,7 +2,7 @@ import { createRule } from '../../rule.ts';
 import type { FileContext } from '../../types/plugin.ts';
 import type { PlacementState } from '../../types/assertions.ts';
 import { getTestCall, isFrameworkImported } from '../../libraries/testing.ts';
-import { readAssertionKind, readAssertionStyles } from '../../libraries/assertions.ts';
+import { getAssertionStyles, detectAssertionKind } from '../../libraries/assertions.ts';
 import { STATEMENT_LINKS, EVIDENCE_FRAMEWORKS } from '../../config/assertions/evidence.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -12,9 +12,9 @@ function isStatementLink(parent: TSESTree.Node, child: TSESTree.Node): boolean {
     return STATEMENT_LINKS.has(parent.type) || isReceiver || isCallee;
 }
 
-function getStatement(node: TSESTree.CallExpression): TSESTree.ExpressionStatement | undefined {
-    let child: TSESTree.Node = node;
-    let parent: TSESTree.Node | undefined = node.parent;
+function getStatement(call: TSESTree.CallExpression): TSESTree.ExpressionStatement | undefined {
+    let child: TSESTree.Node = call;
+    let parent: TSESTree.Node | undefined = call.parent;
     while (parent !== undefined && isStatementLink(parent, child)) {
         child = parent;
         parent = parent.parent;
@@ -30,11 +30,11 @@ function getPlacement(node: TSESTree.Node, source: TSESLint.SourceCode): 'top' |
     return test?.kind === 'suite' ? 'suite' : 'function';
 }
 
-function trackAssertion(node: TSESTree.CallExpression, context: FileContext, state: PlacementState): void {
-    const kind = readAssertionKind(node, context);
-    const statement = kind === undefined || kind === 'type' ? undefined : getStatement(node);
+function trackAssertion(call: TSESTree.CallExpression, context: FileContext, state: PlacementState): void {
+    const kind = detectAssertionKind(call, context);
+    const statement = kind === undefined || kind === 'type' ? undefined : getStatement(call);
     if (statement === undefined) return;
-    const placement = getPlacement(node, context.sourceCode);
+    const placement = getPlacement(call, context.sourceCode);
     if (placement === 'suite') state.reported.add(statement);
     else if (placement === 'top')
         state.topLevel.set(statement, state.topLevel.get(statement) === true || kind === 'script');
@@ -62,7 +62,7 @@ export const noMisplacedAssertions = createRule<[], 'misplaced'>({
         // A file can assert when it imports a module that asserts, or when the `expect` of its framework is a global
         // that counts as an assertion. A package.json file that lists only a library, such as Vitest with its globals
         // or chai, does not count, because its global `expect` is not known to assert.
-        if (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !readAssertionStyles(context).globalExpect) return {};
+        if (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !getAssertionStyles(context).globalExpect) return {};
         const state: PlacementState = { reported: new Set(), topLevel: new Map(), hasTests: false };
         return {
             CallExpression(node) {

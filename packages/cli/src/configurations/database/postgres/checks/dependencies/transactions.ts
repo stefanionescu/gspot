@@ -105,7 +105,7 @@ async function replayStep(trace: DependencyTrace, step: DependencyStep, actions:
 export function forgetBody(state: DependencyState, id: number): void {
     state.calls = state.calls.filter((edge) => edge.from !== id);
     state.writes.delete(id);
-    state.invoked.delete(id);
+    state.runtimeRoutines.delete(id);
     for (const [name, calls] of state.unbound) {
         const others = calls.filter((edge) => edge.from !== id);
         if (others.length === 0) state.unbound.delete(name);
@@ -118,7 +118,7 @@ export function replaceDeclaration(state: DependencyState, declaration: SqlDecla
     state.declarations.set(declaration.name, [...others, declaration]);
 }
 
-export function createDependencyState(scope: Scope): DependencyState {
+export function buildDependencyState(scope: Scope): DependencyState {
     const isPlatform = scope.configurations.some((configuration) => configuration.name === 'supabase');
     return {
         declarations: new Map(),
@@ -132,7 +132,7 @@ export function createDependencyState(scope: Scope): DependencyState {
         jobs: new Map(),
         deferred: new Map(),
         pending: new Set(),
-        invoked: new Set(),
+        runtimeRoutines: new Set(),
         role: { session: undefined, current: undefined },
         search: isPlatform ? [PUBLIC_SCHEMA, 'extensions'] : [PUBLIC_SCHEMA],
         defaults: new Map(),
@@ -162,7 +162,7 @@ export function copyDependencyState(state: DependencyState): DependencyState {
         jobs: new Map(state.jobs),
         deferred: new Map(state.deferred),
         pending: new Set(state.pending),
-        invoked: new Set(state.invoked),
+        runtimeRoutines: new Set(state.runtimeRoutines),
         defaults: new Map(state.defaults),
         roles: new Map(state.roles),
         noInherit: new Set(state.noInherit),

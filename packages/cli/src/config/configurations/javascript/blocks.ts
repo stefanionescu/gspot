@@ -132,8 +132,8 @@ const ZOD_RULES = {
 export const PLUGIN_RULE_BLOCKS: Readonly<Record<string, PluginRuleBlock>> = {
     jest: {
         calls: [
-            { name: 'addPlugins', args: [{ plugins: ['eslint-plugin-jest'] }] },
-            { name: 'setJestGlobals', args: [{ package: 'eslint-plugin-jest' }] },
+            { name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-jest'] }] },
+            { name: 'setJestGlobals', arguments: [{ package: 'eslint-plugin-jest' }] },
         ],
         fields: { settings: { jest: { globalPackage: JEST_GLOBAL_PACKAGE } } },
         files: 'tests',
@@ -145,7 +145,7 @@ export const PLUGIN_RULE_BLOCKS: Readonly<Record<string, PluginRuleBlock>> = {
         allLevelRules: { 'jest/valid-title': ['error', { disallowedWords: VAGUE_TEST_TITLE_WORDS }] },
     },
     vitest: {
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['@vitest/eslint-plugin'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['@vitest/eslint-plugin'] }] }],
         presets: [{ package: '@vitest/eslint-plugin', path: 'configs.recommended', merge: 'rules' }],
         files: 'tests',
         rules: {
@@ -160,24 +160,24 @@ export const PLUGIN_RULE_BLOCKS: Readonly<Record<string, PluginRuleBlock>> = {
         allLevelRules: { 'vitest/valid-title': ['error', { disallowedWords: VAGUE_TEST_TITLE_WORDS }] },
     },
     expo: {
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-expo'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-expo'] }] }],
         files: 'code',
         rules: EXPO_RULES,
     },
     express: { files: 'code', rules: EXPRESS_RULES },
     'react-native': {
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['@react-native/eslint-plugin'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['@react-native/eslint-plugin'] }] }],
         files: 'code',
         rules: REACT_NATIVE_RULES,
     },
     translations: {
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-i18next'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-i18next'] }] }],
         files: JSX_FILES,
         ignoresTests: true,
         rules: TRANSLATIONS_RULES,
     },
     zod: {
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-zod'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-zod'] }] }],
         presets: [{ package: 'eslint-plugin-zod', path: 'configs.recommended', merge: 'rules' }],
         files: 'code',
         rules: ZOD_RULES,
@@ -190,7 +190,7 @@ export const PLUGIN_RULE_BLOCKS: Readonly<Record<string, PluginRuleBlock>> = {
         calls: [
             {
                 name: 'addPlugins',
-                args: [
+                arguments: [
                     {
                         plugins: [
                             'eslint-plugin-react-hooks',

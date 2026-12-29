@@ -39,7 +39,9 @@ const COMPILED_GLOBS = Symbol('compiled globs');
 The calls that print as the object they build, given the name of the constant that holds the block and the printed
 arguments. A missing argument prints as `undefined`, the value that a call passes for it.
 */
-const CALL_BODIES: Readonly<Record<string, (block: string, args: string[], writer: EslintFileWriter) => string>> = {
+const CALL_BODIES: Readonly<
+    Record<string, (block: string, callArguments: string[], writer: EslintFileWriter) => string>
+> = {
     addPlugins: (block, [plugins = 'undefined']) => `{ ...${block}, plugins: { ...${block}.plugins, ...${plugins} } }`,
     setBoundaryLookup: (block, [projects = 'undefined'], writer) => {
         writer.functions.add('root');
@@ -198,10 +200,10 @@ the block prints first as a constant.
 */
 function serializeBlockCall(
     writer: EslintFileWriter,
-    { name, args }: NonNullable<PlannedEslintBlock['calls']>[number],
+    { name, arguments: callArguments }: NonNullable<PlannedEslintBlock['calls']>[number],
     value: string,
 ): string {
-    const serialized = args.map((argument) => serializeArgument(writer, argument));
+    const serialized = callArguments.map((argument) => serializeArgument(writer, argument));
     const serializeBody = CALL_BODIES[name];
     if (serializeBody === undefined) {
         writer.functions.add(name);

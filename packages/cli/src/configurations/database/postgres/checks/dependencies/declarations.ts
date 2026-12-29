@@ -24,9 +24,9 @@ import {
     formatSite,
     buildLookup,
     checkLookup,
-    findDependency,
+    matchDependency,
     reportDependency,
-    describeDeclaration,
+    formatDeclaration,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import {
     getTypeName,
@@ -46,7 +46,7 @@ function connectCalls(state: DependencyState, declaration: SqlDeclaration): void
     const waiting = state.unbound.get(declaration.name);
     if (waiting === undefined) return;
     for (const call of waiting) {
-        const match = findDependency(call.lookup, state);
+        const match = matchDependency(call.lookup, state);
         if (match.declaration === undefined) continue;
         state.calls.push({ ...call, to: match.declaration.id });
         for (const name of call.lookup.names) {
@@ -57,7 +57,7 @@ function connectCalls(state: DependencyState, declaration: SqlDeclaration): void
     }
 }
 
-function saveDeclaration(context: QueryContext, declaration: SqlDeclaration): void {
+function recordDeclaration(context: QueryContext, declaration: SqlDeclaration): void {
     const { trace } = context;
     replaceDeclaration(trace.state, declaration);
     connectCalls(trace.state, declaration);
@@ -93,7 +93,7 @@ function canReplace(context: QueryContext, step: DependencyStep, previous: SqlDe
         forgetBody(context.trace.state, previous.id);
         return true;
     }
-    const target = describeDeclaration(previous);
+    const target = formatDeclaration(previous);
     reportDependency(context, step.origin, DEPENDENCY_RULES.duplicate, {
         target,
         message: `a second definition of ${target}. The first is at ${formatSite(previous.origin)}.`,
@@ -121,7 +121,7 @@ function renameDeclaration(
     const name =
         declaration.kind === 'schema' ? quoteIdentifier(base) : `${quoteIdentifier(schema)}.${quoteIdentifier(base)}`;
     removeDeclaration(context.trace.state, declaration, origin);
-    saveDeclaration(context, { ...declaration, name, schema, origin });
+    recordDeclaration(context, { ...declaration, name, schema, origin });
 }
 
 function renameSchema(context: QueryContext, origin: SqlOrigin, previous: string, name: string): void {
@@ -285,7 +285,7 @@ export function declareSql(
         ...getTableColumns(statement),
         ...properties,
     };
-    saveDeclaration(context, declaration);
+    recordDeclaration(context, declaration);
     installExtension(context, step, declaration);
     return declaration;
 }
@@ -305,7 +305,7 @@ export function changeDeclarations(context: QueryContext, step: DependencyStep):
         const target = getNodeTarget(node, kind);
         if (target === undefined) continue;
         const lookup = buildLookup(target, findNameOrigin(step, target.name), context.search);
-        const result = optional === true ? findDependency(lookup, context.trace.state) : checkLookup(context, lookup);
+        const result = optional === true ? matchDependency(lookup, context.trace.state) : checkLookup(context, lookup);
         if (result.declaration !== undefined) dropDeclaration(context, result.declaration, origin);
     }
 }

@@ -4,7 +4,7 @@ import { listChildren } from '../../language/syntax.ts';
 import type { TypeReader } from '../../types/plugin.ts';
 import { findFunction } from '../../language/functions.ts';
 import type { CompilerNode, AssertionSearch } from '../../types/assertions.ts';
-import { readAssertionKind, readAssertionStyles } from '../../libraries/assertions.ts';
+import { getAssertionStyles, detectAssertionKind } from '../../libraries/assertions.ts';
 import { getCalleeChain, selectFramework, isFrameworkImported } from '../../libraries/testing.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
@@ -25,9 +25,9 @@ import {
 Get the callback of a test that the rule checks. The callee name decides, so a test fixture that `test.extend` builds
 and the `test` of uvu count too. A member such as `step` or `describe` makes the call something other than a test.
 */
-function getCheckedTestCallback(node: TSESTree.CallExpression) {
-    const chain = getCalleeChain(node.callee);
-    const callback = node.arguments.at(1);
+function getCheckedTestCallback(call: TSESTree.CallExpression) {
+    const chain = getCalleeChain(call.callee);
+    const callback = call.arguments.at(1);
     const isTest =
         chain !== undefined &&
         CHECKED_TEST_NAMES.has(chain.base.name) &&
@@ -48,8 +48,8 @@ function getDoneUses(
     return used;
 }
 
-function isHttpExpectation(node: TSESTree.CallExpression, types: TypeReader | undefined): boolean {
-    const { callee } = node;
+function isHttpExpectation(call: TSESTree.CallExpression, types: TypeReader | undefined): boolean {
+    const { callee } = call;
     const method = callee.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(callee) : null;
     const declaration = types?.get(callee).getCallSignatures().at(0)?.getDeclaration();
     const file = declaration?.getSourceFile().fileName ?? '';
@@ -70,8 +70,8 @@ function hasImportedAssertion(call: TSESTree.CallExpression, types: TypeReader):
     return visit(declaration.body) === true;
 }
 
-function hasCalleeAssertion(node: TSESTree.CallExpression, search: AssertionSearch): boolean {
-    const { callee } = node;
+function hasCalleeAssertion(call: TSESTree.CallExpression, search: AssertionSearch): boolean {
+    const { callee } = call;
     const body = findFunction(callee, search.source)?.body;
     if (body !== undefined) return hasAssertion(body, search);
     let method: string | null = null;
@@ -79,20 +79,20 @@ function hasCalleeAssertion(node: TSESTree.CallExpression, search: AssertionSear
     else if (ASTUtils.isIdentifier(callee)) method = callee.name;
     if (
         ASSERTION_CALLBACKS.has(method) &&
-        node.arguments.some((argument) => {
+        call.arguments.some((argument) => {
             const callback = findFunction(argument, search.source);
             return callback !== undefined && hasAssertion(callback.body, search);
         })
     )
         return true;
-    return search.types !== undefined && hasImportedAssertion(node, search.types);
+    return search.types !== undefined && hasImportedAssertion(call, search.types);
 }
 
-function getChainEnd(node: TSESTree.MemberExpression): TSESTree.MemberExpression | undefined {
-    let top = node;
+function getChainEnd(member: TSESTree.MemberExpression): TSESTree.MemberExpression | undefined {
+    let top = member;
     while (top.parent.type === AST_NODE_TYPES.MemberExpression && top.parent.object === top && !top.parent.computed)
         top = top.parent;
-    return top === node ? undefined : top;
+    return top === member ? undefined : top;
 }
 
 function isChaiPropertyAssertion(node: TSESTree.Node): boolean {
@@ -106,7 +106,7 @@ function isChaiPropertyAssertion(node: TSESTree.Node): boolean {
 
 function isEvidence(node: TSESTree.Node, search: AssertionSearch): boolean {
     if (node.type !== AST_NODE_TYPES.CallExpression) return isChaiPropertyAssertion(node);
-    const isAssertion = readAssertionKind(node, search.context) !== undefined;
+    const isAssertion = detectAssertionKind(node, search.context) !== undefined;
     return isAssertion || isHttpExpectation(node, search.types) || hasCalleeAssertion(node, search);
 }
 
@@ -218,17 +218,17 @@ export const requireTestAssertions = createRule<[], 'missing'>({
         // or chai, does not count, because its global `expect` is not known to assert.
         if (
             !hasTests ||
-            (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !readAssertionStyles(context).globalExpect)
+            (!isFrameworkImported(context, EVIDENCE_FRAMEWORKS) && !getAssertionStyles(context).globalExpect)
         )
             return {};
         return {
-            [DONE_CALLBACKS]: (node: TSESTree.Identifier) => doneUses.add(node),
-            'CallExpression:exit': function (node: TSESTree.CallExpression) {
-                const callback = getCheckedTestCallback(node);
+            [DONE_CALLBACKS]: (identifier: TSESTree.Identifier) => doneUses.add(identifier),
+            'CallExpression:exit': function (call: TSESTree.CallExpression) {
+                const callback = getCheckedTestCallback(call);
                 if (callback === undefined) return;
                 const done = getDoneUses(callback, source, doneUses);
                 const search = { context, source, types, done, visited: new Map<TSESTree.Node, boolean>() };
-                if (!hasAssertion(callback.body, search)) context.report({ node: node.callee, messageId: 'missing' });
+                if (!hasAssertion(callback.body, search)) context.report({ node: call.callee, messageId: 'missing' });
             },
         };
     },

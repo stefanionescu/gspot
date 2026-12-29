@@ -21,11 +21,11 @@ function isStateless(source: Readonly<TSESLint.SourceCode>, options: TSESTree.No
 
 function findAuthenticatedCallback(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
 ): FunctionNode | undefined {
-    const route = node.parent.type === AST_NODE_TYPES.CallExpression ? node.parent : undefined;
-    if (route === undefined || getQualifiedName(node, source) !== AUTHENTICATE_FUNCTION) return undefined;
-    return isStateless(source, node.arguments[1])
+    const route = call.parent.type === AST_NODE_TYPES.CallExpression ? call.parent : undefined;
+    if (route === undefined || getQualifiedName(call, source) !== AUTHENTICATE_FUNCTION) return undefined;
+    return isStateless(source, call.arguments[1])
         ? undefined
         : findFunction(route.arguments[ROUTE_CALLBACK_POSITION], source);
 }

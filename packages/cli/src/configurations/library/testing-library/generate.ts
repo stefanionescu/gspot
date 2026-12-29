@@ -20,7 +20,7 @@ function buildTestingLibraryBlocks(scope: Pick<EslintScope, 'eslintFiles' | 'dep
     return selected.map((name) => ({
         fields: { files: eslintFiles.tests, settings: TESTING_LIBRARY_SETTINGS },
         presets: [{ package: 'eslint-plugin-testing-library', path: `configs.flat/${name}`, merge: 'rules' }],
-        calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-testing-library'] }] }],
+        calls: [{ name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-testing-library'] }] }],
     }));
 }
 

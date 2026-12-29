@@ -17,31 +17,31 @@ function isDebugCommand(callee: TSESTree.Node, source: TSESLint.SourceCode): boo
 }
 
 function getChainRemoval(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     receiver: TSESTree.Node,
     source: TSESLint.SourceCode,
 ): [number, number] | undefined {
     if (!isCypressChain(receiver, source)) return undefined;
-    const { parent } = node;
+    const { parent } = call;
     const isChained =
         parent.type === AST_NODE_TYPES.MemberExpression &&
-        parent.object === node &&
+        parent.object === call &&
         parent.parent.type === AST_NODE_TYPES.CallExpression &&
         parent.parent.callee === parent;
     if (parent.type !== AST_NODE_TYPES.ExpressionStatement && !isChained) return undefined;
     const start = receiver.range[1];
-    if (source.getCommentsInside(node).some((comment) => comment.range[0] >= start)) return undefined;
-    return [start, node.range[1]];
+    if (source.getCommentsInside(call).some((comment) => comment.range[0] >= start)) return undefined;
+    return [start, call.range[1]];
 }
 
-function getCallRemoval(node: TSESTree.CallExpression, source: TSESLint.SourceCode): [number, number] | undefined {
-    if (node.arguments.some((value) => !ASTUtils.isIdentifier(value) && value.type !== AST_NODE_TYPES.Literal))
+function getCallRemoval(call: TSESTree.CallExpression, source: TSESLint.SourceCode): [number, number] | undefined {
+    if (call.arguments.some((value) => !ASTUtils.isIdentifier(value) && value.type !== AST_NODE_TYPES.Literal))
         return undefined;
-    const { callee, parent } = node;
+    const { callee, parent } = call;
     if (callee.type === AST_NODE_TYPES.MemberExpression) {
         if (callee.computed || callee.optional) return undefined;
         if (source.getTokenAfter(callee.object)?.value !== '.') return undefined;
-        if (!ASTUtils.isIdentifier(callee.object)) return getChainRemoval(node, callee.object, source);
+        if (!ASTUtils.isIdentifier(callee.object)) return getChainRemoval(call, callee.object, source);
     }
     return getStatementRemoval(parent, source);
 }

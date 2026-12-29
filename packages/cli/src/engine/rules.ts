@@ -3,14 +3,14 @@ import type { Check } from '#cli/types/manifests.ts';
 import { readToolBinPaths } from '#cli/tools/programs/mise.ts';
 import type { Finding, CheckCode } from '#cli/types/engine.ts';
 import { OUTPUT_FORMATS } from '#cli/engine/outputs/formats.ts';
+import { formatUnselectedCheck } from '#cli/settings/scopes.ts';
 import { formatCommandLine } from '#cli/system/text/messages.ts';
-import { describeUnselectedCheck } from '#cli/settings/scopes.ts';
 import type { Session, RuleExplanation, RuleExplanationOptions } from '#cli/types/tools.ts';
 import { readLintRuleExplanation, canReadRuleExplanations } from '#cli/tools/rules/explanations.ts';
 
 function rethrowForUnselectedCheck(error: unknown, check: Check, session: Session | undefined): never {
     if (!(error instanceof GspotError) || error.code !== 'tool' || session === undefined) throw error;
-    const message = describeUnselectedCheck(session, check.id);
+    const message = formatUnselectedCheck(session, check.id);
     if (message === undefined) throw error;
     throw new GspotError('tool', message, { cause: error });
 }

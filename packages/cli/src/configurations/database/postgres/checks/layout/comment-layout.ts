@@ -2,7 +2,7 @@ import { getTable } from '#cli/settings/tables.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import type { SqlToken } from '#cli/types/parsers/sql.ts';
 import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
-import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody } from '#cli/parsers/code/sql/bodies.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import type { Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres/layout.ts';
@@ -39,7 +39,7 @@ function listCommentStarts(migration: Migration, tokens: readonly SqlToken[]): M
     const { text } = migration;
     const bodies = migration.statements.flatMap((statement) => {
         const isBlock = statement.kind === 'CreateFunctionStmt' || statement.kind === 'DoStmt';
-        const body = isBlock ? findFunctionBody(text, statement) : undefined;
+        const body = isBlock ? findDollarBody(text, statement) : undefined;
         return body === undefined ? [] : [body];
     });
     const outer = tokens

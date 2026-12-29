@@ -37,9 +37,9 @@ async function readSqlFiles(root: string) {
     return { index: runGitStep(root, ['ls-files', '--stage']), files };
 }
 
-async function checkReadOnly(cli: GspotProject['offline'], root: string, args: string[]) {
+async function checkReadOnly(cli: GspotProject['offline'], root: string, commandArguments: string[]) {
     const before = await readSqlFiles(root);
-    const result = await cli.run(root, ['check', ...args, '--json']);
+    const result = await cli.run(root, ['check', ...commandArguments, '--json']);
     expect(await readSqlFiles(root)).toStrictEqual(before);
     return parseRunResult(result);
 }

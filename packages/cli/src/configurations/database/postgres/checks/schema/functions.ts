@@ -5,9 +5,9 @@ import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, VariableSetStmt } fr
 import { getCreatedAccess, setDefaultAccess } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
 
 import {
+    isRoutineKind,
     findRoutineKey,
     listArgumentTypes,
-    matchesRoutineKind,
 } from '#cli/configurations/database/postgres/checks/schema/routines.ts';
 import type {
     Migration,
@@ -126,7 +126,7 @@ function listGrantedFunctions(grant: GrantStmt, state: SchemaState, at: Migratio
     const defined = state.functions.values().toArray();
     if (grant.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
         const schemas = new Set(listNodeFields(grant.objects, 'String').map(({ sval = '' }) => sval));
-        return defined.filter((routine) => schemas.has(routine.schema) && matchesRoutineKind(routine, grant.objtype));
+        return defined.filter((routine) => schemas.has(routine.schema) && isRoutineKind(routine, grant.objtype));
     }
     return listNodeFields(grant.objects, 'ObjectWithArgs').flatMap((granted) => {
         const key = findRoutineKey(state, granted, grant.objtype, at);
@@ -149,7 +149,7 @@ function applyGrantee(
     if (isGrant) routine.grants.push({ role, ...location });
 }
 
-function returnsTrigger(type: TypeName | undefined): boolean {
+function isTriggerType(type: TypeName | undefined): boolean {
     const path = listNodeFields(type?.names, 'String').map(({ sval = '' }) => sval);
     const name = path.pop() ?? '';
     if (path.length > 1 || (path.length === 1 && path[0] !== BUILT_IN_SCHEMA)) return false;
@@ -177,7 +177,7 @@ export const applyCreateFunction: StatementApplier<'CreateFunctionStmt'> = (stat
     const created: DatabaseFunction = {
         ...base,
         ...getCreatedAccess(state, key, base.schema),
-        trigger: returnsTrigger(statement.fields.returnType),
+        trigger: isTriggerType(statement.fields.returnType),
         definition: { migration, statement },
     };
     for (const option of listNodeFields(statement.fields.options, 'DefElem')) {

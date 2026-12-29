@@ -48,7 +48,7 @@ function isLazyRef(call: TSESTree.CallExpression, source: TSESLint.SourceCode): 
     const guard =
         test === undefined || ref === undefined
             ? ''
-            : source.getText(test).replaceAll(SPACES, '').replaceAll(`${ref.name}.current`, '§');
+            : source.getText(test).replaceAll(SPACES, '').replaceAll(`${ref.name}.current`, '`');
     return ref !== undefined && REF_GUARD.test(guard) && isRefVariable(ref, source);
 }
 
@@ -79,18 +79,18 @@ function getComponentKind(
 }
 
 function findComponentTimer(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     source: TSESLint.SourceCode,
     outputMethods: ReadonlySet<TSESTree.Node>,
 ): TSESLint.ReportDescriptor<'function' | 'class'> | undefined {
-    const method = TIMER_FUNCTION.exec(getModuleName(node.callee, source) ?? '')?.[1];
+    const method = TIMER_FUNCTION.exec(getModuleName(call.callee, source) ?? '')?.[1];
     const words = TIMER_WORDS.get(method);
     if (words === undefined) return undefined;
-    const callback = source.getAncestors(node).findLast((ancestor) => ASTUtils.isFunction(ancestor));
+    const callback = source.getAncestors(call).findLast((ancestor) => ASTUtils.isFunction(ancestor));
     if (callback === undefined) return undefined;
     const kind = getComponentKind(callback, outputMethods);
-    if (kind === undefined || isExempt(node, callback, source)) return undefined;
-    const report = node.callee.type === AST_NODE_TYPES.MemberExpression ? node.callee.property : node.callee;
+    if (kind === undefined || isExempt(call, callback, source)) return undefined;
+    const report = call.callee.type === AST_NODE_TYPES.MemberExpression ? call.callee.property : call.callee;
     return { node: report, messageId: kind, data: words };
 }
 

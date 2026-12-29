@@ -24,10 +24,10 @@ export const noProductionDebug = createRule<[], 'debugMiddleware'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            [MIDDLEWARE_SELECTOR](node: TSESTree.CallExpression) {
-                const isConditional = source.getAncestors(node).some(({ type }) => type === AST_NODE_TYPES.IfStatement);
+            [MIDDLEWARE_SELECTOR](call: TSESTree.CallExpression) {
+                const isConditional = source.getAncestors(call).some(({ type }) => type === AST_NODE_TYPES.IfStatement);
                 if (isConditional) return;
-                for (const middleware of listArgumentValues(node.arguments, source))
+                for (const middleware of listArgumentValues(call.arguments, source))
                     if (
                         middleware.type === AST_NODE_TYPES.CallExpression &&
                         getQualifiedName(middleware, source) === DEBUG_MIDDLEWARE

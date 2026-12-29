@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { TABLE_CALL } from '../../config/testing.ts';
 import type { TableCall } from '../../types/testing.ts';
-import { readTestTable } from '../../libraries/testing.ts';
+import { getTestTable } from '../../libraries/testing.ts';
 import { unwrapExpression } from '../../language/syntax.ts';
 import { isMemberWrite } from '../../language/variables.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -12,7 +12,7 @@ function isEmptyArray(node: TSESTree.Node | null | undefined): boolean {
     return value.type === AST_NODE_TYPES.ArrayExpression && value.elements.length === 0;
 }
 
-function readsLength(node: TSESTree.Node): boolean {
+function isLengthRead(node: TSESTree.Node): boolean {
     const access = node.parent;
     if (
         access?.type !== AST_NODE_TYPES.MemberExpression ||
@@ -44,7 +44,7 @@ function isEmptyVariable(table: TSESTree.Node, source: TSESLint.SourceCode): boo
             identifier !== write?.identifier &&
             identifier !== table &&
             identifier.range[0] < table.range[0] &&
-            !readsLength(identifier),
+            !isLengthRead(identifier),
     );
     return writes.length === 1 && isEmptyArray(write?.writeExpr) && !isChanged;
 }
@@ -67,8 +67,8 @@ export const noEmptyTestTable = createRule<[], 'empty'>({
     },
     create(context) {
         return {
-            [TABLE_CALL](node: TableCall) {
-                const table = readTestTable(node, context);
+            [TABLE_CALL](call: TableCall) {
+                const table = getTestTable(call, context);
                 const isEmpty =
                     table !== undefined && (isEmptyArray(table) || isEmptyVariable(table, context.sourceCode));
                 if (isEmpty) context.report({ node: table, messageId: 'empty' });

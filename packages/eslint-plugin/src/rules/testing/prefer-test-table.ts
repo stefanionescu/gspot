@@ -77,13 +77,13 @@ function listSimilarGroups(
 }
 
 function getComparableTest(
-    node: TSESTree.CallExpression,
-    call: TestCall,
+    call: TSESTree.CallExpression,
+    testCall: TestCall,
     source: TSESLint.SourceCode,
 ): SimilarTest | undefined {
-    const [title] = node.arguments;
-    const body = call.callback?.body.type === AST_NODE_TYPES.BlockStatement ? call.callback.body.body : [];
-    const isConcrete = call.modifiers.every((modifier) => CONCRETE_TEST_MODIFIERS.has(modifier));
+    const [title] = call.arguments;
+    const body = testCall.callback?.body.type === AST_NODE_TYPES.BlockStatement ? testCall.callback.body.body : [];
+    const isConcrete = testCall.modifiers.every((modifier) => CONCRETE_TEST_MODIFIERS.has(modifier));
     if (
         !isConcrete ||
         title === undefined ||
@@ -111,13 +111,14 @@ function hasRuleGlobals(context: FileContext): boolean {
 }
 
 function getSimilarCall(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     { source, hasGlobals }: { source: TSESLint.SourceCode; hasGlobals: boolean },
 ): TestCall | undefined {
-    const call = getTestCall(node, source);
-    if (call?.kind !== 'test' || !SIMILAR_TEST_NAMES.has(call.name)) return undefined;
-    const isOrigin = call.module === undefined ? hasGlobals : isFrameworkModule(call.module, SIMILAR_TEST_FRAMEWORKS);
-    return isOrigin ? call : undefined;
+    const testCall = getTestCall(call, source);
+    if (testCall?.kind !== 'test' || !SIMILAR_TEST_NAMES.has(testCall.name)) return undefined;
+    const isOrigin =
+        testCall.module === undefined ? hasGlobals : isFrameworkModule(testCall.module, SIMILAR_TEST_FRAMEWORKS);
+    return isOrigin ? testCall : undefined;
 }
 
 export const preferTestTable = createRule<[], 'table'>({
@@ -144,15 +145,15 @@ export const preferTestTable = createRule<[], 'table'>({
         const frames = new Map<TSESTree.Node | undefined, SimilarTest[]>();
         return {
             CallExpression(node) {
-                const call = getSimilarCall(node, { source, hasGlobals });
-                if (call?.callback === undefined) return;
+                const testCall = getSimilarCall(node, { source, hasGlobals });
+                if (testCall?.callback === undefined) return;
                 const frame = source
                     .getAncestors(node)
                     .findLast(
                         (ancestor) =>
                             ancestor.type === AST_NODE_TYPES.BlockStatement || ancestor.type === AST_NODE_TYPES.Program,
                     );
-                const test = getComparableTest(node, call, source);
+                const test = getComparableTest(node, testCall, source);
                 if (test !== undefined) frames.set(frame, [...(frames.get(frame) ?? []), test]);
             },
             'Program:exit': function () {

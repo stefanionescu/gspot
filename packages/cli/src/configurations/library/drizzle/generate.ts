@@ -11,7 +11,7 @@ function buildDrizzleBlocks(scope: Pick<EslintScope, 'eslintFiles' | 'settings'>
                 files: eslintFiles.code,
                 rules: Object.fromEntries(DRIZZLE_RULES.map((name) => [name, rule])),
             },
-            calls: [{ name: 'addPlugins', args: [{ plugins: ['eslint-plugin-drizzle'] }] }],
+            calls: [{ name: 'addPlugins', arguments: [{ plugins: ['eslint-plugin-drizzle'] }] }],
         },
     ];
 }

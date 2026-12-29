@@ -27,7 +27,7 @@ export const VUE_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>> = 
                 calls: [
                     {
                         name: 'setComponentParser',
-                        args: [VUE_ESLINT_PARSER, ...(isTyped ? [TYPESCRIPT_ESLINT_PARSER] : [])],
+                        arguments: [VUE_ESLINT_PARSER, ...(isTyped ? [TYPESCRIPT_ESLINT_PARSER] : [])],
                     },
                 ],
             },

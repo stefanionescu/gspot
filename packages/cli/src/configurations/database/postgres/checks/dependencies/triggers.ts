@@ -34,7 +34,7 @@ import {
     formatSite,
     buildLookup,
     checkLookup,
-    findDependency,
+    matchDependency,
     reportDependency,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
@@ -42,9 +42,9 @@ function listTriggerArguments(step: DependencyStep, fields: SqlNodeFields['Creat
     const { source, statement } = step;
     const words = listPostgresTokens(source.text.slice(statement.start, statement.end));
     const start = words.findLastIndex((word) => word.text === '(') + 1;
-    const args = words.slice(start).filter((word) => word.text !== ',');
+    const tokens = words.slice(start).filter((word) => word.text !== ',');
     return listNodeFields(fields.args, 'String').map(({ sval = '' }, index) => {
-        const word = args[index];
+        const word = tokens[index];
         if (word === undefined) return { text: sval, origin: () => step.origin };
         const at = statement.start + word.start;
         if (!word.text.includes("'") && !word.text.startsWith('$'))
@@ -77,7 +77,7 @@ function dropTriggers(context: QueryContext, step: DependencyStep): void {
         const { state } = context.trace;
         const lookup = buildLookup({ kind: 'relation', name }, origin, context.search);
         const match =
-            statement.fields.missing_ok === true ? findDependency(lookup, state) : checkLookup(context, lookup);
+            statement.fields.missing_ok === true ? matchDependency(lookup, state) : checkLookup(context, lookup);
         if (match.declaration !== undefined && trigger !== undefined) removeTriggers(state, match.declaration, trigger);
     }
 }
@@ -135,7 +135,7 @@ function listTriggerEvents(
         return [];
     }
     if (previous !== undefined) removeTriggers(state, relation, name);
-    const args = listTriggerArguments(step, fields);
+    const triggerArguments = listTriggerArguments(step, fields);
     const transitions = getTransitionTables(fields);
     const events = Object.keys(TRIGGER_EVENTS) as SqlEvent[];
     return events
@@ -145,7 +145,7 @@ function listTriggerEvents(
             event,
             origin,
             transitions,
-            args,
+            arguments: triggerArguments,
             relation,
             fields,
             id: context.trace.nextId++,
@@ -154,7 +154,7 @@ function listTriggerEvents(
 }
 
 function getTriggerContext(context: QueryContext, trigger: RowTrigger, routine: SqlDeclaration): QueryContext {
-    const { name, id, relation, event, origin, args, fields } = trigger;
+    const { name, id, relation, event, origin, arguments: triggerArguments, fields } = trigger;
     const caller = { trigger, routine, name: `trigger ${name} on ${relation.name} for ${event}`, id: String(id) };
     const query = getRoutineContext(context, routine);
     const constants = {
@@ -162,12 +162,12 @@ function getTriggerContext(context: QueryContext, trigger: RowTrigger, routine: 
         tg_name: name,
         tg_table_name: listIdentifiers(relation.name).at(-1) ?? relation.name,
         tg_table_schema: relation.schema,
-        tg_nargs: String(args.length),
+        tg_nargs: String(triggerArguments.length),
         tg_level: fields.row === true ? 'ROW' : 'STATEMENT',
         tg_when: TRIGGER_TIMING[fields.timing ?? 0] ?? 'AFTER',
     };
     for (const [key, text] of Object.entries(constants)) query.values.set(key, { text, origin: () => origin });
-    query.values.set('tg_argv', { elements: args, lower: 0 });
+    query.values.set('tg_argv', { elements: triggerArguments, lower: 0 });
     return { ...query, mode: 'trigger', caller };
 }
 
@@ -196,7 +196,7 @@ export async function checkTrigger(context: QueryContext, step: DependencyStep):
     const relation = getTriggerRelation(context, step, fields);
     const name = getSqlName(fields.funcname);
     const origin = findNameOrigin(step, name);
-    const lookup = buildLookup({ kind: 'function', name, exact: true, args: [] }, origin, context.search);
+    const lookup = buildLookup({ kind: 'function', name, exact: true, arguments: [] }, origin, context.search);
     const { declaration } = checkLookup(context, lookup);
     if (declaration === undefined || relation === undefined) return;
     if (declaration.returns !== 'trigger') {

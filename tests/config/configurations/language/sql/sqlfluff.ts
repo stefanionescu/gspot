@@ -1,5 +1,5 @@
 // Lines 7 to 10 fill variables or the function result. Column 20 of line 9 sits inside a nested query.
-export const FILLING_QUERIES_FUNCTION = `CREATE FUNCTION app.load(p_now timestamptz) RETURNS TABLE (a timestamptz, b timestamptz) LANGUAGE plpgsql AS $$
+export const POSITIONAL_QUERIES_FUNCTION = `CREATE FUNCTION app.load(p_now timestamptz) RETURNS TABLE (a timestamptz, b timestamptz) LANGUAGE plpgsql AS $$
 DECLARE
     v_config app.config;
     v_count integer;

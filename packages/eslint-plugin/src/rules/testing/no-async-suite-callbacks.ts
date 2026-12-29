@@ -6,15 +6,15 @@ import { ASYNC_SUITE_MODIFIERS, ASYNC_SUITE_FRAMEWORKS } from '../../config/test
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { getTestCall, selectFramework, isFrameworkModule } from '../../libraries/testing.ts';
 
-function getSuiteCallback(node: TSESTree.CallExpression, source: TSESLint.SourceCode): FunctionNode | undefined {
-    const call = getTestCall(node, source);
+function getSuiteCallback(call: TSESTree.CallExpression, source: TSESLint.SourceCode): FunctionNode | undefined {
+    const testCall = getTestCall(call, source);
     const isSuite =
-        call?.kind === 'suite' &&
-        (call.module === undefined || isFrameworkModule(call.module, ASYNC_SUITE_FRAMEWORKS)) &&
-        call.modifiers.every((modifier) => ASYNC_SUITE_MODIFIERS.has(modifier));
+        testCall?.kind === 'suite' &&
+        (testCall.module === undefined || isFrameworkModule(testCall.module, ASYNC_SUITE_FRAMEWORKS)) &&
+        testCall.modifiers.every((modifier) => ASYNC_SUITE_MODIFIERS.has(modifier));
     if (!isSuite) return undefined;
-    const functions = node.arguments.map((argument) => findFunction(argument, source));
-    return call.callback ?? functions.find((callback) => callback !== undefined);
+    const functions = call.arguments.map((argument) => findFunction(argument, source));
+    return testCall.callback ?? functions.find((callback) => callback !== undefined);
 }
 
 function findFirstAwait(callback: FunctionNode, source: TSESLint.SourceCode): TSESTree.Node | undefined {

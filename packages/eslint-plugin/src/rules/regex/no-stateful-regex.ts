@@ -28,16 +28,16 @@ function isLoopExec(node: TSESTree.Node, source: TSESLint.SourceCode): boolean {
     return isExec && isLoopCondition(node, source.getAncestors(node));
 }
 
-function getCalledRegex(node: TSESTree.CallExpression): TSESTree.Identifier | undefined {
-    const { callee } = node;
-    if (callee.type !== AST_NODE_TYPES.MemberExpression || node.arguments.length !== 1) return undefined;
+function getCalledRegex(call: TSESTree.CallExpression): TSESTree.Identifier | undefined {
+    const { callee } = call;
+    if (callee.type !== AST_NODE_TYPES.MemberExpression || call.arguments.length !== 1) return undefined;
     const isStateful = STATEFUL_REGEX_METHODS.has(ASTUtils.getPropertyName(callee));
     return isStateful && ASTUtils.isIdentifier(callee.object) ? callee.object : undefined;
 }
 
-function getGlobalVariable(node: TSESTree.CallExpression, source: TSESLint.SourceCode) {
-    const name = getCalledRegex(node);
-    const variable = name === undefined ? null : ASTUtils.findVariable(source.getScope(node), name);
+function getGlobalVariable(call: TSESTree.CallExpression, source: TSESLint.SourceCode) {
+    const name = getCalledRegex(call);
+    const variable = name === undefined ? null : ASTUtils.findVariable(source.getScope(call), name);
     const value = variable === null ? undefined : getAssignedValue(variable);
     const regex = value === undefined ? undefined : getRegex(value, source);
     return variable !== null && regex?.flags.global === true ? variable : undefined;
@@ -93,14 +93,14 @@ export const noStatefulRegex = createRule<[], 'loop' | 'subjects'>({
             ...buildRegexVisitors((node, { flags }) => {
                 if (flags.global && isLoopExec(node, source)) context.report({ node, messageId: 'loop' });
             }, source),
-            'CallExpression:exit': function (node: TSESTree.CallExpression) {
-                const variable = getGlobalVariable(node, source);
+            'CallExpression:exit': function (call: TSESTree.CallExpression) {
+                const variable = getGlobalVariable(call, source);
                 if (variable === undefined) return;
-                calls.set(variable, [...(calls.get(variable) ?? []), node]);
+                calls.set(variable, [...(calls.get(variable) ?? []), call]);
             },
-            'AssignmentExpression > MemberExpression.left': function (node: TSESTree.MemberExpression) {
-                if (!ASTUtils.isIdentifier(node.object) || ASTUtils.getPropertyName(node) !== 'lastIndex') return;
-                const variable = ASTUtils.findVariable(source.getScope(node), node.object);
+            'AssignmentExpression > MemberExpression.left': function (member: TSESTree.MemberExpression) {
+                if (!ASTUtils.isIdentifier(member.object) || ASTUtils.getPropertyName(member) !== 'lastIndex') return;
+                const variable = ASTUtils.findVariable(source.getScope(member), member.object);
                 if (variable !== null) resets.add(variable);
             },
             'Program:exit': function () {

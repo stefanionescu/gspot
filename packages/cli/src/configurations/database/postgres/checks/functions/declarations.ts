@@ -5,7 +5,7 @@ import type { SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
 import { parsePlpgsql, walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
 import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql/statements.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 
@@ -55,7 +55,7 @@ async function parseInlineSelect(
     { migration, statement }: FunctionDefinition,
     cache: RunCache,
 ): Promise<SqlNodeFields['SelectStmt'] | undefined> {
-    const body = findFunctionBody(migration.text, statement);
+    const body = findDollarBody(migration.text, statement);
     if (getFunctionLanguage(statement) !== 'sql' || body === undefined) return undefined;
     const { statements } = await parseSqlFile(body.text, cache);
     const [select] = statements;

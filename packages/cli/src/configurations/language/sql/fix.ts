@@ -1,8 +1,8 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
+import { findDollarBody } from '#cli/parsers/code/sql/bodies.ts';
 import type { RunCache, FileSystem } from '#cli/types/system.ts';
-import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
 import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { runSqlFiles } from '#cli/configurations/language/sql/lint.ts';
 import type { SqlFile, PostgresToken } from '#cli/types/parsers/sql.ts';
@@ -33,7 +33,7 @@ async function listFindingKeys(text: string, findings: Finding[], cache: RunCach
     const bodies = new Map<number, { start: number; end: number; tokens: PostgresToken[] }>();
     for (const [index, statement] of statements.entries()) {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
-        const body = findFunctionBody(text, statement);
+        const body = findDollarBody(text, statement);
         if (body === undefined) continue;
         bodies.set(index, {
             start: body.start,

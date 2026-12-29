@@ -69,7 +69,7 @@ function findGeneratedKind(path: string, prefix: Buffer): FileClassification | u
         : undefined;
 }
 
-function holdsOnlyManagedBlock(path: string, text: string): boolean {
+function hasOnlyManagedBlock(path: string, text: string): boolean {
     const span = findBlockSpan(path, text);
     const authored = span === undefined ? text : text.slice(0, span.start) + text.slice(span.end);
     return authored !== text && authored.trim() === '';
@@ -82,7 +82,7 @@ function detectManagedDocument(root: string, file: RepositoryListing['files'][nu
     // reports it.
     const bytes = readOptionalBytes(root, file.path, file.path);
     if (bytes === undefined || !isUtf8(bytes)) return SOURCE_KIND;
-    return holdsOnlyManagedBlock(file.path, bytes.toString('utf8'))
+    return hasOnlyManagedBlock(file.path, bytes.toString('utf8'))
         ? { kind: 'generated', origin: KIND_ORIGINS.gspot }
         : SOURCE_KIND;
 }

@@ -157,7 +157,7 @@ function walkQueryScopes(body: unknown, inspect: QueryVisitor): void {
     visit('', body, { outer: empty, visible: empty, tables: empty, aliases: new Map(), rows: new Map() });
 }
 
-function keepsColumn(target: SqlNodeFields['ResTarget'], alias: string | undefined): boolean {
+function isUnchangedColumn(target: SqlNodeFields['ResTarget'], alias: string | undefined): boolean {
     const { val, name } = target;
     if (val === undefined || !('ColumnRef' in val)) return false;
     const identifiers = listNodeFields(val.ColumnRef.fields, 'String').map(({ sval }) => sval);
@@ -174,7 +174,7 @@ function getAssignments(fields: SqlNodeFields['UpdateStmt'] & SqlNodeFields['Ins
     for (const target of targets) {
         if (target.name === undefined) continue;
         columns.push(target.name);
-        if (keepsColumn(target, alias)) unchanged.push(target.name);
+        if (isUnchangedColumn(target, alias)) unchanged.push(target.name);
     }
     return { columns, unchanged };
 }

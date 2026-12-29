@@ -19,8 +19,8 @@ function isHardcodedString(source: Readonly<TSESLint.SourceCode>, node: TSESTree
     return typeof text === 'string' && text.length > PLACEHOLDER_SECRET_LENGTH && !PLACEHOLDER_SECRET.test(text);
 }
 
-function listSecretValues(node: TSESTree.CallExpression, name: string, source: TSESLint.SourceCode): TSESTree.Node[] {
-    const options = getExpressionValue(node.arguments[0], source);
+function listSecretValues(call: TSESTree.CallExpression, name: string, source: TSESLint.SourceCode): TSESTree.Node[] {
+    const options = getExpressionValue(call.arguments[0], source);
     if (!Object.hasOwn(SECRET_PROPERTIES, name) || options?.type !== AST_NODE_TYPES.ObjectExpression) return [];
     const property = getOptionProperties(options, source).get(SECRET_PROPERTIES[name] ?? '');
     return property?.value.type === AST_NODE_TYPES.ArrayExpression
@@ -28,10 +28,10 @@ function listSecretValues(node: TSESTree.CallExpression, name: string, source: T
         : [property?.value].filter((value) => value !== undefined);
 }
 
-function listSecrets(node: TSESTree.CallExpression, source: TSESLint.SourceCode): Array<TSESTree.Node | undefined> {
-    const name = getQualifiedName(node, source) ?? '';
+function listSecrets(call: TSESTree.CallExpression, source: TSESLint.SourceCode): Array<TSESTree.Node | undefined> {
+    const name = getQualifiedName(call, source) ?? '';
     const positions = Object.hasOwn(SECRET_ARGUMENTS, name) ? SECRET_ARGUMENTS[name] : undefined;
-    return [...(positions ?? []).map((index) => node.arguments[index]), ...listSecretValues(node, name, source)];
+    return [...(positions ?? []).map((index) => call.arguments[index]), ...listSecretValues(call, name, source)];
 }
 
 export const hardcodedSecretSignatures = createRule<[], 'hardcoded'>({

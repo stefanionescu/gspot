@@ -47,12 +47,12 @@ function isTaintedVariable(identifier: TSESTree.Identifier, source: TSESLint.Sou
     return values.some((value) => isTainted(value, source, seen));
 }
 
-function isTaintedCall(node: TSESTree.CallExpression, source: TSESLint.SourceCode, seen: Set<unknown>): boolean {
-    if (isRequestRead(node)) return true;
-    if (node.callee.type === AST_NODE_TYPES.Identifier && NUMBER_CONVERTERS.has(node.callee.name)) return false;
+function isTaintedCall(call: TSESTree.CallExpression, source: TSESLint.SourceCode, seen: Set<unknown>): boolean {
+    if (isRequestRead(call)) return true;
+    if (call.callee.type === AST_NODE_TYPES.Identifier && NUMBER_CONVERTERS.has(call.callee.name)) return false;
     const isMethodOfTainted =
-        node.callee.type === AST_NODE_TYPES.MemberExpression && isTainted(node.callee.object, source, seen);
-    return isMethodOfTainted || node.arguments.some((argument) => isTainted(argument, source, seen));
+        call.callee.type === AST_NODE_TYPES.MemberExpression && isTainted(call.callee.object, source, seen);
+    return isMethodOfTainted || call.arguments.some((argument) => isTainted(argument, source, seen));
 }
 
 /**
@@ -94,8 +94,8 @@ function isTainted(node: TSESTree.Node, source: TSESLint.SourceCode, seen: Set<u
     }
 }
 
-function hasRootOption(node: TSESTree.CallExpression): boolean {
-    const options = node.arguments[1];
+function hasRootOption(call: TSESTree.CallExpression): boolean {
+    const options = call.arguments[1];
     return (
         options?.type === AST_NODE_TYPES.ObjectExpression &&
         options.properties.some(
@@ -104,17 +104,17 @@ function hasRootOption(node: TSESTree.CallExpression): boolean {
     );
 }
 
-function findResponseTarget(node: TSESTree.CallExpression): RequestDataTarget | undefined {
-    const { callee } = node;
+function findResponseTarget(call: TSESTree.CallExpression): RequestDataTarget | undefined {
+    const { callee } = call;
     if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.object.type !== AST_NODE_TYPES.Identifier)
         return undefined;
     if (!RESPONSE_NAMES.has(callee.object.name)) return undefined;
     const target = RESPONSE_TARGETS[ASTUtils.getPropertyName(callee) ?? ''];
-    return target === 'path' && hasRootOption(node) ? undefined : target;
+    return target === 'path' && hasRootOption(call) ? undefined : target;
 }
 
-function isInterpretedCommand(node: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
-    const [program, commandArguments] = node.arguments;
+function isInterpretedCommand(call: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
+    const [program, commandArguments] = call.arguments;
     const name = program === undefined ? undefined : ASTUtils.getStaticValue(program, source.getScope(program))?.value;
     return COMMAND_INTERPRETERS.has(name) && commandArguments !== undefined && isTainted(commandArguments, source);
 }
@@ -122,33 +122,33 @@ function isInterpretedCommand(node: TSESTree.CallExpression, source: TSESLint.So
 /**
 Name the function that a call runs: its module and members, or the name of a global such as `fetch`.
 */
-function getCalledName(node: TSESTree.CallExpression, source: TSESLint.SourceCode): string {
-    const name = getQualifiedName(node.callee, source);
+function getCalledName(call: TSESTree.CallExpression, source: TSESLint.SourceCode): string {
+    const name = getQualifiedName(call.callee, source);
     if (name !== undefined) return name;
-    return node.callee.type === AST_NODE_TYPES.Identifier ? node.callee.name : '';
+    return call.callee.type === AST_NODE_TYPES.Identifier ? call.callee.name : '';
 }
 
 function findModuleTarget(
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     first: TSESTree.Node,
     source: TSESLint.SourceCode,
 ): RequestDataCall | undefined {
-    const name = getCalledName(node, source);
+    const name = getCalledName(call, source);
     if (FILE_METHODS.has(FILE_FUNCTION.exec(name)?.groups?.['method'] ?? ''))
         return { target: 'path', argument: first };
     if (OUTBOUND_FUNCTIONS.has(name)) return { target: 'outbound', argument: first };
-    return COMMAND_FUNCTION.test(name) && isInterpretedCommand(node, source)
-        ? { target: 'shell', argument: node }
+    return COMMAND_FUNCTION.test(name) && isInterpretedCommand(call, source)
+        ? { target: 'shell', argument: call }
         : undefined;
 }
 
-function findMethodTarget(node: TSESTree.CallExpression, first: TSESTree.Node): RequestDataCall | undefined {
+function findMethodTarget(call: TSESTree.CallExpression, first: TSESTree.Node): RequestDataCall | undefined {
     const method =
-        node.callee.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(node.callee) : undefined;
+        call.callee.type === AST_NODE_TYPES.MemberExpression ? ASTUtils.getPropertyName(call.callee) : undefined;
     // An inline template is gspot/no-dynamic-sql-queries territory, so this rule follows a query built in a variable.
     if (SQL_METHODS.has(method ?? '') && first.type === AST_NODE_TYPES.Identifier)
         return { target: 'sql', argument: first };
-    return node.callee.type === AST_NODE_TYPES.Identifier && node.callee.name === 'RegExp'
+    return call.callee.type === AST_NODE_TYPES.Identifier && call.callee.name === 'RegExp'
         ? { target: 'regexp', argument: first }
         : undefined;
 }
@@ -157,15 +157,15 @@ function findMethodTarget(node: TSESTree.CallExpression, first: TSESTree.Node): 
 Name the place that a call passes request data to, and the argument that carries it. `res.redirect` takes the URL as
 its last argument; the other calls take it first.
 */
-function findCallTarget(node: TSESTree.CallExpression, source: TSESLint.SourceCode): RequestDataCall | undefined {
-    const [first] = node.arguments;
-    const response = findResponseTarget(node);
+function findCallTarget(call: TSESTree.CallExpression, source: TSESLint.SourceCode): RequestDataCall | undefined {
+    const [first] = call.arguments;
+    const response = findResponseTarget(call);
     if (response !== undefined) {
-        const argument = response === 'redirect' ? node.arguments.at(-1) : first;
+        const argument = response === 'redirect' ? call.arguments.at(-1) : first;
         return argument === undefined ? undefined : { target: response, argument };
     }
     if (first === undefined) return undefined;
-    return findModuleTarget(node, first, source) ?? findMethodTarget(node, first);
+    return findModuleTarget(call, first, source) ?? findMethodTarget(call, first);
 }
 
 export const noUncheckedRequestData = createRule<[], RequestDataTarget>({

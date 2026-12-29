@@ -31,21 +31,21 @@ export const noTestRetries = createRule<[], 'retry'>({
         const source = context.sourceCode;
         return {
             'CallExpression[callee.type="MemberExpression"][callee.property.name="retryTimes"]': function (
-                node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
+                call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
             ) {
-                const origin = getJestOrigin(node.callee.object, source);
+                const origin = getJestOrigin(call.callee.object, source);
                 const isJest = origin === '@jest/globals' || (origin === 'global' && isJestUsed);
-                if (isJest) context.report({ node, messageId: 'retry' });
+                if (isJest) context.report({ node: call, messageId: 'retry' });
             },
             'CallExpression[callee.object.type="ThisExpression"][callee.property.name="retries"]': function (
-                node: TSESTree.CallExpression,
+                call: TSESTree.CallExpression,
             ) {
                 const isInSuite = hasEnclosingTestCall(
-                    node,
+                    call,
                     source,
                     ({ name }) => name === 'describe' || name === 'context',
                 );
-                if (isInSuite) context.report({ node, messageId: 'retry' });
+                if (isInSuite) context.report({ node: call, messageId: 'retry' });
             },
         };
     },

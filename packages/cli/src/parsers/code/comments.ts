@@ -13,8 +13,8 @@ import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
+import { findDollarBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers/code.ts';
 
 import {
@@ -179,7 +179,7 @@ async function parseSqlFileComments(text: string, _path: string, cache: ParseCac
     const bodyComments = statements.flatMap((statement) => {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
         const language = getFunctionLanguage(statement);
-        const body = language === 'plpgsql' || language === 'sql' ? findFunctionBody(text, statement) : undefined;
+        const body = language === 'plpgsql' || language === 'sql' ? findDollarBody(text, statement) : undefined;
         if (body === undefined) return [];
         const bodyLine = getPosition(text, body.start).line;
         return parseSqlComments(body.text).map(({ start, end, line }) =>

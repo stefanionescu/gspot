@@ -66,7 +66,7 @@ function buildProjectBlocks(planned: PlannedEslintFile, boundaryBlocks: EslintBl
     ].map((fields) => ({
         fields,
         ...(fields.settings?.[BOUNDARIES_FILES_SETTING] !== undefined && {
-            calls: [{ name: 'setBoundaryLookup', args: [{ value: projects }] }],
+            calls: [{ name: 'setBoundaryLookup', arguments: [{ value: projects }] }],
         }),
     }));
 }
@@ -121,11 +121,11 @@ function buildRootBlock(
             },
         },
         calls: [
-            { name: 'addPlugins', args: [plugins] },
-            { name: 'setRuntime', args: [{ package: 'globals' }, { value: 'es2024' }, { value: 'module' }] },
+            { name: 'addPlugins', arguments: [plugins] },
+            { name: 'setRuntime', arguments: [{ package: 'globals' }, { value: 'es2024' }, { value: 'module' }] },
             {
                 name: 'setRootFolder',
-                args: [
+                arguments: [
                     {
                         value: [
                             ['settings', 'gspot', 'root'],

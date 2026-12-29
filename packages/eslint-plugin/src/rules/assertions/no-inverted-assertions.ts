@@ -6,9 +6,9 @@ import type { OrderedArguments } from '../../types/assertions.ts';
 import { ASTUtils, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { ORDERED_ASSERTIONS, ORDERED_EXPECT_METHODS } from '../../config/assertions/styles.ts';
 
-function getAssertArguments(node: TSESTree.CallExpression): OrderedArguments | undefined {
-    const { callee } = node;
-    const [first, second] = node.arguments;
+function getAssertArguments(call: TSESTree.CallExpression): OrderedArguments | undefined {
+    const { callee } = call;
+    const [first, second] = call.arguments;
     if (
         second === undefined ||
         callee.type !== AST_NODE_TYPES.MemberExpression ||
@@ -20,11 +20,11 @@ function getAssertArguments(node: TSESTree.CallExpression): OrderedArguments | u
     return isOrdered ? { first, second, format: `${format}(actual, expected)` } : undefined;
 }
 
-function getExpectArguments(node: TSESTree.CallExpression): OrderedArguments | undefined {
-    if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return undefined;
-    const method = ASTUtils.getPropertyName(node.callee) ?? '';
-    const first = getReceivedValue(getMemberRoot(node.callee.object));
-    const [second] = node.arguments;
+function getExpectArguments(call: TSESTree.CallExpression): OrderedArguments | undefined {
+    if (call.callee.type !== AST_NODE_TYPES.MemberExpression) return undefined;
+    const method = ASTUtils.getPropertyName(call.callee) ?? '';
+    const first = getReceivedValue(getMemberRoot(call.callee.object));
+    const [second] = call.arguments;
     const isOrdered = ORDERED_EXPECT_METHODS.has(method) && first !== undefined && second !== undefined;
     return isOrdered ? { first, second, format: `expect(actual).to.${method}(expected)` } : undefined;
 }

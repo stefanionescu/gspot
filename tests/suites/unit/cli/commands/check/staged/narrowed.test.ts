@@ -121,9 +121,9 @@ test.each([...SQL_FAILURES])(
 
 test.each([...STAGED_SQL_CHANGES])(
     '$change keeps the unchanged staged caller visible to $check',
-    async ({ check, args, path, finding, site }) => {
+    async ({ check, commandArguments, path, finding, site }) => {
         await using sandbox = await createSqlSandbox();
-        runGitStep(sandbox.path, [...args]);
+        runGitStep(sandbox.path, [...commandArguments]);
         await writeFile(join(sandbox.path, path), SQL_FILES[path]);
         const failed = parseRunResult(await runGspot(sandbox.path, ['check', '--staged', '--only', check, '--json']));
         expect(failed.code).toBe(1);

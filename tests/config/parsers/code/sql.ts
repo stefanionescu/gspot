@@ -50,15 +50,22 @@ $$;
 // trailing INTO ends its query, so that query leaves no blank. The loop over the generic record `r` reads its columns by
 // name, so its query does not fill by position.
 export const PLPGSQL_LINT_QUERIES = [
-    { line: 7, column: 26, text: 'SELECT 50;', source: '50', fills: true, blanked: [] },
-    { line: 8, column: 17, text: 'SELECT 0;', source: '0', fills: true, blanked: [] },
-    { line: 13, column: 5, text: 'SELECT count(*)', source: 'SELECT count(*)', fills: true, blanked: ['INTO v_total'] },
+    { line: 7, column: 26, text: 'SELECT 50;', source: '50', positional: true, blanked: [] },
+    { line: 8, column: 17, text: 'SELECT 0;', source: '0', positional: true, blanked: [] },
+    {
+        line: 13,
+        column: 5,
+        text: 'SELECT count(*)',
+        source: 'SELECT count(*)',
+        positional: true,
+        blanked: ['INTO v_total'],
+    },
     {
         line: 17,
         column: 5,
         text: 'INSERT INTO app.audit (order_id)',
         source: 'INSERT INTO app.audit (order_id)',
-        fills: true,
+        positional: true,
         blanked: [],
     },
     {
@@ -66,7 +73,7 @@ export const PLPGSQL_LINT_QUERIES = [
         column: 6,
         text: 'SELECT app.touch(v_id);',
         source: 'ERFORM app.touch(v_id)',
-        fills: true,
+        positional: true,
         blanked: [],
     },
     {
@@ -74,20 +81,20 @@ export const PLPGSQL_LINT_QUERIES = [
         column: 9,
         text: 'SELECT o.id FROM app.orders AS o LIMIT c_limit;',
         source: 'SELECT o.id FROM app.orders AS o LIMIT c_limit',
-        fills: false,
+        positional: false,
         blanked: [],
     },
-    { line: 24, column: 5, text: 'SELECT r.id IS NULL;', source: 'r.id IS NULL', fills: true, blanked: [] },
-    { line: 28, column: 18, text: 'SELECT o.id', source: 'SELECT o.id', fills: true, blanked: [] },
+    { line: 24, column: 5, text: 'SELECT r.id IS NULL;', source: 'r.id IS NULL', positional: true, blanked: [] },
+    { line: 28, column: 18, text: 'SELECT o.id', source: 'SELECT o.id', positional: true, blanked: [] },
     {
         line: 31,
         column: 9,
         text: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id;',
         source: 'UPDATE app.orders SET note = p_note WHERE id = p_order_id',
-        fills: false,
+        positional: false,
         blanked: [],
     },
-    { line: 34, column: 40, text: 'SELECT SQLERRM;', source: 'SQLERRM', fills: true, blanked: [] },
+    { line: 34, column: 40, text: 'SELECT SQLERRM;', source: 'SQLERRM', positional: true, blanked: [] },
 ] as const;
 // PL/pgSQL counts lines from the line where the body opens, which is line 5 of the file.
 export const PLPGSQL_VARIABLES = [

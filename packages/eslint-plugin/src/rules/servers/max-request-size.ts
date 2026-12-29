@@ -41,73 +41,70 @@ function isTooLarge(
     return size === undefined || size > limit;
 }
 
-function getOptions(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
-): TSESTree.ObjectExpression | undefined {
-    const [argument] = node.arguments;
+function getOptions(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.ObjectExpression | undefined {
+    const [argument] = call.arguments;
     const options = getExpressionValue(argument, source);
     return options?.type === AST_NODE_TYPES.ObjectExpression ? options : undefined;
 }
 
-function listOversizedForms(source: Readonly<TSESLint.SourceCode>, node: CallNode): TSESTree.Node[] {
-    const options = getOptions(source, node);
+function listOversizedForms(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.Node[] {
+    const options = getOptions(source, call);
     const maximum = options && getOptionProperties(options, source).get('maxFileSize');
     return options && isTooLarge(source, maximum, SIZE_DEFAULTS.formidable, SIZE_LIMITS.upload)
-        ? [maximum ?? node]
+        ? [maximum ?? call]
         : [];
 }
 
 function listOversizedFiles(
     source: Readonly<TSESLint.SourceCode>,
-    node: CallNode,
+    call: CallNode,
     limits: TSESTree.Property,
 ): TSESTree.Node[] {
     if (limits.value.type !== AST_NODE_TYPES.ObjectExpression) return [];
     const fileSize = getOptionProperties(limits.value, source).get('fileSize');
-    return isTooLarge(source, fileSize, undefined, SIZE_LIMITS.upload) ? [fileSize ?? node] : [];
+    return isTooLarge(source, fileSize, undefined, SIZE_LIMITS.upload) ? [fileSize ?? call] : [];
 }
 
-function listOversizedUploads(source: Readonly<TSESLint.SourceCode>, node: CallNode): TSESTree.Node[] {
-    const options = getOptions(source, node);
+function listOversizedUploads(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.Node[] {
+    const options = getOptions(source, call);
     const limits = options && getOptionProperties(options, source).get('limits');
-    if (node.arguments.length === 0 || (options && !limits)) return [node.callee];
-    return limits ? listOversizedFiles(source, node, limits) : [];
+    if (call.arguments.length === 0 || (options && !limits)) return [call.callee];
+    return limits ? listOversizedFiles(source, call, limits) : [];
 }
 
-function listOversizedBodies(source: Readonly<TSESLint.SourceCode>, node: CallNode): TSESTree.Node[] {
-    const options = getOptions(source, node);
+function listOversizedBodies(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.Node[] {
+    const options = getOptions(source, call);
     const limit =
         options && BODY_LIMIT_OPTIONS.map((key) => getOptionProperties(options, source).get(key)).find(Boolean);
     return limit && isTooLarge(source, limit, undefined, SIZE_LIMITS.standard) ? [limit] : [];
 }
 
-function getUploadModule(source: Readonly<TSESLint.SourceCode>, node: CallNode): string | undefined {
-    const { callee } = node;
+function getUploadModule(source: Readonly<TSESLint.SourceCode>, call: CallNode): string | undefined {
+    const { callee } = call;
     const origin = callee.type === AST_NODE_TYPES.MemberExpression ? callee.object : callee;
     const name = getQualifiedName(origin, source);
     const [module] = (name ?? '').split('.', 1);
     return module !== MULTER_MODULE || (name === MULTER_MODULE && callee === origin) ? module : undefined;
 }
 
-function listOversizedNodes(source: Readonly<TSESLint.SourceCode>, node: CallNode): TSESTree.Node[] {
-    const module = getUploadModule(source, node);
-    if (module === FORMIDABLE_MODULE) return listOversizedForms(source, node);
-    if (module === BODY_PARSER_MODULE) return listOversizedBodies(source, node);
-    return module === MULTER_MODULE ? listOversizedUploads(source, node) : [];
+function listOversizedNodes(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.Node[] {
+    const module = getUploadModule(source, call);
+    if (module === FORMIDABLE_MODULE) return listOversizedForms(source, call);
+    if (module === BODY_PARSER_MODULE) return listOversizedBodies(source, call);
+    return module === MULTER_MODULE ? listOversizedUploads(source, call) : [];
 }
 
 function setFormSize(
     forms: Map<TSESLint.Scope.Variable, SizedForm>,
-    node: TSESTree.AssignmentExpression,
+    assignment: TSESTree.AssignmentExpression,
     source: Readonly<TSESLint.SourceCode>,
 ): void {
-    const assignment = findMemberAssignment(node, source);
-    const form = assignment?.property === 'maxFileSize' ? forms.get(assignment.variable) : undefined;
-    if (assignment === undefined || form === undefined) return;
-    const size = getSize(source, node.right);
-    if (size === undefined || size === 0) forms.delete(assignment.variable);
-    else Object.assign(form, { node, size });
+    const member = findMemberAssignment(assignment, source);
+    const form = member?.property === 'maxFileSize' ? forms.get(member.variable) : undefined;
+    if (member === undefined || form === undefined) return;
+    const size = getSize(source, assignment.right);
+    if (size === undefined || size === 0) forms.delete(member.variable);
+    else Object.assign(form, { node: assignment, size });
 }
 
 export const maxRequestSize = createRule<[], 'unlimited'>({
@@ -131,12 +128,12 @@ export const maxRequestSize = createRule<[], 'unlimited'>({
         const source = context.sourceCode;
         const forms = new Map<TSESLint.Scope.Variable, SizedForm>();
         return {
-            'CallExpression, NewExpression': function (node: CallNode) {
-                for (const oversized of listOversizedNodes(source, node))
+            'CallExpression, NewExpression': function (call: CallNode) {
+                for (const oversized of listOversizedNodes(source, call))
                     context.report({ node: oversized, messageId: 'unlimited' });
-                const isForm = node.arguments.length === 0 && getUploadModule(source, node) === FORMIDABLE_MODULE;
-                const variable = isForm ? findAssignedVariable(node, source) : null;
-                if (variable) forms.set(variable, { node, size: SIZE_DEFAULTS.formidable });
+                const isForm = call.arguments.length === 0 && getUploadModule(source, call) === FORMIDABLE_MODULE;
+                const variable = isForm ? findAssignedVariable(call, source) : null;
+                if (variable) forms.set(variable, { node: call, size: SIZE_DEFAULTS.formidable });
             },
             AssignmentExpression: (node) => {
                 setFormSize(forms, node, source);

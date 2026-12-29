@@ -1,4 +1,5 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import type { CdkIssue, CdkResult } from '../../types/aws.ts';
 import { getExpressionValue } from '../../language/expressions.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -18,10 +19,10 @@ import {
 
 function findDefaultAuthorization(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     position: number,
 ): TSESTree.Node | undefined {
-    const options = getCdkArgument(source, getCdkResult(source, node), position);
+    const options = getCdkArgument(source, getCdkResult(source, call), position);
     const authorization = getCdkProperty(
         source,
         getCdkProperty(source, options, 'defaultMethodOptions'),
@@ -46,7 +47,7 @@ function getResourceMethod(name: string | undefined): string | undefined {
 
 function findAuthorizationIssue(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     authorization: CdkResult,
     inherited: TSESTree.Node | undefined,
 ): CdkIssue | undefined {
@@ -54,7 +55,7 @@ function findAuthorizationIssue(
         return { node: authorization.node, kind: 'invalid' };
     if (authorization.status !== 'missing') return undefined;
     if (inherited === undefined) return { node: authorization.node, kind: 'omitted' };
-    return getCdkName(source, inherited) === NO_AUTHORIZATION ? { node, kind: 'invalid' } : undefined;
+    return getCdkName(source, inherited) === NO_AUTHORIZATION ? { node: call, kind: 'invalid' } : undefined;
 }
 
 export const awsApigatewayPublicApi = createRule<[], 'omitted' | 'invalid'>({
@@ -88,14 +89,14 @@ export const awsApigatewayPublicApi = createRule<[], 'omitted' | 'invalid'>({
             }
             return resource && defaults.get(resource);
         };
-        const checkMethod = (node: TSESTree.CallExpression): void => {
+        const checkMethod = (call: TSESTree.CallExpression): void => {
             const authorization = getCdkProperty(
                 source,
-                getCdkArgument(source, getCdkResult(source, node), CDK_PROPS_POSITION),
+                getCdkArgument(source, getCdkResult(source, call), CDK_PROPS_POSITION),
                 'authorizationType',
             );
-            const inherited = authorization.status === 'missing' ? findDefault(node.callee) : undefined;
-            const issue = findAuthorizationIssue(source, node, authorization, inherited);
+            const inherited = authorization.status === 'missing' ? findDefault(call.callee) : undefined;
+            const issue = findAuthorizationIssue(source, call, authorization, inherited);
             if (issue !== undefined) context.report({ node: issue.node, messageId: issue.kind });
         };
         return {
@@ -108,12 +109,12 @@ export const awsApigatewayPublicApi = createRule<[], 'omitted' | 'invalid'>({
                 for (const { node: target, kind } of listCdkTableIssues(source, node, METHOD_CHECKS))
                     context.report({ node: target, messageId: kind });
             },
-            'CallExpression:exit': function (node: TSESTree.CallExpression) {
-                const method = getResourceMethod(getCdkName(source, node.callee));
-                const authorization = method === ADD_RESOURCE ? findDefaultAuthorization(source, node, 1) : undefined;
-                if (authorization) defaults.set(node, authorization);
-                if (method === ADD_METHOD && node.arguments.every(({ type }) => type !== AST_NODE_TYPES.SpreadElement))
-                    checkMethod(node);
+            'CallExpression:exit': function (call: TSESTree.CallExpression) {
+                const method = getResourceMethod(getCdkName(source, call.callee));
+                const authorization = method === ADD_RESOURCE ? findDefaultAuthorization(source, call, 1) : undefined;
+                if (authorization) defaults.set(call, authorization);
+                if (method === ADD_METHOD && call.arguments.every(({ type }) => type !== AST_NODE_TYPES.SpreadElement))
+                    checkMethod(call);
             },
         };
     },

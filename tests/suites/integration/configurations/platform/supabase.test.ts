@@ -17,13 +17,13 @@ test('a database hook reports the key in JSON and text, then passes with only th
     const hidden = 'never-print-this';
     const broken = text.replace('postgres/', () => `user:${hidden}@postgres/`);
     await using sandbox = await createSqlSandbox({ [file]: broken });
-    const args = ['check', '--only', check];
-    const printed = await spawnGspot(sandbox.path, args);
+    const commandArguments = ['check', '--only', check];
+    const printed = await spawnGspot(sandbox.path, commandArguments);
     expect(printed.code).toBe(1);
     expect(printed.stdout).toContain(`${file}:${String(line)}:${String(column)}`);
     expect(printed.stdout).toContain(rule);
     expect(printed.stdout + printed.stderr).not.toContain(hidden);
-    const json = await spawnGspot(sandbox.path, [...args, '--json']);
+    const json = await spawnGspot(sandbox.path, [...commandArguments, '--json']);
     expect(json.code).toBe(1);
     expect(json.stdout + json.stderr).not.toContain(hidden);
     const expected = { file, line, column, rule };

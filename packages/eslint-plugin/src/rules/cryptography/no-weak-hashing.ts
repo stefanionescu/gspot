@@ -75,11 +75,11 @@ function getAlgorithm(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node
     return isText ? algorithm.value.toLowerCase() : '';
 }
 
-function isTruncatedHash(node: TSESTree.CallExpression, name: string, source: Readonly<TSESLint.SourceCode>): boolean {
-    if (name !== SUBTLE_DIGEST) return isDigestTruncated(source, node);
-    const value = node.parent.type === AST_NODE_TYPES.AwaitExpression ? node.parent : node;
+function isTruncatedHash(call: TSESTree.CallExpression, name: string, source: Readonly<TSESLint.SourceCode>): boolean {
+    if (name !== SUBTLE_DIGEST) return isDigestTruncated(source, call);
+    const value = call.parent.type === AST_NODE_TYPES.AwaitExpression ? call.parent : call;
     const isBound = isStoredTruncated(source, value);
-    return isPromiseTruncated(source, node) || isTruncating(source, value) || isBound;
+    return isPromiseTruncated(source, call) || isTruncating(source, value) || isBound;
 }
 
 export const noWeakHashing = createRule<[], 'weak'>({
@@ -102,11 +102,11 @@ export const noWeakHashing = createRule<[], 'weak'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'CallExpression[arguments.length>0]': function (node: TSESTree.CallExpression) {
-                const name = getQualifiedName(node, source) ?? '';
+            'CallExpression[arguments.length>0]': function (call: TSESTree.CallExpression) {
+                const name = getQualifiedName(call, source) ?? '';
                 const weak = Object.hasOwn(HASH_FUNCTIONS, name) ? HASH_FUNCTIONS[name] : undefined;
-                if (weak?.has(getAlgorithm(source, node.arguments[0])) !== true) return;
-                if (!isTruncatedHash(node, name, source)) context.report({ node: node.callee, messageId: 'weak' });
+                if (weak?.has(getAlgorithm(source, call.arguments[0])) !== true) return;
+                if (!isTruncatedHash(call, name, source)) context.report({ node: call.callee, messageId: 'weak' });
             },
         };
     },

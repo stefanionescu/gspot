@@ -64,12 +64,14 @@ function listCalleeSteps(callee: TSESTree.Node): { steps: string[]; base: TSESTr
     return { steps, base: node };
 }
 
-function isTableTest(call: TestCall | undefined, context: FileContext): call is TestCall {
-    const isRunning = call?.modifiers.slice(0, -1).every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) === true;
-    const isTable = isRunning && TABLE_TEST_NAMES.has(call.name);
+function isTableTest(testCall: TestCall | undefined, context: FileContext): testCall is TestCall {
+    const isRunning =
+        testCall?.modifiers.slice(0, -1).every((modifier) => RUNNING_TEST_MODIFIERS.has(modifier)) === true;
+    const isTable = isRunning && TABLE_TEST_NAMES.has(testCall.name);
     return (
         isTable &&
-        (isFrameworkModule(call.module, TABLE_FRAMEWORKS) || selectFramework(context, TABLE_FRAMEWORKS) !== undefined)
+        (isFrameworkModule(testCall.module, TABLE_FRAMEWORKS) ||
+            selectFramework(context, TABLE_FRAMEWORKS) !== undefined)
     );
 }
 
@@ -107,15 +109,15 @@ Get a call of a test runner: a test case, a suite, or a hook, with its first fun
 global or an export of a test framework. In `test.describe` and in the `test.it` of node:test, the name after `test`
 names the construct.
 */
-export function getTestCall(node: TSESTree.CallExpression, source: TSESLint.SourceCode): TestCall | undefined {
-    const callee = getCalleeName(node.callee, source);
+export function getTestCall(call: TSESTree.CallExpression, source: TSESLint.SourceCode): TestCall | undefined {
+    const callee = getCalleeName(call.callee, source);
     if (callee === undefined) return undefined;
     const first = callee.modifiers[0] ?? '';
     const isNested = callee.name === 'test' && TEST_KINDS.has(first);
     const name = isNested ? first : callee.name;
     const kind = TEST_KINDS.get(name);
     if (kind === undefined) return undefined;
-    const callback = node.arguments.find(
+    const callback = call.arguments.find(
         (argument): argument is NonNullable<TestCall['callback']> =>
             argument.type === AST_NODE_TYPES.FunctionExpression ||
             argument.type === AST_NODE_TYPES.ArrowFunctionExpression,
@@ -135,25 +137,25 @@ export function isPlaywrightSuite(node: TSESTree.Node): boolean {
 Get the test runner call at a node when each of its modifiers marks the call to run alone or to be skipped.
 */
 export function getMarkedTestCall(node: TSESTree.Node, source: TSESLint.SourceCode): TestCall | undefined {
-    const call = node.type === AST_NODE_TYPES.CallExpression ? getTestCall(node, source) : undefined;
-    return call?.modifiers.every((modifier) => MARKED_TEST_MODIFIERS.has(modifier)) === true ? call : undefined;
+    const testCall = node.type === AST_NODE_TYPES.CallExpression ? getTestCall(node, source) : undefined;
+    return testCall?.modifiers.every((modifier) => MARKED_TEST_MODIFIERS.has(modifier)) === true ? testCall : undefined;
 }
 
 export function hasEnclosingTestCall(
     node: TSESTree.Node,
     source: TSESLint.SourceCode,
-    isMatch: (call: TestCall) => boolean,
+    isMatch: (testCall: TestCall) => boolean,
 ): boolean {
     for (const ancestor of source.getAncestors(node)) {
-        const call = getMarkedTestCall(ancestor, source);
-        if (call !== undefined && isMatch(call)) return true;
+        const testCall = getMarkedTestCall(ancestor, source);
+        if (testCall !== undefined && isMatch(testCall)) return true;
     }
     return false;
 }
 
-export function readTestTable(node: TableCall, context: FileContext): TSESTree.Node | undefined {
-    const [table] = node.callee.arguments;
-    const isTable = isTableTest(getTestCall(node, context.sourceCode), context);
+export function getTestTable(call: TableCall, context: FileContext): TSESTree.Node | undefined {
+    const [table] = call.callee.arguments;
+    const isTable = isTableTest(getTestCall(call, context.sourceCode), context);
     return isTable && table?.type !== AST_NODE_TYPES.SpreadElement ? table : undefined;
 }
 

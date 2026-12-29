@@ -26,7 +26,7 @@ import {
     EXPRESSION_SELECT,
     PLPGSQL_CASE_LABEL,
     DISCARDED_QUERY_SHIFT,
-    PLPGSQL_FILLING_KINDS,
+    PLPGSQL_POSITIONAL_KINDS,
 } from '#cli/config/parsers/sql.ts';
 
 function isQueryAt(text: string, start: number, query: string): boolean {
@@ -88,33 +88,32 @@ function findExpressionStart({ text, body, masked }: MaskedBody, from: number, e
 }
 
 /**
-Keep the source column when building a lint query. A query stands as it is. An expression, or the value of an assignment, becomes a
-SELECT whose keyword takes the columns before it, so a linter reads the expression at its own line and column. An
-expression with no room for that keyword on its line is left out.
+Keep the source column when building a lint query. Leave a query as written. Prefix an expression or assignment
+value with SELECT so the expression starts at its file position. Skip it when the line has no room for SELECT.
 */
 function findLintQuery(body: MaskedBody, from: number, source: QuerySource): LintQuery | undefined {
     const atSource = findSourceStart(body, from, source);
     if (atSource === undefined) return undefined;
     const found = atSource + source.shift;
     const { text } = body;
-    const { fills, names } = source;
+    const { positional, names } = source;
     if (source.mode === PARSE_MODES.query) {
         const range = { start: found, end: found + source.text.length };
         const blanked = listBlankedRanges(text, found, source.text);
-        return { names, start: found, text: `${source.text};`, source: range, fills, blanked };
+        return { names, start: found, text: `${source.text};`, source: range, positional, blanked };
     }
     const expression = source.text.trim();
     const at = found + source.search.length - source.text.trimStart().length;
     const start = at - EXPRESSION_SELECT.length;
     if (expression === '' || text.slice(start, at).includes('\n')) return undefined;
     const range = { start: at, end: at + expression.length };
-    return { names, start, text: `${EXPRESSION_SELECT}${expression};`, source: range, fills: true, blanked: [] };
+    return { names, start, text: `${EXPRESSION_SELECT}${expression};`, source: range, positional: true, blanked: [] };
 }
 
 /**
 List the sources of a function in groups that the body holds in order: the initial value and the cursor query of each
-variable, then the expressions of each statement. A query fills by position when it fills scalar variables or the
-function result. A generic RECORD takes the names of its query, so a query that fills one does not.
+variable, then the expressions of each statement. A positional query assigns its columns to scalar variables or
+the function result in order. A generic RECORD takes its field names from the query.
 */
 function groupQuerySources(
     { variables, body, records, names }: PlpgsqlFunction,
@@ -132,7 +131,7 @@ function groupQuerySources(
         ...(cursor === undefined ? [] : [{ text: cursor, mode: PARSE_MODES.query, line }]),
     ]);
     const groups: QuerySource[][] = opening.map((group) =>
-        group.map((source) => ({ ...source, names: locals, search: source.text, shift: 0, fills: true })),
+        group.map((source) => ({ ...source, names: locals, search: source.text, shift: 0, positional: true })),
     );
     function visit(statements: PlpgsqlStatement[], scope: ReadonlySet<string>): void {
         for (const owner of statements) {
@@ -142,8 +141,9 @@ function groupQuerySources(
                 visit(children, new Set([...scope, ...targets]));
                 continue;
             }
-            const isPositional = PLPGSQL_FILLING_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
-            const isFills = isPositional && !targets.some((target) => records.includes(target));
+            const hasPositionalTarget =
+                PLPGSQL_POSITIONAL_KINDS.has(kind) || (kind === 'execsql' && targets.length > 0);
+            const isPositional = hasPositionalTarget && !targets.some((target) => records.includes(target));
             groups.push(
                 sources.map((source) => {
                     const search =
@@ -156,7 +156,7 @@ function groupQuerySources(
                         names: scope,
                         search,
                         shift: kind === 'perform' ? DISCARDED_QUERY_SHIFT : 0,
-                        fills: isFills,
+                        positional: isPositional,
                     };
                 }),
             );
@@ -305,7 +305,14 @@ export async function listLintQueries(
         const written = query.endsWith(';') ? query : `${query};`;
         // The queries of a SQL function fill its result by position, or end unread.
         return [
-            { names: listInputNames(statement), start: body.start, text: written, source, fills: true, blanked: [] },
+            {
+                names: listInputNames(statement),
+                start: body.start,
+                text: written,
+                source,
+                positional: true,
+                blanked: [],
+            },
         ];
     }
     if (language !== 'plpgsql') return [];

@@ -5,7 +5,7 @@ import { SUPABASE_DATABASE_MEMBERS } from '#cli/config/configurations/supabase.t
 import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { listIdentifiers, listVisibleNames } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { BUILT_IN_TYPES, BUILT_IN_SCHEMAS, BUILT_IN_RELATIONS } from '#cli/config/configurations/postgres/schema.ts';
-import { scoreArguments, findCalledRoutine } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
+import { scoreArguments, matchRoutineCall } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
 
 import type {
     SqlMatch,
@@ -19,17 +19,18 @@ import type {
     DeclarationSite,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 
-function matchesKind(declaration: SqlDeclaration, target: SqlTarget): boolean {
+function isCompatibleKind(declaration: SqlDeclaration, target: SqlTarget): boolean {
     if (target.kind === 'type' && declaration.kind === 'relation') return true;
     if (target.kind === 'relation' && declaration.kind === 'sequence') return true;
     return target.kind === declaration.kind;
 }
 
-function matchesSite({ declaration, extension }: DeclarationSite, target: SqlTarget): boolean {
-    if (!matchesKind(declaration, target)) return false;
-    if (target.args === undefined || extension === true) return true;
+function canSupplyTarget({ declaration, extension }: DeclarationSite, target: SqlTarget): boolean {
+    if (!isCompatibleKind(declaration, target)) return false;
+    if (target.arguments === undefined || extension === true) return true;
     return (
-        scoreArguments(declaration.parameters, target.args, target.exact === true ? 'identity' : 'call') !== undefined
+        scoreArguments(declaration.parameters, target.arguments, target.exact === true ? 'identity' : 'call') !==
+        undefined
     );
 }
 
@@ -38,11 +39,11 @@ function findPlatformMember(name: string, target: SqlTarget): SqlMatch | undefin
     if (entry === target.kind) return { status: 'found' };
     if (entry === undefined || typeof entry === 'string' || target.kind !== 'function') return undefined;
     const counts = typeof entry === 'number' ? [entry] : entry;
-    const isAccepted = target.args === undefined || counts.includes(target.args.length);
+    const isAccepted = target.arguments === undefined || counts.includes(target.arguments.length);
     return { status: isAccepted ? 'found' : 'wrong' };
 }
 
-function isBuiltin(name: string, target: SqlTarget): boolean {
+function isBuiltIn(name: string, target: SqlTarget): boolean {
     const [schema, identifier] = listIdentifiers(name);
     if (schema !== 'pg_catalog' || identifier === undefined) return false;
     if (target.kind === 'type') return BUILT_IN_TYPES.has(identifier);
@@ -53,21 +54,23 @@ function findExternal(state: DependencyState, name: string, target: SqlTarget): 
     if (target.kind === 'schema' && BUILT_IN_SCHEMAS.has(name)) return { status: 'found' };
     const extension = state.extensions.get(name);
     if (extension?.kind === target.kind) return { status: 'found' };
-    if (isBuiltin(name, target)) return { status: 'found' };
+    if (isBuiltIn(name, target)) return { status: 'found' };
     if (state.platform) return findPlatformMember(name, target);
     return undefined;
 }
 
 function getTargetLabel(target: SqlTarget): string {
     const label = `${target.kind} ${target.name}`;
-    if (target.args === undefined) return label;
-    const args = target.args.map((arg) => (arg.name === undefined ? arg.type : `${arg.name} => ${arg.type}`));
-    return `${label}(${args.join(', ')})`;
+    if (target.arguments === undefined) return label;
+    const types = target.arguments.map((argument) =>
+        argument.name === undefined ? argument.type : `${argument.name} => ${argument.type}`,
+    );
+    return `${label}(${types.join(', ')})`;
 }
 
-function findNamedDeclaration({ names, target }: SqlLookup, state: DependencyState): SqlMatch {
+function matchNamedDeclaration({ names, target }: SqlLookup, state: DependencyState): SqlMatch {
     for (const name of names) {
-        const declaration = state.declarations.get(name)?.find((each) => matchesKind(each, target));
+        const declaration = state.declarations.get(name)?.find((each) => isCompatibleKind(each, target));
         if (declaration !== undefined) return { status: 'found', declaration };
         const external = findExternal(state, name, target);
         if (external !== undefined) return external;
@@ -80,7 +83,7 @@ function findLaterSite(trace: DependencyTrace, observation: SqlObservation): Dec
     if (lookup === undefined) return undefined;
     return lookup.names
         .flatMap((name) => trace.sites.get(name) ?? [])
-        .filter((site) => site.step > step && matchesSite(site, lookup.target))
+        .filter((site) => site.step > step && canSupplyTarget(site, lookup.target))
         .toSorted((left, right) => left.step - right.step)[0];
 }
 
@@ -146,17 +149,17 @@ export function requestEvidence(context: QueryContext, origin: SqlOrigin, detail
     reportDependency(context, origin, DEPENDENCY_RULES.evidence, { target, message });
 }
 
-export function describeDeclaration(declaration: SqlDeclaration): string {
+export function formatDeclaration(declaration: SqlDeclaration): string {
     const { kind, name, parameters } = declaration;
     if (kind !== 'function' && kind !== 'procedure') return name;
     return `${name}(${parameters.map((parameter) => parameter.type).join(', ')})`;
 }
 
-export function findDependency(lookup: SqlLookup, state: DependencyState): SqlMatch {
+export function matchDependency(lookup: SqlLookup, state: DependencyState): SqlMatch {
     const { names, target } = lookup;
     if (names.length === 0) return { status: 'unclear', detail: `Test ${target.name} with the runtime search path.` };
     if (target.kind === 'function' || target.kind === 'procedure') {
-        const match = findCalledRoutine(lookup, state);
+        const match = matchRoutineCall(lookup, state);
         if (match.status !== 'missing') return match;
         for (const name of names) {
             const external = findExternal(state, name, target);
@@ -164,7 +167,7 @@ export function findDependency(lookup: SqlLookup, state: DependencyState): SqlMa
         }
         return match;
     }
-    return findNamedDeclaration(lookup, state);
+    return matchNamedDeclaration(lookup, state);
 }
 
 export function buildLookup(target: SqlTarget, origin: SqlOrigin, search: string[] | null): SqlLookup {
@@ -175,7 +178,7 @@ export function buildLookup(target: SqlTarget, origin: SqlOrigin, search: string
 
 export function checkLookup(context: QueryContext, lookup: SqlLookup, rule?: string): SqlMatch {
     const { origin, target } = lookup;
-    const result = findDependency(lookup, context.trace.state);
+    const result = matchDependency(lookup, context.trace.state);
     if (result.status === 'found') return result;
     const label = getTargetLabel(target);
     if (result.status === 'unclear') {

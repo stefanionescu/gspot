@@ -42,7 +42,7 @@ const MERMAID_LABEL = /aria-labelledby="(?<id>[^"]+)"/u;
 type HastElement = Extract<HastNode, { type: 'element' }>;
 type HastText = Extract<HastNode, { type: 'text' }>;
 
-function readMermaidText(node: Readonly<HastElement>): HastText | undefined {
+function findMermaidText(node: Readonly<HastElement>): HastText | undefined {
     const [code] = node.children;
     if (code?.type !== 'element') return undefined;
     const classes = code.properties.className;
@@ -61,7 +61,7 @@ const MERMAID_SOURCE_PLUGIN = defineHastPlugin({
     element: {
         filter: ['pre'],
         visit(node) {
-            const text = readMermaidText(node);
+            const text = findMermaidText(node);
             if (text === undefined) return;
             return {
                 type: 'element',

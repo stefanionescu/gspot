@@ -95,7 +95,7 @@ function getTransitionColumns(
 
 function evaluateBoolean(node: SqlNodeFields['BoolExpr'], context: QueryContext): GuardResult | undefined {
     const { args = [], boolop } = node;
-    const tests = args.map((arg) => evaluateGuard(arg, context)?.value);
+    const tests = args.map((argument) => evaluateGuard(argument, context)?.value);
     if (boolop === 'NOT_EXPR') return tests[0] === undefined ? undefined : { value: !tests[0] };
     const isDecisive = boolop === 'OR_EXPR';
     if (tests.includes(isDecisive)) return { value: isDecisive };
@@ -194,7 +194,7 @@ function applyBranch(context: QueryContext, guard: WriteGuard, expressions: stri
     return true;
 }
 
-function returnsEarly(context: QueryContext, statement: PlpgsqlStatement): boolean {
+function hasEarlyReturn(context: QueryContext, statement: PlpgsqlStatement): boolean {
     for (const [index, block] of statement.blocks.entries()) {
         const expression = statement.expressions[index];
         const selected = expression === undefined ? true : context.predicates.get(expression)?.value;
@@ -210,7 +210,7 @@ function listLoopIndices(context: QueryContext, expressions: string[]): SqlComma
     const range = getLoopRange(context, expressions);
     if (range === undefined) return undefined;
     const { from, to, by } = range;
-    if (by <= 0 || from < 0 || to > trigger.args.length) return undefined;
+    if (by <= 0 || from < 0 || to > trigger.arguments.length) return undefined;
     const values: SqlCommand[] = [];
     for (let index = from; index <= to; index += by) values.push({ text: String(index), origin: () => trigger.origin });
     return values;
@@ -235,11 +235,11 @@ function getLoopArray(context: QueryContext, expressions: string[]): SqlScalar[]
 function listInactiveOperands(node: SqlNodeFields['BoolExpr'], context: QueryContext): Node[] {
     const { args = [], boolop } = node;
     const isDecisive = boolop === 'OR_EXPR';
-    const index = args.findIndex((arg) => evaluateGuard(arg, context)?.value === isDecisive);
+    const index = args.findIndex((argument) => evaluateGuard(argument, context)?.value === isDecisive);
     return index === -1 ? [] : args.slice(index + 1);
 }
 
-function skipsCondition(query: PlpgsqlQuery, context: QueryContext): boolean {
+function isConditionSkipped(query: PlpgsqlQuery, context: QueryContext): boolean {
     const { statement: owner, source } = query;
     if (owner?.kind === 'if') {
         const previous = owner.expressions.slice(0, owner.expressions.indexOf(source.text));
@@ -283,13 +283,13 @@ export function recordCondition(context: QueryContext, expression: Node, query: 
 
 export function getBranch(query: PlpgsqlQuery | undefined, context: QueryContext): WriteGuard | undefined {
     if (query === undefined) return {};
-    if (skipsCondition(query, context)) return undefined;
+    if (isConditionSkipped(query, context)) return undefined;
     const { guards } = query;
     const guard: WriteGuard = {};
     for (const { statement, branch } of guards) {
         if (statement.kind !== 'if') continue;
         if (branch === 'after') {
-            if (returnsEarly(context, statement)) return undefined;
+            if (hasEarlyReturn(context, statement)) return undefined;
         } else if (!applyBranch(context, guard, statement.expressions, branch)) return undefined;
     }
     return guard;

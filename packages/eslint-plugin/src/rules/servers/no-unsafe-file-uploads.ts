@@ -1,4 +1,5 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import type { UploadForm } from '../../types/security.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import { getExpressionValue, getOptionProperties } from '../../language/expressions.ts';
@@ -44,20 +45,20 @@ export const noUnsafeFileUploads = createRule<[], 'folder' | 'extension' | 'exte
             const messageId = Object.hasOwn(UPLOAD_MESSAGES, key) ? UPLOAD_MESSAGES[key] : undefined;
             if (messageId) context.report({ node, messageId });
         };
-        const checkFormidable = (node: TSESTree.CallExpression | TSESTree.NewExpression): void => {
-            const variable = node.arguments.length === 0 ? findAssignedVariable(node, source) : null;
-            if (variable) forms.set(variable, { node: node.callee, hasFolder: false, keepsExtensions: false });
-            if (node.arguments.length === 0) return;
-            const extensions = getOptionProperties(node.arguments[0], source).get('keepExtensions');
-            const hasFolder = Boolean(getOptionProperties(node.arguments[0], source).get('uploadDir'));
-            report(node.callee, {
+        const checkFormidable = (call: CallNode): void => {
+            const variable = call.arguments.length === 0 ? findAssignedVariable(call, source) : null;
+            if (variable) forms.set(variable, { node: call.callee, hasFolder: false, keepsExtensions: false });
+            if (call.arguments.length === 0) return;
+            const extensions = getOptionProperties(call.arguments[0], source).get('keepExtensions');
+            const hasFolder = Boolean(getOptionProperties(call.arguments[0], source).get('uploadDir'));
+            report(call.callee, {
                 hasFolder,
                 keepsExtensions: extensions?.value.type === AST_NODE_TYPES.Literal && extensions.value.value === true,
             });
         };
-        const checkMulter = (node: TSESTree.CallExpression | TSESTree.NewExpression): void => {
+        const checkMulter = (call: CallNode): void => {
             const storage = getExpressionValue(
-                getOptionProperties(node.arguments[0], source).get('storage')?.value,
+                getOptionProperties(call.arguments[0], source).get('storage')?.value,
                 source,
             );
             const isDisk =
@@ -66,16 +67,16 @@ export const noUnsafeFileUploads = createRule<[], 'folder' | 'extension' | 'exte
                 storage.callee.type === AST_NODE_TYPES.MemberExpression &&
                 ASTUtils.getPropertyName(storage.callee) === 'diskStorage';
             if (isDisk && !getOptionProperties(storage.arguments[0], source).get('destination'))
-                report(node.callee, { hasFolder: false, keepsExtensions: false });
+                report(call.callee, { hasFolder: false, keepsExtensions: false });
         };
         return {
-            'CallExpression, NewExpression': function (node: TSESTree.CallExpression | TSESTree.NewExpression) {
+            'CallExpression, NewExpression': function (call: CallNode) {
                 const [module] =
-                    node.callee.type === AST_NODE_TYPES.Identifier
-                        ? (getQualifiedName(node.callee, source) ?? '').split('.')
+                    call.callee.type === AST_NODE_TYPES.Identifier
+                        ? (getQualifiedName(call.callee, source) ?? '').split('.')
                         : [];
-                if (module === FORMIDABLE_MODULE) checkFormidable(node);
-                else if (module === MULTER_MODULE) checkMulter(node);
+                if (module === FORMIDABLE_MODULE) checkFormidable(call);
+                else if (module === MULTER_MODULE) checkMulter(call);
             },
             AssignmentExpression(node) {
                 const assignment = findMemberAssignment(node, source);

@@ -19,8 +19,12 @@ function hasSideEffects(node: TSESTree.Node): boolean {
     return listChildren(node, EFFECT_CHILD_KEYS).some((child) => hasSideEffects(child));
 }
 
-function getSelector(node: TSESTree.Identifier, source: TSESLint.SourceCode, types: TypeReader): string | undefined {
-    const definition = ASTUtils.findVariable(source.getScope(node), node)?.defs.at(-1);
+function getSelector(
+    identifier: TSESTree.Identifier,
+    source: TSESLint.SourceCode,
+    types: TypeReader,
+): string | undefined {
+    const definition = ASTUtils.findVariable(source.getScope(identifier), identifier)?.defs.at(-1);
     const parameter = definition?.type === TSESLint.Scope.DefinitionType.Parameter ? definition.name : undefined;
     if (!ASTUtils.isIdentifier(parameter) || parameter.parent.type === AST_NODE_TYPES.Property) return undefined;
     const type = types.checker.getBaseTypeOfLiteralType(types.get(parameter));

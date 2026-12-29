@@ -1,5 +1,6 @@
 import { createRule } from '../../rule.ts';
 import type { AdminAccess } from '../../types/aws.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import { DECIMAL_RADIX } from '../../config/plugin.ts';
 import { getMemberRoot } from '../../language/syntax.ts';
 import { type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -76,36 +77,36 @@ function isOpenPeer(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node |
     return getLiteralValue(argument?.status === 'found' ? argument.node : undefined, source) === address;
 }
 
-function listOpenRanges(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): AdminAccess[] {
-    const [peer, port] = node.arguments;
+function listOpenRanges(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): AdminAccess[] {
+    const [peer, port] = call.arguments;
     const isOpen = peer !== undefined && isOpenPeer(source, peer) && isAdminPort(source, port);
     return isOpen ? [{ node: peer, messageId: 'openRange' }] : [];
 }
 
 function listDefaultPortAccess(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     name: string,
 ): AdminAccess[] {
-    const owner = getMemberRoot(node.callee);
+    const owner = getMemberRoot(call.callee);
     const isAny =
-        name === DEFAULT_PORT_ANYWHERE || (name === DEFAULT_PORT_FROM && isOpenPeer(source, node.arguments[0]));
+        name === DEFAULT_PORT_ANYWHERE || (name === DEFAULT_PORT_FROM && isOpenPeer(source, call.arguments[0]));
     const port = getCdkProperty(source, getCdkArgument(source, getCdkResult(source, owner), 0), 'defaultPort');
     const isConnections = getCdkResult(source, owner).node.type === AST_NODE_TYPES.NewExpression;
     return isAny && isConnections && port.status === 'found' && isAdminPort(source, port.node)
-        ? [{ node: node.callee, messageId: 'anyAddress' }]
+        ? [{ node: call.callee, messageId: 'anyAddress' }]
         : [];
 }
 
-function listAdminAccess(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): AdminAccess[] {
-    const name = getCdkName(source, node.callee) ?? '';
+function listAdminAccess(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): AdminAccess[] {
+    const name = getCdkName(source, call.callee) ?? '';
     const separator = name.lastIndexOf('.');
     const isConnection = CONNECTION_OWNERS.has(name.slice(0, separator));
     const method = name.slice(separator + 1);
-    if (name === INGRESS_RULE || (isConnection && method === ALLOW_FROM)) return listOpenRanges(source, node);
+    if (name === INGRESS_RULE || (isConnection && method === ALLOW_FROM)) return listOpenRanges(source, call);
     if (isConnection && method === ALLOW_FROM_ANY_IPV4)
-        return isAdminPort(source, node.arguments[0]) ? [{ node: node.callee, messageId: 'anyAddress' }] : [];
-    return listDefaultPortAccess(source, node, name);
+        return isAdminPort(source, call.arguments[0]) ? [{ node: call.callee, messageId: 'anyAddress' }] : [];
+    return listDefaultPortAccess(source, call, name);
 }
 
 function listOpenIngress(source: Readonly<TSESLint.SourceCode>, node: TSESTree.Node | undefined): AdminAccess[] {
@@ -154,13 +155,13 @@ export const awsOpenAdminPorts = createRule<[], 'openRange' | 'anyAddress'>({
     create(context) {
         const source = context.sourceCode;
         return {
-            'CallExpression, NewExpression': function (node: TSESTree.CallExpression | TSESTree.NewExpression) {
-                const name = getCdkName(source, node.callee);
+            'CallExpression, NewExpression': function (call: CallNode) {
+                const name = getCdkName(source, call.callee);
                 let found: AdminAccess[] = [];
-                if (node.type === AST_NODE_TYPES.CallExpression) found = listAdminAccess(source, node);
-                else if (name === SECURITY_GROUP) found = listGroupIngress(source, node);
+                if (call.type === AST_NODE_TYPES.CallExpression) found = listAdminAccess(source, call);
+                else if (name === SECURITY_GROUP) found = listGroupIngress(source, call);
                 else if (name === SECURITY_GROUP_INGRESS)
-                    found = listOpenIngress(source, node.arguments[CDK_PROPS_POSITION]);
+                    found = listOpenIngress(source, call.arguments[CDK_PROPS_POSITION]);
                 for (const access of found) context.report(access);
             },
         };

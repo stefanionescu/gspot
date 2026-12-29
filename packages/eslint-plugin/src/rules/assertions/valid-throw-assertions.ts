@@ -23,10 +23,10 @@ function getThrowExpect(
 }
 
 function getThrowAssertion(
-    node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
+    call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
     source: TSESLint.SourceCode,
 ): ThrowAssertion | undefined {
-    const { callee, parent } = node;
+    const { callee, parent } = call;
     const expect = getThrowExpect(callee, source);
     const received = expect?.arguments
         .slice(0, 1)
@@ -59,12 +59,12 @@ function isAsyncTest(node: TSESTree.Node, source: TSESLint.SourceCode): boolean 
 
 function getRejectionFix(
     assertion: ThrowAssertion,
-    node: TSESTree.CallExpression,
+    call: TSESTree.CallExpression,
     source: TSESLint.SourceCode,
 ): TSESLint.ReportSuggestionArray<'rejection'> {
     const received = source.getText(assertion.received);
-    const isStatement = node.parent.type === AST_NODE_TYPES.ExpressionStatement;
-    if (!isStatement || !isAsyncTest(node, source)) return [];
+    const isStatement = call.parent.type === AST_NODE_TYPES.ExpressionStatement;
+    if (!isStatement || !isAsyncTest(call, source)) return [];
     return [
         {
             messageId: 'rejection',
@@ -91,11 +91,11 @@ function getWrapFix(
 
 function checkThrowAssertion(
     context: Readonly<TSESLint.RuleContext<'async' | 'value' | 'rejection' | 'wrap', []>>,
-    node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
+    call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
     types: TypeReader | undefined,
 ): void {
     const source = context.sourceCode;
-    const assertion = getThrowAssertion(node, source);
+    const assertion = getThrowAssertion(call, source);
     if (assertion === undefined) return;
     const { received } = assertion;
     const isAsync =
@@ -104,7 +104,7 @@ function checkThrowAssertion(
         received.async &&
         !received.generator;
     if (isAsync)
-        context.report({ node: received, messageId: 'async', suggest: getRejectionFix(assertion, node, source) });
+        context.report({ node: received, messageId: 'async', suggest: getRejectionFix(assertion, call, source) });
     else if (types !== undefined && isNonCallable(types, received))
         context.report({
             node: received,
@@ -140,9 +140,9 @@ export const validThrowAssertions = createRule<[], 'async' | 'value' | 'rejectio
         const types = getTypes(context);
         return {
             'CallExpression[callee.type="MemberExpression"][callee.property.name=/^toThrow(?:Error)?$/]': (
-                node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
+                call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
             ) => {
-                checkThrowAssertion(context, node, types);
+                checkThrowAssertion(context, call, types);
             },
         };
     },

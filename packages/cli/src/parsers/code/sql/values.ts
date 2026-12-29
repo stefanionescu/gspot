@@ -1,6 +1,4 @@
 import { findValueAt } from '#cli/system/tables.ts';
-import { getBodySource } from '#cli/parsers/code/sql/bodies.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { Node, A_Expr, A_Const, FuncCall, A_Indirection } from '@pgsql/types';
 import { SQL_ESCAPES, SQL_FORMAT_FIELD, SQL_QUOTE_FUNCTIONS } from '#cli/config/parsers/sql.ts';
 import { walkSqlNodes, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
@@ -10,7 +8,6 @@ import type {
     SqlValue,
     SqlScalar,
     SqlOrigin,
-    CodeBlock,
     SqlSource,
     SqlValues,
     SqlCommand,
@@ -41,10 +38,10 @@ function getLiteralStart(text: string, start: number): number {
 function quoteSql(value: SqlCommand, quote: string): SqlCommand {
     const positions = [0];
     let text = quote;
-    for (let i = 0; i < value.text.length; i++) {
-        const character = value.text.charAt(i);
-        positions.push(i);
-        if (character === quote) positions.push(i);
+    for (let index = 0; index < value.text.length; index++) {
+        const character = value.text.charAt(index);
+        positions.push(index);
+        if (character === quote) positions.push(index);
         text += character === quote ? quote + quote : character;
     }
     return { text: text + quote, origin: (index) => value.origin(positions[index] ?? value.text.length) };
@@ -64,7 +61,7 @@ function getFormatValue(
 }
 
 function formatSql(call: FuncCall, source: SqlSource, values: SqlValues): SqlCommand | undefined {
-    const [pattern, ...args] = call.args ?? [];
+    const [pattern, ...callArguments] = call.args ?? [];
     const template = getSqlValue(pattern, source, values);
     if (template === undefined) return undefined;
     const pieces: SqlCommand[] = [];
@@ -81,7 +78,7 @@ function formatSql(call: FuncCall, source: SqlSource, values: SqlValues): SqlCom
         if (groups === undefined) return undefined;
         const { position, type } = groups;
         if (position !== undefined) next = Number(position) - 1;
-        const value = getSqlValue(args[next++], source, values);
+        const value = getSqlValue(callArguments[next++], source, values);
         const substitution = getFormatValue(value, type, field.origin);
         if (substitution === undefined) return undefined;
         pieces.push(substitution);
@@ -90,7 +87,7 @@ function formatSql(call: FuncCall, source: SqlSource, values: SqlValues): SqlCom
     return joinSql(pieces);
 }
 
-function getBuiltinName(call: FuncCall): string | undefined {
+function getBuiltInName(call: FuncCall): string | undefined {
     const [first, second, third] = listNodeFields(call.funcname, 'String').map(({ sval = '' }) => sval);
     if (third !== undefined) return undefined;
     if (second !== undefined && first !== 'pg_catalog') return undefined;
@@ -98,11 +95,10 @@ function getBuiltinName(call: FuncCall): string | undefined {
 }
 
 function getFunctionValue(call: FuncCall, source: SqlSource, values: SqlValues): SqlCommand | undefined {
-    const name = getBuiltinName(call);
+    const name = getBuiltInName(call);
     if (name === 'format') return formatSql(call, source, values);
     if (name === undefined || !SQL_QUOTE_FUNCTIONS.has(name)) return undefined;
-    const { args = [] } = call;
-    const value = getSqlValue(args[0], source, values);
+    const value = getSqlValue(call.args?.[0], source, values);
     return getFormatValue(value, name === 'quote_ident' ? 'I' : 'L', () => source.origin(source.offset(call.location)));
 }
 
@@ -227,20 +223,6 @@ export function decodeSqlLiteral(command: SqlCommand, start: number, text: strin
     return { text, origin: (at) => command.origin(offsets[at] ?? cursor) };
 }
 
-export function findSqlBody(source: SqlSource, statement: CodeBlock): SqlCommand | undefined {
-    const value = getBodySource(statement);
-    if (value === undefined) return undefined;
-    const options = statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options;
-    const option = listNodeFields(options, 'DefElem').find(({ defname }) => defname === 'as');
-    const start = source.offset(option?.location);
-    const tokens = listSqlTokens(source.text.slice(start, statement.end));
-    for (const token of tokens) {
-        if (token.kind === 'dollar' || token.kind === 'other')
-            return decodeSqlLiteral(source, start + token.start, value);
-    }
-    return undefined;
-}
-
 export function getArrayIndex(node: Node | undefined, values: SqlValues): number | undefined {
     if (node === undefined) return undefined;
     if ('A_Const' in node && node.A_Const.ival !== undefined) return node.A_Const.ival.ival ?? 0;
@@ -282,7 +264,7 @@ export function getExpressionOrigin(expression: Node | undefined, source: SqlSou
 export function getCommandParameter(expression: Node | undefined): string | undefined {
     if (expression === undefined || !('FuncCall' in expression)) return undefined;
     const call = expression.FuncCall;
-    if (getBuiltinName(call) !== 'format') return undefined;
+    if (getBuiltInName(call) !== 'format') return undefined;
     const text = findValueAt(call, ['args', 0, 'A_Const', 'sval', 'sval']);
     if (typeof text !== 'string' || text.match(SQL_FORMAT_FIELD)?.join('') !== '%s') return undefined;
     const name = findValueAt(call, ['args', 1, 'ColumnRef', 'fields', 0, 'String', 'sval']);

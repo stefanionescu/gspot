@@ -26,16 +26,16 @@ export const noNestedVitestMock = createRule<[], 'scope'>({
         if (selectFramework(context, ['vitest']) === undefined) return {};
         return {
             'CallExpression[optional=false][callee.type="MemberExpression"][callee.optional=false][callee.object.type="Identifier"][callee.property.name="mock"]':
-                function (node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression }) {
-                    const callee = getCalleeName(node.callee, context.sourceCode);
+                function (call: TSESTree.CallExpression & { callee: TSESTree.MemberExpression }) {
+                    const callee = getCalleeName(call.callee, context.sourceCode);
                     const isVitest =
                         callee !== undefined &&
                         VITEST_MOCK_RECEIVERS.has(callee.name) &&
                         (callee.module === undefined || isFrameworkModule(callee.module, ['vitest']));
                     const isTopLevel =
-                        node.parent.type === AST_NODE_TYPES.ExpressionStatement &&
-                        node.parent.parent.type === AST_NODE_TYPES.Program;
-                    if (isVitest && !isTopLevel) context.report({ node: node.callee, messageId: 'scope' });
+                        call.parent.type === AST_NODE_TYPES.ExpressionStatement &&
+                        call.parent.parent.type === AST_NODE_TYPES.Program;
+                    if (isVitest && !isTopLevel) context.report({ node: call.callee, messageId: 'scope' });
                 },
         };
     },

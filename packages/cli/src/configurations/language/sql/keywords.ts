@@ -11,7 +11,7 @@ import type { SqlText, LintQuery } from '#cli/types/parsers/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { applyEdits, getPosition } from '#cli/system/text/positions.ts';
 import type { CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 
 import {
@@ -111,7 +111,7 @@ export async function listFileEdits(text: string, cache: RunCache): Promise<Layo
     const edits = listCodeEdits(maskSqlTokens(text), 0);
     for (const statement of statements) {
         if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') continue;
-        const body = findFunctionBody(text, statement);
+        const body = findDollarBody(text, statement);
         if (body === undefined) continue;
         const maskedBody = maskSqlTokens(body.text);
         edits.push(...listCodeEdits(maskedBody, body.start));

@@ -1,14 +1,15 @@
+import type { CallNode } from '../types/plugin.ts';
 import { getStaticString } from './expressions.ts';
 import { REGEXP_CONSTRUCTOR } from '../config/regex.ts';
 import { type AST, parseRegExpLiteral } from '@eslint-community/regexpp';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 function getConstructorSource(
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     source: TSESLint.SourceCode,
 ): { pattern: string; flags: string } | undefined {
-    if (!ASTUtils.isIdentifier(node.callee) || node.callee.name !== REGEXP_CONSTRUCTOR) return undefined;
-    const [patternNode, flagsNode] = node.arguments;
+    if (!ASTUtils.isIdentifier(call.callee) || call.callee.name !== REGEXP_CONSTRUCTOR) return undefined;
+    const [patternNode, flagsNode] = call.arguments;
     const pattern = getStaticString(patternNode, source);
     const flags = flagsNode === undefined ? '' : getStaticString(flagsNode, source);
     return pattern === undefined || flags === undefined ? undefined : { pattern, flags };

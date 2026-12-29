@@ -11,15 +11,15 @@ import {
     PLPGSQL_TOP_STATEMENTS,
 } from '#tests/config/parsers/code/sql.ts';
 
-async function readFunction(text: string): Promise<SqlStatement<'CreateFunctionStmt'>> {
+async function parseFunction(text: string): Promise<SqlStatement<'CreateFunctionStmt'>> {
     const { statements } = await parseSqlFile(text, openRunCache(process.cwd()));
     const [statement] = statements;
     if (statement?.kind !== 'CreateFunctionStmt') throw new Error('The sample holds no function.');
     return statement;
 }
 
-async function readSampleFunction(): Promise<PlpgsqlFunction> {
-    const statement = await readFunction(PLPGSQL_FUNCTION_SQL);
+async function parseSampleFunction(): Promise<PlpgsqlFunction> {
+    const statement = await parseFunction(PLPGSQL_FUNCTION_SQL);
     const text = PLPGSQL_FUNCTION_SQL.slice(statement.start, statement.end);
     const parsed = await parsePlpgsql(text, openRunCache(process.cwd()));
     if (parsed === undefined) throw new Error('The sample function does not parse.');
@@ -27,7 +27,7 @@ async function readSampleFunction(): Promise<PlpgsqlFunction> {
 }
 
 test('a PL/pgSQL function lists its declared variables and its top statements', async () => {
-    const parsed = await readSampleFunction();
+    const parsed = await parseSampleFunction();
     expect(parsed.variables).toStrictEqual([...PLPGSQL_VARIABLES]);
     expect(parsed.body.map(({ kind }) => kind)).toStrictEqual([...PLPGSQL_TOP_STATEMENTS]);
     const statements = walkStatements(parsed.body).toArray();
@@ -36,7 +36,7 @@ test('a PL/pgSQL function lists its declared variables and its top statements', 
 });
 
 test('a PL/pgSQL function lists its names, its generic records, and each expression with its mode and line', async () => {
-    const parsed = await readSampleFunction();
+    const parsed = await parseSampleFunction();
     expect(new Set(parsed.names)).toStrictEqual(
         new Set(['p_order_id', 'p_note', 'found', 'c_limit', 'v_total', 'v_id', 'r', 'sqlstate', 'sqlerrm']),
     );
@@ -48,7 +48,7 @@ test('a PL/pgSQL function lists its names, its generic records, and each express
 });
 
 test('an exception block lists the conditions and statements of each catch', async () => {
-    const parsed = await readSampleFunction();
+    const parsed = await parseSampleFunction();
     const catches = parsed.body.at(-1)?.catches ?? [];
     expect(
         catches.map(({ conditions, statements }) => ({
@@ -59,7 +59,7 @@ test('an exception block lists the conditions and statements of each catch', asy
 });
 
 test('a body that Postgres would refuse gives no function', async () => {
-    const statement = await readFunction(UNDECLARED_LOOP_SQL);
+    const statement = await parseFunction(UNDECLARED_LOOP_SQL);
     const cache = openRunCache(process.cwd());
     expect(await parsePlpgsql(UNDECLARED_LOOP_SQL.slice(statement.start, statement.end), cache)).toBeUndefined();
 });

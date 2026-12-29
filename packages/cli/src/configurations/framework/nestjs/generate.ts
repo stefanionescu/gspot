@@ -36,7 +36,9 @@ export const NESTJS_BLOCK_BUILDERS: Readonly<Record<string, EslintBlockBuilder>>
                 calls: [
                     {
                         name: 'addPlugins',
-                        args: [{ plugins: [{ package: '@darraghor/eslint-plugin-nestjs-typed', path: 'plugin' }] }],
+                        arguments: [
+                            { plugins: [{ package: '@darraghor/eslint-plugin-nestjs-typed', path: 'plugin' }] },
+                        ],
                     },
                 ],
                 presets: [

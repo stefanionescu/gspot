@@ -62,7 +62,7 @@ export type RoutineQuery = { command: SqlCommand; procedural?: PlpgsqlQuery | un
 export type SqlTarget = {
     kind: SqlKind;
     name: string;
-    args?: SqlArgument[] | undefined;
+    arguments?: SqlArgument[] | undefined;
     exact?: boolean | undefined;
     qualified?: boolean | undefined;
 };
@@ -109,7 +109,7 @@ export type RowTrigger = {
     routine: number;
     origin: SqlOrigin;
     fields: SqlNodeFields['CreateTrigStmt'];
-    args: SqlCommand[];
+    arguments: SqlCommand[];
     transitions: ReadonlyMap<string, string>;
 };
 export type ForeignAction = {
@@ -131,7 +131,7 @@ export type DependencyState = {
     actions: ForeignAction[];
     deferred: Map<string, boolean>;
     pending: Set<number>;
-    invoked: Set<number>;
+    runtimeRoutines: Set<number>;
     jobs: Map<string, { origin: SqlOrigin; step: number; name: string | undefined }>;
     role: DatabaseRole;
     search: string[] | null;

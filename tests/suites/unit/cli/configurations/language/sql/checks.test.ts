@@ -25,7 +25,7 @@ import {
     SQLFLUFF_CAST_SECTION,
     SQLFLUFF_MISREAD_CASES,
     SQLFLUFF_STYLE_SECTIONS,
-    FILLING_QUERIES_FUNCTION,
+    POSITIONAL_QUERIES_FUNCTION,
 } from '#tests/config/configurations/language/sql/sqlfluff.ts';
 
 /**
@@ -125,7 +125,7 @@ test('sql/sqlfluff drops LT01 on the gap of an INTO target and keeps it elsewher
 
 test('sql/sqlfluff drops column rules in the select list of a query that fills variables', async () => {
     await using sandbox = await createGitSandbox({});
-    await writeSqlProject(sandbox.path, 'postgres', FILLING_QUERIES_FUNCTION);
+    await writeSqlProject(sandbox.path, 'postgres', POSITIONAL_QUERIES_FUNCTION);
     const { findings } = await runFakeSqlfluff(sandbox.path, [
         { code: 'AM04', line: 7, column: 14 },
         { code: 'AL03', line: 8, column: 12 },

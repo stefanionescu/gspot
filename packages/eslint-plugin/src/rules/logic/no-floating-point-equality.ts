@@ -46,8 +46,8 @@ function isFractionDivision(node: TSESTree.BinaryExpression): boolean {
     return isLeftInteger === true && isQuotientInteger === false;
 }
 
-function isFloatingConstant(node: TSESTree.Identifier, source: TSESLint.SourceCode, seen: Set<unknown>): boolean {
-    const variable = ASTUtils.findVariable(source.getScope(node), node);
+function isFloatingConstant(identifier: TSESTree.Identifier, source: TSESLint.SourceCode, seen: Set<unknown>): boolean {
+    const variable = ASTUtils.findVariable(source.getScope(identifier), identifier);
     if (variable === null || seen.has(variable)) return false;
     seen.add(variable);
     const declarator = variable.defs[0]?.node;

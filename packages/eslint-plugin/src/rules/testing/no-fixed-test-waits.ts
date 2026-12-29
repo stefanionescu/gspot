@@ -13,8 +13,8 @@ function isNumericDelay(node: TSESTree.Node | undefined, source: TSESLint.Source
     return value?.type === AST_NODE_TYPES.Literal && typeof value.value === 'number';
 }
 
-function isFixedWait(node: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
-    const { callee } = node;
+function isFixedWait(call: TSESTree.CallExpression, source: TSESLint.SourceCode): boolean {
+    const { callee } = call;
     if (
         callee.type !== AST_NODE_TYPES.MemberExpression ||
         callee.computed ||
@@ -26,7 +26,7 @@ function isFixedWait(node: TSESTree.CallExpression, source: TSESLint.SourceCode)
     return (
         callee.property.name === 'wait' &&
         isCypressChain(callee.object, source) &&
-        isNumericDelay(node.arguments[0], source)
+        isNumericDelay(call.arguments[0], source)
     );
 }
 

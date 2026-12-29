@@ -4,7 +4,7 @@ import { listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import type { CodeBlock, SqlStatement } from '#cli/types/parsers/sql.ts';
 import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { maskSqlTokens, listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql/tokens.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
@@ -107,7 +107,7 @@ or PL/pgSQL body holds SQL, so a body in another language, such as PL/v8, holds 
 */
 async function listBodyLists(text: string, statement: CodeBlock, cache: RunCache): Promise<SqlList[]> {
     const language = getFunctionLanguage(statement);
-    const body = language === 'sql' || language === 'plpgsql' ? findFunctionBody(text, statement) : undefined;
+    const body = language === 'sql' || language === 'plpgsql' ? findDollarBody(text, statement) : undefined;
     if (body === undefined) return [];
     const statements = await listBodyStatements(text, statement, body, cache);
     return [

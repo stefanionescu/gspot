@@ -1,4 +1,5 @@
 import { createRule } from '../../rule.ts';
+import type { CallNode } from '../../types/plugin.ts';
 import { getQualifiedName } from '../../language/modules.ts';
 import type { ClearTextReport, ClearTextListener } from '../../types/security.ts';
 import { getCdkName, listCdkIssues, listCdkTableIssues } from '../../libraries/aws.ts';
@@ -71,62 +72,59 @@ function isSecureOption(
     return key === 'port' ? value.value === SECURE_MAIL_PORT : value.value !== false;
 }
 
-function isClearTextMail(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): boolean {
-    const options = getExpressionValue(node.arguments[0], source);
+function isClearTextMail(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): boolean {
+    const options = getExpressionValue(call.arguments[0], source);
     return (
         options?.type === AST_NODE_TYPES.ObjectExpression &&
         MAIL_SECURE_OPTIONS.every((key) => !isSecureOption(source, options, key))
     );
 }
 
-function isClearTextFtp(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): boolean {
-    const { callee } = node;
+function isClearTextFtp(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): boolean {
+    const { callee } = call;
     const isConnect = callee.type === AST_NODE_TYPES.MemberExpression && ASTUtils.getPropertyName(callee) === 'connect';
     const client = isConnect ? getExpressionValue(callee.object, source) : undefined;
     const isFtp =
         client?.type === AST_NODE_TYPES.NewExpression && getQualifiedName(client.callee, source) === FTP_MODULE;
-    const option = getOptionProperties(node.arguments[0], source).get('secure');
+    const option = getOptionProperties(call.arguments[0], source).get('secure');
     return isFtp && option?.value.type === AST_NODE_TYPES.Literal && option.value.value === false;
 }
 
 function findClearTextListener(
     source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
+    call: CallNode,
     listener: ClearTextListener,
 ): TSESTree.Node | undefined {
     const { position, protocols, omission } = listener;
-    const [protocol] = listCdkIssues(source, node, {
+    const [protocol] = listCdkIssues(source, call, {
         path: ['protocol'],
         required: false,
         position,
         invalidNames: protocols,
     });
     if (protocol) return protocol.node;
-    const [omitted] = listCdkIssues(source, node, { path: ['protocol'], required: true, position });
-    return omitted ? listCdkIssues(source, node, { ...omission, position })[0]?.node : undefined;
+    const [omitted] = listCdkIssues(source, call, { path: ['protocol'], required: true, position });
+    return omitted ? listCdkIssues(source, call, { ...omission, position })[0]?.node : undefined;
 }
 
-function findListener(
-    source: Readonly<TSESLint.SourceCode>,
-    node: TSESTree.CallExpression | TSESTree.NewExpression,
-): TSESTree.Node | undefined {
-    const name = getCdkName(source, node.callee) ?? '';
+function findListener(source: Readonly<TSESLint.SourceCode>, call: CallNode): TSESTree.Node | undefined {
+    const name = getCdkName(source, call.callee) ?? '';
     const listeners: Readonly<Record<string, ClearTextListener>> = CLEAR_TEXT_LISTENERS;
     const listener = Object.hasOwn(listeners, name) ? listeners[name] : undefined;
-    const kind = node.type === AST_NODE_TYPES.NewExpression ? 'construct' : 'call';
-    return listener?.kind === kind && node.arguments.every(({ type }) => type !== AST_NODE_TYPES.SpreadElement)
-        ? findClearTextListener(source, node, listener)
+    const kind = call.type === AST_NODE_TYPES.NewExpression ? 'construct' : 'call';
+    return listener?.kind === kind && call.arguments.every(({ type }) => type !== AST_NODE_TYPES.SpreadElement)
+        ? findClearTextListener(source, call, listener)
         : undefined;
 }
 
-function listCallIssues(source: Readonly<TSESLint.SourceCode>, node: TSESTree.CallExpression): ClearTextReport[] {
-    const isMail = getQualifiedName(node, source) === MAIL_TRANSPORT && isClearTextMail(source, node);
-    const listener = findListener(source, node);
-    const issues = listCdkTableIssues(source, node, CLEAR_TEXT_CALL_CHECKS).map(({ node: target }) => target);
+function listCallIssues(source: Readonly<TSESLint.SourceCode>, call: TSESTree.CallExpression): ClearTextReport[] {
+    const isMail = getQualifiedName(call, source) === MAIL_TRANSPORT && isClearTextMail(source, call);
+    const listener = findListener(source, call);
+    const issues = listCdkTableIssues(source, call, CLEAR_TEXT_CALL_CHECKS).map(({ node: target }) => target);
     const targets = listener === undefined ? issues : [...issues, listener];
     return [
-        ...(isMail ? listProtocolReports(node.callee, 'http') : []),
-        ...(isClearTextFtp(source, node) ? listProtocolReports(node.callee, 'ftp') : []),
+        ...(isMail ? listProtocolReports(call.callee, 'http') : []),
+        ...(isClearTextFtp(source, call) ? listProtocolReports(call.callee, 'ftp') : []),
         ...targets.map((target): ClearTextReport => ({ node: target, messageId: 'noTls' })),
     ];
 }
@@ -173,8 +171,8 @@ export const noClearTextProtocols = createRule<[], 'clearText' | 'transitEncrypt
                 const found = listProtocolReports(node.source, 'telnet');
                 for (const report of found) context.report(report);
             },
-            [TELNET_REQUIRE](node: TSESTree.CallExpression) {
-                const found = listProtocolReports(node.arguments[0], 'telnet');
+            [TELNET_REQUIRE](call: TSESTree.CallExpression) {
+                const found = listProtocolReports(call.arguments[0], 'telnet');
                 for (const report of found) context.report(report);
             },
             CallExpression(node) {

@@ -9,7 +9,7 @@ import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql/statements.t
 import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
 import type { Migration, FunctionBody } from '#cli/types/configurations/postgres/schema.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { findStandardBody, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import { findDollarBody, findStandardBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 
 import {
     readParsedMigrations,
@@ -36,7 +36,7 @@ async function listBodies(session: Session, migrations: Migration[]): Promise<Fu
     return Promise.all(
         defined.map(async ({ migration, statement, ...state }) => {
             const standard = findStandardBody(migration, statement);
-            const body = standard ?? findFunctionBody(migration.text, statement);
+            const body = standard ?? findDollarBody(migration.text, statement);
             const language = getFunctionLanguage(statement);
             const text = migration.text.slice(statement.start, statement.end);
             return {

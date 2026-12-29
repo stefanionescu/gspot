@@ -1,7 +1,7 @@
 import { createRule } from '../../rule.ts';
 import { getTypes } from '../../language/checker.ts';
 import { getMemberRoot } from '../../language/syntax.ts';
-import { readAssertion } from '../../libraries/assertions.ts';
+import { getAssertion } from '../../libraries/assertions.ts';
 import type { TypeReader, CheckedType } from '../../types/plugin.ts';
 import { OPEN_CATEGORIES, TYPE_CATEGORIES } from '../../config/assertions/matchers.ts';
 import { ASTUtils, type TSESLint, type TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -87,7 +87,7 @@ export const noMismatchedAssertionTypes = createRule<[], 'incompatible'>({
                     if (variable !== null) patched.add(variable);
                 },
             CallExpression(node) {
-                const assertion = readAssertion(node, context);
+                const assertion = getAssertion(node, context);
                 if (assertion?.kind !== 'comparison' || assertion.comparison === 'loose') return;
                 const { received, expected } = assertion;
                 const isChecked = [received, expected].every((side) => isStable(side, types, patched, source));

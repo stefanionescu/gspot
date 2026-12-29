@@ -44,11 +44,11 @@ export const noWeakKeys = createRule<[], 'shortKey' | 'weakCurve'>({
                 context.report({ node: curve.property, messageId: 'weakCurve', data: { curve: name } });
         };
         return {
-            [KEY_PAIR_SELECTOR](node: TSESTree.CallExpression) {
-                const [algorithmArgument, optionsArgument] = node.arguments;
+            [KEY_PAIR_SELECTOR](call: TSESTree.CallExpression) {
+                const [algorithmArgument, optionsArgument] = call.arguments;
                 const options = getExpressionValue(optionsArgument, source);
                 if (algorithmArgument === undefined || options?.type !== AST_NODE_TYPES.ObjectExpression) return;
-                const algorithm = ASTUtils.getStaticValue(algorithmArgument, source.getScope(node))?.value;
+                const algorithm = ASTUtils.getStaticValue(algorithmArgument, source.getScope(call))?.value;
                 if (algorithm === 'ec') checkCurve(options);
                 else if (algorithm === 'rsa' || algorithm === 'dsa') checkLengths(algorithm, options);
             },

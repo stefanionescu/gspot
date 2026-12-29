@@ -49,9 +49,9 @@ export function listFunctionAncestors(node: TSESTree.Node, source: TSESLint.Sour
 List the values that a function returns: the body of an arrow function without a block, or the argument of each
 `return` statement outside a nested function.
 */
-export function listReturnedValues(fn: FunctionNode, source: TSESLint.SourceCode): TSESTree.Expression[] {
-    if (fn.body.type !== AST_NODE_TYPES.BlockStatement) return [fn.body];
-    return listBodyNodes(fn.body, source).flatMap((node) =>
-        node.type === AST_NODE_TYPES.ReturnStatement && node.argument !== null ? [node.argument] : [],
+export function listReturnedValues(node: FunctionNode, source: TSESLint.SourceCode): TSESTree.Expression[] {
+    if (node.body.type !== AST_NODE_TYPES.BlockStatement) return [node.body];
+    return listBodyNodes(node.body, source).flatMap((statement) =>
+        statement.type === AST_NODE_TYPES.ReturnStatement && statement.argument !== null ? [statement.argument] : [],
     );
 }
