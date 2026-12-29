@@ -43,7 +43,8 @@ resources.use(
         GITHUB_ACTIONS: undefined,
         MISE_STATE_DIR: join(TEST_RUN_FOLDER, MISE_STATE_FOLDER),
         MISE_CACHE_DIR: join(TEST_RUN_FOLDER, 'mise-cache'),
-        BUN_INSTALL_CACHE_DIR: join(TEST_RUN_FOLDER, 'bun-cache'),
+        // On Windows, parallel Bun installs can race when moving a package into the same cache.
+        BUN_INSTALL_CACHE_DIR: join(work.path, 'bun-cache'),
         NPM_CONFIG_USERCONFIG: registry.npmrc,
         npm_config_cache: join(work.path, 'npm-cache'),
         PATH: [
