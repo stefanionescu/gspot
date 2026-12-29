@@ -7,13 +7,15 @@ import {
     HOOK_SQL,
     AUTH_HOOK,
     HOOK_FILE,
-    HOOK_CALL,
+    HOOK_GRANT,
+    HOOK_OWNER,
     HOOK_USAGE,
     HOOK_REVOKE,
     HOOK_DEFAULTS,
     HOOK_MIGRATION,
     TOKEN_FUNCTION,
     HOOK_SIGNATURES,
+    HOOK_SCHEMA_GRANT,
 } from '#tests/config/configurations/platform/supabase.ts';
 
 async function checkHook(sql: string, project: string | null = AUTH_HOOK) {
@@ -39,7 +41,7 @@ test('a hook sees grants on its own overload and the final names, including a ro
     expect(await checkHook(rolledBack)).toStrictEqual([]);
     const replaced = TOKEN_FUNCTION.replace('CREATE', 'CREATE OR REPLACE');
     expect(await checkHook(`${HOOK_SQL}\n${replaced}`)).toStrictEqual([]);
-    const other = `${HOOK_SQL}\n${HOOK_REVOKE}\n${HOOK_SIGNATURES[1]}\n${HOOK_CALL.replace('jsonb', 'text')}`;
+    const other = `${HOOK_SQL}\n${HOOK_REVOKE}\n${HOOK_SIGNATURES[1]}\n${HOOK_GRANT.replace('jsonb', 'text')}`;
     const findings = await checkHook(other);
     expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('EXECUTE');
@@ -58,7 +60,31 @@ DROP FUNCTION accounts.set_token_role(jsonb);
 ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ${TOKEN_FUNCTION}`;
     expect(await checkHook(recreated)).toMatchObject([{ rule: 'hook-access', line: 3 }]);
-    expect(await checkHook(`${recreated}\n${HOOK_CALL}`)).toStrictEqual([]);
+    expect(await checkHook(`${recreated}\n${HOOK_GRANT}`)).toStrictEqual([]);
+});
+
+test('a schema grant applies to existing routines of the selected kind and schema', async () => {
+    const sql = HOOK_SQL.replace(HOOK_GRANT, '');
+    expect(await checkHook(`${sql}\n${HOOK_SCHEMA_GRANT}`)).toStrictEqual([]);
+    for (const grant of [
+        HOOK_SCHEMA_GRANT.replace('ROUTINES', 'PROCEDURES'),
+        HOOK_SCHEMA_GRANT.replace('accounts', 'public'),
+    ]) {
+        const findings = await checkHook(`${sql}\n${grant}`);
+        expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+        expect(findings[0]!.message).toContain('EXECUTE');
+    }
+    const revoke = HOOK_SCHEMA_GRANT.replace('GRANT', 'REVOKE').replace(' TO ', ' FROM ');
+    expect(await checkHook(`${HOOK_SQL}\n${revoke}`)).toMatchObject([{ rule: 'hook-access', line: 3 }]);
+});
+
+test('the current owner can run the hook until ownership changes or the schema drops', async () => {
+    const owned = HOOK_SQL.replace(HOOK_GRANT, () => HOOK_OWNER);
+    expect(await checkHook(owned)).toStrictEqual([]);
+    const transfer = HOOK_OWNER.replace('supabase_auth_admin', 'postgres');
+    expect(await checkHook(`${owned}\n${transfer}`)).toMatchObject([{ rule: 'hook-access', line: 3 }]);
+    const recreated = `${owned}\nDROP SCHEMA accounts CASCADE; CREATE SCHEMA accounts; ${HOOK_USAGE}`;
+    expect(await checkHook(recreated)).toMatchObject([{ rule: 'hook-target', line: 3 }]);
 });
 
 test('a creator default for an unrelated role does not grant the hook access', async () => {
@@ -115,7 +141,7 @@ test('a project-only change runs the hook check and a sibling grant cannot make 
                 level: 'all',
                 scopes: [{ path: 'other', configurations }],
             }),
-            [HOOK_MIGRATION]: HOOK_SQL.replace(HOOK_CALL, ''),
+            [HOOK_MIGRATION]: HOOK_SQL.replace(HOOK_GRANT, ''),
             [HOOK_FILE]: AUTH_HOOK,
             [`other/${HOOK_MIGRATION}`]: HOOK_SQL,
             [`other/${HOOK_FILE}`]: AUTH_HOOK,

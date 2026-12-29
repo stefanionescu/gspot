@@ -170,13 +170,15 @@ public=false`;
 export const TOKEN_FUNCTION =
     'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS jsonb LANGUAGE sql RETURN event;';
 export const HOOK_USAGE = 'GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;';
-export const HOOK_CALL = 'GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;';
+export const HOOK_GRANT = 'GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;';
+export const HOOK_OWNER = 'ALTER FUNCTION accounts.set_token_role(jsonb) OWNER TO supabase_auth_admin;';
 export const HOOK_REVOKE = 'REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM supabase_auth_admin;';
+export const HOOK_SCHEMA_GRANT = 'GRANT EXECUTE ON ALL ROUTINES IN SCHEMA accounts TO supabase_auth_admin;';
 export const HOOK_SQL = `CREATE SCHEMA accounts;
 ${TOKEN_FUNCTION}
 REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
 ${HOOK_USAGE}
-${HOOK_CALL}`;
+${HOOK_GRANT}`;
 export const HOOK_SIGNATURES = [
     'CREATE PROCEDURE accounts.set_token_role(event jsonb) LANGUAGE sql AS $$ SELECT event $$;',
     'CREATE FUNCTION accounts.set_token_role(event text) RETURNS jsonb LANGUAGE sql RETURN to_jsonb(event);',
