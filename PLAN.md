@@ -1,8 +1,9 @@
 # Check PostgreSQL dependencies in execution order
 
-**Status.** Plan for Gspot CLI 0.5.0. Implementation, new tests, packaging, publication, and changes
-to the backend remain pending. The [CLI manifest](packages/cli/package.json) already says 0.5.0.
-This work changes no ESLint rule, plugin version, SQLFluff setting, or command flag.
+**Gspot CLI 0.5.0** includes the three dependency checks, their settings, the [SQL guide](docs/src/content/docs/docs/sql.mdx),
+and the tests in section 14. The [CLI manifest](packages/cli/package.json) sets the version.
+Release, publication, and backend adoption are separate decisions.
+The naming changes preserve the behavior of ESLint rules, SQLFluff settings, and command flags.
 
 Find the first use of an object that does not exist yet. A reset can pass when a stored query first runs
 once the last migration finishes. Check the statement that introduces the dependency, including inside a file.
@@ -34,14 +35,11 @@ and `structure/function-order` separate. Their exceptions grant no permission to
 
 The numbered sections below match `DEP-01` through `DEP-14` in the local `plan` folder.
 Open `index.html` there for the change order, callable signatures, state transitions, diagrams, and acceptance cases.
-The source inventory describes measured code. Planned records describe the target. The root plan stands alone.
+The [source index](NOMENCLATURE.md#source-index) lists the files, types, functions, and parameters in this revision.
 
-Start with section 1. Build sections 2 and 3 alongside the parser in section 6.
-Use both inputs for sections 4 and 5. Then add the registrations in sections 7 and 8 and the trigger bindings in section 9.
-
-Read the [test audit](#test-audit-before-implementation) before editing code.
-Strengthen the existing tests first. Write each new test with the behavior it verifies.
-Complete sections 10 through 13 before the full verification in section 14.
+Sections 1 to 3 define the inputs. Sections 4 to 6 describe the replay, lookup, and SQL parser.
+Sections 7 to 11 cover jobs, hooks, triggers, cycles, and test runs.
+Sections 12 to 14 describe the output, source files, [test audit](#test-audit-before-implementation), and verification commands.
 
 ## 1. Define the checks and settings
 
@@ -310,7 +308,7 @@ and [report exits](packages/cli/src/engine/run/report.ts). Keep the public JSON 
 | Broken         | `invalid-field`, `invalid-include`, `include-cycle`, `dependency-cycle`    | Identify the binding, include chain, or shortest executable path.                    |
 | Needs evidence | `needs-evidence`                                                           | Name the unresolved expression or condition and the focused test that can settle it. |
 
-The proposed review rule is a finding at level `all`. It requests evidence without claiming a proven defect.
+The `needs-evidence` rule reports a finding at level `all`. It requests evidence without claiming a proven defect.
 An unaddressed finding returns 1. A clean completed run returns 0. Preserve existing errors, cancellation,
 and skipped states. Never turn uncertainty into an automatic exception.
 
@@ -323,9 +321,7 @@ Sort by source order. Report all independent missing references. Avoid cascading
 
 ## 13. Connect the checks and document them
 
-Use `apply_patch` from the Gspot root for the additions and edits in sections 1 through 14.
-Perform the two moves in section 6 before changing their callers. Keep each step beside its caller.
-No new command, dependency, generated configuration, or workflow belongs to this change.
+The checks use the existing commands, dependencies, and workflows. The source files below own each step.
 
 | Folder                                                                                   | Target files                                                                    | Responsibility                                                                          |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -350,8 +346,7 @@ Derive setting and project file types from their schemas. Keep the PostgreSQL la
 3. Verify [the CLI reference](packages/cli/src/reference.ts), settings schema, `list`, and `explain`.
    Update the [SQL guide](docs/src/content/docs/docs/sql.mdx) and [integration examples](docs/src/config/integration/pages.ts).
    Keep generated references driven by manifests and schemas. Use the existing pages and sidebar.
-4. Read the check count from the generated catalog. Adding three checks brings the current 163 to 166
-   if nothing else changes. Keep generated pages out of the source tree.
+4. Read the check count from the generated reference. Keep generated pages out of the source tree.
 5. Explain how to fix a late call in a new migration without moving applied history. Show a same file failure,
    a hook grant, an ordered test run, and one runtime case that needs evidence.
 
@@ -378,7 +373,7 @@ The remaining files supply fixtures, setup, types, schemas, and tool inputs.
 The `tests/` tree is identical at `0614febb75` and `a916d4fa41`.
 The earlier run executed 6,356 cases and skipped ten. It included 372 passing integration cases
 and five passing end-to-end cases. A fresh unit run at `a916d4fa41` passed 5,979 cases, skipped seven, and failed none.
-The three proposed checks still need implementation and verification.
+These results describe the baseline before the dependency checks and test repairs.
 
 The review compared inputs and assertions, traced shared helpers, and tested specific faults in a disposable checkout.
 The counts below refer only to the selected tests. The local plan has the evidence under **Test audit**
@@ -431,7 +426,7 @@ Keep unrelated test cleanup separate from changes to the CLI.
     Require PostgreSQL under Databases and Supabase under Platforms.
     Run a documented failure and repair in [the examples audit](docs/scripts/examples.ts).
 
-### Tests for the proposed checks
+### Tests for the dependency checks
 
 Mirror the new parser and check files in [unit tests](tests/suites/unit/cli/).
 Exercise registered checks with `runSandboxCheck`. Use `runSandboxChecks` for multiple results, notes,
@@ -486,6 +481,18 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 4. Keep the [refusal](tests/suites/unit/cli/commands/check/refusals.test.ts) for `--staged --fix` at exit 2.
    Separately run `check --fix --only postgres/migration-dependencies --json` in the working tree.
    Repeat for each other ID. A broken input must still fail. Require zero fixes and unchanged files.
+
+### Local results for 0.5.0
+
+On macOS, 6,124 unit tests, 378 integration tests, and ten end-to-end tests passed.
+Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
+The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
+
+In a copy of the backend, the check found all 27 migration pairs in the audit.
+The ordinary and committed runs each found all 49 forward calls in the test suite.
+These counts cover the audited pairs. The checks report additional trigger bindings and flag references
+they cannot prove from source. Four deliberate breaks in a separate copy each produced a finding at the use.
+The comparison ran no SQL and changed no backend files.
 
 ### Verification commands
 
