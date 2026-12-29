@@ -1,4 +1,9 @@
 // explain lint rules
+export const RULE_OPTIONS = [
+    ['gspot/no-trivial-files', 'gspot set structure.reexports <value> or gspot set limits.max_index_exports <value>'],
+    ['max-params', 'gspot set limits.max_function_parameters <value>'],
+    ['no-param-reassign', `gspot set tools.eslint.rules '{ "no-param-reassign" = [<options>] }'`],
+] as const;
 export const RULE_PACKAGES = {
     eslint: 'eslint/use-at-your-own-risk',
     'eslint-plugin-n': 'eslint-plugin-n',

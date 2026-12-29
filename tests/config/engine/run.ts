@@ -193,6 +193,45 @@ export const CHILD_SCOPE_SETTINGS = {
         { path: 'web', configurations: [] },
     ],
 } as const;
+const CLEANUP_SCRIPT = '#!/usr/bin/env bash\nrm -rf "$target"\n';
+export const SCOPE_IGNORE_CASE = {
+    ignore: [
+        {
+            check: 'bash/safety',
+            rule: 'recursive-remove',
+            paths: ['root.sh'],
+            reason: 'The root script owns process cleanup.',
+        },
+        {
+            check: 'bash/safety',
+            rule: 'recursive-remove',
+            paths: ['app/cleanup.sh'],
+            reason: 'The application script owns process cleanup.',
+        },
+    ],
+    files: {
+        'root.sh': CLEANUP_SCRIPT,
+        'app/cleanup.sh': CLEANUP_SCRIPT,
+        'app/child/cleanup.sh': CLEANUP_SCRIPT,
+        'sibling/cleanup.sh': CLEANUP_SCRIPT,
+    },
+    checks: [
+        { check: 'bash/safety', scope: '', status: 'passed', findings: [] },
+        { check: 'bash/safety', scope: 'app', status: 'passed', findings: [] },
+        {
+            check: 'bash/safety',
+            scope: 'app/child',
+            status: 'failed',
+            findings: [{ file: 'app/child/cleanup.sh', rule: 'recursive-remove' }],
+        },
+        {
+            check: 'bash/safety',
+            scope: 'sibling',
+            status: 'failed',
+            findings: [{ file: 'sibling/cleanup.sh', rule: 'recursive-remove' }],
+        },
+    ],
+} as const;
 
 // tool findings
 export const BANNER_FINDING = { check: BASE_CHECK.id, file: '', message: 'Banner', fixable: false };

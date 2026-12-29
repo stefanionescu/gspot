@@ -30,13 +30,33 @@ export const REACT_COMPONENT_SOURCE = [
     'export const names = [user_name, bad_account];',
     '',
 ] as const;
-export const TEST_FILE_FINDINGS = [
-    { file: 'Sources/ServiceTests.swift', rule: 'banned-word' },
-    { file: 'Tests/Service.swift', rule: 'banned-word' },
-    { file: '__tests__/default.js', rule: 'banned-word' },
-    { file: 'apps/api/verification/entry.js', rule: 'banned-word' },
-    { file: 'apps/web/qa/entry.js', rule: 'banned-word' },
-] as const;
+export const TEST_FILE_EXEMPTIONS = {
+    files: {
+        'gspot.toml': `level = "all"
+configurations = ["javascript", "swift", "naming"]
+test_files = ["qa/**"]
+[[scope]]
+path = "apps/web"
+test_files = ["verification/**"]
+[[scope]]
+path = "apps/api"
+`,
+        'qa/entry.js': 'export const testcaseCount = 1;\n',
+        '__tests__/default.js': 'export const testcaseCount = 1;\n',
+        'Tests/Service.swift': 'let testcaseCount = 1\n',
+        'Sources/ServiceTests.swift': 'let testcaseCount = 1\n',
+        'apps/web/verification/entry.js': 'export const testcaseCount = 1;\n',
+        'apps/web/qa/entry.js': 'export const testcaseCount = 1;\n',
+        'apps/api/verification/entry.js': 'export const testcaseCount = 1;\n',
+    },
+    findings: [
+        { file: 'Sources/ServiceTests.swift', line: 1, rule: 'banned-word' },
+        { file: 'Tests/Service.swift', line: 1, rule: 'banned-word' },
+        { file: '__tests__/default.js', line: 1, rule: 'banned-word' },
+        { file: 'apps/api/verification/entry.js', line: 1, rule: 'banned-word' },
+        { file: 'apps/web/qa/entry.js', line: 1, rule: 'banned-word' },
+    ],
+} as const;
 
 // naming source names
 export const BASH_SOURCE_NAMES = [

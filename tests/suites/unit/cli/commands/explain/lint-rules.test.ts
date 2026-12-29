@@ -21,6 +21,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
     RULE_PAGES,
+    RULE_OPTIONS,
     RULE_PACKAGES,
     UNKNOWN_RULES,
     RUFF_SUMMARIES,
@@ -105,14 +106,7 @@ test('explain offers the settings that write the options of a rule, and the rule
         'source.js': 'export const value = 1;\n',
     });
     await writeRulePackages(sandbox.path);
-    for (const [rule, changeOptions] of [
-        [
-            'gspot/no-trivial-files',
-            'gspot set structure.reexports <value> or gspot set limits.max_index_exports <value>',
-        ],
-        ['max-params', 'gspot set limits.max_function_parameters <value>'],
-        ['no-param-reassign', `gspot set tools.eslint.rules '{ "no-param-reassign" = [<options>] }'`],
-    ] as const) {
+    for (const [rule, changeOptions] of RULE_OPTIONS) {
         const result = await runGspot(sandbox.path, ['explain', 'javascript/eslint', rule, '--json']);
         expect(result.code, result.stderr).toBe(0);
         expect(JSON.parse(result.stdout)).toMatchObject({ rule, changeOptions });

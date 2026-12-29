@@ -11,6 +11,7 @@ import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { formatUnexpectedError } from '#cli/system/terminal.ts';
+import { SCOPE_IGNORE_CASE } from '#tests/config/engine/run.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -139,50 +140,15 @@ test('a path ignore keeps the check and its fixer off those paths, and a run of 
 });
 
 test('a path ignore covers its own paths, not the scopes below or beside it', async () => {
-    const settings = buildSandboxSettings(['bash'], {
-        tables: stringify({
-            ignore: [
-                {
-                    check: 'bash/safety',
-                    rule: 'recursive-remove',
-                    paths: ['root.sh'],
-                    reason: 'The root script owns process cleanup.',
-                },
-                {
-                    check: 'bash/safety',
-                    rule: 'recursive-remove',
-                    paths: ['app/cleanup.sh'],
-                    reason: 'The application script owns process cleanup.',
-                },
-            ],
-        }),
-        scopes: [{ path: 'app' }, { path: 'app/child' }, { path: 'sibling' }],
-    });
-    const source = '#!/usr/bin/env bash\nrm -rf "$target"\n';
     await using sandbox = await createGitSandbox({
-        'gspot.toml': settings,
-        'root.sh': source,
-        'app/cleanup.sh': source,
-        'app/child/cleanup.sh': source,
-        'sibling/cleanup.sh': source,
+        'gspot.toml': buildSandboxSettings(['bash'], {
+            tables: stringify({ ignore: SCOPE_IGNORE_CASE.ignore }),
+            scopes: [{ path: 'app' }, { path: 'app/child' }, { path: 'sibling' }],
+        }),
+        ...SCOPE_IGNORE_CASE.files,
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['bash/safety'] });
-    expect(report.checks).toMatchObject([
-        { check: 'bash/safety', scope: '', status: 'passed', findings: [] },
-        { check: 'bash/safety', scope: 'app', status: 'passed', findings: [] },
-        {
-            check: 'bash/safety',
-            scope: 'app/child',
-            status: 'failed',
-            findings: [{ file: 'app/child/cleanup.sh', rule: 'recursive-remove' }],
-        },
-        {
-            check: 'bash/safety',
-            scope: 'sibling',
-            status: 'failed',
-            findings: [{ file: 'sibling/cleanup.sh', rule: 'recursive-remove' }],
-        },
-    ]);
+    expect(report.checks).toMatchObject(SCOPE_IGNORE_CASE.checks);
 });
 
 test.each([

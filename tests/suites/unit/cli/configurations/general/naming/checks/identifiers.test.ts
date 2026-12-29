@@ -8,7 +8,7 @@ import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     PYTHON_TYPE_SOURCE,
-    TEST_FILE_FINDINGS,
+    TEST_FILE_EXEMPTIONS,
     REACT_COMPONENT_SOURCE,
     NODE_SCRIPT_IDENTIFIERS,
 } from '#tests/config/configurations/general/naming/source-names.ts';
@@ -136,30 +136,10 @@ test('an allowed property name does not hide a bad name on the next line', async
 });
 
 test(`test-file exemptions follow each scope's test_files and Swift test names`, async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': `level = "all"
-configurations = ["javascript", "swift", "naming"]
-test_files = ["qa/**"]
-[[scope]]
-path = "apps/web"
-test_files = ["verification/**"]
-[[scope]]
-path = "apps/api"
-`,
-        'qa/entry.js': 'export const testcaseCount = 1;\n',
-        '__tests__/default.js': 'export const testcaseCount = 1;\n',
-        'Tests/Service.swift': 'let testcaseCount = 1\n',
-        'Sources/ServiceTests.swift': 'let testcaseCount = 1\n',
-        'apps/web/verification/entry.js': 'export const testcaseCount = 1;\n',
-        'apps/web/qa/entry.js': 'export const testcaseCount = 1;\n',
-        'apps/api/verification/entry.js': 'export const testcaseCount = 1;\n',
-    });
+    await using sandbox = await createGitSandbox(TEST_FILE_EXEMPTIONS.files);
 
-    const result = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
-
-    expect(
-        result.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
-    ).toStrictEqual([...TEST_FILE_FINDINGS]);
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(listFindingRows(report)).toStrictEqual([...TEST_FILE_EXEMPTIONS.findings]);
 });
 
 test('Python dunders and type aliases follow their own naming', async () => {
@@ -267,12 +247,11 @@ test('a SQL file that Postgres cannot parse reports syntax, except in a scope th
         'store/tables.sql': 'CREATE TABLE user_helper (id integer);\n',
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
-    const findings = report.checks.flatMap((check) => check.findings);
-    expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual([
+    expect(listFindingRows(report)).toStrictEqual([
         { file: 'pragma.sql', line: 1, rule: 'syntax' },
         { file: 'store/tables.sql', line: 1, rule: 'banned-word' },
     ]);
-    expect(findings[0]?.help).toBeDefined();
+    expect(report.checks[0]?.findings[0]?.help).toBeString();
 });
 
 test('useMDXComponents passes under nextjs', async () => {
