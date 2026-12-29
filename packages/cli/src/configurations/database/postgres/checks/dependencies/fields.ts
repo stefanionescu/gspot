@@ -1,11 +1,11 @@
 import type { Node } from '@pgsql/types';
 import { getSqlValue } from '#cli/parsers/code/sql/values.ts';
+import { listSqlUses } from '#cli/parsers/code/sql/references.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { SCHEMA_NAME_INDEX } from '#cli/config/configurations/postgres/schema.ts';
 import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { TRIGGER_FIELD, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { getArgumentValue } from '#cli/configurations/database/postgres/checks/dependencies/calls.ts';
-import type { SqlUse, SqlOrigin, SqlCommand, SqlNodeFields, RelationScope } from '#cli/types/parsers/sql.ts';
 
 import {
     getSqlName,
@@ -13,16 +13,26 @@ import {
     quoteIdentifier,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
+    SqlUse,
+    SqlOrigin,
+    SqlCommand,
+    SqlStatement,
+    SqlNodeFields,
+    RelationScope,
+} from '#cli/types/parsers/sql.ts';
+import type {
     RowTrigger,
     SqlArgument,
     QueryContext,
     SqlDeclaration,
+    DependencyTrace,
 } from '#cli/types/configurations/postgres/dependencies.ts';
 import {
     buildLookup,
     matchDependency,
     requestEvidence,
     reportDependency,
+    buildTriggerCaller,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
 function getRowName(expression: Node | undefined): string | undefined {
@@ -79,7 +89,15 @@ function hasRow(trigger: RowTrigger, row: string): boolean {
     return trigger.event !== 'DELETE';
 }
 
-function checkColumn(context: QueryContext, origin: SqlOrigin, table: SqlDeclaration, column: string): void {
+function checkColumn(
+    context: Pick<QueryContext, 'trace' | 'caller' | 'mode'>,
+    origin: SqlOrigin,
+    table: SqlDeclaration,
+    column: string,
+): void {
+    const { trigger } = context.caller;
+    if (context.mode === 'trigger' && trigger?.relation.id === table.id && !trigger.reads.has(column))
+        trigger.reads.set(column, origin);
     if (table.fields === undefined || table.fields.has(column)) return;
     const target = `${table.name}.${quoteIdentifier(column)}`;
     reportDependency(context, origin, DEPENDENCY_RULES.field, {
@@ -233,12 +251,32 @@ export function checkJsonField(context: QueryContext, use: Extract<SqlUse, { kin
     if (key !== undefined) checkJsonKey(context, use, row, key);
 }
 
-export function checkTriggerColumns(context: QueryContext): void {
+/**
+Postgres binds the trigger definition to column numbers. Its procedural body reads
+names at execution, after any intervening table changes or function replacements.
+*/
+export function checkTriggerReads(trace: DependencyTrace, trigger: RowTrigger): void {
+    if (trigger.reads.size === 0) return;
+    const caller = buildTriggerCaller(trigger);
+    for (const [column, origin] of trigger.reads) {
+        checkColumn({ trace, caller, mode: 'statement' }, origin, trigger.relation, column);
+    }
+}
+
+export function checkTriggerHeader(context: QueryContext, statement: SqlStatement): void {
     const { trigger } = context.caller;
     if (trigger === undefined) throw new Error('Missing trigger for row validation.');
     for (const { sval } of listNodeFields(trigger.fields.columns, 'String')) {
         if (sval !== undefined) checkColumn(context, trigger.origin, trigger.relation, sval);
     }
+    for (const use of listSqlUses(statement)) {
+        if (use.kind === 'field') checkTriggerField(context, use);
+    }
+}
+
+export function checkTriggerArguments(context: QueryContext): void {
+    const { trigger } = context.caller;
+    if (trigger === undefined) throw new Error('Missing trigger for argument validation.');
     for (const argument of trigger.arguments) {
         for (const match of argument.text.matchAll(TRIGGER_FIELD)) {
             const column = match[1];

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
+import type { Node } from '@pgsql/types';
 import type { Scope } from '#cli/types/settings.ts';
-import type { Node, Constraint } from '@pgsql/types';
 import type { CheckFinding, CheckSession } from '#cli/types/engine.ts';
 import type { sqlTestRunSchema } from '#cli/schemas/settings/tables.ts';
 import type { KeyPath, TomlSyntax } from '#cli/types/parsers/formats.ts';
@@ -105,6 +105,7 @@ export type RowTrigger = {
     id: number;
     name: string;
     relation: SqlDeclaration;
+    reads: Map<string, SqlOrigin>;
     event: SqlEvent;
     routine: number;
     origin: SqlOrigin;
@@ -119,7 +120,9 @@ export type ForeignAction = {
     columns: string[];
     keys: string[];
     origin: SqlOrigin;
-    constraint: Constraint;
+    onDelete: string | undefined;
+    onUpdate: string | undefined;
+    columnsOnDelete: string[];
 };
 export type DependencyState = {
     declarations: Map<string, SqlDeclaration[]>;
@@ -127,7 +130,7 @@ export type DependencyState = {
     calls: RoutineCall[];
     unbound: Map<string, RoutineCall[]>;
     writes: Map<number, TableWrite[]>;
-    triggers: Map<string, RowTrigger>;
+    triggers: Map<number, RowTrigger>;
     actions: ForeignAction[];
     deferred: Map<string, boolean>;
     pending: Set<number>;

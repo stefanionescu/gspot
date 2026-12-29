@@ -9,8 +9,10 @@ import { scoreArguments, matchRoutineCall } from '#cli/configurations/database/p
 
 import type {
     SqlMatch,
+    SqlCaller,
     SqlTarget,
     SqlLookup,
+    RowTrigger,
     QueryContext,
     SqlDeclaration,
     SqlObservation,
@@ -132,8 +134,14 @@ export function listDependencyFindings(trace: DependencyTrace): CheckFinding[] {
     return findings;
 }
 
+export function buildTriggerCaller(trigger: RowTrigger): SqlCaller {
+    const { name, relation, event, id } = trigger;
+    const label = `trigger ${name} on ${relation.name} for ${event}`;
+    return { trigger, name: label, id: String(id) };
+}
+
 export function reportDependency(
-    context: QueryContext,
+    context: Pick<QueryContext, 'trace' | 'caller'>,
     origin: SqlOrigin,
     rule: string,
     issue: Pick<SqlObservation, 'target' | 'message' | 'lookup'>,

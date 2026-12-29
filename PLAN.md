@@ -242,6 +242,9 @@ the generic function declaration.
 3. Follow [trigger event rules](https://www.postgresql.org/docs/17/sql-createtrigger.html).
    An `UPDATE OF` trigger matches columns named in the assignment. A predicate can separately prove that the value stayed equal.
    Check a renamed transition table and both sides of an event guard.
+4. After a column rename, follow the new name in `UPDATE OF` and `WHEN`.
+   Check names in the stored body and template arguments against the row when the trigger fires.
+   A replacement uses the current row. A rollback restores both the row and the previous routine.
 
 ## 10. Trace recursion and write cycles
 
@@ -263,7 +266,8 @@ breaking ties by source order. Search each component in breadth first order. Pre
 conditional one. Require a focused termination test for direct recursion even when the source suggests a stopping case.
 
 Link a cascade to the triggers its write can fire. Evaluate immediate effects,
-`SET CONSTRAINTS`, and deferred checks at commit. Discard pending effects on rollback.
+`SET CONSTRAINTS`, and deferred checks at commit. Follow writes from deferred triggers through any further
+triggers they fire. Discard pending effects on rollback.
 
 Test the listing refresh separately from an `UPDATE OF` trigger. Source `0029` uses an `AFTER UPDATE` statement trigger.
 A price write can fire it again. Compare both transition tables by listing ID. Unchanged quantity bounds leave no
@@ -484,7 +488,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 ### Local results for 0.5.0
 
-On macOS, 6,124 unit tests, 378 integration tests, and ten end-to-end tests passed.
+On macOS, 6,132 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
 The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
 

@@ -8,9 +8,12 @@ import {
     RECURSION,
     CALL_CYCLE,
     CYCLE_PATHS,
+    NESTED_WRITE,
+    DELETE_ACTION,
     COLUMN_TRIGGER,
     DEFERRED_WRITE,
     FOREIGN_WRITES,
+    PRICE_ROUTINES,
     DEFERRED_TRIGGER,
 } from '#tests/config/configurations/database/postgres/triggers.ts';
 
@@ -117,6 +120,35 @@ test('deferred events run at the first applicable boundary and leave the queue o
         expect(await runMigrationCheck(`${DEFERRED_TRIGGER}\n${DEFERRED_WRITE}\n${end}`)).toMatchObject([
             { rule: 'dependency-cycle', line: 4 },
         ]);
+    }
+});
+
+test('a delete follows a renamed foreign key and its selected columns until the constraint drops', async () => {
+    const write = 'DELETE FROM sellers;';
+    const findings = await runMigrationCheck(`${DELETE_ACTION}\n${write}`);
+    expect(findings).toMatchObject([{ rule: 'invalid-field', line: 6, column: 17 }]);
+    expect(findings[0]!.message).toContain('public.items.sku');
+    expect(
+        await runMigrationCheck(`${DELETE_ACTION}\nALTER TABLE items DROP CONSTRAINT current_owner; ${write}`),
+    ).toStrictEqual([]);
+});
+
+test('a call through a second routine queues the deferred update only when executed', async () => {
+    expect(await runMigrationCheck(PRICE_ROUTINES)).toStrictEqual([]);
+    const call = 'SELECT refresh_price();';
+    const findings = await runMigrationCheck(`${PRICE_ROUTINES}\n${call}`);
+    expect(findings).toMatchObject([{ rule: 'dependency-cycle', line: 4, column: 12 }]);
+    expect(findings[0]!.message).toContain('trigger later on public.prices for UPDATE');
+    expect(await runMigrationCheck(`${PRICE_ROUTINES}\nSAVEPOINT s; ${call} ROLLBACK TO s;`)).toStrictEqual([]);
+});
+
+test('a write from one deferred trigger waits for the second trigger to fire', async () => {
+    const partial = `${NESTED_WRITE}\nSET CONSTRAINTS later IMMEDIATE;`;
+    expect(await runMigrationCheck(`${partial} ROLLBACK;`)).toStrictEqual([]);
+    for (const end of ['COMMIT;', 'SET CONSTRAINTS ALL IMMEDIATE; ROLLBACK;']) {
+        const findings = await runMigrationCheck(`${NESTED_WRITE}\n${end}`);
+        expect(findings).toMatchObject([{ rule: 'invalid-field', line: 4, column: 17 }]);
+        expect(findings[0]!.message).toContain('public.stock.sku');
     }
 });
 

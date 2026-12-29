@@ -1,6 +1,6 @@
 import type { Node, AlterTableCmd } from '@pgsql/types';
-import type { SqlStatement } from '#cli/types/parsers/sql.ts';
-import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlStatement, SqlNodeFields } from '#cli/types/parsers/sql.ts';
+import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { WrittenConstraint } from '#cli/types/configurations/postgres/schema.ts';
 import { replaceDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/transactions.ts';
 import { buildLookup, matchDependency } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
@@ -12,6 +12,7 @@ import {
     buildConstraintName,
 } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type {
+    RowTrigger,
     TableWrite,
     QueryContext,
     ForeignAction,
@@ -48,11 +49,29 @@ function addForeignAction(
         columns,
         keys: keys.length === 0 ? (declaration.primary ?? []) : keys,
         origin,
-        constraint: node,
+        onDelete: node.fk_del_action,
+        onUpdate: node.fk_upd_action,
+        columnsOnDelete: listNodeFields(node.fk_del_set_cols, 'String').map((field) => field.sval ?? ''),
     });
 }
 
-function renameField(state: DependencyState, table: SqlDeclaration, from: string, to: string): void {
+// UPDATE OF and WHEN bind to column numbers. The cached parse tree and any
+// open savepoints still need the names they started with.
+function renameTriggerColumn(trigger: RowTrigger, from: string, to: string): RowTrigger {
+    const fields = structuredClone(trigger.fields);
+    for (const field of listNodeFields(fields.columns, 'String')) {
+        if (field.sval === from) field.sval = to;
+    }
+    for (const [kind, node] of walkSqlNodes(fields.whenClause)) {
+        if (kind !== 'ColumnRef') continue;
+        const reference: SqlNodeFields['ColumnRef'] = node;
+        const column = listNodeFields(reference.fields, 'String')[1];
+        if (column?.sval === from) column.sval = to;
+    }
+    return { ...trigger, fields };
+}
+
+function renameColumn(state: DependencyState, table: SqlDeclaration, from: string, to: string): void {
     const fields = new Map(table.fields);
     const type = fields.get(from);
     if (type === undefined) return;
@@ -67,8 +86,12 @@ function renameField(state: DependencyState, table: SqlDeclaration, from: string
     state.actions = state.actions.map((action) => ({
         ...action,
         columns: action.child === table.id ? rename(action.columns) : action.columns,
+        columnsOnDelete: action.child === table.id ? rename(action.columnsOnDelete) : action.columnsOnDelete,
         keys: action.parent === table.id ? rename(action.keys) : action.keys,
     }));
+    for (const [key, trigger] of state.triggers) {
+        if (trigger.relation.id === table.id) state.triggers.set(key, renameTriggerColumn(trigger, from, to));
+    }
     replaceDeclaration(state, {
         ...table,
         fields,
@@ -99,7 +122,8 @@ function changeColumns(state: DependencyState, table: SqlDeclaration, commands: 
         );
     }
     if (table.fields === undefined) return table;
-    const updated = { ...table, fields };
+    const primary = table.primary?.every((name) => fields.has(name)) === true ? table.primary : undefined;
+    const updated = { ...table, fields, primary };
     replaceDeclaration(state, updated);
     return updated;
 }
@@ -107,7 +131,7 @@ function changeColumns(state: DependencyState, table: SqlDeclaration, commands: 
 function renameTableMember(state: DependencyState, table: SqlDeclaration, statement: SqlStatement<'RenameStmt'>): void {
     const { renameType, subname, newname } = statement.fields;
     if (newname === undefined || subname === undefined) return;
-    if (renameType === 'OBJECT_COLUMN') renameField(state, table, subname, newname);
+    if (renameType === 'OBJECT_COLUMN') renameColumn(state, table, subname, newname);
     if (renameType !== 'OBJECT_TABCONSTRAINT') return;
     state.actions = state.actions.map((action) =>
         action.child === table.id && action.name === subname ? { ...action, name: newname } : action,
@@ -138,10 +162,9 @@ function changeRelation(
 
 function getForeignAction(write: TableWrite, action: ForeignAction): string | undefined {
     if (action.parent !== write.table) return undefined;
-    if (write.event === 'DELETE') return action.constraint.fk_del_action;
+    if (write.event === 'DELETE') return action.onDelete;
     if (write.event !== 'UPDATE') return undefined;
-    if (action.keys.length === 0 || action.keys.some((key) => canChange(write, key)))
-        return action.constraint.fk_upd_action;
+    if (action.keys.length === 0 || action.keys.some((key) => canChange(write, key))) return action.onUpdate;
     return undefined;
 }
 
@@ -158,11 +181,10 @@ NO ACTION only check it. An unchanged key does not propagate an update.
 export function getReferentialWrite(write: TableWrite, action: ForeignAction): TableWrite | undefined {
     const change = getForeignAction(write, action);
     if (change === undefined || !['c', 'n', 'd'].includes(change)) return undefined;
-    const { constraint, columns, child, origin } = action;
+    const { columnsOnDelete, columns, child, origin } = action;
     const isDeleting = write.event === 'DELETE';
     const event = change === 'c' && isDeleting ? 'DELETE' : 'UPDATE';
-    const subset = listNodeFields(constraint.fk_del_set_cols, 'String').map((field) => field.sval ?? '');
-    const targets = isDeleting && subset.length > 0 ? subset : columns;
+    const targets = isDeleting && columnsOnDelete.length > 0 ? columnsOnDelete : columns;
     return { event, columns: targets, unchanged: [], table: child, origin, condition: write.condition };
 }
 

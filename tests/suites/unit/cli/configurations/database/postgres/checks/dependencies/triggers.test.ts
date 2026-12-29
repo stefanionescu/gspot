@@ -5,6 +5,8 @@ import { DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/d
 import {
     GUARD_FIELDS,
     MEDIA_FIELDS,
+    SKU_FUNCTION,
+    STOCK_TRIGGER,
     FIELD_TRIGGERS,
     TRANSITION_FIELD,
     CONDITIONAL_FIELDS,
@@ -68,6 +70,45 @@ test('resolves repeated media columns, template keys and a second relation at th
             field === 'max_count' ? 'public.config.missing' : 'public.files.missing',
         );
     }
+});
+
+test('a replacement reads the current row and a savepoint restores the previous trigger body', async () => {
+    const replace = SKU_FUNCTION.replace('CREATE', 'CREATE OR REPLACE');
+    const fixed = replace.replace('new.sku', 'new.code');
+    const write = 'UPDATE stock SET price=price+1;';
+    const rename = 'ALTER TABLE stock RENAME COLUMN sku TO code;';
+    const add = 'ALTER TABLE stock ADD COLUMN code int;';
+    for (const change of [rename, add]) {
+        expect(await runMigrationCheck(`${STOCK_TRIGGER}\n${change}\n${fixed}\n${write}`)).toStrictEqual([]);
+    }
+    const reverted = `${STOCK_TRIGGER}\nSAVEPOINT s; ${rename}\n${fixed}\nROLLBACK TO s; ${write}`;
+    expect(await runMigrationCheck(reverted)).toStrictEqual([]);
+    const findings = await runMigrationCheck(`${STOCK_TRIGGER}\n${rename}\n${replace}`);
+    expect(findings).toMatchObject([{ rule: 'invalid-field', line: 12, column: 17 }]);
+    expect(findings[0]!.message).toContain('public.stock.sku');
+});
+
+test('a renamed trigger column follows assignments and its predicate while the body reads field names', async () => {
+    const dropped = `${STOCK_TRIGGER}\nALTER TABLE stock DROP COLUMN sku;`;
+    const renamed = `${dropped}\nSAVEPOINT s; ALTER TABLE stock RENAME COLUMN price TO cost;`;
+    for (const assignment of ['cost=cost', 'quantity=quantity+1']) {
+        expect(await runMigrationCheck(`${renamed} UPDATE stock SET ${assignment};`)).toStrictEqual([]);
+    }
+    for (const write of [
+        'RELEASE s; UPDATE stock SET cost=cost+1;',
+        'ROLLBACK TO s; UPDATE stock SET price=price+1;',
+    ]) {
+        const findings = await runMigrationCheck(`${renamed} ${write}`);
+        expect(findings).toMatchObject([{ rule: 'invalid-field', file: DEPENDENCY_SQL, line: 4, column: 17 }]);
+        expect(findings[0]!.message).toContain('public.stock.sku');
+    }
+});
+
+test('a template key still names the original field after a rename', async () => {
+    const sql = `${MEDIA_FIELDS}\nALTER TABLE files RENAME COLUMN id TO code; UPDATE files SET video=NULL;`;
+    const findings = await runMigrationCheck(sql);
+    expect(findings).toMatchObject([{ rule: 'invalid-field', line: 12, column: 62 }]);
+    expect(findings[0]!.message).toContain('public.files.id');
 });
 
 test('a parent field belongs to the transition table named at that attachment', async () => {

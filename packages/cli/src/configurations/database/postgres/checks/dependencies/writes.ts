@@ -2,6 +2,7 @@ import { findValueAt } from '#cli/system/tables.ts';
 import type { Node, ConstraintsSetStmt } from '@pgsql/types';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { SqlOrigin, SqlNodeFields } from '#cli/types/parsers/sql.ts';
+import { checkTriggerReads } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
 import { listColumnNames } from '#cli/configurations/database/postgres/checks/dependencies/conditions.ts';
 import { canChange, getReferentialWrite } from '#cli/configurations/database/postgres/checks/dependencies/tables.ts';
 
@@ -109,11 +110,14 @@ function* listEdgesForWrite(
     }
 }
 
-function listRoutineEffects(state: DependencyState, id: number): Array<TableWrite | number> {
+function queueRoutineEffects(trace: DependencyTrace, id: number, queue: Array<TableWrite | number>): void {
+    const { state } = trace;
+    const trigger = state.triggers.get(id);
+    if (trigger !== undefined) checkTriggerReads(trace, trigger);
     const calls = state.calls.filter((call) => call.from === id);
     const targets = calls.flatMap((call) => (call.to === undefined ? [] : [call.to]));
     const writes = state.writes.get(id) ?? [];
-    return [...targets, ...writes];
+    queue.push(...targets, ...writes);
 }
 
 function setConstraintMode(state: DependencyState, setting: ConstraintsSetStmt, names: string[]): void {
@@ -122,14 +126,15 @@ function setConstraintMode(state: DependencyState, setting: ConstraintsSetStmt, 
     for (const name of selected) state.deferred.set(name, setting.deferred === true);
 }
 
-function selectPendingTriggers(trace: DependencyTrace, names: string[]): void {
+function firePendingTriggers(trace: DependencyTrace, names: string[]): void {
     const { state, firing } = trace;
     for (const id of state.pending) {
-        const trigger = state.triggers.get(String(id));
+        const trigger = state.triggers.get(id);
         if (trigger === undefined) continue;
         if (names.length > 0 && !names.includes(trigger.name)) continue;
         firing.add(id);
         state.pending.delete(id);
+        queueEffects(trace, id);
     }
 }
 
@@ -144,28 +149,28 @@ export function listWriteEdges(trace: DependencyTrace): DependencyEdge[] {
     return edges;
 }
 
-export function queueEffects(state: DependencyState, source: TableWrite | number): void {
+export function queueEffects(trace: DependencyTrace, source: TableWrite | number): void {
+    const { state } = trace;
     const queue = [source];
     const seen = new Set<number>();
-    while (queue.length > 0) {
-        const effect = queue.pop();
-        if (effect === undefined) break;
+    for (let effect = queue.pop(); effect !== undefined; effect = queue.pop()) {
         if (typeof effect === 'number') {
             if (seen.has(effect)) continue;
             seen.add(effect);
-            queue.push(...listRoutineEffects(state, effect));
+            queueRoutineEffects(trace, effect, queue);
             continue;
         }
         for (const { trigger } of listWriteEffects(state, effect)) {
-            if (isDeferred(state, trigger)) state.pending.add(trigger.id);
-            else queue.push(trigger.id);
+            if (!isDeferred(state, trigger)) queue.push(trigger.id);
+            else if (!trace.firing.has(trigger.id)) state.pending.add(trigger.id);
         }
     }
 }
 
 /**
 SET CONSTRAINTS IMMEDIATE runs the selected pending triggers at the statement.
-A commit runs the rest. A savepoint rollback restores the old queue and modes.
+A commit runs the rest, including new writes from each queued trigger.
+A savepoint rollback restores the old queue and modes.
 */
 export function flushEffects(trace: DependencyTrace, inspect: () => void, setting?: ConstraintsSetStmt): void {
     const names = listNodeFields(setting?.constraints, 'RangeVar').map((field) => field.relname ?? '');
@@ -173,7 +178,7 @@ export function flushEffects(trace: DependencyTrace, inspect: () => void, settin
         setConstraintMode(trace.state, setting, names);
         if (setting.deferred === true) return;
     }
-    selectPendingTriggers(trace, names);
+    firePendingTriggers(trace, names);
     if (trace.firing.size === 0) return;
     trace.dirty = true;
     inspect();

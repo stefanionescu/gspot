@@ -116,6 +116,10 @@ export function forgetBody(state: DependencyState, id: number): void {
 export function replaceDeclaration(state: DependencyState, declaration: SqlDeclaration): void {
     const others = state.declarations.get(declaration.name)?.filter((each) => each.id !== declaration.id) ?? [];
     state.declarations.set(declaration.name, [...others, declaration]);
+    if (declaration.kind !== 'relation') return;
+    for (const [key, trigger] of state.triggers) {
+        if (trigger.relation.id === declaration.id) state.triggers.set(key, { ...trigger, relation: declaration });
+    }
 }
 
 export function buildDependencyState(scope: Scope): DependencyState {

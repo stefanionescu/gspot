@@ -79,7 +79,7 @@ function recordCall(context: QueryContext, lookup: SqlLookup, match: SqlMatch): 
     const from = getWriter(context);
     const to = match.declaration?.id;
     if (from === undefined) {
-        if (to !== undefined && context.mode !== 'job' && state.triggers.size > 0) queueEffects(state, to);
+        if (to !== undefined && context.mode !== 'job' && state.triggers.size > 0) queueEffects(trace, to);
         return;
     }
     if (from === to) {
@@ -195,7 +195,7 @@ function checkRelation(context: QueryContext, use: Extract<SqlUse, { kind: 'rela
     if (declaration === undefined || write === undefined || context.mode === 'job') return;
     const from = getWriter(context);
     const effect = { ...write, origin, table: declaration.id, condition, changed };
-    if (from === undefined) queueEffects(trace.state, effect);
+    if (from === undefined) queueEffects(trace, effect);
     else {
         const writes = trace.state.writes.get(from) ?? [];
         trace.state.writes.set(from, [...writes, effect]);

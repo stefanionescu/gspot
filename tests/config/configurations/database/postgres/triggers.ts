@@ -53,6 +53,15 @@ BEGIN
 END $$;
 CREATE TRIGGER media BEFORE UPDATE ON files FOR EACH ROW
 EXECUTE FUNCTION verify('max_count','avatar','image','users/{id}','video','media','{id}');`;
+export const SKU_FUNCTION = `CREATE FUNCTION check_sku() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM new.sku;
+    RETURN new;
+END $$;`;
+export const STOCK_TRIGGER = `CREATE TABLE stock(price int, quantity int, sku int);
+${SKU_FUNCTION}
+CREATE TRIGGER check_stock AFTER UPDATE OF price ON stock
+FOR EACH ROW WHEN (old.price IS DISTINCT FROM new.price) EXECUTE FUNCTION check_sku();`;
 export const TRANSITION_FIELD = `CREATE TABLE places(place int, parent_id int);
 CREATE TABLE parents(id int);
 CREATE FUNCTION watch_parent() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -90,6 +99,14 @@ BEGIN
 END $$;
 CREATE TRIGGER price_write AFTER UPDATE OF price ON prices
 FOR EACH ROW EXECUTE FUNCTION reprice();`;
+export const DELETE_ACTION = `CREATE TABLE sellers(id int PRIMARY KEY);
+CREATE TABLE items(seller int, sku int);
+ALTER TABLE items ADD CONSTRAINT owner FOREIGN KEY (seller) REFERENCES sellers(id) ON DELETE SET NULL (seller);
+${SKU_FUNCTION}
+CREATE TRIGGER clear_seller AFTER UPDATE OF seller ON items FOR EACH ROW EXECUTE FUNCTION check_sku();
+ALTER TABLE items DROP COLUMN sku;
+ALTER TABLE items RENAME COLUMN seller TO owner_id;
+ALTER TABLE items RENAME CONSTRAINT owner TO current_owner;`;
 export const FOREIGN_WRITES = `CREATE TABLE owners(id int PRIMARY KEY);
 CREATE TABLE entries(owner int REFERENCES owners(id) ON UPDATE CASCADE);
 CREATE FUNCTION change_owner() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -107,6 +124,13 @@ END $$;
 CREATE CONSTRAINT TRIGGER later AFTER UPDATE ON prices DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION run_again();`;
 export const DEFERRED_WRITE = 'UPDATE prices SET price=10;';
+export const NESTED_WRITE = `${STOCK_TRIGGER.replace('CREATE TRIGGER', 'CREATE CONSTRAINT TRIGGER').replace('FOR EACH', 'DEFERRABLE INITIALLY DEFERRED FOR EACH')}
+ALTER TABLE stock DROP COLUMN sku;
+${DEFERRED_TRIGGER.replace('UPDATE prices', 'UPDATE stock')}
+${DEFERRED_WRITE}`;
+export const PRICE_ROUTINES = `${DEFERRED_TRIGGER}
+CREATE FUNCTION change_price() RETURNS void LANGUAGE sql AS $$ ${DEFERRED_WRITE} $$;
+CREATE FUNCTION refresh_price() RETURNS void LANGUAGE sql RETURN change_price();`;
 export const REFRESH = `CREATE TABLE offers(id int PRIMARY KEY,low int,high int,price int);
 CREATE FUNCTION refresh_prices(ids int[]) RETURNS void LANGUAGE sql AS $$
     UPDATE offers SET price=1 WHERE id=ANY(ids)

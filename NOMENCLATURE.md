@@ -985,15 +985,16 @@ configurations/database/postgres/checks/dependencies/fields.ts
     addRowTypes(variables, row, alias, scope)  checkColumn(context, origin, table, column)
     checkJsonField(context, use)  checkJsonKey(context, use, row, key)
     checkQualifiedField(context, { name, column }, use, origin)  checkRowField(context, origin, row, field)
-    checkTriggerColumns(context)  checkTriggerField(context, use)  findQualifier(context, use, column)
-    findRow(context, scope, alias, origin)  getCallContext(context, scope, origin)  getFieldOrigin(context, use)
-    getJsonRow(context, expression)  getRowName(expression)  hasRow(trigger, row)
-    listArgumentRows(context, scope, callArguments)  listRowAliases(callArguments, scope)
-    setRowAlias(context, expression, target)
+    checkTriggerArguments(context)  checkTriggerField(context, use)  checkTriggerHeader(context, statement)
+    checkTriggerReads(trace, trigger)  findQualifier(context, use, column)  findRow(context, scope, alias, origin)
+    getCallContext(context, scope, origin)  getFieldOrigin(context, use)  getJsonRow(context, expression)
+    getRowName(expression)  hasRow(trigger, row)  listArgumentRows(context, scope, callArguments)
+    listRowAliases(callArguments, scope)  setRowAlias(context, expression, target)
 configurations/database/postgres/checks/dependencies/lookup.ts
-    buildLookup(target, origin, search)  canSupplyTarget({ declaration, extension }, target)
-    checkLookup(context, lookup, rule?)  findExternal(state, name, target)  findLaterSite(trace, observation)
-    findPlatformMember(name, target)  formatDeclaration(declaration)  formatDependency(trace, observation)
+    buildLookup(target, origin, search)  buildTriggerCaller(trigger)
+    canSupplyTarget({ declaration, extension }, target)  checkLookup(context, lookup, rule?)
+    findExternal(state, name, target)  findLaterSite(trace, observation)  findPlatformMember(name, target)
+    formatDeclaration(declaration)  formatDependency(trace, observation)
     formatSite({ file, text, offset, via = [] })  getTargetLabel(target)  isBuiltIn(name, target)
     isCompatibleKind(declaration, target)  listDependencyFindings(trace)  matchDependency(lookup, state)
     matchNamedDeclaration({ names, target }, state)  reportDependency(context, origin, rule, issue)
@@ -1031,8 +1032,8 @@ configurations/database/postgres/checks/dependencies/tables.ts
     addForeignAction(context, table, key, columns)  canChange(write, column)  changeColumns(state, table, commands)
     changeRelation(context, statement)  changeTable(context, step, declaration)  getColumnTypes(nodes)
     getForeignAction(write, action)  getReferentialWrite(write, action)  getTableColumns(statement)
-    renameField(state, table, from, to)  renameField.rename(columns)  renameTableMember(state, table, statement)
-    setColumn(fields, command)
+    renameColumn(state, table, from, to)  renameColumn.rename(columns)  renameTableMember(state, table, statement)
+    renameTriggerColumn(trigger, from, to)  setColumn(fields, command)
 configurations/database/postgres/checks/dependencies/test-runs.ts
     value POSTGRES_TEST_DEPENDENCIES_CHECKS
     addRunFindings(reader, run, findings)  checkOwner(reader, entry, planned, active)
@@ -1048,18 +1049,17 @@ configurations/database/postgres/checks/dependencies/transactions.ts
     forgetBody(state, id)  replaceDeclaration(state, declaration)  replayStep(trace, step, actions)
     replayTransaction(trace, steps, policy, actions)  visitSavepoint(trace, fields)
 configurations/database/postgres/checks/dependencies/triggers.ts
-    checkReplacement(context, routine)  checkTrigger(context, step)
-    checkTriggerBody(context, trigger, declaration, statement)  dropTriggers(context, step)
-    getTransitionTables(fields)  getTriggerContext(context, trigger, routine)  getTriggerContext.origin()
-    getTriggerNames(node)  getTriggerRelation(context, step, fields)  listTriggerArguments(step, fields)
-    listTriggerArguments.origin()  listTriggerEvents(context, step, routine, relation)
-    removeTriggers(state, relation, name)
+    checkTrigger(context, step)  checkTriggerBody(context, trigger, routine)
+    checkTriggerReplacement(context, routine)  dropTriggers(context, step)  getTransitionTables(fields)
+    getTriggerContext(context, trigger, routine)  getTriggerContext.origin()  getTriggerNames(node)
+    getTriggerRelation(context, step, fields)  listTriggerArguments(step, fields)  listTriggerArguments.origin()
+    listTriggerEvents(context, step, routine, relation)  removeTriggers(state, relation, name)
 configurations/database/postgres/checks/dependencies/writes.ts
-    canFire(trigger, write)  evaluatePredicate(condition, write)  flushEffects(trace, inspect, setting?)
-    getChangeGuard(write, guards)  getTriggerGuard(trigger, write)  isDeferred(state, trigger)
-    isRowComparison(expression, write)  listEdgesForWrite(trace, guards, from, change)
-    listRoutineEffects(state, id)  listWriteEdges(trace)  listWriteEffects(state, start)  listWriteGuards(state)
-    queueEffects(state, source)  selectPendingTriggers(trace, names)  setConstraintMode(state, setting, names)
+    canFire(trigger, write)  evaluatePredicate(condition, write)  firePendingTriggers(trace, names)
+    flushEffects(trace, inspect, setting?)  getChangeGuard(write, guards)  getTriggerGuard(trigger, write)
+    isDeferred(state, trigger)  isRowComparison(expression, write)  listEdgesForWrite(trace, guards, from, change)
+    listWriteEdges(trace)  listWriteEffects(state, start)  listWriteGuards(state)  queueEffects(trace, source)
+    queueRoutineEffects(trace, id, queue)  setConstraintMode(state, setting, names)
 configurations/database/postgres/checks/edited-migrations.ts
     value POSTGRES_EDITED_MIGRATIONS_CHECKS
     checkEditedMigrations(session, planned)  hasDriftGuard(statement)
@@ -4741,7 +4741,8 @@ config/configurations/database/postgres/test-runs.ts
     value TEMPORARY_SQL  TEMPORARY_TABLES
 config/configurations/database/postgres/triggers.ts
     value CALL_CYCLE  COLUMN_TRIGGER  CONDITIONAL_FIELDS  CYCLE_PATHS  DEFERRED_TRIGGER  DEFERRED_WRITE
-    value FIELD_TRIGGERS  FOREIGN_WRITES  GUARD_FIELDS  MEDIA_FIELDS  RECURSION  REFRESH  TRANSITION_FIELD
+    value DELETE_ACTION  FIELD_TRIGGERS  FOREIGN_WRITES  GUARD_FIELDS  MEDIA_FIELDS  NESTED_WRITE  PRICE_ROUTINES
+    value RECURSION  REFRESH  SKU_FUNCTION  STOCK_TRIGGER  TRANSITION_FIELD
 config/configurations/database/postgres/value-rows.ts
     value VALUE_ROW_CASES  VALUE_ROW_PASSES
 config/configurations/framework/expo.ts

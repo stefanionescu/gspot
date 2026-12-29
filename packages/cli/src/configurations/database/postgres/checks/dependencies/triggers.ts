@@ -1,8 +1,7 @@
-import { listSqlUses } from '#cli/parsers/code/sql/references.ts';
 import { decodeSqlLiteral } from '#cli/parsers/code/sql/values.ts';
 import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
-import type { SqlEvent, SqlCommand, SqlNodeFields } from '#cli/types/parsers/sql.ts';
+import type { SqlEvent, SqlOrigin, SqlCommand, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { TRIGGER_TIMING, TRIGGER_EVENTS, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 
 import {
@@ -14,8 +13,8 @@ import {
     checkRoutineQueries,
 } from '#cli/configurations/database/postgres/checks/dependencies/bodies.ts';
 import {
-    checkTriggerField,
-    checkTriggerColumns,
+    checkTriggerHeader,
+    checkTriggerArguments,
 } from '#cli/configurations/database/postgres/checks/dependencies/fields.ts';
 import {
     getSqlName,
@@ -36,6 +35,7 @@ import {
     checkLookup,
     matchDependency,
     reportDependency,
+    buildTriggerCaller,
 } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
 function listTriggerArguments(step: DependencyStep, fields: SqlNodeFields['CreateTrigStmt']): SqlCommand[] {
@@ -147,6 +147,7 @@ function listTriggerEvents(
             transitions,
             arguments: triggerArguments,
             relation,
+            reads: new Map<string, SqlOrigin>(),
             fields,
             id: context.trace.nextId++,
             routine: routine.id,
@@ -154,8 +155,8 @@ function listTriggerEvents(
 }
 
 function getTriggerContext(context: QueryContext, trigger: RowTrigger, routine: SqlDeclaration): QueryContext {
-    const { name, id, relation, event, origin, arguments: triggerArguments, fields } = trigger;
-    const caller = { trigger, routine, name: `trigger ${name} on ${relation.name} for ${event}`, id: String(id) };
+    const { name, relation, event, origin, arguments: triggerArguments, fields } = trigger;
+    const caller = { ...buildTriggerCaller(trigger), routine };
     const query = getRoutineContext(context, routine);
     const constants = {
         tg_op: event,
@@ -171,19 +172,11 @@ function getTriggerContext(context: QueryContext, trigger: RowTrigger, routine: 
     return { ...query, mode: 'trigger', caller };
 }
 
-async function checkTriggerBody(
-    context: QueryContext,
-    trigger: RowTrigger,
-    declaration: SqlDeclaration,
-    statement: DependencyStep['statement'],
-): Promise<void> {
-    const query = getTriggerContext(context, trigger, declaration);
-    context.trace.state.triggers.set(String(trigger.id), trigger);
-    checkTriggerColumns(query);
-    for (const use of listSqlUses(statement)) {
-        if (use.kind === 'field') checkTriggerField(query, use);
-    }
-    if (declaration.body !== undefined) await checkRoutineQueries(query, declaration.body);
+async function checkTriggerBody(context: QueryContext, trigger: RowTrigger, routine: SqlDeclaration): Promise<void> {
+    const query = getTriggerContext(context, trigger, routine);
+    context.trace.state.triggers.set(trigger.id, trigger);
+    checkTriggerArguments(query);
+    if (routine.body !== undefined) await checkRoutineQueries(query, routine.body);
 }
 
 export async function checkTrigger(context: QueryContext, step: DependencyStep): Promise<void> {
@@ -207,14 +200,18 @@ export async function checkTrigger(context: QueryContext, step: DependencyStep):
         return;
     }
     const triggers = listTriggerEvents(context, step, declaration, relation);
-    for (const trigger of triggers) await checkTriggerBody(context, trigger, declaration, statement);
+    for (const trigger of triggers) {
+        checkTriggerHeader({ ...context, caller: buildTriggerCaller(trigger) }, statement);
+        await checkTriggerBody(context, trigger, declaration);
+    }
 }
 
-export async function checkReplacement(context: QueryContext, routine: SqlDeclaration): Promise<void> {
+export async function checkTriggerReplacement(context: QueryContext, routine: SqlDeclaration): Promise<void> {
     const { state } = context.trace;
     for (const trigger of state.triggers.values()) {
-        if (trigger.routine !== routine.id || routine.body === undefined) continue;
+        if (trigger.routine !== routine.id) continue;
         forgetBody(state, trigger.id);
-        await checkRoutineQueries(getTriggerContext(context, trigger, routine), routine.body);
+        const replacement = { ...trigger, reads: new Map<string, SqlOrigin>() };
+        await checkTriggerBody(context, replacement, routine);
     }
 }

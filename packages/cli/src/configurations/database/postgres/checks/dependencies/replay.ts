@@ -12,7 +12,6 @@ import { PGTAP_FUNCTIONS, DEPENDENCY_RULES } from '#cli/config/configurations/po
 import { applyAccessChange } from '#cli/configurations/database/postgres/checks/dependencies/privileges.ts';
 import { checkStatementUses } from '#cli/configurations/database/postgres/checks/dependencies/statements.ts';
 import { getSearchPath, getCreatedTarget } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { checkTrigger, checkReplacement } from '#cli/configurations/database/postgres/checks/dependencies/triggers.ts';
 
 import {
     declareSql,
@@ -22,6 +21,10 @@ import {
     checkJobOrder,
     checkRequestHook,
 } from '#cli/configurations/database/postgres/checks/dependencies/registrations.ts';
+import {
+    checkTrigger,
+    checkTriggerReplacement,
+} from '#cli/configurations/database/postgres/checks/dependencies/triggers.ts';
 import {
     formatSite,
     formatDeclaration,
@@ -85,7 +88,7 @@ async function inspectRoutine(context: QueryContext, step: DependencyStep, decla
     const routine = getRoutineContext(context, declaration);
     await checkStatementUses({ ...routine, search: context.search }, step.statement, declaration);
     await checkRoutineQueries(routine, body);
-    if (declaration.returns === 'trigger') await checkReplacement(context, declaration);
+    if (declaration.returns === 'trigger') await checkTriggerReplacement(context, declaration);
 }
 
 function inspectBeforeChange(trace: DependencyTrace, step: DependencyStep): void {

@@ -1,8 +1,12 @@
 import { getRequired } from '#cli/system/tables.ts';
 import { DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
 import { listWriteEdges } from '#cli/configurations/database/postgres/checks/dependencies/writes.ts';
-import { formatSite, formatDeclaration } from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 
+import {
+    formatSite,
+    formatDeclaration,
+    buildTriggerCaller,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
 import type {
     DependencyEdge,
     DependencyGraph,
@@ -19,7 +23,7 @@ function listLiveNames(state: DependencyState): Map<number, string> {
         }
     }
     for (const trigger of state.triggers.values()) {
-        names.set(trigger.id, `trigger ${trigger.name} on ${trigger.relation.name} for ${trigger.event}`);
+        names.set(trigger.id, buildTriggerCaller(trigger).name);
     }
     return names;
 }
