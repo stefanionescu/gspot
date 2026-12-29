@@ -1,18 +1,23 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import type { SqlNodeFields } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql.ts';
+import type { SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
+import { parsePlpgsql, walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
+import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql/statements.ts';
+import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import type { MigrationCheck, DatabaseFunction, FunctionDefinition } from '#cli/types/configurations/postgres.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     detectSearchPath,
     formatSearchPath,
 } from '#cli/configurations/database/postgres/checks/functions/search-path.ts';
+import type {
+    MigrationCheck,
+    DatabaseFunction,
+    FunctionDefinition,
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     FUNCTION_FINGERPRINT,
     INLINED_VOLATILITIES,

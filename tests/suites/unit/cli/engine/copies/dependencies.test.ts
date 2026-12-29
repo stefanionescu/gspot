@@ -15,7 +15,7 @@ import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/depe
 import { lstat, mkdir, unlink, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
 
 test('an index copy links installed packages and redirects workspace links into the copy', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'package.json': '{"workspaces":["packages/*"]}',
         'bun.lock': '{}',
         'packages/one/package.json': '{"name":"one"}',
@@ -26,7 +26,6 @@ test('an index copy links installed packages and redirects workspace links into 
     });
 
     await symlink('../packages/two/node_modules/owned', join(sandbox.path, 'node_modules/owned'), 'dir');
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
     expect(await realpath(join(copy.path, 'node_modules/owned'))).toBe(
@@ -40,7 +39,7 @@ test('an index copy links installed packages and redirects workspace links into 
 });
 
 test('a workspace bin into untracked build output is left out of the copy', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'package.json': '{"workspaces":["packages/*"]}',
         'bun.lock': '{}',
         'packages/cli/package.json': '{"name":"cli","bin":{"cli":"dist/cli.js"}}',
@@ -51,7 +50,6 @@ test('a workspace bin into untracked build output is left out of the copy', asyn
     await mkdir(join(sandbox.path, 'node_modules/.bin'), { recursive: true });
     await symlink('../packages/cli', join(sandbox.path, 'node_modules/cli'), 'dir');
     await symlink('../cli/dist/cli.js', join(sandbox.path, 'node_modules/.bin/cli'));
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
     const bin = await captureRejection(lstat(join(copy.path, 'node_modules/.bin/cli')));
@@ -60,8 +58,7 @@ test('a workspace bin into untracked build output is left out of the copy', asyn
 });
 
 test('a dot folder of node_modules reaches the copy only when it holds an install of its own', async () => {
-    await using sandbox = await testdir();
-    await createFileTree(sandbox.path, {
+    await using sandbox = await createGitSandbox({
         'package.json': '{}',
         'bun.lock': '{}',
         '.gitignore': 'node_modules/\n',
@@ -69,7 +66,6 @@ test('a dot folder of node_modules reaches the copy only when it holds an instal
         'node_modules/.cache/entry.txt': 'cache',
         'node_modules/.tools/node_modules/tool/index.d.ts': 'export declare const tool: number;',
     });
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
 
@@ -106,14 +102,12 @@ test.skipIf(!isWindows)(
 );
 
 test('a revision copy links each package of a nested .gspot/node_modules', async () => {
-    await using sandbox = await testdir({
+    await using sandbox = await createGitSandbox({
         'project/.gspot/package.json': '{}',
         'project/.gspot/bun.lock': '{}',
         'project/.gspot/node_modules/example/index.js': VALUE_ONE_LINE,
         '.gitignore': 'node_modules/\n',
     });
-
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
     const project = join(copy.path, 'project');
@@ -126,15 +120,13 @@ test('a revision copy links each package of a nested .gspot/node_modules', async
 });
 
 test('revision copies link the installed Vale packages', async () => {
-    await using sandbox = await testdir();
     const config = GSPOT_PATHS.valeConfig;
     const packagePath = `${GSPOT_PATHS.valePackages}/Example/rule.yml`;
-    await createFileTree(sandbox.path, {
+    await using sandbox = await createGitSandbox({
         [config]: 'StylesPath = ../../vale\nPackages = Example\n',
         [packagePath]: 'extends: existence\n',
         '.gitignore': `${GSPOT_PATHS.valePackages}/\n`,
     });
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     using copy = await copyRevision(sandbox.path, { kind: 'index' });
     expect(await realpath(join(copy.path, GSPOT_PATHS.valePackages))).toBe(
@@ -174,9 +166,8 @@ test('cancellation waits for the dependency copies to finish before removing the
         'source.js': 'export const value = 1;\n',
         'node_modules/item-0/value.js': 'export const value = 2;\n',
     };
-    await using sandbox = await testdir(files);
+    await using sandbox = await createGitSandbox(files);
 
-    runGitStep(sandbox.path, ['init']);
     runGitStep(sandbox.path, ['add', '.']);
     const controller = new AbortController();
     const previous = fs.symlinkSync;

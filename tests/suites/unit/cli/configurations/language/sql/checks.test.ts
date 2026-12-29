@@ -37,7 +37,13 @@ async function runFakeSqlfluff(
     root: string,
     bodyFindings: ReadonlyArray<{ code: string; line: number; column: number }>,
 ): Promise<{
-    findings: Array<{ rule: string | undefined; line: number | undefined; fixable: boolean }>;
+    findings: Array<{
+        file: string | undefined;
+        column: number | undefined;
+        rule: string | undefined;
+        line: number | undefined;
+        fixable: boolean;
+    }>;
     copies: string[];
     commands: string[][];
 }> {
@@ -71,7 +77,7 @@ async function runFakeSqlfluff(
     });
     const findings = await runSandboxCheck(root, 'sql/sqlfluff');
     return {
-        findings: findings.map(({ rule, line, fixable }) => ({ rule, line, fixable })),
+        findings: findings.map(({ file, rule, line, column, fixable }) => ({ file, rule, line, column, fixable })),
         copies,
         commands: run.mock.calls.map(([command]) => [...command]),
     };
@@ -88,9 +94,9 @@ test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function bod
     ]);
     expect(copies).toStrictEqual([`\n\n${BODY_LINT_COPY_LINE}\n\n\n`]);
     expect(findings).toStrictEqual([
-        { rule: 'CP01', line: 3, fixable: false },
-        { rule: 'CP02', line: 3, fixable: false },
-        { rule: 'CP02', line: 3, fixable: false },
+        { file: SQL_MIGRATION, rule: 'CP01', line: 3, column: 5, fixable: false },
+        { file: SQL_MIGRATION, rule: 'CP02', line: 3, column: 49, fixable: false },
+        { file: SQL_MIGRATION, rule: 'CP02', line: 3, column: 12, fixable: false },
     ]);
 });
 
@@ -114,7 +120,7 @@ test('sql/sqlfluff drops LT01 on the gap of an INTO target and keeps it elsewher
         { code: 'LT01', line: 5, column: 16 },
         { code: 'LT01', line: 5, column: 46 },
     ]);
-    expect(findings).toStrictEqual([{ rule: 'LT01', line: 5, fixable: false }]);
+    expect(findings).toStrictEqual([{ file: SQL_MIGRATION, rule: 'LT01', line: 5, column: 46, fixable: false }]);
 });
 
 test('sql/sqlfluff drops column rules in the select list of a query that fills variables', async () => {
@@ -128,7 +134,7 @@ test('sql/sqlfluff drops column rules in the select list of a query that fills v
         { code: 'AL03', line: 9, column: 20 },
         { code: 'AL08', line: 10, column: 32 },
     ]);
-    expect(findings).toStrictEqual([{ rule: 'AL03', line: 9, fixable: false }]);
+    expect(findings).toStrictEqual([{ file: SQL_MIGRATION, rule: 'AL03', line: 9, column: 20, fixable: false }]);
 });
 
 test('sql/sqlfluff lints the expressions of a body, and keeps column rules on a query that fills a record', async () => {
@@ -141,8 +147,8 @@ test('sql/sqlfluff lints the expressions of a body, and keeps column rules on a 
     ]);
     expect(copies).toStrictEqual([BODY_EXPRESSIONS_COPY]);
     expect(findings).toStrictEqual([
-        { rule: 'AL03', line: 6, fixable: false },
-        { rule: 'CP01', line: 7, fixable: false },
+        { file: SQL_MIGRATION, rule: 'AL03', line: 6, column: 21, fixable: false },
+        { file: SQL_MIGRATION, rule: 'CP01', line: 7, column: 20, fixable: false },
     ]);
 });
 
@@ -152,7 +158,8 @@ test.each([
 ])('sql/sqlfluff runs once for $name', async ({ dialect, source }) => {
     await using sandbox = await createGitSandbox({});
     await writeSqlProject(sandbox.path, dialect, source);
-    const { findings, copies } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 1, column: 1 }]);
+    const { findings, copies, commands } = await runFakeSqlfluff(sandbox.path, [{ code: 'CP01', line: 1, column: 1 }]);
+    expect(commands.map((command) => command.at(-1))).toStrictEqual([SQL_MIGRATION]);
     expect({ findings, copies }).toStrictEqual({ findings: [], copies: [] });
 });
 

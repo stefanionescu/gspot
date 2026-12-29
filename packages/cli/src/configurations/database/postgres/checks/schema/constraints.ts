@@ -1,10 +1,10 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import type { Node, Constraint, AlterTableCmd } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { KEY_CONSTRAINT_KINDS } from '#cli/config/configurations/postgres/schema.ts';
 import { buildConstraintName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { addForeignKey } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
-import type { Location, SchemaState, WrittenConstraint } from '#cli/types/configurations/postgres.ts';
 import { moveEntry, recordRename } from '#cli/configurations/database/postgres/checks/schema/state.ts';
+import type { Location, SchemaState, WrittenConstraint } from '#cli/types/configurations/postgres/schema.ts';
 
 /**
 List the constraints that table elements or the definitions of ALTER TABLE commands write: the constraints of each
@@ -24,14 +24,18 @@ export function rememberConstraint(state: SchemaState, table: string, name: stri
     state.constraints.set(table, names);
 }
 
+export function listKeyColumns(node: Constraint, column?: string): string[] {
+    const fields = node.contype === 'CONSTR_FOREIGN' ? node.fk_attrs : node.keys;
+    return column === undefined ? listNodeFields(fields, 'String').map(({ sval = '' }) => sval) : [column];
+}
+
 export function addConstraint(state: SchemaState, location: Location, node: Constraint, column?: string): void {
     const kind = node.contype ?? '';
     if (!KEY_CONSTRAINT_KINDS.has(kind)) {
         if (node.conname !== undefined) rememberConstraint(state, location.table, node.conname, kind);
         return;
     }
-    const fields = kind === 'CONSTR_FOREIGN' ? node.fk_attrs : node.keys;
-    const columns = column === undefined ? listNodeFields(fields, 'String').map(({ sval = '' }) => sval) : [column];
+    const columns = listKeyColumns(node, column);
     const name = buildConstraintName(location.table, node, columns);
     rememberConstraint(state, location.table, name, kind);
     if (kind === 'CONSTR_FOREIGN') addForeignKey(state, location, node, columns);

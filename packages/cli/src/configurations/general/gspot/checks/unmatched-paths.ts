@@ -1,11 +1,11 @@
 import type { Session } from '#cli/types/tools.ts';
 import { GLOB_EXCLUSION } from '#cli/config/system.ts';
-import type { TomlSyntax } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { formatIgnoreCommand } from '#cli/settings/ignores.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
 import type { CheckCode, CheckFinding } from '#cli/types/engine.ts';
+import type { KeyPath, TomlSyntax } from '#cli/types/parsers/formats.ts';
 import { findSettingLine, readSettingsSyntax } from '#cli/settings/toml/text.ts';
 import { includeParentFolders, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { joinScopeSelector, visitWrittenPaths } from '#cli/settings/values/paths.ts';
@@ -104,34 +104,8 @@ function formatSettingKey({ table, keyPath }: Pick<WrittenScopeTable, 'table' | 
 }
 
 function checkUnmatchedPaths(session: Session): CheckFinding[] {
-    const trackedPaths = session.repository.files.map((file) => file.path);
-    const repositoryPaths = [...includeParentFolders(trackedPaths)];
     const syntax = readSettingsSyntax(session.cache, session.settings.written);
     const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
-    const unmatchedPathFindings = listWrittenScopes(session.settings).flatMap((entry) => {
-        const { scopePath } = entry;
-        const sources = listPathSources(entry, unselected);
-        // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
-        const isUnmatched = ({ selector, role, isRule }: (typeof sources)[number]): boolean => {
-            if (role !== 'glob') return !repositoryPaths.includes(stripTrailingSlashes(selector));
-            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
-            const paths = isRule ? trackedPaths : repositoryPaths;
-            return paths.every((path) => !isMatched(path));
-        };
-        return sources
-            .filter((source) => isUnmatched(source))
-            .map(({ pattern, selector, role, isRule, location: { keyPath, names } }) => {
-                const where = formatSettingKey(entry, names);
-                return {
-                    file: SETTINGS_FILE,
-                    line: findSettingLine(syntax, [...entry.keyPath, ...keyPath]),
-                    rule: GSPOT_RULES.unmatchedPath,
-                    message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
-                        keyPath[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
-                    }${role === 'glob' && UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
-                };
-            });
-    });
     const unselectedCheckFindings = unselected.map(({ index, check, configuration }) => {
         const line = findSettingLine(syntax, ['ignore', index]);
         const advice = `Run ${formatIgnoreCommand('unignore', { check })}, or gspot add ${configuration}.`;
@@ -145,10 +119,49 @@ function checkUnmatchedPaths(session: Session): CheckFinding[] {
         };
     });
     return [
-        ...unmatchedPathFindings,
+        ...listUnmatchedPathSources(session).map(({ finding }) => finding),
         ...unselectedCheckFindings,
-        ...listEmptyRuleFindings(session, syntax, trackedPaths),
+        ...listEmptyRuleFindings(
+            session,
+            syntax,
+            session.repository.files.map(({ path }) => path),
+        ),
     ];
+}
+
+export function listUnmatchedPathSources(session: Session): Array<{ keyPath: KeyPath; finding: CheckFinding }> {
+    const trackedPaths = session.repository.files.map((file) => file.path);
+    const repositoryPaths = [...includeParentFolders(trackedPaths)];
+    const syntax = readSettingsSyntax(session.cache, session.settings.written);
+    const unselected = listUnselectedIgnores(session.scopes, session.settings.ignore);
+    return listWrittenScopes(session.settings).flatMap((entry) => {
+        const { scopePath } = entry;
+        const sources = listPathSources(entry, unselected);
+        // An import rule owns files, not folders, and its paths skip names that start with a dot, as in its lookup.
+        const isUnmatched = ({ selector, role, isRule }: (typeof sources)[number]): boolean => {
+            if (role !== 'glob') return !repositoryPaths.includes(stripTrailingSlashes(selector));
+            const isMatched = buildPathMatcher([selector.replace(GLOB_EXCLUSION, '')], { dot: !isRule });
+            const paths = isRule ? trackedPaths : repositoryPaths;
+            return paths.every((path) => !isMatched(path));
+        };
+        return sources
+            .filter((source) => isUnmatched(source))
+            .map(({ pattern, selector, role, isRule, location: { keyPath, names } }) => {
+                const where = formatSettingKey(entry, names);
+                const path = [...entry.keyPath, ...keyPath];
+                return {
+                    keyPath: path,
+                    finding: {
+                        file: SETTINGS_FILE,
+                        line: findSettingLine(syntax, path),
+                        rule: GSPOT_RULES.unmatchedPath,
+                        message: `${selector} under ${where} matches no tracked file${isRule ? '' : ' or folder'}.${
+                            keyPath[0] === 'path' ? '' : formatScopeHelp(pattern, scopePath, repositoryPaths)
+                        }${role === 'glob' && UNESCAPED_BRACKET.test(pattern) ? BRACKET_HELP : ''}`,
+                    },
+                };
+            });
+    });
 }
 
 export const GSPOT_UNMATCHED_PATHS_CHECKS: Readonly<Record<string, CheckCode>> = {

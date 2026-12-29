@@ -6,7 +6,23 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
-test('structure/import-rules reports a Python file outside every rule and each refused import, a relative one too', async () => {
+test('structure/import-rules reports a Python file outside every rule', async () => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['python'], {
+            tables: `[[import_rule]]
+name = "core"
+paths = ["src/app/core/**"]
+`,
+        }),
+        'src/app/__init__.py': '',
+        'src/app/core/__init__.py': '',
+    });
+    expect(await runSandboxCheck(sandbox.path, 'structure/import-rules')).toMatchObject([
+        { file: 'src/app/__init__.py', line: 1, rule: 'uncovered-file' },
+    ]);
+});
+
+test('structure/import-rules reports denied absolute and relative Python imports', async () => {
     await using sandbox = await createGitSandbox({
         'src/app/__init__.py': '',
         'src/app/core/__init__.py': '',
@@ -24,7 +40,7 @@ externals = { value = ["folder_paths"], reason = "The host application supplies 
 
 [[import_rule]]
 name = "core"
-paths = ["src/app/core/**"]
+paths = ["src/app/core/**", "src/app/__init__.py"]
 
 [[import_rule]]
 name = "storage"
@@ -39,12 +55,6 @@ can_import = ["storage"]
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules');
     expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        {
-            file: 'src/app/__init__.py',
-            line: 1,
-            rule: 'uncovered-file',
-            message: expect.any(String) as string,
-        },
         {
             file: 'src/app/core/uses_web.py',
             line: 1,

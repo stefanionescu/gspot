@@ -1,7 +1,7 @@
 import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import type { TomlSyntax } from '#cli/types/parsers.ts';
+import type { TomlSyntax } from '#cli/types/parsers/formats.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { PLUGIN_SOURCE_REFUSAL } from '#cli/config/settings/tables.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';

@@ -1,9 +1,9 @@
 import { LINK_REFUSAL } from '#cli/config/system.ts';
-import type { KeyPath } from '#cli/types/parsers.ts';
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import type { FileSystem } from '#cli/types/system.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { listWrittenScopes } from '#cli/settings/scopes.ts';
+import type { KeyPath } from '#cli/types/parsers/formats.ts';
 import { FIRST_READ } from '#cli/config/settings/validation.ts';
 import { isInFolder, stripTrailingSlashes } from '#cli/system/paths.ts';
 import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';

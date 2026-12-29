@@ -1,10 +1,11 @@
 import { blankText } from '#cli/system/text/positions.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { listScriptForms } from '#cli/parsers/code/bash/forms.ts';
+import type { NumberedLine } from '#cli/types/parsers/formats.ts';
 import { parseGrammarComments } from '#cli/parsers/code/comments.ts';
 import { parseBashFunctions } from '#cli/parsers/code/bash/functions.ts';
+import type { ParseCache, ScriptSyntax } from '#cli/types/parsers/code.ts';
 import { listTemporaryPaths } from '#cli/parsers/code/bash/temporary-paths.ts';
-import type { ParseCache, NumberedLine, ScriptSyntax } from '#cli/types/parsers.ts';
 
 import {
     parseTrapScripts,

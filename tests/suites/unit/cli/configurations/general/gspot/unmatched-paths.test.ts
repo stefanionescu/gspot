@@ -6,6 +6,7 @@ import { TERMS_SOURCE } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { INVALID_RUNS, INCLUDE_FILES } from '#tests/config/configurations/database/postgres/test-runs.ts';
 
 import {
     UNMATCHED_PATH_CASES,
@@ -179,6 +180,17 @@ test('a full run and a commit that stages only gspot.toml report a rule that own
     };
     for (const options of [{ only }, staged]) {
         const { report } = await runSandboxChecks(sandbox.path, options);
+        expect(report.checks.filter(({ check }) => check === 'structure/import-rules')).toMatchObject(
+            options === staged
+                ? []
+                : [
+                      { check: 'structure/import-rules', scope: 'apps/api', status: 'passed', findings: [] },
+                      { check: 'structure/import-rules', scope: 'apps/web', status: 'passed', findings: [] },
+                  ],
+        );
+        expect(report.checks.filter(({ check }) => check === 'gspot/unmatched-paths')).toMatchObject([
+            { scope: '', status: 'failed' },
+        ]);
         expect(
             report.checks.flatMap(({ check, findings: each }) => each.map(({ rule }) => ({ check, rule }))),
         ).toStrictEqual([...findings]);
@@ -202,4 +214,36 @@ test.each([...UNSELECTED_IGNORE_CASES])('$name', async ({ files, tables, finding
     commitAll(sandbox.path);
     const reported = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');
     expect(reported.map(({ rule, message }) => ({ rule, message }))).toStrictEqual([...findings]);
+});
+
+test('the SQL reader leaves only the reported selectors to gspot/unmatched-paths', async () => {
+    const tables = INVALID_RUNS;
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables }),
+            ...INCLUDE_FILES,
+        },
+        { commit: true },
+    );
+    const only = ['gspot/unmatched-paths', 'postgres/test-dependencies'];
+    const { report } = await runSandboxChecks(sandbox.path, { only });
+    expect(report.checks).toMatchObject([
+        {
+            check: only[0],
+            scope: '',
+            status: 'failed',
+            findings: [
+                { file: 'gspot.toml', line: 5, rule: 'unmatched-path' },
+                { file: 'gspot.toml', line: 7, rule: 'unmatched-path' },
+                { file: 'gspot.toml', line: 7, rule: 'unmatched-path' },
+            ],
+        },
+        {
+            check: only[1],
+            scope: '',
+            status: 'failed',
+            findings: [{ file: 'gspot.toml', line: 6, rule: 'invalid-input' }],
+        },
+    ]);
+    expect(report.checks[1]!.findings[0]!.message).toContain('harness');
 });

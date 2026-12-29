@@ -83,14 +83,19 @@ export const INTEGRATION_PAGES = {
     },
     postgres: {
         title: 'Check PostgreSQL migrations',
-        lead: 'SQLFluff checks SQL. Squawk reports risky migration changes. gspot checks grants and row level security.',
+        lead: 'Find calls to missing functions, check grants and catch risky changes before a migration runs.',
         detects: 'a PostgreSQL dependency such as `pg`',
         featuredConfigurations: ['postgres', 'sql'],
-        settings: { configurations: ['sql', 'postgres'], tables: { postgres: { client_schemas: ['public'] } } },
+        settings: {
+            level: 'all',
+            configurations: ['sql', 'postgres'],
+            tables: { postgres: { client_schemas: ['public'] } },
+        },
         checks: [
             'sql/sqlfluff',
             'postgres/squawk',
             'postgres/migration-order',
+            'postgres/migration-dependencies',
             'postgres/edited-migrations',
             'postgres/row-level-security',
             'postgres/grants',
@@ -98,15 +103,17 @@ export const INTEGRATION_PAGES = {
     },
     supabase: {
         title: 'Check Supabase projects',
-        lead: 'Check database migrations, storage policies, and Edge Functions. Explain any function that disables token verification.',
+        lead: 'Check Auth hook permissions, storage policies and token verification for Edge Functions.',
         detects: '`supabase/config.toml`',
         featuredConfigurations: ['supabase'],
         settings: {
+            level: 'all',
             configurations: ['typescript', 'sql', 'postgres', 'supabase'],
             tables: { postgres: { client_schemas: ['public'] } },
         },
         checks: [
             'supabase/storage-policies',
+            'supabase/hook-dependencies',
             'supabase/verify-jwt',
             'supabase/service-role-key',
             'supabase/deno-lint',

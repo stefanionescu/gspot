@@ -1,8 +1,8 @@
 import type { Node } from '@pgsql/types';
 import { remember } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { dropSchema } from '#cli/configurations/database/postgres/checks/schema/schemas.ts';
 import { listSchemaChanges } from '#cli/configurations/database/postgres/checks/schema/state.ts';
@@ -35,7 +35,7 @@ import type {
     SchemaState,
     StatementApplier,
     SchemaAlterations,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     applyAlterFunction,
     applyFunctionGrant,

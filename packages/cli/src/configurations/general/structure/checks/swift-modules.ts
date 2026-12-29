@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { Session } from '#cli/types/tools.ts';
-import type { SwiftModule } from '#cli/types/parsers.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
+import type { SwiftModule } from '#cli/types/parsers/code.ts';
 import { listPackageModules } from '#cli/parsers/projects/swift-package.ts';
 import { parseProjectSources } from '#cli/parsers/projects/xcode/sources.ts';
 import { NON_WORD_CHARACTERS } from '#cli/config/configurations/structure.ts';

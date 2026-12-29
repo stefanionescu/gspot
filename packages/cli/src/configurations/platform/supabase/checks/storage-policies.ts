@@ -1,11 +1,11 @@
 import { posix } from 'node:path';
 import type { Node } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlNodeFields } from '#cli/types/parsers.ts';
+import type { SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';

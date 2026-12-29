@@ -4,7 +4,7 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { FUNCTION_FINGERPRINT } from '#cli/config/configurations/postgres/functions.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import type { Migration, MigrationCheck, DatabaseFunction } from '#cli/types/configurations/postgres.ts';
+import type { Migration, MigrationCheck, DatabaseFunction } from '#cli/types/configurations/postgres/schema.ts';
 
 import {
     readParsedMigrations,

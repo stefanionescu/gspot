@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ScriptSyntax } from '#cli/types/parsers.ts';
+import type { ScriptSyntax } from '#cli/types/parsers/code.ts';
 
 import {
     SHIFT_COMMAND,

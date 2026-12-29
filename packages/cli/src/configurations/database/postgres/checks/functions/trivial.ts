@@ -2,7 +2,7 @@ import { getLimit } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 
 import {
     readFunctionBodies,

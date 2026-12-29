@@ -1,18 +1,13 @@
 import { getTable } from '#cli/settings/tables.ts';
-import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
-import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
+import type { SqlToken } from '#cli/types/parsers/sql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
+import type { Paragraph, SourceLine, CommentLine } from '#cli/types/configurations/postgres/layout.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 
-import type {
-    Migration,
-    Paragraph,
-    SourceLine,
-    CommentLine,
-    MigrationCheck,
-} from '#cli/types/configurations/postgres.ts';
 import {
     COMMENT_GAP,
     LIST_MARKER,

@@ -33,7 +33,8 @@ test('a run names a package.json that does not parse, which gives the run no dep
         'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'packages/web' }] }),
         'packages/web/package.json': '{"dependencies":{"react":19}}',
     });
-    const { report } = await runSandboxChecks(sandbox.path, {});
+    const { report } = await runSandboxChecks(sandbox.path, { only: ['docs/missing-paths'] });
+    expect(report.checks).toMatchObject([{ check: 'docs/missing-paths', scope: '', status: 'passed', findings: [] }]);
     expect(report.notes).toContain('packages/web/package.json does not parse, so gspot read no dependencies from it.');
 });
 

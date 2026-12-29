@@ -1,8 +1,8 @@
 import { isInFolder } from '#cli/system/paths.ts';
 import type { Scope } from '#cli/types/settings.ts';
 import { escapeGlobLiteral } from '#cli/system/patterns.ts';
-import type { DependencyFile } from '#cli/types/parsers.ts';
 import { compareScopeDepth } from '#cli/repository/scopes.ts';
+import type { DependencyFile } from '#cli/types/parsers/projects.ts';
 import { ESLINT_SETTINGS_TABLE } from '#cli/config/configurations/shared.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';

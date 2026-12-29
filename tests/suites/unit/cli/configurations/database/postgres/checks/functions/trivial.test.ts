@@ -88,5 +88,9 @@ test('trivial-functions measures SQL-standard functions and empty procedures', a
     const { file, sql, short } = STANDARD_BODIES;
     await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [file]: sql });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/trivial-functions');
-    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(short);
+    expect(findings).toHaveLength(short.length);
+    for (const [index, { statements, ...finding }] of short.entries()) {
+        expect(findings[index]).toMatchObject({ ...finding, file, column: 1, rule: 'trivial-function' });
+        expect(findings[index]!.message).toContain(`has ${String(statements)} statement`);
+    }
 });

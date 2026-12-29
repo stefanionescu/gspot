@@ -61,7 +61,7 @@ export const MALFORMED_TASK_FILES = [
         files: { 'a.md': 'Run `bun run build`.\n', 'mise.toml': '' },
     },
 ] as const;
-export const MDX_GUIDE = `import Example from './example.ts';
+const MDX_GUIDE = `import Example from './example.ts';
 
 # Guide
 
@@ -107,6 +107,68 @@ run = "true"
         name: 'tasks in conf.d files',
         tasks: ['included-task'],
         files: { '.mise/conf.d/project.toml': '[tasks.included-task]\nrun = "true"\n' },
+    },
+] as const;
+export const MISSING_PATH_CASES = [
+    {
+        name: 'Bun file commands validate tracked paths without treating them as package scripts',
+        files: {
+            'guide.md': 'Run `bun run scripts/build.ts` and `bun run scripts/missing.ts`.\n',
+            'scripts/build.ts': 'console.info("built");\n',
+        },
+        paths: undefined,
+        findings: [{ file: 'guide.md', line: 1, path: 'scripts/missing.ts' }],
+    },
+    {
+        name: 'a path in an .mdx page that names no tracked file is reported',
+        files: {
+            'docs/guide.mdx': MDX_GUIDE,
+            'docs/example.ts': '',
+        },
+        paths: ['docs/guide.mdx'],
+        findings: [{ file: 'docs/guide.mdx', line: 5, path: './missing.ts' }],
+    },
+    {
+        name: 'wildcard examples are skipped; bold, italic and code paths are checked',
+        files: {
+            'a.md': 'Outputs use `src/*.ts`.\nSee **src/missing.ts** and `src/gone.ts`.\n',
+            'src/here.ts': '',
+        },
+        paths: ['a.md'],
+        findings: [
+            { file: 'a.md', line: 2, path: 'src/missing.ts' },
+            { file: 'a.md', line: 2, path: 'src/gone.ts' },
+        ],
+    },
+    {
+        name: 'leaves inline link targets to lychee, and checks prose, code spans, and reference definitions',
+        files: {
+            'a.md': `See [the guide](docs/missing.md "Guide"), ![logo](<img/missing logo.png>), and docs/gone.md.
+Write \`[the guide](docs/code.md)\`.
+
+[guide]: docs/absent.md
+`,
+        },
+        paths: ['a.md'],
+        findings: [
+            { file: 'a.md', line: 1, path: 'docs/gone.md' },
+            { file: 'a.md', line: 2, path: 'docs/code.md' },
+            { file: 'a.md', line: 4, path: 'docs/absent.md' },
+        ],
+    },
+    {
+        name: 'gitignored paths and paths inside ignored folders count as present; others are reported',
+        files: {
+            'a.md': 'Build `output/report.json` and `app/cache`.\nSee `app/absent.ts`, `app/private.ts`, `.next/types/routes.d.ts`, and `src/gone.ts`.\n',
+            '.gitignore': '/output/report.json\n.next/\n',
+            'app/.gitignore': 'cache/\n*.ts\n!private.ts\n',
+            'src/here.ts': '',
+        },
+        paths: ['a.md'],
+        findings: [
+            { file: 'a.md', line: 2, path: 'app/private.ts' },
+            { file: 'a.md', line: 2, path: 'src/gone.ts' },
+        ],
     },
 ] as const;
 // The index lists app/(marketing)/.gitignore before app/.gitignore, and Git still applies the deeper file last.

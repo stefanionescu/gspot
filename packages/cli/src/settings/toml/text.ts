@@ -12,7 +12,7 @@ import { buildPatchedToml } from '#cli/parsers/formats/toml/edit.ts';
 import { findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import type { TomlTable, TaploLayout } from '#cli/types/settings.ts';
 import { TOML_KINDS, SETTINGS_TOML_FORMAT } from '#cli/config/parsers/formats.ts';
-import type { KeyPath, TomlBlock, TomlValue, TomlSyntax } from '#cli/types/parsers.ts';
+import type { KeyPath, TomlBlock, TomlValue, TomlSyntax } from '#cli/types/parsers/formats.ts';
 import { ROOT_KEYS, TOML_FILES, LAST_TABLES, FIRST_TABLES } from '#cli/config/settings/file.ts';
 import { getTomlRange, parseTomlSyntax, parseTomlDocument } from '#cli/parsers/formats/toml/syntax.ts';
 

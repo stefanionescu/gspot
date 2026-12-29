@@ -16,7 +16,7 @@ import type {
     TomlCommentNode,
     TomlTableOptions,
     TomlAnchoredComment,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/formats.ts';
 
 function findCommentAnchor(syntax: TomlSyntax, comment: TomlCommentNode): TomlPathNode | undefined {
     const inline = syntax.pathNodes

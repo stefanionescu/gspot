@@ -5,9 +5,9 @@ import { join, dirname, relative } from 'node:path';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
-import type { TypeScriptProject } from '#cli/types/parsers.ts';
 import { TSCONFIG_FILE } from '#cli/config/parsers/projects.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
+import type { TypeScriptProject } from '#cli/types/parsers/projects.ts';
 import { buildEnforcedTsconfigOptions } from '#cli/configurations/tsc/options.ts';
 import { getExtension, findLocalPath, convertToPosixPath } from '#cli/system/paths.ts';
 

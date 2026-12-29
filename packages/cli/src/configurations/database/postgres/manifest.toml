@@ -60,6 +60,28 @@ summary = "Finds changes to committed migrations and statements that can conceal
 why = "An applied migration never runs again, so an edit reaches only new databases, and environments drift apart. `IF NOT EXISTS` and `OR REPLACE` hide that drift."
 
 [[check]]
+example = "A function in the first migration calls `app.total()` from the second. Define `app.total()` before its caller in new migrations. Preserve applied migrations."
+files = { migrations = true }
+help = "Define each object before the statement that uses it. Break circular calls and writes. Test the actual values of dynamic SQL that the source cannot settle."
+level = "all"
+name = "migration-dependencies"
+runs = "scope"
+stage = "commit"
+summary = "Checks calls, reads, writes, triggers, and scheduled jobs in migration order."
+why = "A reset can finish before a stored query first runs. A missing table or function can then break the first request."
+
+[[check]]
+example = "A helper calls `test_data.seed()` before its setup file loads. Load the file that defines `seed` first."
+help = "List the setup files in execution order in `postgres.test_runs`. Put each helper before its first use and test any command built from runtime data."
+level = "all"
+name = "test-dependencies"
+runs = "once"
+stage = "commit"
+summary = "Checks SQL setup files, relative includes, and isolated test cases against the finished application schema."
+when = { setting = "postgres.test_runs" }
+why = "A test can pass after another test left helper functions or tables behind."
+
+[[check]]
 example = "A new table without row-level security reports a finding. Add `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for it."
 files = { migrations = true }
 help = "Enable row-level security on the table, name the roles of each policy, wrap identity calls in `(select ...)`, explain each `USING (true)` or `WITH CHECK (true)`, and set `security_invoker = true` on client views."

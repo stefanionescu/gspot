@@ -49,7 +49,7 @@ $$;
 // What the body places as SQL: its queries, and each expression behind a SELECT that takes the columns before it. A
 // trailing INTO ends its query, so that query leaves no blank. The loop over the generic record `r` reads its columns by
 // name, so its query does not fill by position.
-export const PLPGSQL_PLACED_QUERIES = [
+export const PLPGSQL_LINT_QUERIES = [
     { line: 7, column: 26, text: 'SELECT 50;', source: '50', fills: true, blanked: [] },
     { line: 8, column: 17, text: 'SELECT 0;', source: '0', fills: true, blanked: [] },
     { line: 13, column: 5, text: 'SELECT count(*)', source: 'SELECT count(*)', fills: true, blanked: ['INTO v_total'] },
@@ -241,3 +241,28 @@ export const SQL_REFERENCES = [
         ],
     },
 ] as const;
+
+// executable SQL
+export const QUERY_TARGETS = `WITH visible AS (SELECT a.id FROM app.accounts AS a)
+INSERT INTO log (id)
+SELECT visible.id FROM visible
+WHERE app.allowed(visible.id::app.account_id);
+UPDATE log AS l SET id=l.id, paid=true;
+CALL app.save(1);`;
+export const QUERY_VALUES = [
+    { value: "format('SELECT %I',labels[1])", sql: 'SELECT "visible"',word:'visible' } ,
+    { value: "'SELECT it''s ' || 'ready()'", sql: "SELECT it's ready()", word: 'ready' },
+    { value: `format('SELECT %2$I(%1$L)', 'two', 'total')`, sql: `SELECT "total"('two')`, word: 'total' },
+    {
+        value: `format('SELECT 1 FROM %I WHERE id=%L', 'entries', user_id)`,
+        sql: 'SELECT 1 FROM "entries" WHERE id=NULL',
+        word: 'entries',
+    },
+    {
+        value: "format('SELECT %I FROM app.users', tg_argv[v_index+1])",
+        sql: 'SELECT "visible" FROM app.users',
+        word: 'visible',
+    },
+    { value: String.raw`E'α\nSELECT app.go()'`, sql: 'α\nSELECT app.go()', word: 'go' },
+    { value: '$cmd$SELECT café, missing()$cmd$', sql: 'SELECT café, missing()', word: 'missing' },
+];

@@ -36,6 +36,31 @@ path = "sibling"
 removed_configurations = { site = "This scope does not use the inherited site checks." }
 `;
 
+// inherited paths
+export const SETTING_PATH_CASES = [
+    {
+        name: 'a glob of a scope whose folder holds brackets escapes the folder',
+        key: 'test_files',
+        value: ['e2e/**'],
+        scopePath: 'sites/[brand]',
+        joined: [String.raw`sites/\[brand\]/e2e/**`],
+    },
+    {
+        name: 'a source path of a scope whose folder holds brackets keeps the folder as written',
+        key: 'postgres.migrations_folder',
+        value: 'db',
+        scopePath: 'sites/[brand]',
+        joined: 'sites/[brand]/db',
+    },
+    {
+        name: 'a glob exclusion of a scope whose folder holds parentheses keeps the exclusion in front',
+        key: 'test_files',
+        value: ['!dist/**'],
+        scopePath: '(app)',
+        joined: [String.raw`!\(app\)/dist/**`],
+    },
+];
+
 // scopes
 export const FORMAT_SCOPE_SETTINGS = {
     scopes: [{ path: 'api' }],

@@ -1,0 +1,120 @@
+import type { FuncCall, VariableSetStmt } from '@pgsql/types';
+import { getSqlValue } from '#cli/parsers/code/sql/values.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlOrigin, SqlCommand } from '#cli/types/parsers/sql.ts';
+import { JOB_FIELDS, REQUEST_HOOK, DEPENDENCY_RULES } from '#cli/config/configurations/postgres/dependencies.ts';
+
+import {
+    getSqlName,
+    listIdentifiers,
+    quoteIdentifier,
+} from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type {
+    SqlCaller,
+    QueryContext,
+    DependencyStep,
+    DependencyTrace,
+} from '#cli/types/configurations/postgres/dependencies.ts';
+import {
+    formatSite,
+    buildLookup,
+    checkLookup,
+    requestEvidence,
+    reportDependency,
+} from '#cli/configurations/database/postgres/checks/dependencies/lookup.ts';
+
+function getJobArguments(call: FuncCall, name: string, context: QueryContext): Map<string, SqlCommand | undefined> {
+    const args = call.args ?? [];
+    const offset = name === 'cron.schedule' && args.length === 2 ? 1 : 0;
+    const values = new Map<string, SqlCommand | undefined>();
+    for (const [index, node] of args.entries()) {
+        const field = 'NamedArgExpr' in node ? node.NamedArgExpr.name : JOB_FIELDS[index + offset];
+        if (field === undefined) continue;
+        values.set(field, getSqlValue(node, context.source, context.values));
+    }
+    return values;
+}
+
+function jobCaller(origin: SqlOrigin, name: string | undefined): SqlCaller {
+    const site = formatSite(origin);
+    const label = name === undefined ? `job at ${site}` : `job ${name}`;
+    return { name: label, id: site, job: true };
+}
+
+function registerJob(context: QueryContext, origin: SqlOrigin, name: string | undefined): void {
+    const { jobs } = context.trace.state;
+    const key = name ?? formatSite(origin);
+    const previous = jobs.get(key);
+    if (previous !== undefined)
+        reportDependency(context, origin, DEPENDENCY_RULES.jobDuplicate, {
+            target: key,
+            message: `the active name ${key} again. The first registration is at ${formatSite(previous)}.`,
+        });
+    jobs.set(key, origin);
+}
+
+export function listJobUses(
+    call: FuncCall,
+    context: QueryContext,
+    origin: SqlOrigin,
+): { caller: SqlCaller; command?: SqlCommand | undefined } | undefined {
+    const name = getSqlName(call.funcname);
+    if (name === 'cron.unschedule') {
+        const job = getSqlValue(call.args?.[0], context.source, context.values);
+        if (job === undefined) {
+            requestEvidence(context, origin, 'Check which job the removal names.');
+        } else {
+            context.trace.state.jobs.delete(job.text);
+        }
+        return { caller: context.caller };
+    }
+    if (name !== 'cron.schedule' && name !== 'cron.schedule_in_database') return undefined;
+    const values = getJobArguments(call, name, context);
+    const key = values.get('job_name')?.text;
+    const caller = jobCaller(origin, key);
+    if (values.has('job_name') && key === undefined)
+        requestEvidence(context, origin, 'Check the name passed to the scheduler.');
+    registerJob({ ...context, caller }, origin, key);
+    if (name === 'cron.schedule_in_database' && values.get('database')?.text !== 'postgres') {
+        requestEvidence({ ...context, caller }, origin, 'Verify the scheduled command in its target database.');
+        return { caller };
+    }
+    const command = values.get('command');
+    if (command === undefined)
+        requestEvidence({ ...context, caller }, origin, 'Verify the SQL passed to the scheduler.');
+    return { caller, command };
+}
+
+export function checkJobOrder(trace: DependencyTrace): void {
+    if (trace.finalFile === undefined) return;
+    for (const [name, origin] of trace.state.jobs) {
+        if (origin.file === trace.finalFile) continue;
+        trace.observations.push({
+            caller: jobCaller(origin, name),
+            step: trace.step,
+            origin,
+            rule: DEPENDENCY_RULES.placement,
+            target: name,
+            message: `a registration before the last migration, ${trace.finalFile}. Schedule new jobs in the final migration.`,
+        });
+    }
+}
+
+export function checkRequestHook(context: QueryContext, setting: VariableSetStmt, step: DependencyStep): void {
+    if (setting.name !== REQUEST_HOOK || setting.kind !== 'VAR_SET_VALUE') return;
+    const value = listNodeFields(setting.args, 'A_Const')[0];
+    const text = value?.sval?.sval;
+    if (text === '') return;
+    const names = listIdentifiers(text ?? '');
+    const origin = step.source.origin(step.source.offset(value?.location ?? setting.location));
+    if (names.length === 0 || names.length > 2) {
+        reportDependency(context, origin, DEPENDENCY_RULES.hook, {
+            target: REQUEST_HOOK,
+            message: 'an invalid request hook. Name the function in pgrst.db_pre_request.',
+        });
+        return;
+    }
+    const target = { kind: 'function' as const, name: names.map(quoteIdentifier).join('.'), args: [] };
+    const caller = { name: REQUEST_HOOK, id: formatSite(origin) };
+    checkLookup({ ...context, caller }, buildLookup(target, origin, context.search), DEPENDENCY_RULES.hook);
+}

@@ -1,10 +1,10 @@
 import type { Session } from '#cli/types/tools.ts';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { findLocalPath } from '#cli/system/paths.ts';
-import type { ParsedTsconfig } from '#cli/types/parsers.ts';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, PRIVATE_FILE } from '#cli/config/system.ts';
+import type { ParsedTsconfig } from '#cli/types/parsers/projects.ts';
 import type { TypeScriptReferenceCopy } from '#cli/types/configurations/shared.ts';
 import { readTsconfig, getPathsBase, listSourceFiles } from '#cli/parsers/projects/tsconfig.ts';
 

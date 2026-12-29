@@ -1,14 +1,14 @@
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import type { Migration } from '#cli/types/configurations/postgres/schema.ts';
 
 import type {
-    Migration,
     OuterComment,
     MigrationBanner,
     MigrationLayout,
     MigrationSection,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/layout.ts';
 import {
     COMMENT_PREFIX,
     FILE_HEADER_TITLE,

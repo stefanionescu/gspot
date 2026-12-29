@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { compareText } from '#cli/system/text/order.ts';
-import type { UvLockfile } from '#cli/types/parsers.ts';
+import type { UvLockfile } from '#cli/types/parsers/projects.ts';
 import { PYTHON_NAME_SEPARATORS } from '#cli/config/parsers/projects.ts';
 import type { PythonToolProject, PythonIndexSettings } from '#cli/types/tools.ts';
 import { listPythonPackageAddresses } from '#cli/parsers/projects/tool-lockfiles.ts';

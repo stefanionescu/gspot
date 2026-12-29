@@ -59,8 +59,19 @@ test('Taplo never downloads a schema named in a #:schema comment', async () => {
 
 test('Taplo validates test file patterns and tool rule options against the local settings schema', async () => {
     const { root } = installedSandbox();
-    const text =
-        'configurations = ["javascript"]\ntest_files = ["**/*.spec.ts"]\n[tools.eslint.rules]\ncurly = ["all"]\n';
+    const text = `configurations = ["javascript", "postgres"]
+test_files = ["**/*.spec.ts"]
+[postgres]
+jobs_last = true
+test_runs = [{ name = "first", setup = ["init.pgsql"] }]
+[tools.eslint.rules]
+curly = ["all"]
+[[scope]]
+path = "app"
+[scope.postgres]
+jobs_last = false
+test_runs = [{ name = "first", setup = [], files = ["tests/*.sql"] }]
+`;
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: { 'editor.schema.json': JSON.stringify(buildJsonSchema()), 'editor-settings.toml': text },
     });
@@ -78,4 +89,8 @@ test('Taplo validates test file patterns and tool rule options against the local
     const invalid = await spawnCommand(command, { cwd: root });
     expect(invalid.code, invalid.stdout + invalid.stderr).toBe(1);
     expect(invalid.stderr).toContain('test_files');
+    await writeFile(join(root, 'editor-settings.toml'), text.replace('setup = []', 'setup = [], stray = true'));
+    const unknown = await spawnCommand(command, { cwd: root });
+    expect(unknown.code, unknown.stdout + unknown.stderr).toBe(1);
+    expect(unknown.stderr).toContain('stray');
 });

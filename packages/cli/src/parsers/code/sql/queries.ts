@@ -1,18 +1,21 @@
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { replaceRanges, listLineStarts } from '#cli/system/text/positions.ts';
-import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
-import { parsePlpgsql, walkStatements, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { parsePlpgsql, walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
+import { listInputNames, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 
 import type {
-    BodyText,
+    SqlText,
     CodeBlock,
-    BodySource,
-    PlacedQuery,
+    LintQuery,
+    MaskedBody,
+    QuerySource,
+    PlpgsqlQuery,
     SqlStatement,
-    BodyStatement,
     PlpgsqlFunction,
     PlpgsqlStatement,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/sql.ts';
 import {
     LIST_COMMA,
     PARSE_MODES,
@@ -23,7 +26,7 @@ import {
     EXPRESSION_SELECT,
     DISCARDED_QUERY_SHIFT,
     PLPGSQL_FILLING_KINDS,
-} from '#cli/config/parsers/code.ts';
+} from '#cli/config/parsers/sql.ts';
 
 function isQueryAt(text: string, start: number, query: string): boolean {
     for (const [index, character] of query.split('').entries()) {
@@ -35,7 +38,7 @@ function isQueryAt(text: string, start: number, query: string): boolean {
 }
 
 /**
-List the source text that a placed query leaves blank, such as its INTO target: in each run of spaces of the query, the
+List the source text that a lint query leaves blank, such as its INTO target: in each run of spaces of the query, the
 range from the first to the last source character that is not white space.
 */
 function listBlankedRanges(text: string, start: number, query: string): TextRange[] {
@@ -54,7 +57,7 @@ function listBlankedRanges(text: string, start: number, query: string): TextRang
 Find the file offset where the body holds the text of a query, from an offset of the body, outside strings and
 comments.
 */
-function findQueryStart({ text, body, masked }: BodyText, from: number, search: string): number | undefined {
+function findQueryStart({ text, body, masked }: MaskedBody, from: number, search: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = from; at < end; at += 1) {
         if (
@@ -71,7 +74,7 @@ function findQueryStart({ text, body, masked }: BodyText, from: number, search: 
 Find the file offset where an expression starts, from an offset of the body: the first place outside strings and
 comments where the body holds its text as whole words.
 */
-function findExpressionStart({ text, body, masked }: BodyText, from: number, expression: string): number | undefined {
+function findExpressionStart({ text, body, masked }: MaskedBody, from: number, expression: string): number | undefined {
     const end = body.start + body.text.length;
     for (let at = text.indexOf(expression, from); at !== -1 && at < end; at = text.indexOf(expression, at + 1)) {
         const expressionEnd = at + expression.length;
@@ -84,11 +87,15 @@ function findExpressionStart({ text, body, masked }: BodyText, from: number, exp
 }
 
 /**
-Write a source as SQL at its place. A query stands as it is. An expression, or the value of an assignment, becomes a
+Keep the source column when building a lint query. A query stands as it is. An expression, or the value of an assignment, becomes a
 SELECT whose keyword takes the columns before it, so a linter reads the expression at its own line and column. An
 expression with no room for that keyword on its line is left out.
 */
-function placeSource(text: string, found: number, source: BodySource): PlacedQuery | undefined {
+function findLintQuery(body: MaskedBody, from: number, source: QuerySource): LintQuery | undefined {
+    const atSource=findSourceStart(body,from,source);
+    if(atSource===undefined)return undefined;
+    const found=atSource+source.shift;
+    const {text}=body;
     const { fills, names } = source;
     if (source.mode === PARSE_MODES.query) {
         const range = { start: found, end: found + source.text.length };
@@ -108,7 +115,10 @@ List the sources of a function in groups that the body holds in order: the initi
 variable, then the expressions of each statement. A query fills by position when it fills scalar variables or the
 function result. A generic RECORD takes the names of its query, so a query that fills one does not.
 */
-function listSourceGroups({ variables, body, records, names }: PlpgsqlFunction): BodySource[][] {
+function groupQuerySources(
+    { variables, body, records, names }: PlpgsqlFunction,
+    purpose: 'lint' | 'dependencies',
+): QuerySource[][] {
     const loops = new Set(
         walkStatements(body)
             .filter(({ kind }) => kind === 'fori')
@@ -116,17 +126,18 @@ function listSourceGroups({ variables, body, records, names }: PlpgsqlFunction):
     );
     const locals = new Set(names.filter((name) => !loops.has(name)));
     for (const variable of variables) locals.add(variable.name);
-    const opening = variables.map(({ line, initial, cursor }) => [
-        ...(initial === undefined ? [] : [{ text: initial, mode: PARSE_MODES.expression, line }]),
+    const opening = variables.map(({ name: variable, line, initial, cursor }) => [
+        ...(initial === undefined ? [] : [{ variable, text: initial, mode: PARSE_MODES.expression, line }]),
         ...(cursor === undefined ? [] : [{ text: cursor, mode: PARSE_MODES.query, line }]),
     ]);
-    const groups: BodySource[][] = opening.map((group) =>
+    const groups: QuerySource[][] = opening.map((group) =>
         group.map((source) => ({ ...source, names: locals, search: source.text, shift: 0, fills: true })),
     );
     function visit(statements: PlpgsqlStatement[], scope: ReadonlySet<string>): void {
-        for (const { kind, targets, sources, children, catches } of statements) {
+        for (const owner of statements) {
+            const { kind, targets, sources, children, catches } = owner;
             // A numeric FOR declares its index only inside the loop. Neither bound can hold a second SELECT.
-            if (kind === 'fori') {
+            if (kind === 'fori' && purpose === 'lint') {
                 visit(children, new Set([...scope, ...targets]));
                 continue;
             }
@@ -140,6 +151,7 @@ function listSourceGroups({ variables, body, records, names }: PlpgsqlFunction):
                             : (source.assignment ?? source.text);
                     return {
                         ...source,
+                        owner,
                         names: scope,
                         search,
                         shift: kind === 'perform' ? DISCARDED_QUERY_SHIFT : 0,
@@ -155,32 +167,26 @@ function listSourceGroups({ variables, body, records, names }: PlpgsqlFunction):
     return groups;
 }
 
-/**
-Find a source in the body, from the line of its part and from the end of the source before it, and write it as SQL.
-*/
-function placeNext(bodyText: BodyText, from: number, source: BodySource): PlacedQuery | undefined {
-    const found =
-        source.mode === PARSE_MODES.query
-            ? findQueryStart(bodyText, from, source.search)
-            : findExpressionStart(bodyText, from, source.search);
-    if (found === undefined) return undefined;
-    return placeSource(bodyText.text, found + source.shift, source);
+function findSourceStart(body:MaskedBody,from:number,source:QuerySource):number | undefined {
+    if(source.search==='') return undefined;
+    if(source.mode===PARSE_MODES.query) return findQueryStart(body,from,source.search);
+    return findExpressionStart(body,from,source.search);
 }
 
 /**
-Keep a placed query unless it lands on another one, and return the query that the next source of its group follows. An
+Keep a lint query unless it lands on another one, and return the query that the next source of its group follows. An
 expression that lands on the expression before it, with only a comma between them, joins the SELECT of that one
 instead, as the arguments of a RAISE do.
 */
-function keepPlaced(
+function appendLintQuery(
     text: string,
-    placed: PlacedQuery[],
-    previous: PlacedQuery | undefined,
-    query: PlacedQuery,
-): PlacedQuery | undefined {
+    queries: LintQuery[],
+    previous: LintQuery | undefined,
+    query: LintQuery,
+): LintQuery | undefined {
     const end = query.start + query.text.length;
-    if (!placed.some((other) => other.start < end && query.start < other.start + other.text.length)) {
-        placed.push(query);
+    if (!queries.some((other) => other.start < end && query.start < other.start + other.text.length)) {
+        queries.push(query);
         return query;
     }
     if (previous === undefined || previous.start === previous.source.start) return previous;
@@ -192,33 +198,78 @@ function keepPlaced(
 }
 
 /**
-Place the sources of a body, group by group. A source that the body does not hold as written is left out.
+Find the lint queries of a body, group by group. A source that the body does not hold as written is left out.
 */
-function placeSources(bodyText: BodyText, parsed: PlpgsqlFunction): PlacedQuery[] {
+function listPlpgsqlLintQueries(bodyText: MaskedBody, parsed: PlpgsqlFunction): LintQuery[] {
     const lineStarts = listLineStarts(
         bodyText.text,
         bodyText.body.start,
         bodyText.body.start + bodyText.body.text.length,
     );
-    const placed: PlacedQuery[] = [];
-    for (const group of listSourceGroups(parsed)) {
-        let previous: PlacedQuery | undefined;
+    const queries: LintQuery[] = [];
+    for (const group of groupQuerySources(parsed, 'lint')) {
+        let previous: LintQuery | undefined;
         for (const source of group) {
             const from = Math.max(lineStarts[source.line - 1] ?? Infinity, previous?.source.end ?? 0);
-            const query = placeNext(bodyText, from, source);
-            previous = query === undefined ? previous : keepPlaced(bodyText.text, placed, previous, query);
+            const query = findLintQuery(bodyText, from, source);
+            previous = query === undefined ? previous : appendLintQuery(bodyText.text, queries, previous, query);
         }
     }
-    return placed.toSorted((one, other) => one.start - other.start);
+    return queries.toSorted((one, other) => one.start - other.start);
 }
 
-export function listInputNames(statement: CodeBlock): Set<string> {
-    const names = new Set<string>();
-    if (statement.kind === 'CreateFunctionStmt') {
-        for (const { name, mode } of listNodeFields(statement.fields.parameters, 'FunctionParameter'))
-            if (name !== undefined && mode !== 'FUNC_PARAM_TABLE' && mode !== 'FUNC_PARAM_OUT') names.add(name);
+function getQueryText(found: number, source: QuerySource): SqlText {
+    if (source.mode === PARSE_MODES.query) return { start: found + source.shift, text: source.text };
+    const at = found + source.search.length - source.text.trimStart().length;
+    return { start: at - EXPRESSION_SELECT.length, text: EXPRESSION_SELECT + source.text.trim() };
+}
+
+function maskFunctionBody(text: string, body: SqlText): MaskedBody {
+    const insides = listSqlTokens(body.text).map(({ start, end }) => ({ start: start + 1, end }));
+    const masked = replaceRanges(body.text, TOKEN_INSIDE.repeat(body.text.length), insides.toArray());
+    return { text, body, masked };
+}
+
+function getQueryBranches(parsed:PlpgsqlFunction):Map<PlpgsqlStatement,PlpgsqlQuery['guards']>{
+    const branches = new Map<PlpgsqlStatement, PlpgsqlQuery['guards']>();
+    function visit(statements: PlpgsqlStatement[], guards: PlpgsqlQuery['guards']): void {
+        for (const statement of statements) {
+            branches.set(statement, guards);
+            for (const [branch, block] of statement.blocks.entries()) visit(block, [...guards, { statement, branch }]);
+            for (const clause of statement.catches) visit(clause.statements, guards);
+        }
     }
-    return names;
+    visit(parsed.body, []);
+    return branches;
+}
+
+/**
+Each expression keeps the branch or loop that controls it. A missing position stays in
+the list so an analysis can ask for evidence instead of treating an unread query as clean.
+*/
+export function listPlpgsqlQueries(text: string, body: SqlText, parsed: PlpgsqlFunction): PlpgsqlQuery[] {
+    const branches=getQueryBranches(parsed);
+    const contents = maskFunctionBody(text, body);
+    const lines = listLineStarts(text, body.start, body.start + body.text.length);
+    const queries: PlpgsqlQuery[] = [];
+    const ends = new Map<string, number>();
+    const sources=groupQuerySources(parsed,'dependencies').flat();
+    for (const source of sources) {
+            const { owner, variable, search } = source;
+            const from = Math.max(lines[source.line - 1] ?? Infinity, ends.get(search) ?? 0);
+            const found = findSourceStart(contents, from, source);
+            if (found !== undefined) ends.set(search, found + search.length);
+            const query = found === undefined ? undefined : getQueryText(found, source);
+            const target = owner?.kind === 'assign' ? owner.targets[0] : variable;
+            queries.push({
+                source,
+                statement: owner,
+                query,
+                target,
+                guards: owner === undefined ? [] : (branches.get(owner) ?? []),
+            });
+    }
+    return queries.toSorted((left, right) => (left.query?.start ?? Infinity) - (right.query?.start ?? Infinity));
 }
 
 /**
@@ -226,12 +277,12 @@ List the queries and the expressions of the body of a function or of a DO block 
 that a linter reads them as separate statements. A PL/pgSQL query keeps its text with the INTO clause blanked. The
 caller finds the body and passes it, so that a caller that reads the body too finds it once.
 */
-export async function listPlacedQueries(
+export async function listLintQueries(
     text: string,
     statement: CodeBlock,
-    body: BodyStatement,
+    body: SqlText,
     cache: RunCache,
-): Promise<PlacedQuery[]> {
+): Promise<LintQuery[]> {
     const language = getFunctionLanguage(statement);
     if (language === 'sql') {
         const query = body.text.trimEnd();
@@ -245,24 +296,22 @@ export async function listPlacedQueries(
     if (language !== 'plpgsql') return [];
     const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
     if (parsed === undefined) return [];
-    const insides = listSqlTokens(body.text).map(({ start, end }) => ({ start: start + 1, end }));
-    const masked = replaceRanges(body.text, TOKEN_INSIDE.repeat(body.text.length), insides.toArray());
-    return placeSources({ text, body, masked }, parsed);
+    return listPlpgsqlLintQueries(maskFunctionBody(text, body), parsed);
 }
 
 /**
 List the SQL statements of the body of a function, a procedure, or a DO block at their file offsets: the statements of a
-SQL body, and the queries of a PL/pgSQL body. A placed query counts only where the body holds its text as written. The
+SQL body, and the queries of a PL/pgSQL body. A lint query counts only where the body holds its text as written. The
 parser places a PL/pgSQL expression behind a SELECT that the body does not hold, and a PERFORM as a SELECT one character
 into its keyword, so neither counts.
 */
 export async function listBodyStatements(
     text: string,
     statement: CodeBlock,
-    body: BodyStatement,
+    body: SqlText,
     cache: RunCache,
 ): Promise<SqlStatement[]> {
-    const queries = await listPlacedQueries(text, statement, body, cache);
+    const queries = await listLintQueries(text, statement, body, cache);
     const parsed = await Promise.all(
         queries
             .filter(({ start, text: query, source }) => isQueryAt(text, start, query.slice(0, source.end - start)))

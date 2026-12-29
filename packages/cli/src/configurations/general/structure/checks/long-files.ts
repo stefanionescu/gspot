@@ -1,8 +1,8 @@
 import type { Session } from '#cli/types/tools.ts';
-import type { GrammarName } from '#cli/types/parsers.ts';
 import { listCheckedFiles } from '#cli/engine/plan/files.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
+import type { GrammarName } from '#cli/types/parsers/code.ts';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
 import { countFileCodeLines } from '#cli/parsers/code/comments.ts';

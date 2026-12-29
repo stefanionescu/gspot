@@ -173,6 +173,14 @@ export const FROZEN_MIGRATION_CASES = [
     { through: 'none', frozen: [] },
     { through: 'all', frozen: FROZEN_MIGRATION_PATHS },
 ] as const;
+export const MIGRATION_FOLDERS = {
+    'supabase/migrations/1_first.sql': 'CREATE TABLE first_table(id int);',
+    'db/migrations/2_second.sql': 'CREATE TABLE second_table(id int);',
+    'migrations/3_third.sql': 'CREATE TABLE third_table(id int);',
+    'migrations/4_rollback.down.sql': 'invalid SQL;',
+    'custom/5_custom.sql': 'CREATE TABLE custom_table(id int);',
+    'custom_extra/6_ignored.sql': 'invalid SQL;',
+} as const;
 
 // postgres generator
 export const CHILD_MIGRATIONS = {

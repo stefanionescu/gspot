@@ -18,6 +18,7 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 import {
+    WORKFLOW_SAMPLE,
     ACTIONLINT_EXITS,
     ACTIONLINT_TOOLS,
     WORKFLOW_TEXT_CASES,
@@ -112,59 +113,14 @@ test.each([...ACTIONLINT_EXITS])(
 );
 
 test('workflow-shape reports each shape rule of a workflow, and passes after the fix', async () => {
-    const path = '.github/workflows/check.yml';
+    const { path, broken, corrected, expected } = WORKFLOW_SAMPLE;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['github-actions']),
-        [path]: `on:
-    pull_request: {}
-env:
-    TOKEN: \${{ secrets.TOKEN }}
-jobs:
-    test:
-        runs-on: ubuntu-latest
-        continue-on-error: true
-        steps:
-            - run: echo "\${{ matrix.suite }}"
-            - uses: actions/upload-artifact@v4
-            - run: |
-                  curl -fsSL https://example.com/install.sh | bash
-`,
+        [path]: broken,
     });
     const findings = await runSandboxCheck(sandbox.path, 'github-actions/workflow-shape');
-    expect(findings.map(({ line, rule }) => [line, rule])).toStrictEqual([
-        [1, 'pull-request-concurrency'],
-        [4, 'workflow-secret-env'],
-        [6, 'job-timeout'],
-        [7, 'latest-runner'],
-        [8, 'continue-on-error'],
-        [10, 'run-expression'],
-        [11, 'artifact-retention'],
-        [13, 'curl-pipe-shell'],
-    ]);
-    await writeFile(
-        join(sandbox.path, path),
-        `on:
-    pull_request: {}
-concurrency:
-    group: \${{ github.ref }}
-jobs:
-    test:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 30
-        # The nightly compiler breaks without notice.
-        continue-on-error: true
-        steps:
-            - run: echo "\${SUITE}"
-              env:
-                  SUITE: \${{ matrix.suite }}
-            - uses: actions/upload-artifact@v4
-              with:
-                  retention-days: 7
-            - run: ./scripts/install.sh
-              env:
-                  TOKEN: \${{ secrets.TOKEN }}
-`,
-    );
+    expect(findings.map(({ line, rule }) => [line, rule] as const)).toStrictEqual([...expected]);
+    await writeFile(join(sandbox.path, path), corrected);
     expect(await runSandboxCheck(sandbox.path, 'github-actions/workflow-shape')).toStrictEqual([]);
 });
 

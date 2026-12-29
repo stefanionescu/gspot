@@ -1,9 +1,9 @@
 import { remember } from '#cli/system/cache.ts';
-import type { SqlToken } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
+import type { SqlToken } from '#cli/types/parsers/sql.ts';
 import { replaceRanges } from '#cli/system/text/positions.ts';
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import { maskSqlTokens, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 
 import {
     SQL_SPACE,

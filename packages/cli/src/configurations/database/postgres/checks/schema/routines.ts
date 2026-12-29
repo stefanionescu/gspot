@@ -1,7 +1,7 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TypeName, ObjectWithArgs } from '@pgsql/types';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { PUBLIC_SCHEMA, BUILT_IN_SCHEMA, AMBIGUOUS_ROUTINE_RULE } from '#cli/config/configurations/postgres/schema.ts';
@@ -12,7 +12,7 @@ import type {
     FunctionMove,
     DatabaseFunction,
     MigrationStatement,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 
 /**
 List the argument types of a function for its key. The grammar puts `pg_catalog` before the SQL spelling of a built-in
@@ -70,12 +70,12 @@ Move a function that ALTER FUNCTION renames or moves to another schema.
 */
 export function moveFunctions(
     state: SchemaState,
-    { object, newname, newschema }: FunctionMove,
+    { object: declaration, newname, newschema }: FunctionMove,
     kind: string,
     at: MigrationStatement,
 ): void {
-    if (object === undefined || !('ObjectWithArgs' in object)) return;
-    const routine = object.ObjectWithArgs;
+    if (declaration === undefined || !('ObjectWithArgs' in declaration)) return;
+    const routine = declaration.ObjectWithArgs;
     const routineName = qualifyNameList(routine.objname);
     // The replay keeps no name with a dot in it, so the first dot of a key ends its schema.
     const dot = routineName.indexOf('.');

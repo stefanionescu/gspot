@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
+import { join, posix } from 'node:path';
 import { createFileTree } from 'testdirs';
-import { join, basename } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { compareText } from '#cli/system/text/order.ts';
@@ -13,6 +13,7 @@ import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { readMigrations, selectFrozenMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 
 import {
+    MIGRATION_FOLDERS,
     FROZEN_MIGRATION_CASES,
     FROZEN_MIGRATION_PATHS,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
@@ -27,7 +28,7 @@ test('postgres/migration-order reports a migration that does not parse at its li
         [path]: 'CREATE TABLE ;',
     });
     const checks = (readConfigurations().get('postgres')?.checks ?? [])
-        .filter(({ command }) => command === undefined)
+        .filter(({ command, runs }) => command === undefined && runs !== 'once')
         .map(({ id }) => id);
     expect(checks).toContain('postgres/migration-order');
 
@@ -85,30 +86,29 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
     await using sandbox = await createGitSandbox({});
     const settings = buildSandboxSettings(['postgres'], { scopes: [{ path: 'app', configurations: ['postgres'] }] });
     await createFileTree(sandbox.path, { 'gspot.toml': settings });
-    const files = {
-        'supabase/migrations/1_first.sql': 'CREATE TABLE first_table(id int);',
-        'db/migrations/2_second.sql': 'CREATE TABLE second_table(id int);',
-        'migrations/3_third.sql': 'CREATE TABLE third_table(id int);',
-        'migrations/4_rollback.down.sql': 'invalid SQL;',
-        'custom/5_custom.sql': 'CREATE TABLE custom_table(id int);',
-        'custom_extra/6_ignored.sql': 'invalid SQL;',
-    };
-    for (const folder of ['', 'app'])
-        await createFileTree(
-            sandbox.path,
-            Object.fromEntries(Object.entries(files).map(([path, text]) => [join(folder, path), text])),
-        );
-
+    const folders = ['', 'app'].map((folder) =>
+        Object.entries(MIGRATION_FOLDERS).map(([path, text]) => ({
+            path: posix.join(folder, path),
+            text: folder === '' ? text : text.replace('_table', '_child'),
+        })),
+    );
+    await createFileTree(sandbox.path, Object.fromEntries(folders.flat().map(({ path, text }) => [path, text])));
+    const expected = folders[scope === '' ? 0 : 1]!;
     using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/migration-order', { scope });
     const { migrations } = await readMigrations(session, planned);
-    expect(migrations.map(({ name }) => name)).toStrictEqual(['1_first.sql', '2_second.sql', '3_third.sql']);
+    expect(migrations.map(({ path, text }) => ({ path, text }))).toStrictEqual(expected.slice(0, 3));
     expect(
         planChecks(session, { stage: 'commit', only: ['postgres/squawk'] })
             .find((planned) => planned.scope.path === scope)!
-            .files.map(({ path }) => basename(path))
+            .files.map(({ path }) => path)
             .toSorted(compareText),
-    ).toStrictEqual(['1_first.sql', '2_second.sql', '3_third.sql', '4_rollback.down.sql']);
+    ).toStrictEqual(
+        expected
+            .slice(0, 4)
+            .map(({ path }) => path)
+            .toSorted(compareText),
+    );
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
         `${settings}[postgres]\nmigrations_folder = "custom"\n[scope.postgres]\nmigrations_folder = "custom"\n`,
@@ -117,12 +117,12 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
     using replacedSession = await openSession(sandbox.path);
     const replacedInput = planSandboxCheck(replacedSession, 'postgres/migration-order', { scope });
     const { migrations: replacedMigrations } = await readMigrations(replacedSession, replacedInput);
-    expect(replacedMigrations.map(({ name }) => name)).toStrictEqual(['5_custom.sql']);
+    expect(replacedMigrations.map(({ path, text }) => ({ path, text }))).toStrictEqual([expected[4]!]);
     expect(
         planChecks(replacedSession, { stage: 'commit', only: ['postgres/squawk'] })
             .find((planned) => planned.scope.path === scope)!
-            .files.map(({ path }) => basename(path)),
-    ).toStrictEqual(['5_custom.sql']);
+            .files.map(({ path }) => path),
+    ).toStrictEqual([posix.join(scope, 'custom/5_custom.sql')]);
 });
 
 test('the Postgres checks plan a change to a migration and leave out a change to another SQL file', async () => {
@@ -132,7 +132,10 @@ test('the Postgres checks plan a change to a migration and leave out a change to
         'queries/report.sql': 'SELECT 1;\n',
     });
     using session = await openSession(sandbox.path);
-    const checks = (readConfigurations().get('postgres')?.checks ?? []).map(({ id }) => id);
+    const checks = (readConfigurations().get('postgres')?.checks ?? [])
+        .filter(({ runs }) => runs !== 'once')
+        .map(({ id }) => id);
+    expect(checks).toContain('postgres/migration-dependencies');
     const listActiveChecks = (path: string) =>
         planChecks(session, { stage: 'any', only: checks, paths: [path] })
             .filter((planned) => isActive(planned))
@@ -261,9 +264,10 @@ test.each(['app/[ui]/1_current.sql', 'app/[ui]/2_deleted.sql'])(
         using session = await openSession(sandbox.path);
         const checks = readConfigurations()
             .get('postgres')!
-            .checks.map(({ id }) => id);
-        const storage = 'supabase/storage-policies';
-        const only = [...checks, storage];
+            .checks.filter(({ runs }) => runs !== 'once')
+            .map(({ id }) => id);
+        const projects = new Set(['supabase/storage-policies', 'supabase/hook-dependencies']);
+        const only = [...checks, ...projects];
         const active = planChecks(session, { stage: 'any', only, paths: [path] }).filter((planned) =>
             isActive(planned),
         );
@@ -277,7 +281,7 @@ test.each(['app/[ui]/1_current.sql', 'app/[ui]/2_deleted.sql'])(
                     .map((file) => file.path)
                     .toSorted(),
             ).toStrictEqual(
-                planned.check.id === storage
+                projects.has(planned.check.id)
                     ? ['app/[ui]/1_current.sql', 'app/supabase/config.toml']
                     : ['app/[ui]/1_current.sql'],
             );

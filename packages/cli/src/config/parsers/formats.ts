@@ -1,4 +1,4 @@
-import type { TomlKind } from '#cli/types/parsers.ts';
+import type { TomlKind } from '#cli/types/parsers/formats.ts';
 
 // cloudflare
 export const BLOCK_PATH_MESSAGE = 'Start this block with a path beginning with / or an https:// address.';

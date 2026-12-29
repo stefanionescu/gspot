@@ -1,9 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
-import type { SourceComment } from '#cli/types/parsers.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import type { SourceComment } from '#cli/types/parsers/code.ts';
 import { listSelectedFiles } from '#cli/repository/files/selection.ts';
 import { isReasonAccepted } from '#cli/settings/validation/reasons.ts';
 import { TEXT_TAG, SETTINGS_FILE } from '#cli/config/repository/files.ts';

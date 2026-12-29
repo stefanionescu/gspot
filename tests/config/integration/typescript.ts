@@ -148,6 +148,18 @@ export const lateLabel = \`Late: \${receipt}\`;
 `,
     },
     expected: { file: 'src/orders/late.ts', rule: 'boundaries/dependencies', line: 2 },
+    corrected: {
+        files: {
+            'src/orders/late.ts': `// A local order label.
+const receipt = 'Paid';
+
+/**
+The entry receipt with the late label.
+*/
+export const lateLabel = \`Late: \${receipt}\`;
+`,
+        },
+    },
 } as const;
 export const REFUSED_IMPORT_CASE = {
     check: 'javascript/eslint',
@@ -162,6 +174,18 @@ export const receiptLabel = \`Order: \${receipt}\`;
 `,
     },
     expected: { file: 'src/orders/back.ts', rule: 'boundaries/dependencies', line: 2 },
+    corrected: {
+        files: {
+            'src/orders/back.ts': `// A local order label.
+const receipt = 'Paid';
+
+/**
+The entry receipt with the order label, as the order screen shows it.
+*/
+export const receiptLabel = \`Order: \${receipt}\`;
+`,
+        },
+    },
 } as const;
 export const SAMPLE_CHECKS = [
     'format/prettier',
@@ -186,6 +210,18 @@ export const expectedLabel = \`Order: \${receipt}\`;
 `,
     },
     expected: { file: 'src/orders/tests/label.ts', rule: 'boundaries/dependencies', line: 2 },
+    corrected: {
+        files: {
+            'src/orders/tests/label.ts': `// A local order label.
+const receipt = 'Paid';
+
+/**
+The receipt line with the order label that the order tests expect.
+*/
+export const expectedLabel = \`Order: \${receipt}\`;
+`,
+        },
+    },
 } as const;
 const UNUSED_SOURCE = `// Nothing imports this.
 

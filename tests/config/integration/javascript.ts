@@ -23,6 +23,11 @@ export const BIOME_SAMPLE = {
 };
 
 // eslint
+export const CYCLE_ENTRY = `import { second } from './second.js';
+
+// eslint-disable-next-line acme/no-loops -- reason: the project loads acme.
+export const first = second;
+`;
 export const JAVASCRIPT_MODULE = `// Doubles numbers.
 
 /**

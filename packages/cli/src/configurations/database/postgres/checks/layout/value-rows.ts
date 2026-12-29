@@ -1,10 +1,10 @@
-import { LIST_COMMA } from '#cli/config/parsers/code.ts';
-import { maskSqlTokens } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import { LIST_COMMA } from '#cli/config/parsers/sql.ts';
 import { getLineIndent } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { maskSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
-import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres.ts';
+import type { LayoutFormat, InsertedRows } from '#cli/types/configurations/postgres/layout.ts';
 
 import {
     VALUES_WORD,

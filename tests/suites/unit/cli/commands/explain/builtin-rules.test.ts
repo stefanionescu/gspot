@@ -37,3 +37,17 @@ test('explain prints each word of the shipped lists that the banned-word rule re
         `generic verbs as the first word of functions and methods (${verbs!.words.join(', ')})`,
     );
 });
+
+test.each([
+    { check: 'postgres/migration-dependencies', rule: 'late-object', advice: 'definition first' },
+    { check: 'postgres/test-dependencies', rule: 'include-cycle', advice: 'Remove the include' },
+    { check: 'supabase/hook-dependencies', rule: 'hook-access', advice: 'USAGE' },
+])('explain shows the repair for $check $rule without installing tools', async ({ check, rule, advice }) => {
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all' }),
+    });
+    const result = await runGspot(sandbox.path, ['explain', check, rule]);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain(advice);
+    expect(result.stdout).toContain(`gspot ignore ${check} --rule ${rule} --paths`);
+});

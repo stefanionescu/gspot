@@ -10,8 +10,8 @@ import { readDockerInstructions } from '#cli/parsers/formats/dockerfile.ts';
 import { listDockerignorePatterns } from '#cli/parsers/formats/dockerignore.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { DockerInstruction, DockerignorePattern } from '#cli/types/parsers.ts';
 import type { DockerIgnoredSource } from '#cli/types/configurations/infrastructure.ts';
+import type { DockerInstruction, DockerignorePattern } from '#cli/types/parsers/formats.ts';
 import { readComposeDocuments } from '#cli/configurations/infrastructure/docker/checks/compose.ts';
 
 import {

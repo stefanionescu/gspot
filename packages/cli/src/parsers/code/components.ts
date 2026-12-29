@@ -2,7 +2,7 @@ import type { Node } from 'web-tree-sitter';
 import { getExtension } from '#cli/system/paths.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
 import { blankText, replaceRanges } from '#cli/system/text/positions.ts';
-import type { ParseCache, GrammarName, ComponentBlock } from '#cli/types/parsers.ts';
+import type { ParseCache, GrammarName, ComponentBlock } from '#cli/types/parsers/code.ts';
 
 import {
     TSX_LANGUAGES,

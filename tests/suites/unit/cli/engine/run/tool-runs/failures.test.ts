@@ -13,6 +13,7 @@ test('a shortened failure output keeps the last line of stdout and of stderr', (
         },
         'empty',
     );
+    expect(detail).toContain('stderr failure');
     expect(detail).toEndWith('\nstdout failure');
     expect(detail.indexOf('stderr failure')).toBeLessThan(detail.indexOf('stdout failure'));
     expect(detail).not.toContain('progress 0\n');

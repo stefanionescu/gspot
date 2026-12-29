@@ -1,15 +1,15 @@
 import { test, expect } from 'bun:test';
 import { openRunCache } from '#cli/system/cache.ts';
-import { parseSqlFile } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement, PlpgsqlFunction } from '#cli/types/parsers.ts';
-import { parsePlpgsql, walkStatements } from '#cli/parsers/code/plpgsql.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlStatement, PlpgsqlFunction } from '#cli/types/parsers/sql.ts';
+import { parsePlpgsql, walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
 
 import {
     PLPGSQL_VARIABLES,
     UNDECLARED_LOOP_SQL,
     PLPGSQL_FUNCTION_SQL,
     PLPGSQL_TOP_STATEMENTS,
-} from '#tests/config/parsers/code/plpgsql.ts';
+} from '#tests/config/parsers/code/sql.ts';
 
 async function readFunction(text: string): Promise<SqlStatement<'CreateFunctionStmt'>> {
     const { statements } = await parseSqlFile(text, openRunCache(process.cwd()));

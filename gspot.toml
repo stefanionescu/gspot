@@ -117,7 +117,7 @@ paths = ["packages/cli/src/system/**", "packages/cli/src/config/system.ts", "pac
 
 [[import_rule]]
 name = "parsers"
-paths = ["packages/cli/src/parsers/**", "packages/cli/src/config/parsers/**", "packages/cli/src/types/parsers.ts", "packages/cli/src/schemas/parsers.ts"]
+paths = ["packages/cli/src/parsers/**", "packages/cli/src/config/parsers/**", "packages/cli/src/types/parsers/**", "packages/cli/src/schemas/parsers.ts"]
 
 [[import_rule]]
 name = "manifests"

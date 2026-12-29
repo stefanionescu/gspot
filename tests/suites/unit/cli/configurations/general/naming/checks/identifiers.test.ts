@@ -77,6 +77,11 @@ test('with pytest selected, the test_ prefix does not count as a word', async ()
     });
 
     const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
+    expect(report.checks).toMatchObject([
+        { check: 'naming/identifiers', scope: '', status: 'failed' },
+        { check: 'naming/identifiers', scope: 'app', status: 'passed', findings: [] },
+        { check: 'naming/identifiers', scope: 'sibling', status: 'failed' },
+    ]);
     expect(listFindingRows(report)).toStrictEqual([
         { file: 'test_entry.py', line: 1, rule: 'words' },
         { file: 'sibling/test_entry.py', line: 1, rule: 'words' },

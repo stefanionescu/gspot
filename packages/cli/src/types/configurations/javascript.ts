@@ -1,6 +1,6 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import type { DependencyFile } from '#cli/types/parsers.ts';
+import type { DependencyFile } from '#cli/types/parsers/projects.ts';
 import type { Configuration, ParsedManifest } from '#cli/types/manifests.ts';
 import type { Level, Scope, Settings, ScopeSettings, WrittenSettings } from '#cli/types/settings.ts';
 import type { CODE_LANGUAGES, COMPONENT_CONFIGURATIONS } from '#cli/config/configurations/javascript/projects.ts';

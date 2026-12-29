@@ -1,9 +1,9 @@
 import semver from 'semver';
 import { posix } from 'node:path';
-import type { LockedTarball } from '#cli/types/parsers.ts';
 import { bunLockfileSchema } from '#cli/schemas/parsers.ts';
 import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { modify, applyEdits } from 'jsonc-parser/lib/esm/main.js';
+import type { LockedTarball } from '#cli/types/parsers/projects.ts';
 import type { ToolPackageManagerName } from '#cli/types/repository.ts';
 import { LOCKFILES, BUN_LOCKFILE } from '#cli/config/parsers/projects.ts';
 import type { Lockfile, ToolProjectLockfileName } from '#cli/types/tools.ts';

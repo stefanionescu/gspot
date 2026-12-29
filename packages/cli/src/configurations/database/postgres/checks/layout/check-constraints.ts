@@ -1,9 +1,9 @@
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getLineIndent } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { MASK_FILLER } from '#cli/config/configurations/postgres/layout.ts';
-import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
-import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres.ts';
+import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql/tokens.ts';
+import type { LayoutFormat, CheckConstraint } from '#cli/types/configurations/postgres/layout.ts';
 
 import {
     joinSqlText,

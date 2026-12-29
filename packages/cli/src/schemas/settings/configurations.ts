@@ -7,9 +7,15 @@ import { TABLE_DESCRIPTIONS } from '#cli/config/settings/file.ts';
 import { nonemptyStringSchema } from '#cli/schemas/manifests/fields.ts';
 import { PRINT_WIDTH_MAX, PRINT_WIDTH_MIN } from '#cli/config/settings/fields.ts';
 import { hooksSchema, generalTableSchemas } from '#cli/schemas/settings/general.ts';
-import { ciSchema, namingSchema, pythonSchema, ruleFilesSchema } from '#cli/schemas/settings/tables.ts';
 import { toolsSchema, javascriptSchema, toolConfigurationSchemas } from '#cli/schemas/settings/tools.ts';
 
+import {
+    ciSchema,
+    namingSchema,
+    pythonSchema,
+    ruleFilesSchema,
+    sqlTestRunsSchema,
+} from '#cli/schemas/settings/tables.ts';
 import {
     FROZEN_ALL,
     FROZEN_NONE,
@@ -137,6 +143,16 @@ const configurationTables = {
                     configurations: ['postgres'],
                     description: 'Whether the migration runner wraps every migration in a transaction.',
                 }),
+            jobs_last: z
+                .boolean()
+                .default(false)
+                .meta({
+                    leftOut: 'repository',
+                    configurations: ['postgres'],
+                    description:
+                        'Require pg_cron jobs to be scheduled in the final migration. Gspot checks the job targets in any migration.',
+                }),
+            test_runs: sqlTestRunsSchema,
             migrations_folder: relativePathSchema.optional().meta({
                 configurations: ['postgres'],
                 description:

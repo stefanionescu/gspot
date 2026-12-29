@@ -1,10 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname, basename } from 'node:path';
-import type { GrammarName } from '#cli/types/parsers.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { readCacheFolder } from '#cli/system/environment.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
+import type { GrammarName } from '#cli/types/parsers/code.ts';
 import { listSelectedConfigurations } from '#cli/settings/scopes.ts';
 import type { ToolInstall, DownloadSession } from '#cli/types/tools.ts';
 import { downloadArchive } from '#cli/tools/installers/network/downloads.ts';

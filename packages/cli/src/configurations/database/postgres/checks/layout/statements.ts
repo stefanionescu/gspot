@@ -1,11 +1,12 @@
 import type { Node } from '@pgsql/types';
 import type { CheckFinding } from '#cli/types/engine.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { KEYWORD_ROLES } from '#cli/config/configurations/postgres/schema.ts';
+import type { Migration } from '#cli/types/configurations/postgres/schema.ts';
+import { walkSqlNodes, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 
@@ -15,12 +16,11 @@ import {
     listShorterStatements,
 } from '#cli/configurations/database/postgres/checks/layout/runs.ts';
 import type {
-    Migration,
     TableCalls,
     SecurityOrder,
     CheckFunction,
     MigrationLayout,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/layout.ts';
 import {
     SECTION_RULES,
     TABLE_ORDER_MESSAGE,

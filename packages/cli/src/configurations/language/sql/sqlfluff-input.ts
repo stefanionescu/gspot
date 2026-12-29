@@ -1,12 +1,13 @@
 import { findValueAt } from '#cli/system/tables.ts';
 import type { Finding } from '#cli/types/engine.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { listInputNames } from '#cli/parsers/code/placed-queries.ts';
-import { listSqlReferences } from '#cli/parsers/code/column-references.ts';
+import { listInputNames } from '#cli/parsers/code/sql/bodies.ts';
+import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { listSqlReferences } from '#cli/parsers/code/sql/references.ts';
 import { getPosition, listLineStarts } from '#cli/system/text/positions.ts';
-import type { SqlFile, PlacedQuery, PostgresToken } from '#cli/types/parsers.ts';
+import { parseSqlFile, walkSqlNodes } from '#cli/parsers/code/sql/statements.ts';
 import { buildSqlfluffSource } from '#cli/configurations/language/sql/misreads.ts';
-import { parseSqlFile, walkSqlNodes, listPostgresTokens } from '#cli/parsers/code/sql.ts';
+import type { SqlFile, LintQuery, PostgresToken } from '#cli/types/parsers/sql.ts';
 
 import {
     SQL_LINE_BREAK,
@@ -229,7 +230,7 @@ export async function buildSqlfluffInput(
     text: string,
     cache: RunCache,
     purpose: 'lint' | 'fix',
-    body?: { original: string; queries: PlacedQuery[] },
+    body?: { original: string; queries: LintQuery[] },
 ): Promise<SqlfluffInput> {
     const source = buildSqlfluffSource(text);
     const ranges: PostgresRange[] = [];

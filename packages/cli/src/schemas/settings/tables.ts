@@ -9,6 +9,8 @@ import type { ImportRule, SettingsError, NamingCategory } from '#cli/types/setti
 import { nonemptyStringSchema, namingExceptionSchema } from '#cli/schemas/manifests/fields.ts';
 
 import {
+    globSchema,
+    filePathSchema,
     relativePathSchema,
     nonemptyPathsSchema,
     buildReasonedFields,
@@ -245,3 +247,40 @@ export const ruleFilesSchema = z.strictObject({
         description: 'Rule files under .gspot/rules/ to leave out, such as .gspot/rules/PLANNING.md.',
     }),
 });
+
+export const sqlTestRunSchema = z
+    .strictObject({
+        name: nonemptyStringSchema.trim().min(1).describe('A name unique among the test runs in this scope.'),
+        setup: filePathSchema.array().describe('Setup files in execution order. Load repeated paths each time.'),
+        files: globSchema
+            .array()
+            .optional()
+            .describe('Patterns for SQL cases. Each case starts from the same completed setup.'),
+    })
+    .refine(
+        ({ setup, files }) => setup.length > 0 || (files?.length ?? 0) > 0,
+        'List at least one setup file or case pattern.',
+    );
+
+export const sqlTestRunsSchema = sqlTestRunSchema
+    .array()
+    .min(1)
+    .superRefine((runs, context) => {
+        const seen = new Set<string>();
+        for (const [index, { name }] of runs.entries()) {
+            if (seen.has(name))
+                context.addIssue({
+                    code: 'custom',
+                    message: `The test run ${name} is already declared in this scope. Give each run its own name.`,
+                    path: [index, 'name'],
+                });
+            seen.add(name);
+        }
+    })
+    .optional()
+    .meta({
+        leftOut: 'repository',
+        configurations: ['postgres'],
+        description:
+            'SQL test runs for the migrations in this scope. List setup files in order and optional patterns for separate cases. Gspot reads the SQL without executing it.',
+    });

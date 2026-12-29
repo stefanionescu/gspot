@@ -2,15 +2,15 @@ import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { PRIVATE_FILE } from '#cli/config/system.ts';
 import type { FileSystem } from '#cli/types/system.ts';
-import { parseSqlFile } from '#cli/parsers/code/sql.ts';
+import type { SqlText } from '#cli/types/parsers/sql.ts';
 import { mergeCheckResults } from '#cli/engine/results.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
-import type { BodyStatement } from '#cli/types/parsers.ts';
-import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import { createCopyFolder } from '#cli/engine/copies/folders.ts';
+import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { listLintQueries } from '#cli/parsers/code/sql/queries.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { getConfigPath } from '#cli/engine/run/tool-runs/configs.ts';
 import { RAN_STATUSES, FILES_PLACEHOLDER } from '#cli/config/engine.ts';
-import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { splitDisabledRules } from '#cli/configurations/rule-options.ts';
 import { blankText, listLineStarts } from '#cli/system/text/positions.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
@@ -36,7 +36,7 @@ import {
 Build a copy of a SQL file that holds only the SQL statements of its function bodies, each at its line and column in
 the file. Every line break stays, and a semicolon that lands on one goes in front of it.
 */
-function buildBodyCopy(text: string, statements: readonly BodyStatement[]): string {
+function buildBodyCopy(text: string, statements: readonly SqlText[]): string {
     const characters = blankText(text).split('');
     for (const { start, text: query } of statements)
         for (const [index, character] of query.split('').entries()) {
@@ -60,18 +60,18 @@ async function listBodyCopies(
         planned.files.map(async (file) => {
             const source = getRequired(texts, file.path, 'SQL source');
             const { statements } = await parseSqlFile(source, session.cache);
-            const placed = await Promise.all(
+            const bodyQueries = await Promise.all(
                 statements.flatMap((statement) => {
                     if (statement.kind !== 'CreateFunctionStmt' && statement.kind !== 'DoStmt') return [];
                     const body = findFunctionBody(source, statement);
-                    return body === undefined ? [] : [listPlacedQueries(source, statement, body, session.cache)];
+                    return body === undefined ? [] : [listLintQueries(source, statement, body, session.cache)];
                 }),
             );
-            const body = placed.flat();
+            const body = bodyQueries.flat();
             if (body.length === 0) return [];
             const bodies = {
                 starts: listLineStarts(source),
-                // The spaces in front of a placed query are blanked source text too, as between two expressions of
+                // The spaces in front of a lint query are blanked source text too, as between two expressions of
                 // one line.
                 gaps: body.flatMap(({ start, blanked }) => [...blanked, { start: start - 1, end: start }]),
                 selects: body.flatMap((query) => listSelectRanges(query)),

@@ -27,6 +27,10 @@ test('[slug] path brackets are allowed in every scope and banned file names are 
 
     const result = await runSandboxChecks(sandbox.path, { only: ['naming/paths'] });
 
+    expect(result.report.checks).toMatchObject([
+        { check: 'naming/paths', scope: '', status: 'failed' },
+        { check: 'naming/paths', scope: 'app', status: 'passed', findings: [] },
+    ]);
     expect(listFindingRows(result.report)).toStrictEqual([{ file: 'handler.ts', line: 1, rule: 'banned-word' }]);
 });
 

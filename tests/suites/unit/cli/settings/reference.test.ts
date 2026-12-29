@@ -43,6 +43,37 @@ test('settings reference distinguishes root-only tables and scope keys from nest
     expect(record?.children.filter(({ required }) => required).map(({ name }) => name)).toEqual(['name', 'paths']);
 });
 
+test('the editor lists both PostgreSQL settings at the root and in scopes', () => {
+    const postgres = settings.find(({ key }) => key === 'postgres')!;
+    expect(postgres.rootOnly).toBe(false);
+    for (const name of ['test_runs', 'jobs_last']) {
+        expect(postgres.scopeKeys).toContain(name);
+        expect(postgres.children.find((child) => child.name === name)).toMatchObject({
+            rootOnly: false,
+            required: false,
+        });
+    }
+    const runs = postgres.children.find((child) => child.name === 'test_runs')!;
+    expect(runs.kind).toBe('record');
+    expect(
+        runs.children
+            .filter((child) => child.required)
+            .map((child) => child.name)
+            .toSorted(),
+    ).toStrictEqual(['name', 'setup']);
+    expect(runs.children.find((child) => child.name === 'files')?.required).toBe(false);
+});
+
+test.each([
+    { run: '{ name="one", setup=[] }', key: '0' },
+    { run: '{ name="one", setup=[], files=[] }', key: '0' },
+    { run: '{ name="one", setup=["a"] },{ name="one", setup=["b"] }', key: '1.name' },
+])('rejects invalid SQL run $run at its own record', ({ run, key }) => {
+    expect(validateSettingsText(`configurations = ["postgres"]\n[postgres]\ntest_runs=[${run}]\n`)).toMatchObject([
+        expect.stringContaining(`postgres.test_runs.${key}`),
+    ]);
+});
+
 test.each([...PUBLISHED_SCHEMA_CASES])('runtime and published schemas agree on $name', ({ input, valid }) => {
     const errors = validateSettingsText(stringify(input));
     expect(errors.length === 0).toBe(valid);

@@ -2,13 +2,14 @@ import { remember } from '#cli/system/cache.ts';
 import type { Session } from '#cli/types/tools.ts';
 import type { PlannedCheck } from '#cli/types/engine.ts';
 import { countCodeLines } from '#cli/parsers/code/comments.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { blankText, getPosition } from '#cli/system/text/positions.ts';
-import { findStandardBody } from '#cli/parsers/code/standard-bodies.ts';
+import { parsePlpgsql, walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
+import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { BLOCK_FRAME_LINE } from '#cli/config/configurations/postgres/functions.ts';
-import type { Migration, FunctionBody } from '#cli/types/configurations/postgres.ts';
-import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { Migration, FunctionBody } from '#cli/types/configurations/postgres/schema.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
-import { parsePlpgsql, walkStatements, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
+import { findStandardBody, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 
 import {
     readParsedMigrations,

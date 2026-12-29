@@ -1,23 +1,30 @@
 import { join, dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { openSession } from '#cli/engine/session.ts';
 import { formatSettingsFile } from '#docs/mock-text.ts';
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
 import { SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 import type { SetupSettings } from '#docs/types/mocks.ts';
+import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { INTEGRATIONS } from '#docs/config/integrations.ts';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
+import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
 import { INTEGRATION_TIMELINES } from '#docs/config/integration/timelines.ts';
+
+const MIGRATION_EXAMPLES = { total: 2, line: 2, column: 26 } as const;
 
 // A check such as pytest needs a test file before the planner can run it.
 const PROJECT_FILES: Readonly<Record<string, Record<string, string>>> = {
     javascript: { 'package.json': '{}', 'src/main.js': 'export const name = "orders";' },
     python: { 'tests/test_orders.py': 'def test_orders(): pass', 'pyproject.toml': '[project]\nname = "orders"' },
     supabase: {
+        'supabase/config.toml': '[auth]',
         'supabase/functions/orders/index.ts': 'export const name = "orders";',
         'supabase/migrations/20261204_orders.sql': 'SELECT 1;',
     },
@@ -69,10 +76,55 @@ function writeExampleFiles(root: string, paths: string[], settings: SetupSetting
     }
 }
 
+// Running the published snippets catches changes to the guide itself.
+async function checkMigrationExample(): Promise<void> {
+    const file = 'migrations/1_orders.sql';
+    const guide = readFileSync(new URL('../src/content/docs/docs/sql.mdx', import.meta.url), 'utf8');
+    const blocks = fromMarkdown(guide).children.filter((node) => node.type === 'code');
+    const sql = blocks.filter((node) => node.meta === `title="${file}"`);
+    assert.equal(sql.length, MIGRATION_EXAMPLES.total);
+    const settings = blocks.find((node) => node.lang === 'toml' && node.value.includes('test_runs'));
+    assert.ok(settings);
+    using project = createTemporaryFolder();
+    const root = project.path;
+    await readGitText(root, ['init', '--quiet'], {});
+    mkdirSync(join(root, 'migrations'));
+    mkdirSync(join(root, 'tests'));
+    writeFileSync(join(root, 'gspot.toml'), `configurations=["postgres"]\nlevel="all"\n${settings.value}\n`);
+    writeFileSync(
+        join(root, 'tests/index.pgsql'),
+        'CREATE FUNCTION get_total() RETURNS bigint LANGUAGE sql RETURN public.order_count();',
+    );
+    writeFileSync(join(root, 'tests/state.pgsql'), 'SELECT get_total();');
+    writeFileSync(join(root, 'tests/orders.test.sql'), 'SELECT get_total();');
+    const only = ['postgres/migration-dependencies', 'postgres/test-dependencies'];
+    for (const [index, example] of sql.entries()) {
+        writeFileSync(join(root, file), example.value);
+        await readGitText(root, ['add', '.'], {});
+        using session = await openSession(root, { offline: true });
+        const { report } = await runCheckPlan(session, { generation: CHECK_GENERATION, selectCheckCode, only });
+        assert.equal(report.exitCode, index === 0 ? 1 : 0);
+        assert.deepEqual(
+            report.checks.map((row) => [row.check, row.status]),
+            [
+                [only[0], index === 0 ? 'failed' : 'passed'],
+                [only[1], 'passed'],
+            ],
+        );
+        const findings = report.checks.flatMap((row) => row.findings);
+        assert.deepEqual(
+            findings.map((row) => [row.file, row.rule, row.line, row.column]),
+            index === 0 ? [[file, 'late-object', MIGRATION_EXAMPLES.line, MIGRATION_EXAMPLES.column]] : [],
+        );
+        if (index === 0) assert.match(findings[0]?.message ?? '', /1_orders\.sql:4:1\b/u);
+    }
+}
+
 /**
 Check the TOML readers can copy, including the file names and levels that decide which checks run.
 */
 export async function checkExamples(): Promise<void> {
+    await checkMigrationExample();
     const home = new Set<SetupSettings>(
         SETUP_GROUPS.flatMap(({ examples }) => examples.map(({ settings }) => settings)),
     );

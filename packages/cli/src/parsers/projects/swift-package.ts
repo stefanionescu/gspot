@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { getParentFolder } from '#cli/system/paths.ts';
-import type { SwiftModule } from '#cli/types/parsers.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import type { SwiftModule } from '#cli/types/parsers/code.ts';
 import { listSwiftMemberCalls } from '#cli/parsers/code/swift.ts';
 import { SWIFTPM_TARGET_FOLDERS } from '#cli/config/parsers/projects.ts';
 

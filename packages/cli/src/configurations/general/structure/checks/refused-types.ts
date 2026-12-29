@@ -7,7 +7,7 @@ import type { TrackedFile } from '#cli/types/repository.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
 import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import type { SourceTree, GrammarSourceFiles } from '#cli/types/parsers.ts';
+import type { SourceTree, GrammarSourceFiles } from '#cli/types/parsers/code.ts';
 import { detectGrammar, visitParsedSources } from '#cli/parsers/code/grammars.ts';
 import type { ImportRuleLookup, SwiftDeclarations } from '#cli/types/configurations/structure.ts';
 

@@ -2,7 +2,8 @@ import { visit } from 'unist-util-visit';
 import { LINE_BREAK } from '#cli/config/system.ts';
 import type { TextRange } from '#cli/types/system.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import type { CodeFence, ProseLine, MarkdownNode, SourceComment } from '#cli/types/parsers.ts';
+import type { SourceComment } from '#cli/types/parsers/code.ts';
+import type { CodeFence, ProseLine, MarkdownNode } from '#cli/types/parsers/formats.ts';
 
 /**
 Take the offsets of a node that fromMarkdown parsed. The parser gives every node its position, so a node without one is

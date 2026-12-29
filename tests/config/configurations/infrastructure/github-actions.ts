@@ -20,6 +20,54 @@ const CALLED_WORKFLOW_REFERENCES = [
     ],
     ['$/.github/workflows/$called.yml', './.github/workflows/$called.yml'],
 ] as const;
+export const WORKFLOW_SAMPLE = {
+    path: '.github/workflows/check.yml',
+    broken: `on:
+    pull_request: {}
+env:
+    TOKEN: \${{ secrets.TOKEN }}
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        continue-on-error: true
+        steps:
+            - run: echo "\${{ matrix.suite }}"
+            - uses: actions/upload-artifact@v4
+            - run: |
+                  curl -fsSL https://example.com/install.sh | bash
+`,
+    corrected: `on:
+    pull_request: {}
+concurrency:
+    group: \${{ github.ref }}
+jobs:
+    test:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        # The nightly compiler breaks without notice.
+        continue-on-error: true
+        steps:
+            - run: echo "\${SUITE}"
+              env:
+                  SUITE: \${{ matrix.suite }}
+            - uses: actions/upload-artifact@v4
+              with:
+                  retention-days: 7
+            - run: ./scripts/install.sh
+              env:
+                  TOKEN: \${{ secrets.TOKEN }}
+`,
+    expected: [
+        [1, 'pull-request-concurrency'],
+        [4, 'workflow-secret-env'],
+        [6, 'job-timeout'],
+        [7, 'latest-runner'],
+        [8, 'continue-on-error'],
+        [10, 'run-expression'],
+        [11, 'artifact-retention'],
+        [13, 'curl-pipe-shell'],
+    ],
+} as const;
 export const WORKFLOW_SHAPE_CASES = [
     {
         name: 'a literal cancel in a workflow that also runs on push',

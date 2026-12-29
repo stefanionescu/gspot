@@ -5,7 +5,7 @@ import { compareText } from '#cli/system/text/order.ts';
 import type { TextPosition } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
-import type { KeyPath, EditableFile } from '#cli/types/parsers.ts';
+import type { KeyPath, EditableFile } from '#cli/types/parsers/formats.ts';
 import { isTable, findValueAt, normalizeTables } from '#cli/system/tables.ts';
 import { JSONC_OPTIONS, DEFAULT_JSON_INDENT, JSON_INDENT_PATTERN } from '#cli/config/parsers/formats.ts';
 

@@ -1,8 +1,10 @@
-import { listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { listValuesEdits } from '#cli/configurations/database/postgres/checks/layout/value-rows.ts';
 import { canChangeLayout } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import type { LayoutFormat, PostgresLayoutFinding } from '#cli/types/configurations/postgres/layout.ts';
 import { listCheckEdits } from '#cli/configurations/database/postgres/checks/layout/check-constraints.ts';
 import { listTableEdits, listTableFindings } from '#cli/configurations/database/postgres/checks/layout/tables.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
@@ -11,12 +13,6 @@ import {
     listClauseEdits,
     splitGrantTargets,
 } from '#cli/configurations/database/postgres/checks/layout/clause-lines.ts';
-import type {
-    Migration,
-    LayoutFormat,
-    MigrationCheck,
-    PostgresLayoutFinding,
-} from '#cli/types/configurations/postgres.ts';
 import {
     parseFunctionHeader,
     listFunctionHeaderEdits,

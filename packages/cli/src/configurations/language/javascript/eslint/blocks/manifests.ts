@@ -1,6 +1,6 @@
 import type { Scope } from '#cli/types/settings.ts';
-import type { DependencyFile } from '#cli/types/parsers.ts';
 import { joinScopeSelector } from '#cli/settings/values/paths.ts';
+import type { DependencyFile } from '#cli/types/parsers/projects.ts';
 import type { EslintRuleBlock } from '#cli/types/configurations/javascript.ts';
 import { findNearestPackageJson } from '#cli/repository/projects/dependencies.ts';
 import { splitGlobs } from '#cli/configurations/language/javascript/eslint/files.ts';

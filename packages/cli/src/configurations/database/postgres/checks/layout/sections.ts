@@ -1,14 +1,16 @@
 import type { Session } from '#cli/types/tools.ts';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { BUCKETS_TABLE } from '#cli/config/configurations/shared.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import { TRIGGER_RETURN_TYPES } from '#cli/config/configurations/postgres/schema.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { buildMigrationLayout } from '#cli/configurations/database/postgres/checks/layout/banners.ts';
 import { qualifyNameList, qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
+import type { Sections, MigrationLayout, MigrationSection } from '#cli/types/configurations/postgres/layout.ts';
 
 import {
     readParsedMigrations,
@@ -18,13 +20,6 @@ import {
     listRowSecurityEdits,
     listStatementFindings,
 } from '#cli/configurations/database/postgres/checks/layout/statements.ts';
-import type {
-    Sections,
-    Migration,
-    MigrationCheck,
-    MigrationLayout,
-    MigrationSection,
-} from '#cli/types/configurations/postgres.ts';
 import {
     CRON_SCHEMA,
     KIND_SECTIONS,

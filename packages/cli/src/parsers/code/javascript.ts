@@ -1,6 +1,6 @@
 import type { Node } from 'web-tree-sitter';
-import type { ComponentBlock } from '#cli/types/parsers.ts';
 import { detectGrammar } from '#cli/parsers/code/grammars.ts';
+import type { ComponentBlock } from '#cli/types/parsers/code.ts';
 import { COMPONENT_EXTENSION } from '#cli/config/parsers/code.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 

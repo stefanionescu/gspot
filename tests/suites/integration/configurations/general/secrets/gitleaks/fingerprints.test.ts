@@ -208,6 +208,15 @@ test('secrets/gitleaks-pushed drops a finding only when an ignore names its exac
         stdin: `refs/heads/main ${acceptedRevision} refs/heads/main ${base}\n`,
     });
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
-    const acceptedReport = pushOutputSchema.parse(JSON.parse(accepted.stdout)).revisions[0]?.report;
-    expect(acceptedReport?.checks[0]?.findings).toStrictEqual([]);
+    expect(pushOutputSchema.parse(JSON.parse(accepted.stdout))).toMatchObject({
+        canceled: null,
+        skipped: [],
+        revisions: [
+            {
+                hash: acceptedRevision,
+                refs: ['refs/heads/main'],
+                report: { checks: [{ check: 'secrets/gitleaks-pushed', scope: '', status: 'passed', findings: [] }] },
+            },
+        ],
+    });
 });

@@ -1,6 +1,6 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
-import type { SchemaState } from '#cli/types/configurations/postgres.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
+import type { SchemaState } from '#cli/types/configurations/postgres/schema.ts';
 import { dropTables } from '#cli/configurations/database/postgres/checks/schema/relations.ts';
 import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/routines.ts';
 

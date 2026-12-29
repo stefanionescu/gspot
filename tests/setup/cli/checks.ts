@@ -4,9 +4,12 @@ import { findCheck } from '#cli/manifests/checks.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { ROOT_LABEL } from '#tests/config/setup/programs.ts';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runCheckCode, runCheckPlan } from '#cli/engine/run/checks.ts';
 import { selectCheckCode } from '#cli/configurations/check-registry.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import type { Finding, RunResult, RunOptions, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
+import { TARGET_SQL, DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
 /**
 The run options that every test run of the shipped checks takes, as `gspot check` passes them: the generation of the
@@ -81,4 +84,17 @@ export function getBuiltInCheck(
         const result = await runCheckCode({ ...session, generation: CHECK_GENERATION, selection }, planned, code, {});
         return [...result.findings];
     };
+}
+
+export async function runMigrationCheck(
+    sql: string,
+    options: { later?: string; tables?: string } = {},
+): Promise<readonly Finding[]> {
+    const { later, tables = '' } = options;
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all', tables }),
+        [DEPENDENCY_SQL]: sql,
+        ...(later !== undefined && { [TARGET_SQL]: later }),
+    });
+    return await runSandboxCheck(sandbox.path, 'postgres/migration-dependencies');
 }

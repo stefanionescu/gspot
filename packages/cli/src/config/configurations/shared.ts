@@ -1,5 +1,5 @@
-import type { GrammarName } from '#cli/types/parsers.ts';
 import type { RuleExplanations } from '#cli/types/tools.ts';
+import type { GrammarName } from '#cli/types/parsers/code.ts';
 import { GSPOT_PATHS, SHEBANG_TAG } from '#cli/config/manifests.ts';
 import { NODE_MODULES, GLOB_EXCLUSION, PYTHON_ENVIRONMENT_FOLDER } from '#cli/config/system.ts';
 

@@ -137,7 +137,11 @@ const storageSchema = z.object({ buckets: configTableSchema.optional() });
 
 const edgeFunctionSchema = z.object({ entrypoint: z.string().optional(), import_map: z.string().optional() });
 
+const authHookSchema = z.object({ enabled: z.boolean().optional(), uri: z.unknown().optional() });
+const authSchema = z.object({ hook: z.record(z.string(), authHookSchema).optional() });
+
 export const supabaseProjectFileSchema = z.object({
+    auth: authSchema.optional(),
     storage: storageSchema.optional(),
     functions: z.record(z.string(), edgeFunctionSchema).optional(),
 });

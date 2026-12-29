@@ -1,5 +1,5 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { qualifyNameList } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import type { Node, DefElem, RoleSpec, TypeName, GrantStmt, VariableSetStmt } from '@pgsql/types';
 import { getCreatedAccess, setDefaultAccess } from '#cli/configurations/database/postgres/checks/schema/roles.ts';
@@ -15,7 +15,7 @@ import type {
     DatabaseFunction,
     StatementApplier,
     MigrationStatement,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     PUBLIC_ROLE,
     KEYWORD_ROLES,
@@ -149,21 +149,21 @@ function applyGrantee(
     if (isGrant) routine.grants.push({ role, ...location });
 }
 
-/**
-Tell whether a GRANT or a REVOKE changes who may call functions. A REVOKE GRANT OPTION FOR leaves the privilege itself.
-*/
-function isCallGrant(grant: GrantStmt): boolean {
-    if (!FUNCTION_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
-        return false;
-    const privileges = listNodeFields(grant.privileges, 'AccessPriv');
-    return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);
-}
-
 function returnsTrigger(type: TypeName | undefined): boolean {
     const path = listNodeFields(type?.names, 'String').map(({ sval = '' }) => sval);
     const name = path.pop() ?? '';
     if (path.length > 1 || (path.length === 1 && path[0] !== BUILT_IN_SCHEMA)) return false;
     return TRIGGER_RETURN_TYPES.has(name);
+}
+
+/**
+Tell whether a GRANT or a REVOKE changes who may call functions. A REVOKE GRANT OPTION FOR leaves the privilege itself.
+*/
+export function isCallGrant(grant: GrantStmt): boolean {
+    if (!FUNCTION_KINDS.has(grant.objtype ?? '') || (grant.is_grant !== true && grant.grant_option === true))
+        return false;
+    const privileges = listNodeFields(grant.privileges, 'AccessPriv');
+    return grant.privileges === undefined || privileges.some(({ priv_name: name }) => name === CALL_PRIVILEGE);
 }
 
 // Replacing an absent function creates it.

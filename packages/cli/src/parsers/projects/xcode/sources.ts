@@ -2,8 +2,8 @@ import { posix } from 'node:path';
 import type { RunCache } from '#cli/types/system.ts';
 import { getParentFolder } from '#cli/system/paths.ts';
 import { SWIFT_EXTENSION } from '#cli/config/parsers/code.ts';
-import type { PbxElement, TargetFolder, XcodeProject, ProjectSources } from '#cli/types/parsers.ts';
 import { getElement, parsePbxproj, buildProjectParseError } from '#cli/parsers/projects/xcode/document.ts';
+import type { PbxElement, TargetFolder, XcodeProject, ProjectSources } from '#cli/types/parsers/projects.ts';
 
 import {
     PBXPROJ_SUFFIX,

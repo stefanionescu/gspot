@@ -3,7 +3,7 @@ import { GspotError } from '#cli/system/errors.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { pbxprojSchema } from '#cli/schemas/parsers.ts';
 import { OCTAL_RADIX, HEXADECIMAL_RADIX } from '#cli/config/system.ts';
-import type { PbxElement, XcodeProject, ParsedPbxproj, ProjectTokens } from '#cli/types/parsers.ts';
+import type { PbxElement, XcodeProject, ParsedPbxproj, ProjectTokens } from '#cli/types/parsers/projects.ts';
 
 import {
     PROJECT_ESCAPE,

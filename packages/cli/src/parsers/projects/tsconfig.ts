@@ -7,7 +7,7 @@ import { tsconfigSchema } from '#cli/schemas/parsers.ts';
 import { requireModule } from '#cli/system/package/typescript.ts';
 import { GSPOT_FOLDER, NODE_MODULES } from '#cli/config/system.ts';
 import { join, dirname, resolve, relative, isAbsolute } from 'node:path';
-import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers.ts';
+import type { ParsedTsconfig, TypeScriptProject } from '#cli/types/parsers/projects.ts';
 import { decodeCachedText, readOptionalBytes, readRequiredContainedPath } from '#cli/system/files/reads.ts';
 import { findLocalPath, readUnlessMissing, convertToPosixPath, listEnclosingFolders } from '#cli/system/paths.ts';
 

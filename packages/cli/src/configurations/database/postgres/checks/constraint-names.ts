@@ -1,11 +1,12 @@
 import type { RangeVar } from '@pgsql/types';
 import type { Session } from '#cli/types/tools.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
+import { listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
+import { listNodeFields, listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
 import { clipName } from '#cli/configurations/database/postgres/checks/schema/names.ts';
-import { listNodeFields, listTextOffsets, listPostgresTokens } from '#cli/parsers/code/sql.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { listConstraints } from '#cli/configurations/database/postgres/checks/schema/constraints.ts';
 
@@ -18,7 +19,7 @@ import type {
     MigrationCheck,
     WrittenConstraint,
     RenamedDeclaration,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     MAX_NAME_BYTES,
     INDEX_NAME_RULE,

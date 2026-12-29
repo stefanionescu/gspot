@@ -1,4 +1,4 @@
-import type { TranslationMessage } from '#cli/types/parsers.ts';
+import type { TranslationMessage } from '#cli/types/parsers/formats.ts';
 import { parseJsonFile, parseJsonPositions } from '#cli/parsers/formats/json.ts';
 
 function flattenMessages(value: unknown, prefix = ''): Map<string, string> {

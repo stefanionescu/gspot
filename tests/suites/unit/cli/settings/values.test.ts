@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { createFileTree } from 'testdirs';
 import { writeFile } from 'node:fs/promises';
 import { getTable } from '#cli/settings/tables.ts';
 import { stringify } from '@decimalturn/toml-patch';
@@ -15,11 +14,10 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { joinSettingPaths, buildArgumentPaths } from '#cli/settings/values/paths.ts';
-import { POSTGRES_ORIGIN, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse/scopes.ts';
+import { POSTGRES_ORIGIN, SETTING_PATH_CASES, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse/scopes.ts';
 
 test('an empty PurgeCSS safelist is inherited, and a scope value applies to its children', async () => {
-    await using sandbox = await createGitSandbox({});
-    await createFileTree(sandbox.path, {
+    await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], { level: 'all', tables: PURGECSS_SAFELIST_TABLES }),
         'index.html': '<!doctype html><title>Site</title>',
         'app/index.html': '<!doctype html><title>App</title>',
@@ -112,29 +110,7 @@ test('a first list written in a scope replaces the shipped default for that scop
         ]);
 });
 
-test.each([
-    {
-        name: 'a glob of a scope whose folder holds brackets escapes the folder',
-        key: 'test_files',
-        value: ['e2e/**'],
-        scopePath: 'sites/[brand]',
-        joined: [String.raw`sites/\[brand\]/e2e/**`],
-    },
-    {
-        name: 'a source path of a scope whose folder holds brackets keeps the folder as written',
-        key: 'postgres.migrations_folder',
-        value: 'db',
-        scopePath: 'sites/[brand]',
-        joined: 'sites/[brand]/db',
-    },
-    {
-        name: 'a glob exclusion of a scope whose folder holds parentheses keeps the exclusion in front',
-        key: 'test_files',
-        value: ['!dist/**'],
-        scopePath: '(app)',
-        joined: [String.raw`!\(app\)/dist/**`],
-    },
-])('$name', ({ key, value, scopePath, joined }) => {
+test.each([...SETTING_PATH_CASES])('$name', ({ key, value, scopePath, joined }) => {
     expect(joinSettingPaths(key, value, scopePath)).toStrictEqual(joined);
 });
 

@@ -61,6 +61,14 @@ export const MIGRATION_ORDER_EXPLANATIONS = {
 export const MISSING_VERSION_MESSAGE = 'The file name starts with no version number.';
 
 // migrations check
+export const HOOK_DEPENDENCIES_CHECK = 'supabase/hook-dependencies';
+export const MIGRATION_DEPENDENCIES_CHECK = 'postgres/migration-dependencies';
+export const TEST_DEPENDENCIES_CHECK = 'postgres/test-dependencies';
+export const DEPENDENCY_CHECKS: ReadonlySet<string> = new Set([
+    MIGRATION_DEPENDENCIES_CHECK,
+    HOOK_DEPENDENCIES_CHECK,
+    TEST_DEPENDENCIES_CHECK,
+]);
 export const DOWN_MIGRATION_SUFFIX = '.down.sql';
 export const MIGRATION_DOWN = /^[\t ]*--[\t ]*migrate:down\b/mu;
 export const MIGRATION_ORDER_CHECK = 'postgres/migration-order';

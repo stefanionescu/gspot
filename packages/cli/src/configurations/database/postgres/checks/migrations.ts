@@ -3,13 +3,17 @@ import { remember } from '#cli/system/cache.ts';
 import { CheckStop } from '#cli/system/errors.ts';
 import { getTable } from '#cli/settings/tables.ts';
 import type { Session } from '#cli/types/tools.ts';
+import type { Scope } from '#cli/types/settings.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { listPathTags } from '#cli/repository/files/tags.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
-import type { CheckCode, PlannedCheck } from '#cli/types/engine.ts';
-import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { listNestedScopePaths } from '#cli/repository/scopes.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
+import { POSTGRES_MIGRATIONS_PATH } from '#cli/config/manifests.ts';
 import { SYNTAX_RULE, SQL_EXTENSION } from '#cli/config/configurations/shared.ts';
 import { readHead, readCommittedTexts } from '#cli/repository/revisions/files.ts';
+import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
 import { FROZEN_ALL, FROZEN_NONE, FROZEN_VERSION } from '#cli/config/settings/tables.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
@@ -20,16 +24,19 @@ import type {
     MigrationCheck,
     MigrationSession,
     MigrationSnapshot,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     MIGRATION_DOWN,
     MIGRATION_SKIP,
     MIGRATION_RULES,
+    DEPENDENCY_CHECKS,
     MIGRATION_VERSION,
     MIGRATION_ORDER_CHECK,
     DOWN_MIGRATION_SUFFIX,
     PRISMA_MIGRATION_FILE,
     ZERO_VERSION_COMPONENT,
+    MISSING_VERSION_MESSAGE,
+    TEST_DEPENDENCIES_CHECK,
     EDITED_MIGRATIONS_CHECK,
     FORMER_MIGRATION_VERSION,
 } from '#cli/config/configurations/postgres/migrations.ts';
@@ -67,6 +74,31 @@ function parseMigrationName(path: string) {
     return { version, former };
 }
 
+function listVersionFindings(migrations: Migration[]): CheckFinding[] {
+    const findings: CheckFinding[] = [];
+    const seen = new Map<string, string>();
+    for (const migration of migrations) {
+        if (migration.version === '')
+            findings.push({
+                file: migration.path,
+                line: 1,
+                rule: MIGRATION_RULES.version,
+                message: MISSING_VERSION_MESSAGE,
+            });
+        const identity = listVersionNumbers(migration.version).join('.');
+        const earlier = seen.get(identity);
+        if (earlier !== undefined && migration.version !== '')
+            findings.push({
+                file: migration.path,
+                line: 1,
+                rule: MIGRATION_RULES.duplicateVersion,
+                message: `${earlier} already has the version ${migration.version}.`,
+            });
+        seen.set(identity, migration.name);
+    }
+    return findings;
+}
+
 async function readOrderedMigrations(
     session: MigrationSession,
     planned: PlannedCheck,
@@ -89,7 +121,7 @@ async function readOrderedMigrations(
                 rule: MIGRATION_RULES.version,
                 message: `The committed name used to sort as ${former}. It now reads as ${version}. Check the applied order before changing the migration history.`,
             }));
-        if (findings.length > 0) return { migrations: [], findings };
+        if (findings.length > 0) return { migrations: [], findings, order: [] };
     }
     const migrations = await parseMigrations(
         session,
@@ -99,6 +131,7 @@ async function readOrderedMigrations(
     );
     return {
         migrations,
+        order: listVersionFindings(migrations),
         findings: migrations.flatMap(({ path, error }) =>
             error === undefined
                 ? []
@@ -119,7 +152,7 @@ export async function readMigrations(session: MigrationSession, planned: Planned
         .map(({ path }) => path)
         // A .down.sql file holds the rollback of a migration, which the checks leave alone.
         .filter((path) => path.endsWith(SQL_EXTENSION) && !path.endsWith(DOWN_MIGRATION_SUFFIX));
-    if (paths.length === 0) return { migrations: [], findings: [] };
+    if (paths.length === 0) return { migrations: [], findings: [], order: [] };
     // File buffers belong to a session. If an edit invalidates a buffer, discard that replay even
     // when the set of paths and the scope have stayed the same.
     const key = JSON.stringify([planned.scope.path, session.selection?.base, paths]);
@@ -136,6 +169,35 @@ export async function readMigrations(session: MigrationSession, planned: Planned
 }
 
 /**
+A repository test run can read helpers in a child scope. Its migrations still have exactly
+the boundaries of the owner's scoped migration checks.
+*/
+export function selectMigrationFiles(planned: PlannedCheck, scope: Scope, scopes: readonly Scope[]): PlannedCheck {
+    const configuration = scope.configurations.find(({ name }) => name === 'postgres');
+    const check = configuration?.checks.find(({ id }) => id === MIGRATION_ORDER_CHECK);
+    if (check === undefined || configuration === undefined)
+        throw new Error(`Missing PostgreSQL configuration for ${scope.path}.`);
+    const input = { ...planned, scope, configuration, check, children: listNestedScopePaths(scopes, scope.path) };
+    return { ...input, files: listCheckedFiles(input) };
+}
+
+export function selectMigrationReporter(
+    active: readonly PlannedCheck[],
+    scopePath: string,
+    issue: 'syntax' | 'version',
+): string {
+    const readers = active.filter(
+        ({ check, scope }) =>
+            scope.path === scopePath &&
+            check.command === undefined &&
+            check.files?.paths.includes(POSTGRES_MIGRATIONS_PATH) === true,
+    );
+    if (readers.some(({ check }) => check.id === MIGRATION_ORDER_CHECK)) return MIGRATION_ORDER_CHECK;
+    const reporter = readers.find(({ check }) => issue === 'syntax' || DEPENDENCY_CHECKS.has(check.id));
+    return reporter?.check.id ?? TEST_DEPENDENCIES_CHECK;
+}
+
+/**
 Each scope reports an invalid input once. The plan order decides who reports it, independently of
 when a check finishes. The other checks cannot infer a complete schema from the remaining statements.
 */
@@ -147,18 +209,20 @@ export function guardMigrationChecks(
         consumers[id] = {
             ...code,
             check: async (session, planned, options) => {
-                const { findings, migrations } = await readMigrations(session, planned);
-                const selected = (options.active ?? [planned]).filter(
-                    (other) => other.scope.path === planned.scope.path && Object.hasOwn(checks, other.check.id),
-                );
-                const reporter =
-                    selected.find((other) => other.check.id === MIGRATION_ORDER_CHECK) ?? selected[0] ?? planned;
+                const { findings, migrations, order } = await readMigrations(session, planned);
+                const active = options.active ?? [planned];
+                const reporter = selectMigrationReporter(active, planned.scope.path, 'syntax');
                 if (findings.length > 0) {
-                    if (reporter.check.id === id) return findings;
-                    throw new CheckStop('skipped', `${MIGRATION_SKIP} ${reporter.check.id} reports where.`);
+                    if (reporter === id) return findings;
+                    throw new CheckStop('skipped', `${MIGRATION_SKIP} ${reporter} reports where.`);
+                }
+                if (order.length > 0 && DEPENDENCY_CHECKS.has(id)) {
+                    const owner = selectMigrationReporter(active, planned.scope.path, 'version');
+                    if (owner === id) return order;
+                    throw new CheckStop('skipped', `The migration order is unclear. ${owner} reports where.`);
                 }
                 const result = await code.check(session, planned, options);
-                if (reporter.check.id !== id) return result;
+                if (reporter !== id) return result;
                 const { issues } = buildDatabaseSchema(migrations, session.cache);
                 return [...result, ...issues];
             },

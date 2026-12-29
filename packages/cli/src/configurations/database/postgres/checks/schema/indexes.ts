@@ -1,5 +1,5 @@
 import type { Node, Constraint } from '@pgsql/types';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { recordRename } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 
 import {
@@ -16,7 +16,7 @@ import type {
     StatementApplier,
     MigrationStatement,
     UnwrappedExpression,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 import {
     PUBLIC_SCHEMA,
     CASE_COLUMN_NAME,

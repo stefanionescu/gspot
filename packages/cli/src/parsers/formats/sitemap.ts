@@ -1,6 +1,6 @@
 import { decodeXML } from 'entities';
-import type { SitemapLocation } from '#cli/types/parsers.ts';
 import { SITEMAP_LOCATION } from '#cli/config/parsers/formats.ts';
+import type { SitemapLocation } from '#cli/types/parsers/formats.ts';
 
 function parseSitemapUrl(value: string): URL | undefined {
     const url = URL.parse(value);

@@ -1,15 +1,15 @@
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
-import type { Node, RoleSpec, VariableSetStmt, AlterDefaultPrivilegesStmt } from '@pgsql/types';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { TRANSACTION_ENDS, TRANSACTION_STARTS } from '#cli/config/configurations/postgres/schema.ts';
+import type {Node, RoleSpec, VariableSetStmt, AlterDefaultPrivilegesStmt} from '@pgsql/types';
 
 import type {
     SchemaState,
     DatabaseRole,
     DatabaseFunction,
     StatementApplier,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 
-function getAssignedRole({ name, kind, args }: VariableSetStmt, session: string | undefined): DatabaseRole {
+export function getAssignedRole({ name, kind, args }: VariableSetStmt, session: string | undefined): DatabaseRole {
     const [argument] = listNodeFields(args, 'A_Const');
     const value = kind === 'VAR_SET_VALUE' ? argument?.sval?.sval : undefined;
     if (name === 'session_authorization') return { session: value, current: value };
@@ -17,12 +17,12 @@ function getAssignedRole({ name, kind, args }: VariableSetStmt, session: string 
     return { session, current: role ?? session };
 }
 
-function listDefaultTargets(options: Node[] | undefined, name: string) {
+export function listDefaultTargets(options: Node[] | undefined, name: string): Node[] | undefined {
     const option = listNodeFields(options, 'DefElem').find(({ defname }) => defname === name);
     return option?.arg !== undefined && 'List' in option.arg ? option.arg.List.items : undefined;
 }
 
-function getRole(state: SchemaState, role: RoleSpec): string | undefined {
+export function getRole(state: Pick<SchemaState, 'role'>, role: RoleSpec): string | undefined {
     if (role.roletype === 'ROLESPEC_SESSION_USER') return state.role.session;
     if (role.roletype === 'ROLESPEC_CURRENT_ROLE' || role.roletype === 'ROLESPEC_CURRENT_USER')
         return state.role.current;

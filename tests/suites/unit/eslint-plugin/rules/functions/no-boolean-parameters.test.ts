@@ -43,7 +43,10 @@ ruleTester.run('no-boolean-parameters', noBooleanParameters, {
         { code: 'function save(draft: boolean = true) {}', errors: [{ messageId: 'positional' }] },
         {
             code: 'function save(draft: boolean, local: boolean) {}',
-            errors: [{ messageId: 'positional' }, { messageId: 'positional' }],
+            errors: [
+                { messageId: 'positional', column: 15 },
+                { messageId: 'positional', column: 31 },
+            ],
         },
         {
             code: 'const handlers = { save(draft: boolean) {} };',
@@ -52,7 +55,10 @@ ruleTester.run('no-boolean-parameters', noBooleanParameters, {
         },
         {
             code: 'class Store { constructor(private readonly isDraft: boolean) {} save(draft: boolean) {} }',
-            errors: [{ messageId: 'positional' }, { messageId: 'positional' }],
+            errors: [
+                { messageId: 'positional', column: 44 },
+                { messageId: 'positional', column: 70 },
+            ],
         },
     ],
 });

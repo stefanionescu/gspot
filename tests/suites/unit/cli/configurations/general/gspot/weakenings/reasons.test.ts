@@ -50,6 +50,7 @@ test('gspot/weakenings reports only the path that widens an ignore', async () =>
     );
     const only = ['gspot/weakenings'];
     const { report } = await runSandboxChecks(sandbox.path, { only });
+    expect(report.checks).toMatchObject([{ check: 'gspot/weakenings', scope: '', status: 'passed', findings: [] }]);
     expect(report.notes).toStrictEqual(['An ignore of docs/missing-paths covers b.md: two words']);
 });
 

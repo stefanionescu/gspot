@@ -12,7 +12,7 @@ import type {
     PythonSearch,
     LocatedImport,
     PythonFunction,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/code.ts';
 import {
     RELATIVE_IMPORT,
     DOCSTRING_PREFIXES,

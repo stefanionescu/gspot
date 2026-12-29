@@ -1,5 +1,5 @@
 import { LINE_BREAK } from '#cli/config/system.ts';
-import type { EditorconfigSection } from '#cli/types/parsers.ts';
+import type { EditorconfigSection } from '#cli/types/parsers/formats.ts';
 import { EDITORCONFIG_COMMENT, EDITORCONFIG_SECTION } from '#cli/config/parsers/formats.ts';
 
 export function parseEditorconfigSections(text: string): EditorconfigSection[] {

@@ -1,9 +1,9 @@
 import { posix, relative } from 'node:path';
 import { stringify } from '@decimalturn/toml-patch';
-import type { Pyproject } from '#cli/types/parsers.ts';
 import { tryParseFile } from '#cli/parsers/validation.ts';
 import { pyprojectSchema } from '#cli/schemas/parsers.ts';
 import { JSON_INDENT } from '#cli/config/tools/programs.ts';
+import type { Pyproject } from '#cli/types/parsers/projects.ts';
 import { listNestedScopePaths } from '#cli/repository/scopes.ts';
 import { readPyproject } from '#cli/parsers/projects/pyproject.ts';
 import { CONFIG_TOML_FORMAT } from '#cli/config/parsers/formats.ts';

@@ -3,19 +3,16 @@ import type { Session } from '#cli/types/tools.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { fixSourceFiles } from '#cli/engine/run/fixes.ts';
 import { buildPathIgnores } from '#cli/settings/tables.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { selectSqlFormat } from '#cli/configurations/language/sql/format.ts';
-import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers.ts';
+import type { Migration } from '#cli/types/configurations/postgres/schema.ts';
+import { parseSqlFile, listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { PlannedCheck, CheckFinding, CheckSession } from '#cli/types/engine.ts';
-import { parseSqlFile, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import type { SqlFile, SqlStatement, SqlNodeFields } from '#cli/types/parsers/sql.ts';
 import { applyEdits, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
+import type { LayoutFormat, RewriteCompare, PostgresLayoutFinding } from '#cli/types/configurations/postgres/layout.ts';
 
-import type {
-    Migration,
-    LayoutFormat,
-    RewriteCompare,
-    PostgresLayoutFinding,
-} from '#cli/types/configurations/postgres.ts';
 import {
     getForwardText,
     readParsedMigrations,

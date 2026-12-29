@@ -22,6 +22,7 @@ export const integrationPageSchema = z.object({
     // The install pills show this package manager first. A project without a package.json adds gspot through mise.
     packageManager: z.enum(CLI_REFERENCE.setup.map(({ name }) => name)).optional(),
     settings: z.object({
+        level: z.literal('all').optional(),
         configurations: z.array(configurationNameSchema).nonempty(),
         tables: settingsTablesSchema.default({}),
     }),

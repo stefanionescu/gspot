@@ -59,6 +59,10 @@ test('shared-prefixes groups files and folders once, and honors an ignore and a 
 
     const options = { only: ['structure/shared-prefixes'] };
     const initial = await runSandboxChecks(sandbox.path, options);
+    expect(initial.report.checks).toMatchObject([
+        { check: 'structure/shared-prefixes', scope: '', status: 'failed' },
+        { check: 'structure/shared-prefixes', scope: 'npm', status: 'passed', findings: [] },
+    ]);
     expect(initial.report.checks[0]?.findings).toMatchObject([
         { file: 'cards/asset-card.ts', rule: 'shared-prefix' },
         { file: 'mixed/turn.ts', rule: 'shared-prefix' },
@@ -68,13 +72,20 @@ test('shared-prefixes groups files and folders once, and honors an ignore and a 
     }[[ignore]]\ncheck = "structure/shared-prefixes"\npaths = ["cards/**"]\nreason = "Required public names."\n`;
     await writeFile(join(sandbox.path, 'gspot.toml'), allowed);
     const kept = await runSandboxChecks(sandbox.path, options);
+    expect(kept.report.checks).toMatchObject([
+        { check: 'structure/shared-prefixes', scope: '', status: 'failed' },
+        { check: 'structure/shared-prefixes', scope: 'npm', status: 'passed', findings: [] },
+    ]);
     expect(kept.report.checks[0]?.findings).toMatchObject([{ file: 'mixed/turn.ts' }]);
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
         `${allowed}[limits]\nmin_shared_prefix_files = { value = 3, reason = "Required grouping limit." }\n`,
     );
     const raised = await runSandboxChecks(sandbox.path, options);
-    expect(raised.report.failed).toStrictEqual([]);
+    expect(raised.report.checks).toMatchObject([
+        { check: 'structure/shared-prefixes', scope: '', status: 'passed', findings: [] },
+        { check: 'structure/shared-prefixes', scope: 'npm', status: 'passed', findings: [] },
+    ]);
 });
 
 test('hook scripts under .husky do not count; other files beside them still do', async () => {
@@ -135,7 +146,11 @@ test('NestJS kind suffixes do not count in NestJS scopes; JSX files and unknown 
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['structure/shared-prefixes'] });
     expect(
-        report.checks.map(({ scope, findings }) => ({ scope, paths: findings.map(({ file }) => file) })),
+        report.checks.map(({ scope, findings, status }) => ({
+            scope,
+            status,
+            paths: findings.map(({ file }) => file),
+        })),
     ).toStrictEqual([...NESTJS_PREFIX_RESULTS]);
 });
 

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { findValueAt } from '#cli/system/tables.ts';
 import { findSettingLine } from '#cli/settings/toml/text.ts';
-import type { KeyPath, TomlSyntax } from '#cli/types/parsers.ts';
 import type { Setting, SettingsError } from '#cli/types/settings.ts';
 import { formatUnknownSetting } from '#cli/settings/validation/keys.ts';
+import type { KeyPath, TomlSyntax } from '#cli/types/parsers/formats.ts';
 import { TRAILING_PERIOD, REASONED_TABLE_FORM, MISSING_REASON_MESSAGE } from '#cli/config/settings/validation.ts';
 import { RECORD_PATHS_MESSAGE, NO_CHECK_PATHS_MESSAGE, SETTINGS_PAGE_SENTENCE } from '#cli/config/settings/file.ts';
 

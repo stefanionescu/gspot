@@ -1,7 +1,6 @@
 import { hash } from 'node:crypto';
 import { GspotError } from '#cli/system/errors.ts';
 import { GSPOT_INSTALL } from '#cli/config/manifests.ts';
-import type { EditableFile } from '#cli/types/parsers.ts';
 import { OWNER_WRITABLE_FILE } from '#cli/config/system.ts';
 import { openJsonFile } from '#cli/parsers/formats/json.ts';
 import { decodeUtf8File } from '#cli/system/files/reads.ts';
@@ -10,6 +9,7 @@ import { isSameContents } from '#cli/system/files/bounded.ts';
 import { deleteEmptyFolders } from '#cli/system/files/open.ts';
 import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
 import { isGspotOwned } from '#cli/repository/files/ownership.ts';
+import type { EditableFile } from '#cli/types/parsers/formats.ts';
 import type { FileSystem, FileContents } from '#cli/types/system.ts';
 import { readGspotGeneratedPatterns } from '#cli/repository/git/attributes.ts';
 import { TOML_EXTENSION, LEADING_NEWLINE } from '#cli/config/parsers/formats.ts';

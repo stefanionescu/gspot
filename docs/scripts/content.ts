@@ -2,10 +2,16 @@ import type { Page } from 'playwright';
 import type { PageFailure } from '#docs/types/pages.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
+import { INTEGRATIONS_SECTION } from '#docs/config/home/sections.ts';
 
 export type PageIndex = Map<string, { ids: Set<string>; links: Set<string>; title: string; description: string }>;
 type MarkdownNode = ReturnType<typeof fromMarkdown>['children'][number];
 
+const DATABASE_LINKS = [
+    { heading: 'Databases', label: 'PostgreSQL', href: '/postgres/' },
+    { heading: 'Platforms', label: 'Supabase', href: '/supabase/' },
+];
 const SITE = new URL(cliPackage.homepage);
 
 // Links in code examples are text. Only links and definitions in the Markdown tree are destinations.
@@ -55,6 +61,40 @@ function listLinkFailures(
     }
     return failures;
 }
+
+async function checkDatabaseLinks(page: Page, selector: string): Promise<PageFailure[]> {
+    const failures: PageFailure[] = [];
+    const start = page.url();
+    for (const { heading, label, href } of DATABASE_LINKS) {
+        const group = page
+            .locator('.integration-group')
+            .filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+        const link = group.getByRole('link', { name: label, exact: true });
+        if ((await link.count()) !== 1 || (await link.getAttribute('href')) !== href) {
+            failures.push({
+                rule: 'link',
+                selector,
+                text: label,
+                measure: `Expected one ${href} link under ${heading}.`,
+            });
+            continue;
+        }
+        for (const action of ['pointer', 'keyboard']) {
+            if (action === 'pointer') await link.locator('svg').click();
+            else {
+                await link.focus();
+                await page.keyboard.press('Enter');
+            }
+            await page.waitForURL(new URL(href, start).href);
+            const title = await page.locator('h1').innerText();
+            if (!title.includes(label))
+                failures.push({ rule: 'link', selector, text: label, measure: `${action} opened ${title}.` });
+            await page.goto(start);
+        }
+    }
+    return failures;
+}
+
 
 export async function checkContent(page: Page, route: string, index: PageIndex): Promise<PageFailure[]> {
     const data = await page.evaluate(() => {
@@ -131,5 +171,28 @@ export function checkLinks(index: PageIndex, routes: Set<string>): Array<PageFai
         }
         failures.push(...listLinkFailures(index, routes, links, route));
     }
+    return failures;
+}
+
+export async function checkIntegrationLinks(page: Page, route: string): Promise<PageFailure[]> {
+    const groups = route === '/' ? INTEGRATIONS_SECTION.groups : INTEGRATION_GROUPS;
+    const selector = '.integration-group a[href]';
+    const links = await page.locator(selector).evaluateAll((anchors) =>
+        anchors
+            .filter((link) => link instanceof HTMLAnchorElement && link.tabIndex >= 0 && link.checkVisibility())
+            .map((link) => ({
+                label: link.textContent.trim(),
+                href: link.getAttribute('href'),
+                logo: link.querySelector('svg') !== null,
+            })),
+    );
+    const failures: PageFailure[] = [];
+    const expected = groups.flatMap((group) => group.links);
+    for (const { label, href, logo } of expected) {
+        const link = links.find((entry) => entry.label === label);
+        if (link?.href !== href || (logo !== undefined && !link.logo))
+            failures.push({ rule: 'link', selector, text: label, measure: `The name and logo must link to ${href}.` });
+    }
+    failures.push(...(await checkDatabaseLinks(page, selector)));
     return failures;
 }

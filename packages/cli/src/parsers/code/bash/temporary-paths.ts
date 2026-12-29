@@ -1,7 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import { findSourceLine } from '#cli/parsers/code/bash/commands.ts';
 import { findFunctionNode } from '#cli/parsers/code/bash/functions.ts';
-import type { Removal, TrapScript, TrapCleanup, TemporaryPath, ScriptTemporaryPaths } from '#cli/types/parsers.ts';
+import type { Removal, TrapScript, TrapCleanup, TemporaryPath, ScriptTemporaryPaths } from '#cli/types/parsers/code.ts';
 
 import {
     END_OF_OPTIONS,

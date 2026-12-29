@@ -89,5 +89,9 @@ max_function_statements = 2
         [file]: sql,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-size');
-    expect(findings.map(({ fingerprint }) => fingerprint)).toStrictEqual(sizes);
+    expect(findings).toHaveLength(sizes.length);
+    for (const [index, { measurement, ...finding }] of sizes.entries()) {
+        expect(findings[index]).toMatchObject({ ...finding, file, column: 1 });
+        expect(findings[index]!.message).toContain(`has ${measurement},`);
+    }
 });

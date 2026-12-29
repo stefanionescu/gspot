@@ -2,10 +2,11 @@ import type { z } from 'zod';
 import type { Ignore } from 'ignore';
 import type { FILE_KINDS } from '#cli/config/manifests.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
+import type { KeyPath } from '#cli/types/parsers/formats.ts';
 import type { CI_PROVIDERS } from '#cli/config/repository/setup.ts';
 import type { SpawnResult, FileContents } from '#cli/types/system.ts';
 import type { PACKAGE_MANAGER_RUNNERS } from '#cli/config/repository/projects.ts';
-import type { KeyPath, PackageJson, DependencyFile } from '#cli/types/parsers.ts';
+import type { PackageJson, DependencyFile } from '#cli/types/parsers/projects.ts';
 import type { SETTINGS_FILE, CONFIGURATION_ORIGINS } from '#cli/config/repository/files.ts';
 
 import type {

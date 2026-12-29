@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import { GspotError } from '#cli/system/errors.ts';
-import type { PositionedYaml } from '#cli/types/parsers.ts';
 import { parseFileFields } from '#cli/parsers/validation.ts';
 import { LINE_BREAK, MESSAGE_END } from '#cli/config/system.ts';
+import type { PositionedYaml } from '#cli/types/parsers/formats.ts';
 import { parse, YAMLError, LineCounter, parseAllDocuments } from 'yaml';
 import { YAML_OPTIONS, YAML_POSITION_OPTIONS } from '#cli/config/parsers/formats.ts';
 

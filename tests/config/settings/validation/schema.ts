@@ -14,7 +14,54 @@ tools = { stylelint = { plugins = [{ package = "stylelint-acme", rules = {}, ver
 `;
 
 // published schema
+const sqlRun = { name: 'ordinary', setup: ['fixtures/[all].pgsql', 'fixtures/[all].pgsql'] };
 export const PUBLISHED_SCHEMA_CASES = [
+    {
+        name: 'SQL runs declared independently at the root and in a scope',
+        input: {
+            configurations: ['postgres'],
+            postgres: { jobs_last: true, test_runs: [sqlRun, { name: 'cases', setup: [], files: ['tests/**/*.sql'] }] },
+            scope: [{ path: 'app', configurations: ['postgres'], postgres: { jobs_last: false, test_runs: [sqlRun] } }],
+        },
+        valid: true,
+    },
+    {
+        name: 'a text jobs_last value in a scope',
+        input: { scope: [{ path: 'app', postgres: { jobs_last: 'no' } }] },
+        valid: false,
+    },
+    { name: 'an empty SQL run list', input: { postgres: { test_runs: [] } }, valid: false },
+    { name: 'an empty SQL run name', input: { postgres: { test_runs: [{ ...sqlRun, name: '' }] } }, valid: false },
+    {
+        name: 'a run without setup',
+        input: { postgres: { test_runs: [{ name: 'ordinary', files: ['*.sql'] }] } },
+        valid: false,
+    },
+    {
+        name: 'a run with an unknown key',
+        input: { postgres: { test_runs: [{ ...sqlRun, commands: [] }] } },
+        valid: false,
+    },
+    {
+        name: 'a run with a setup directory above its owner',
+        input: { postgres: { test_runs: [{ ...sqlRun, setup: ['../app.sql'] }] } },
+        valid: false,
+    },
+    {
+        name: 'a run with an absolute file',
+        input: { postgres: { test_runs: [{ ...sqlRun, setup: ['/app.sql'] }] } },
+        valid: false,
+    },
+    {
+        name: 'a run with a non-string case',
+        input: { postgres: { test_runs: [{ ...sqlRun, files: [true] }] } },
+        valid: false,
+    },
+    {
+        name: 'a run with a single setup string',
+        input: { postgres: { test_runs: [{ ...sqlRun, setup: 'setup.sql' }] } },
+        valid: false,
+    },
     { name: 'escaped glob brackets', input: { test_files: [String.raw`src/\[draft\]/*.test.ts`] }, valid: true },
     { name: 'a path with an ASCII control character', input: { test_files: ['src/\u{1}.test.ts'] }, valid: false },
     { name: 'a path with a C1 control character', input: { test_files: ['src/\u{85}.test.ts'] }, valid: false },

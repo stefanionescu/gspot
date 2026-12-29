@@ -1,0 +1,131 @@
+import { test, expect } from 'bun:test';
+import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+
+import {
+    HOOK_SQL,
+    AUTH_HOOK,
+    HOOK_FILE,
+    HOOK_CALL,
+    HOOK_USAGE,
+    HOOK_REVOKE,
+    HOOK_DEFAULTS,
+    HOOK_MIGRATION,
+    TOKEN_FUNCTION,
+    HOOK_SIGNATURES,
+} from '#tests/config/configurations/platform/supabase.ts';
+
+async function checkHook(sql: string, project: string | null = AUTH_HOOK) {
+    const settings = buildSandboxSettings(['supabase'], { level: 'all' });
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': settings,
+        [HOOK_MIGRATION]: sql,
+        ...(project !== null && { [HOOK_FILE]: project }),
+    });
+    return await runSandboxCheck(sandbox.path, 'supabase/hook-dependencies');
+}
+
+test.each(HOOK_SIGNATURES)('the hook requires the exact function signature instead of %s', async (sql) => {
+    const findings = await checkHook(`CREATE SCHEMA accounts;\n${sql}`);
+    expect(findings).toMatchObject([{ rule: 'hook-target', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings[0]!.message).toContain('accounts.set_token_role(jsonb) returning jsonb');
+    expect(findings[0]!.message).toContain(`${HOOK_MIGRATION}:2:1`);
+});
+
+test('a hook sees grants on its own overload and the final names, including a rolled-back revoke', async () => {
+    expect(await checkHook(HOOK_SQL)).toStrictEqual([]);
+    const rolledBack = `${HOOK_SQL}\nSAVEPOINT s; ${HOOK_REVOKE} ROLLBACK TO s;`;
+    expect(await checkHook(rolledBack)).toStrictEqual([]);
+    const replaced = TOKEN_FUNCTION.replace('CREATE', 'CREATE OR REPLACE');
+    expect(await checkHook(`${HOOK_SQL}\n${replaced}`)).toStrictEqual([]);
+    const other = `${HOOK_SQL}\n${HOOK_REVOKE}\n${HOOK_SIGNATURES[1]}\n${HOOK_CALL.replace('jsonb', 'text')}`;
+    const findings = await checkHook(other);
+    expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings[0]!.message).toContain('EXECUTE');
+    expect(findings[0]!.message).toContain('supabase_auth_admin');
+    const renamed = `${HOOK_SQL}\nALTER SCHEMA accounts RENAME TO profiles;`;
+    expect(await checkHook(renamed)).toMatchObject([{ rule: 'hook-target', line: 3 }]);
+    expect(await checkHook(renamed, AUTH_HOOK.replace('accounts', 'profiles'))).toStrictEqual([]);
+});
+
+test('schema access and execution are separate and a recreation starts with its own defaults', async () => {
+    const findings = await checkHook(HOOK_SQL.replace(HOOK_USAGE, ''));
+    expect(findings).toMatchObject([{ rule: 'hook-access', line: 3 }]);
+    expect(findings[0]!.message).toContain('USAGE on schema accounts');
+    const recreated = `${HOOK_SQL}
+DROP FUNCTION accounts.set_token_role(jsonb);
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+${TOKEN_FUNCTION}`;
+    expect(await checkHook(recreated)).toMatchObject([{ rule: 'hook-access', line: 3 }]);
+    expect(await checkHook(`${recreated}\n${HOOK_CALL}`)).toStrictEqual([]);
+});
+
+test('a creator default for an unrelated role does not grant the hook access', async () => {
+    expect(await checkHook(HOOK_DEFAULTS)).toMatchObject([{ rule: 'hook-access' }]);
+    expect(await checkHook(HOOK_DEFAULTS.replace('TO reader', 'TO supabase_auth_admin'))).toStrictEqual([]);
+    expect(await checkHook(HOOK_DEFAULTS.replace('TO reader', 'TO PUBLIC'))).toStrictEqual([]);
+    expect(await checkHook(`${HOOK_DEFAULTS}\nGRANT reader TO supabase_auth_admin;`)).toStrictEqual([]);
+    const uncertain = HOOK_SQL.replace('jsonb) TO supabase_auth_admin', 'jsonb) TO CURRENT_USER');
+    expect(await checkHook(uncertain)).toMatchObject([{ rule: 'needs-evidence' }]);
+});
+
+test('disabled, absent and HTTP hooks do not need a database target', async () => {
+    for (const project of [
+        null,
+        '[auth]',
+        AUTH_HOOK.replace('enabled=true', 'enabled=false'),
+        AUTH_HOOK.replace('pg-functions:', 'https:'),
+    ]) {
+        expect(await checkHook('SELECT 1;', project)).toStrictEqual([]);
+    }
+});
+
+test('a malformed hook names the key without printing the address or a credential', async () => {
+    const secret = 'do-not-print-this';
+    const project = AUTH_HOOK.replace('postgres/', () => `user:${secret}@postgres/`);
+    const findings = await checkHook(HOOK_SQL, project);
+    expect(findings).toMatchObject([{ rule: 'hook-target', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings[0]!.message).toContain('auth.hook.custom_access_token.uri');
+    expect(JSON.stringify(findings)).not.toContain(secret);
+    expect(JSON.stringify(findings)).not.toContain('pg-functions://');
+    expect(await checkHook(HOOK_SQL, AUTH_HOOK.replace('postgres/', 'external/'))).toMatchObject([
+        { rule: 'needs-evidence' },
+    ]);
+    expect(await checkHook(HOOK_SQL, '[broken')).toMatchObject([{ rule: 'syntax', file: HOOK_FILE, line: 1 }]);
+});
+
+test('a project-only change runs the hook check and a sibling grant cannot make the root pass', async () => {
+    const check = 'supabase/hook-dependencies';
+    const configurations = ['supabase'];
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(configurations, {
+                level: 'all',
+                scopes: [{ path: 'other', configurations }],
+            }),
+            [HOOK_MIGRATION]: HOOK_SQL.replace(HOOK_CALL, ''),
+            [HOOK_FILE]: AUTH_HOOK,
+            [`other/${HOOK_MIGRATION}`]: HOOK_SQL,
+            [`other/${HOOK_FILE}`]: AUTH_HOOK,
+        },
+        { commit: true },
+    );
+    const { report } = await runSandboxChecks(sandbox.path, { only: [check] });
+    expect(report.checks).toMatchObject([
+        { check, scope: '', status: 'failed', findings: [{ file: HOOK_FILE, rule: 'hook-access' }] },
+        { check, scope: 'other', status: 'passed', findings: [] },
+    ]);
+    const staged = await runSandboxChecks(sandbox.path, {
+        only: [check],
+        stage: 'commit',
+        selection: { content: 'index', paths: [HOOK_FILE] },
+    });
+    expect(staged.report.exitCode).toBe(1);
+    expect(staged.report.checks.find((row) => row.scope === '')).toMatchObject({
+        check,
+        scope: '',
+        status: 'failed',
+        findings: [{ file: HOOK_FILE, rule: 'hook-access' }],
+    });
+});

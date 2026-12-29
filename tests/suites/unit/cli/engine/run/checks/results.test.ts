@@ -167,9 +167,21 @@ test('a path ignore covers its own paths, not the scopes below or beside it', as
         'sibling/cleanup.sh': source,
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['bash/safety'] });
-    expect(report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule })))).toStrictEqual([
-        { file: 'app/child/cleanup.sh', rule: 'recursive-remove' },
-        { file: 'sibling/cleanup.sh', rule: 'recursive-remove' },
+    expect(report.checks).toMatchObject([
+        { check: 'bash/safety', scope: '', status: 'passed', findings: [] },
+        { check: 'bash/safety', scope: 'app', status: 'passed', findings: [] },
+        {
+            check: 'bash/safety',
+            scope: 'app/child',
+            status: 'failed',
+            findings: [{ file: 'app/child/cleanup.sh', rule: 'recursive-remove' }],
+        },
+        {
+            check: 'bash/safety',
+            scope: 'sibling',
+            status: 'failed',
+            findings: [{ file: 'sibling/cleanup.sh', rule: 'recursive-remove' }],
+        },
     ]);
 });
 

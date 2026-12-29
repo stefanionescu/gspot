@@ -79,11 +79,37 @@ test('a pre-push check on Node reports a type error in a pushed commit that HEAD
     };
     const rejected = await push(broken);
     expect(rejected.code, rejected.stdout + rejected.stderr).toBe(1);
-    expect(
-        pushOutputSchema
-            .parse(JSON.parse(rejected.stdout))
-            .revisions[0]!.report.checks.flatMap(({ findings }) => findings.map(({ file, rule }) => ({ file, rule }))),
-    ).toStrictEqual([{ file: 'src/total.ts', rule: 'TS2322' }]);
+    expect(pushOutputSchema.parse(JSON.parse(rejected.stdout))).toMatchObject({
+        canceled: null,
+        skipped: [],
+        revisions: [
+            {
+                hash: broken,
+                refs: ['refs/heads/main'],
+                report: {
+                    checks: [
+                        {
+                            check: 'typescript/tsc',
+                            scope: '',
+                            status: 'failed',
+                            findings: [{ file: 'src/total.ts', rule: 'TS2322' }],
+                        },
+                    ],
+                },
+            },
+        ],
+    });
     const accepted = await push(corrected);
     expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
+    expect(pushOutputSchema.parse(JSON.parse(accepted.stdout))).toMatchObject({
+        canceled: null,
+        skipped: [],
+        revisions: [
+            {
+                hash: corrected,
+                refs: ['refs/heads/main'],
+                report: { checks: [{ check: 'typescript/tsc', scope: '', status: 'passed', findings: [] }] },
+            },
+        ],
+    });
 });

@@ -1,18 +1,19 @@
 import { getTable } from '#cli/settings/tables.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { RAN_STATUSES } from '#cli/config/engine.ts';
-import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
 import type { RunCache, FileSystem } from '#cli/types/system.ts';
-import type { SqlFile, PostgresToken } from '#cli/types/parsers.ts';
+import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { runSqlFiles } from '#cli/configurations/language/sql/lint.ts';
+import type { SqlFile, PostgresToken } from '#cli/types/parsers/sql.ts';
 import { applyEdits, listLineStarts } from '#cli/system/text/positions.ts';
 import type { SqlfluffInput } from '#cli/types/configurations/language.ts';
 import { listFileEdits } from '#cli/configurations/language/sql/keywords.ts';
 import { POSITION_KEYS } from '#cli/config/configurations/postgres/layout.ts';
 import { POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
 import { SQL_COPY_WORD, SQL_FIX_REFUSAL } from '#cli/config/configurations/sql.ts';
+import { listSqlTokens, listPostgresTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { buildSqlfluffInput } from '#cli/configurations/language/sql/sqlfluff-input.ts';
-import { parseSqlFile, listSqlTokens, listPostgresTokens } from '#cli/parsers/code/sql.ts';
 import type { Finding, CommandFix, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 
 function getTokenPosition(tokens: PostgresToken[], at: number) {

@@ -1,9 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { PlpgsqlStatement } from '#cli/types/parsers.ts';
 import { listLimitFindings } from '#cli/configurations/limits.ts';
+import type { PlpgsqlStatement } from '#cli/types/parsers/sql.ts';
 import type { CheckFinding, PlannedCheck } from '#cli/types/engine.ts';
-import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 
 import {
     readFunctionBodies,

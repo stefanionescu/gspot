@@ -1,7 +1,7 @@
 allowed_words = ["Supabase"]
 
 [configuration]
-description = "Check storage policies, function authentication and the use of service role keys."
+description = "Check Auth hooks, storage policies, function authentication, and service role keys."
 requires = ["postgres", "javascript"]
 suggests = ["typescript"]
 title = "Supabase"
@@ -50,6 +50,17 @@ selector = 'CallExpression[callee.property.name="textSearch"]:not(:has(ObjectExp
 files = ["{setting:supabase.functions_folder}/**"]
 message = "Browsers refuse a wildcard origin on a request with credentials. List the allowed origins."
 selector = 'ObjectExpression:has(> Property[key.value="Access-Control-Allow-Origin"][value.value="*"]):has(> Property[key.value="Access-Control-Allow-Credentials"][value.value="true"])'
+
+[[check]]
+example = "An enabled Auth hook calls `accounts.set_token_role` with no schema grant. Give `supabase_auth_admin` USAGE on `accounts` and EXECUTE on the function."
+files = { migrations = true, paths = ["supabase/config.toml"] }
+help = "Point the hook at a function that accepts and returns jsonb. Grant schema access and execution to supabase_auth_admin. Verify role membership in the database if migrations leave it unclear."
+level = "all"
+name = "hook-dependencies"
+runs = "scope"
+stage = "commit"
+summary = "Checks the database functions and permissions used by enabled Supabase Auth hooks."
+why = "A missing function or a revoked grant can block sign in even when every migration succeeds."
 
 [[check]]
 example = "A storage bucket with no policy on `storage.objects` reports a finding. Add a migration that defines access for that bucket."

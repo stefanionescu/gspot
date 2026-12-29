@@ -1,11 +1,12 @@
 import type { Node } from '@pgsql/types';
 import type { RunCache } from '#cli/types/system.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import type { SqlFile, SqlStatement } from '#cli/types/parsers.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import type { SqlFile, SqlStatement } from '#cli/types/parsers/sql.ts';
 import { SQL_UNUSED_INPUT } from '#cli/config/configurations/shared.ts';
 import type { SqlStatementVisitors } from '#cli/types/configurations/shared.ts';
 import type { SqlName, Identifier, IdentifierRead } from '#cli/types/configurations/naming.ts';
-import { parseSqlFile, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
+import { parseSqlFile, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
 
 import {
     NAME_TOKEN,

@@ -94,11 +94,13 @@ export function wrapMarkdown(text: string, width: number): string {
 /**
 Format the `gspot.toml` of a stack: its configurations, then each table of settings.
 */
-export function formatSettingsFile({ configurations, tables = {} }: SetupSettings): string {
+export function formatSettingsFile({ configurations, tables = {}, level }: SetupSettings): string {
     const sections = Object.entries(tables).map(([table, settings]) =>
         [`[${table}]`, ...Object.entries(settings).map(([key, value]) => formatTomlLine(key, value))].join('\n'),
     );
-    return [formatTomlLine('configurations', configurations), ...sections].join('\n\n');
+    const lines = [formatTomlLine('configurations', configurations)];
+    if (level !== undefined) lines.push(formatTomlLine('level', level));
+    return [lines.join('\n'), ...sections].join('\n\n');
 }
 
 /**

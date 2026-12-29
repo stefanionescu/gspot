@@ -9,8 +9,14 @@ import { readCacheFolder } from '#cli/system/environment.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { Parser, Language, type Tree } from 'web-tree-sitter';
 import { getExtension, readUnlessMissing } from '#cli/system/paths.ts';
-import type { ParseCache, SourceTree, GrammarName, ParserGrammars, GrammarSourceFiles } from '#cli/types/parsers.ts';
 
+import type {
+    ParseCache,
+    SourceTree,
+    GrammarName,
+    ParserGrammars,
+    GrammarSourceFiles,
+} from '#cli/types/parsers/code.ts';
 import {
     HTML_COMMENT,
     TAG_GRAMMARS,

@@ -1,9 +1,9 @@
 import type { Session } from '#cli/types/tools.ts';
 import type { CreatePolicyStmt } from '@pgsql/types';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { PUBLIC_ROLE, KEYWORD_ROLES } from '#cli/config/configurations/postgres/schema.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 

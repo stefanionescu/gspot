@@ -1,9 +1,9 @@
 import type { Finding } from '#cli/types/engine.ts';
 import type { TextRange } from '#cli/types/system.ts';
-import type { PlacedQuery } from '#cli/types/parsers.ts';
+import type { LintQuery } from '#cli/types/parsers/sql.ts';
 import { listLineStarts } from '#cli/system/text/positions.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
-import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, findClosingBracket } from '#cli/parsers/code/sql/tokens.ts';
 
 import type {
     CopiedBodies,
@@ -209,7 +209,7 @@ export function isSqlfluffFindingKept(finding: Finding, source: SqlfluffSource):
 List the parts of the top select list of a query that fills variables, outside its brackets, at their file offsets.
 The list runs from SELECT to the first FROM outside brackets, or to the end of the query.
 */
-export function listSelectRanges(query: PlacedQuery): TextRange[] {
+export function listSelectRanges(query: LintQuery): TextRange[] {
     const masked = maskSqlTokens(query.text);
     const select = findTopWord(masked, SELECT_LIST_START, 0);
     if (!query.fills || select === undefined) return [];

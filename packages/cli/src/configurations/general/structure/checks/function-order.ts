@@ -3,8 +3,8 @@ import type { Session } from '#cli/types/tools.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { selectGrammar } from '#cli/configurations/syntax.ts';
 import { visitParsedSources } from '#cli/parsers/code/grammars.ts';
-import type { SourceTree, GrammarName } from '#cli/types/parsers.ts';
 import { isPrivateSwiftDeclaration } from '#cli/parsers/code/swift.ts';
+import type { SourceTree, GrammarName } from '#cli/types/parsers/code.ts';
 import type { TopLevelFunction } from '#cli/types/configurations/structure.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 

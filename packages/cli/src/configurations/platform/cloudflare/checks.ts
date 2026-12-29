@@ -2,7 +2,7 @@ import type { Session } from '#cli/types/tools.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
 import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
-import type { HeaderBlock, NumberedLine } from '#cli/types/parsers.ts';
+import type { HeaderBlock, NumberedLine } from '#cli/types/parsers/formats.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { parseHeadersFile, splitContentLines } from '#cli/parsers/formats/cloudflare.ts';
 

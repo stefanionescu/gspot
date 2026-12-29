@@ -1,13 +1,14 @@
 import type { Session } from '#cli/types/tools.ts';
-import { walkStatements } from '#cli/parsers/code/plpgsql.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
+import { walkStatements } from '#cli/parsers/code/sql/plpgsql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { blankText, getPosition } from '#cli/system/text/positions.ts';
 import type { PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
-import { listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
 import { SQL_UNUSED_INPUT, SQL_UNUSED_PREFIX } from '#cli/config/configurations/shared.ts';
-import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers.ts';
+import type { PlpgsqlCatch, PlpgsqlVariable, PlpgsqlStatement } from '#cli/types/parsers/sql.ts';
 import { readFunctionBodies } from '#cli/configurations/database/postgres/checks/functions/bodies.ts';
-import type { FunctionBody, ShapeContext, MigrationCheck } from '#cli/types/configurations/postgres.ts';
+import type { FunctionBody, ShapeContext, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 
 import {
     LITERAL_PATTERNS,

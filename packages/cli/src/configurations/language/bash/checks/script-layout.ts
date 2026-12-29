@@ -1,7 +1,7 @@
 import type { Session } from '#cli/types/tools.ts';
-import type { NumberedLine } from '#cli/types/parsers.ts';
 import { buildPathMatcher } from '#cli/system/patterns.ts';
 import { listCodeLines } from '#cli/parsers/code/bash/script.ts';
+import type { NumberedLine } from '#cli/types/parsers/formats.ts';
 import { readScripts } from '#cli/configurations/language/bash/checks/scripts.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import type { ScriptFile, LayoutFinding } from '#cli/types/configurations/language.ts';

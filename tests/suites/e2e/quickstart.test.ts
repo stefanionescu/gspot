@@ -12,8 +12,8 @@ import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { SWIFT_TUTORIAL, PYTHON_TUTORIAL } from '#tests/config/e2e.ts';
-import { parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
 import { spawnCommand, spawnBlockingCommand } from '#tests/setup/system/processes.ts';
+import { parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 const hasSwiftlintBuild = findMissingBuild(getTool(readConfigurations().values(), 'swiftlint')) === undefined;
 
@@ -69,7 +69,7 @@ async function runQuickstart(tutorial: typeof PYTHON_TUTORIAL | typeof SWIFT_TUT
     assertCommitRejected(root, tutorial.rule, environment);
     runGitStep(root, ['restore', '--source=HEAD', '--staged', '--worktree', '--', tutorial.sourcePath]);
     const corrected = await spawnCommand(command, { cwd: root, env: environment });
-    expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
+    expect(parsePassingReport(corrected).checks).toMatchObject([{ check: tutorial.check, scope: '' }]);
 }
 
 function assertCommitRejected(root: string, rule: string, environment: Record<string, string | undefined>): void {

@@ -1,9 +1,11 @@
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
+import type { Migration } from '#cli/types/configurations/postgres/schema.ts';
+import { maskSqlTokens, listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { listNodeFields, listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
 import { MASK_FILLER, COMMENT_TOKENS } from '#cli/config/configurations/postgres/layout.ts';
-import { maskSqlTokens, listSqlTokens, listNodeFields, listTextOffsets } from '#cli/parsers/code/sql.ts';
-import type { Migration, TableEntry, PostgresLayoutFinding } from '#cli/types/configurations/postgres.ts';
+import type { TableEntry, PostgresLayoutFinding } from '#cli/types/configurations/postgres/layout.ts';
 
 import {
     splitEntries,

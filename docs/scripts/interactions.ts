@@ -1,11 +1,10 @@
 import { FAVICON } from '#docs/config/site.ts';
 import type { Page, Locator } from 'playwright';
+import { checkIntegrationLinks } from './content.ts';
 import { DOCS_HOME_URL } from '#docs/config/frame.ts';
 import { formatSettingsFile } from '#docs/mock-text.ts';
 import type { PageFailure } from '#docs/types/pages.ts';
 import { SETUP_GROUPS } from '#docs/config/home/mocks.ts';
-import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
-import { INTEGRATIONS_SECTION } from '#docs/config/home/sections.ts';
 
 const CONTENTS_LISTS = 2;
 const PREVIOUS_LINK = -2;
@@ -221,28 +220,6 @@ async function checkSetup(page: Page): Promise<PageFailure[]> {
             text: 'The window should fit the tallest example.',
             measure: `Height varies by ${variation} px with ${unused} px to spare.`,
         });
-    return failures;
-}
-
-async function checkIntegrationLinks(page: Page, route: string): Promise<PageFailure[]> {
-    const groups = route === '/' ? INTEGRATIONS_SECTION.groups : INTEGRATION_GROUPS;
-    const selector = '.integration-group a[href]';
-    const links = await page.locator(selector).evaluateAll((anchors) =>
-        anchors
-            .filter((link) => link instanceof HTMLAnchorElement && link.tabIndex >= 0 && link.checkVisibility())
-            .map((link) => ({
-                label: link.textContent.trim(),
-                href: link.getAttribute('href'),
-                logo: link.querySelector('svg') !== null,
-            })),
-    );
-    const failures: PageFailure[] = [];
-    const expected = groups.flatMap((group) => group.links);
-    for (const { label, href, logo } of expected) {
-        const link = links.find((entry) => entry.label === label);
-        if (link?.href !== href || (logo !== undefined && !link.logo))
-            failures.push({ rule: 'link', selector, text: label, measure: `The name and logo must link to ${href}.` });
-    }
     return failures;
 }
 

@@ -3,8 +3,8 @@ import { parseJsonFile } from '#cli/parsers/formats/json.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { tryParseFile, parseFileFields } from '#cli/parsers/validation.ts';
-import type { UvLockfile, Dependencies, LockedTarball } from '#cli/types/parsers.ts';
 import { readBunIdentity, parsePnpmProjectLock } from '#cli/parsers/projects/lockfiles.ts';
+import type { UvLockfile, Dependencies, LockedTarball } from '#cli/types/parsers/projects.ts';
 
 import {
     uvLockfileSchema,

@@ -312,9 +312,9 @@ VALUE_11 = 11
 VALUE_12 = 12`;
 
 // shared prefixes
-export const NESTJS_PREFIX_RESULTS: Array<{ scope: string; paths: string[] }> = [
-    { scope: '', paths: ['feature.controller.spec.ts'] },
-    { scope: 'app', paths: ['app/custom.one.ts', 'app/jsx.controller.tsx'] },
-    { scope: 'app/deep', paths: [] },
-    { scope: 'sibling', paths: ['sibling/feature.controller.spec.ts'] },
+export const NESTJS_PREFIX_RESULTS: Array<{ scope: string; status: 'passed' | 'failed'; paths: string[] }> = [
+    { scope: '', status: 'failed', paths: ['feature.controller.spec.ts'] },
+    { scope: 'app', status: 'failed', paths: ['app/custom.one.ts', 'app/jsx.controller.tsx'] },
+    { scope: 'app/deep', status: 'passed', paths: [] },
+    { scope: 'sibling', status: 'failed', paths: ['sibling/feature.controller.spec.ts'] },
 ];

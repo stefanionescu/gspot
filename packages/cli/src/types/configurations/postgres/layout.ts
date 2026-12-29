@@ -1,0 +1,91 @@
+import type { Node } from '@pgsql/types';
+import type { TextRange } from '#cli/types/system.ts';
+import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
+import type { SqlToken, SqlStatement } from '#cli/types/parsers/sql.ts';
+import type { MIGRATION_SECTIONS } from '#cli/config/configurations/postgres/sections.ts';
+import type { STATEMENT_CLAUSES } from '#cli/config/configurations/postgres/statement-layout.ts';
+
+type MigrationSectionName = (typeof MIGRATION_SECTIONS)[number];
+
+export type Sections = readonly MigrationSectionName[] | undefined;
+
+export type OuterComment = { start: number; end: number; text: string };
+
+// A banner is the comment lines between two lines of `=` signs. The line is the line of its first title.
+export type MigrationBanner = { start: number; line: number; titles: string[]; valid: boolean; header: boolean };
+
+export type MigrationSection = {
+    name: MigrationSectionName;
+    topic: string | undefined;
+    banner: MigrationBanner;
+    statements: SqlStatement[];
+};
+
+// The preamble holds the statements above the first section banner. A statement under a banner that names no section
+// sits in no section.
+export type MigrationLayout = { banners: MigrationBanner[]; sections: MigrationSection[]; preamble: SqlStatement[] };
+
+export type StatementClauses = (typeof STATEMENT_CLAUSES)[string];
+
+// The print width of SQL files, and the text of one indent step.
+export type LayoutFormat = { width: number; unit: string };
+
+// A finding of a layout check: an edit, or a fault at a range of the migration text that no edit fixes.
+export type PostgresLayoutFinding = Omit<LayoutEdit, 'form'> & Partial<Pick<LayoutEdit, 'form'>>;
+
+// How the guard of a layout fix compares the statements before and after: in the same order, in any order, or in the
+// same order with the line comments and the layout of the bodies of functions and DO blocks left out.
+export type RewriteCompare = 'same' | 'reordered' | 'bodies';
+
+export type TableCalls = { qualified: Set<string>; bare: Set<string> };
+
+export type CheckFunction = { statement: SqlStatement; qualified: string; name: string };
+
+// The tables in the order that the migration creates them, the furthest of them that the policies of each role list
+// have reached, and whether a policy has come yet.
+export type SecurityOrder = { order: string[]; reached: Map<string, number>; isAfterPolicy: boolean };
+
+// A grant on several objects, split at its object list: the text through ON and the kind, the targets, and the rest.
+export type SplitGrant = { head: string; targets: string[]; tail: string };
+
+// A range of the migration text that list-layout searches for lists: where it starts, its source, the SQL tokens of the
+// source, and the source with each token blank.
+export type SearchedText = { start: number; source: string; tokens: SqlToken[]; masked: string };
+
+// The offsets of a list point into the migration text: its parentheses, and the ranges of each entry without spaces. An
+// entry stands on a line of its own when the list breaks: a column or a parameter, or a key and its value in a JSON
+// object call.
+export type SqlList = { open: number; close: number; entries: TextRange[][] };
+
+// The lines that hold the lists of a statement, written in their forms, and where each list stands in them, each outer
+// list before the lists inside it.
+export type WrittenLists = { written: string; spans: Map<SqlList, TextRange> };
+
+// A CHECK of a statement: the offsets in the migration text where it starts, where its bracket opens, and where it
+// closes.
+export type CheckConstraint = { start: number; open: number; close: number };
+
+// The VALUES of an INSERT, as offsets in its statement: the word VALUES, and the values of each row.
+export type InsertedRows = { at: number; rows: TextRange[][]; end: number };
+
+// An entry of a CREATE TABLE, as offsets in its statement, with its node in the parse tree: a column, a table constraint,
+// or a LIKE.
+export type TableEntry = TextRange & { node: Node };
+
+// A clause of a function header, as offsets in its statement, named by its option in the parse tree, or returns.
+type FunctionClause = TextRange & { name: string };
+
+// The header of a function or a procedure, as offsets in its statement: the statement with the text inside its brackets,
+// the strings of AS, and the SQL-standard body masked, the bracket that closes the parameters, the clauses in the order
+// written, and where the SQL-standard body starts, which is the end of a statement without one.
+export type FunctionHeader = { masked: string; close: number; clauses: FunctionClause[]; standardBody: number };
+
+// A line of a migration: its offsets without the line break, its text, and the line break after it.
+export type SourceLine = { start: number; end: number; text: string; lineBreak: string };
+
+// A comment on a line of its own: its line, its indent, the white space after `--` that COMMENT_GAP matches, the text
+// after it, and whether it sits in the body of a function or a DO block. A banner line is no comment here.
+export type CommentLine = { line: SourceLine; indent: string; gap: string; text: string; isBody: boolean };
+
+// The comment lines of one paragraph, and the marker of the list item that the paragraph holds, if any.
+export type Paragraph = { lines: CommentLine[]; marker: string };

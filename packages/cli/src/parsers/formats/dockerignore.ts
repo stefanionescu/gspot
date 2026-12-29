@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { EDGE_SLASHES } from '#cli/config/parsers/formats.ts';
-import type { DockerignorePattern } from '#cli/types/parsers.ts';
+import type { DockerignorePattern } from '#cli/types/parsers/formats.ts';
 
 /**
 List the patterns of a `.dockerignore` file in order, without its comments and blank lines. A pattern loses the slashes

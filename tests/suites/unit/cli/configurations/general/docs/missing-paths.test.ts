@@ -11,10 +11,10 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
 import {
-    MDX_GUIDE,
     DOC_TASK_FILES,
     DOC_TASK_FINDINGS,
     MISE_TASK_SOURCES,
+    MISSING_PATH_CASES,
     RELATIVE_PATH_FILES,
     DOC_FENCE_PATH_CASES,
     MALFORMED_TASK_FILES,
@@ -29,79 +29,21 @@ const DOC_TASK_SCOPES = ['app', 'app/nested', 'app/empty', 'sibling'].map((path)
     configurations: [],
 }));
 
-test('Bun file commands validate tracked paths without treating them as package scripts', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': DOCS_SETTINGS,
-        'guide.md': 'Run `bun run scripts/build.ts` and `bun run scripts/missing.ts`.\n',
-        'scripts/build.ts': 'console.info("built");\n',
-    });
-    const findings = await runSandboxCheck(sandbox.path, 'docs/missing-paths');
-    expect(findings.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        {
-            file: 'guide.md',
-            line: 1,
+test.each(MISSING_PATH_CASES)('missing-paths: $name', async ({ files, paths, findings }) => {
+    await using sandbox = await createGitSandbox({ 'gspot.toml': DOCS_SETTINGS, ...files });
+    const found = await runSandboxCheck(
+        sandbox.path,
+        'docs/missing-paths',
+        paths === undefined ? {} : { paths: [...paths] },
+    );
+    expect(found).toMatchObject(
+        findings.map(({ file, line, path }) => ({
+            file,
+            line,
             rule: 'missing-path',
-            message: expect.stringContaining('scripts/missing.ts') as string,
-        },
-    ]);
-});
-
-test('missing-paths: a path in an .mdx page that names no tracked file is reported', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': DOCS_SETTINGS,
-        'docs/guide.mdx': MDX_GUIDE,
-        'docs/example.ts': '',
-    });
-    const found = await runSandboxCheck(sandbox.path, 'docs/missing-paths', { paths: ['docs/guide.mdx'] });
-    expect(found.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        {
-            file: 'docs/guide.mdx',
-            line: 5,
-            rule: 'missing-path',
-            message: expect.stringContaining('./missing.ts') as string,
-        },
-    ]);
-});
-
-test('missing-paths: wildcard examples are skipped; bold, italic and code paths are checked', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': DOCS_SETTINGS,
-        'a.md': 'Outputs use `src/*.ts`.\nSee **src/missing.ts** and `src/gone.ts`.\n',
-        'src/here.ts': '',
-    });
-    const found = await runSandboxCheck(sandbox.path, 'docs/missing-paths', { paths: ['a.md'] });
-    expect(found.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('src/missing.ts') as string },
-        { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('src/gone.ts') as string },
-    ]);
-});
-
-test('missing-paths: leaves inline link targets to lychee, and checks prose, code spans, and reference definitions', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': DOCS_SETTINGS,
-        'a.md': 'See [the guide](docs/missing.md "Guide"), ![logo](<img/missing logo.png>), and docs/gone.md.\nWrite `[the guide](docs/code.md)`.\n\n[guide]: docs/absent.md\n',
-    });
-    const found = await runSandboxCheck(sandbox.path, 'docs/missing-paths', { paths: ['a.md'] });
-    expect(found.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        { file: 'a.md', line: 1, rule: 'missing-path', message: expect.stringContaining('docs/gone.md') as string },
-        { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('docs/code.md') as string },
-        { file: 'a.md', line: 4, rule: 'missing-path', message: expect.stringContaining('docs/absent.md') as string },
-    ]);
-});
-
-test('missing-paths: gitignored paths and paths inside ignored folders count as present; others are reported', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': DOCS_SETTINGS,
-        'a.md': 'Build `output/report.json` and `app/cache`.\nSee `app/absent.ts`, `app/private.ts`, `.next/types/routes.d.ts`, and `src/gone.ts`.\n',
-        '.gitignore': '/output/report.json\n.next/\n',
-        'app/.gitignore': 'cache/\n*.ts\n!private.ts\n',
-        'src/here.ts': '',
-    });
-    const found = await runSandboxCheck(sandbox.path, 'docs/missing-paths', { paths: ['a.md'] });
-    expect(found.map(({ file, line, rule, message }) => ({ file, line, rule, message }))).toStrictEqual([
-        { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('app/private.ts') as string },
-        { file: 'a.md', line: 2, rule: 'missing-path', message: expect.stringContaining('src/gone.ts') as string },
-    ]);
+            message: expect.stringContaining(path) as string,
+        })),
+    );
 });
 
 test('missing-paths: a path that a deeper .gitignore puts back is reported, as Git keeps it', async () => {

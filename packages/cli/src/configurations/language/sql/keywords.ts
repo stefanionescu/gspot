@@ -3,14 +3,16 @@ import { getTable } from '#cli/settings/tables.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { fixSourceFiles } from '#cli/engine/run/fixes.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import { parsePlpgsql } from '#cli/parsers/code/sql/plpgsql.ts';
+import { maskSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { listLintQueries } from '#cli/parsers/code/sql/queries.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlText, LintQuery } from '#cli/types/parsers/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { parseSqlFile, maskSqlTokens } from '#cli/parsers/code/sql.ts';
-import { listPlacedQueries } from '#cli/parsers/code/placed-queries.ts';
 import { applyEdits, getPosition } from '#cli/system/text/positions.ts';
-import type { PlacedQuery, BodyStatement } from '#cli/types/parsers.ts';
 import type { CheckFinding, CheckSession, PlannedCheck } from '#cli/types/engine.ts';
+import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
 import { SQL_WORD, POSTGRES_PARSER_DIALECTS } from '#cli/config/configurations/shared.ts';
-import { parsePlpgsql, findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 
 import {
     KEYWORD_CALL,
@@ -50,18 +52,18 @@ function listCodeEdits(masked: string, offset: number): LayoutEdit[] {
 }
 
 /**
-List the edits of the PL/pgSQL words of a body that no placed query holds: the keywords and the built-in types, which
+List the edits of the PL/pgSQL words of a body that no lint query holds: the keywords and the built-in types, which
 stand in upper case. A word beside a dot is part of a name, and a word that names a variable of the function is that
 variable.
 */
-function listBodyEdits(body: BodyStatement, placed: readonly PlacedQuery[], names: ReadonlySet<string>): LayoutEdit[] {
+function listBodyEdits(body: SqlText, queries: readonly LintQuery[], names: ReadonlySet<string>): LayoutEdit[] {
     const masked = maskSqlTokens(body.text);
     return masked
         .matchAll(SQL_WORD)
         .flatMap(({ index, 0: word }) => {
             const at = body.start + index;
             const lower = word.toLowerCase();
-            const isCovered = placed.some(
+            const isCovered = queries.some(
                 ({ source, blanked }) =>
                     at >= source.start && at < source.end && !blanked.some(({ start, end }) => at >= start && at < end),
             );
@@ -117,7 +119,7 @@ export async function listFileEdits(text: string, cache: RunCache): Promise<Layo
         const parsed = await parsePlpgsql(text.slice(statement.start, statement.end), cache);
         if (parsed === undefined) continue;
         const names = new Set(parsed.names.map((name) => name.toLowerCase()));
-        edits.push(...listBodyEdits(body, await listPlacedQueries(text, statement, body, cache), names));
+        edits.push(...listBodyEdits(body, await listLintQueries(text, statement, body, cache), names));
     }
     // A comment may occupy the apparent gap between a keyword and the opening bracket in the masked text.
     const kept = edits.filter(

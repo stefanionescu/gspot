@@ -1,6 +1,6 @@
 ---
 title: Check SQL and PostgreSQL migrations
-description: "Set the SQL width, check PostgreSQL function bodies and protect migration history when you format a file."
+description: "Check SQL formatting, PostgreSQL migrations, Supabase Auth hooks, and SQL tests before you commit."
 configurations: [sql, postgres]
 ---
 
@@ -78,6 +78,89 @@ RETURN p_count * 2;
 
 The report names the routine by schema, name, and input argument types. Use that signature to distinguish
 overloads. See the [SQL limits](/docs/reference/gspot-toml/#limits) for the settings that control size.
+
+## Check dependencies in order
+
+With the PostgreSQL configuration and `level = "all"`, `postgres/migration-dependencies` reads each
+migration in version order. It checks each use where it appears, even inside a function body.
+For example, this new migration defines `order_count` before the table it reads.
+
+```sql title="migrations/1_orders.sql"
+CREATE FUNCTION public.order_count() RETURNS bigint LANGUAGE sql AS $$
+    SELECT count(*) FROM public.orders;
+$$;
+CREATE TABLE public.orders (id bigint PRIMARY KEY);
+```
+
+From the repository root, run the check.
+
+```shell
+gspot check --only postgres/migration-dependencies
+```
+
+The `late-object` finding points to `public.orders` on line 2 and its definition on line 4.
+For a new migration, move the table definition above the function.
+
+```sql title="migrations/1_orders.sql"
+CREATE TABLE public.orders (id bigint PRIMARY KEY);
+CREATE FUNCTION public.order_count() RETURNS bigint LANGUAGE sql AS $$
+    SELECT count(*) FROM public.orders;
+$$;
+```
+
+Run the command again. This example passes. If the migration has already run, keep the applied
+file intact. Add a new migration that restores the missing object or replaces the caller, then
+test both an upgrade and a clean reset. The earlier order remains visible in the history.
+
+The check also follows trigger writes, foreign key actions, and scheduled SQL. A `dependency-cycle`
+finding shows a path back to the caller. For `needs-evidence`, test the condition the report names.
+For example, call a recursive function with one remaining entry and with an empty list to verify
+that it stops. A table name built from request data also needs a runtime test.
+
+A scheduled job needs a callable target when you schedule it. To require job registrations in the
+final migration, set [`postgres.jobs_last`](/docs/reference/gspot-toml/#postgres.jobs_last) to `true`.
+The default allows a registration in any migration.
+
+## Check database hooks
+
+At level `all`, [Supabase](/docs/reference/configurations/supabase/) checks enabled database hooks in
+the Supabase project file against the schema left by the migrations. For example, a custom access token hook
+with the address `pg-functions://postgres/accounts/set_token_role` needs a function that accepts and returns `jsonb`.
+Once the function exists, grant the hook role access in a migration.
+
+```sql
+GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
+GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;
+```
+
+Run `gspot check --only supabase/hook-dependencies`. The check skips disabled hooks and HTTP endpoints.
+Verify any role membership that the migrations leave unclear in your test database.
+
+## Check SQL tests
+
+At level `all`, list the runs in [`postgres.test_runs`](/docs/reference/gspot-toml/#postgres.test_runs).
+Use a unique name for each run in its scope. Write paths relative to the scope that owns the migrations.
+
+```toml title="gspot.toml"
+[postgres]
+test_runs = [
+    { name = "ordinary", setup = ["tests/index.pgsql"], files = ["tests/*.test.sql"] },
+    { name = "committed", setup = ["tests/index.pgsql", "tests/state.pgsql"] },
+]
+```
+
+Run `gspot check --only postgres/test-dependencies`. Commit the setup files, cases, and any files that
+they include. Each run starts from the finished application schema. Setup files run in the order listed,
+including repeated paths.
+
+A `\ir` command includes a file relative to the file containing the command.
+Each matching case starts from the same completed setup. Overlapping patterns select a case once per run.
+
+Omit `files` to check setup alone. Use `setup = []` with a case pattern when the cases need no helpers.
+Without a test run, the check skips the project.
+
+All three checks read files only. They never connect to a database, run SQL, start jobs, or edit migrations.
+Run your database tests separately to verify behavior with real data and permissions.
 
 ## Protect migration history
 

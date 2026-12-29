@@ -13,7 +13,7 @@ import type {
     TomlLocation,
     TomlCommentNode,
     TomlTablePositions,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/formats.ts';
 
 function addTomlRanges(node: unknown, lineStarts: readonly number[]): void {
     if (Array.isArray(node)) {

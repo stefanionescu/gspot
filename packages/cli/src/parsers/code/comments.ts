@@ -6,15 +6,16 @@ import type { TextRange } from '#cli/types/system.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { findDocstring } from '#cli/parsers/code/python.ts';
 import { DECLARATION_EXTENSIONS } from '#cli/config/system.ts';
+import { listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { getMarkdownRange } from '#cli/parsers/formats/markdown.ts';
-import { parseSqlFile, listSqlTokens } from '#cli/parsers/code/sql.ts';
 import { parseComponentSources } from '#cli/parsers/code/components.ts';
 import { parseSource, detectGrammar } from '#cli/parsers/code/grammars.ts';
 import { getTomlRange, parseTomlSyntax } from '#cli/parsers/formats/toml/syntax.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
 import { blankText, getPosition, replaceRanges } from '#cli/system/text/positions.ts';
-import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers.ts';
+import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import type { ParseCache, GrammarName, CommentParser, SourceComment, ComponentBlock } from '#cli/types/parsers/code.ts';
 
 import {
     MDX_ESM,

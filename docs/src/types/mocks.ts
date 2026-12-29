@@ -63,6 +63,7 @@ export type TomlValue = string | number | boolean | readonly string[];
 An example `gspot.toml` file with configuration names and settings.
 */
 export type SetupSettings = {
+    level?: 'all' | undefined;
     configurations: readonly string[];
     tables?: Readonly<Record<string, Readonly<Record<string, TomlValue>>>>;
 };

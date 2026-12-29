@@ -1,5 +1,5 @@
 import type { Node, AlterTableCmd } from '@pgsql/types';
-import { listNodeFields } from '#cli/parsers/code/sql.ts';
+import { listNodeFields } from '#cli/parsers/code/sql/statements.ts';
 import { moveEntry } from '#cli/configurations/database/postgres/checks/schema/state.ts';
 import { qualifyRelation } from '#cli/configurations/database/postgres/checks/schema/names.ts';
 import { dropForeignKeys } from '#cli/configurations/database/postgres/checks/schema/foreign-keys.ts';
@@ -11,7 +11,7 @@ import type {
     SchemaState,
     StatementApplier,
     MigrationStatement,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 
 /**
 Drop the tables that a test selects, with what the replay keeps for them. A migration may index, secure, or add a key to

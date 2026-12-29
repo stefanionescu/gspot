@@ -156,3 +156,36 @@ export const UNEXPLAINED_VERIFY_JWT_FORMS = [
         line: 2,
     },
 ] as const;
+
+// Auth hooks
+export const HOOK_FILE = 'supabase/config.toml';
+export const HOOK_MIGRATION = 'supabase/migrations/1_hook.sql';
+export const AUTH_HOOK = `[auth.hook.custom_access_token]
+enabled=true
+  uri="pg-functions://postgres/accounts/set_token_role"
+[functions.example]
+verify_jwt=true
+[storage.buckets.pictures]
+public=false`;
+export const TOKEN_FUNCTION =
+    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS jsonb LANGUAGE sql RETURN event;';
+export const HOOK_USAGE = 'GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;';
+export const HOOK_CALL = 'GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;';
+export const HOOK_REVOKE = 'REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM supabase_auth_admin;';
+export const HOOK_SQL = `CREATE SCHEMA accounts;
+${TOKEN_FUNCTION}
+REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
+${HOOK_USAGE}
+${HOOK_CALL}`;
+export const HOOK_SIGNATURES = [
+    'CREATE PROCEDURE accounts.set_token_role(event jsonb) LANGUAGE sql AS $$ SELECT event $$;',
+    'CREATE FUNCTION accounts.set_token_role(event text) RETURNS jsonb LANGUAGE sql RETURN to_jsonb(event);',
+    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS text LANGUAGE sql RETURN event::text;',
+] as const;
+export const HOOK_DEFAULTS = `CREATE SCHEMA accounts;
+${HOOK_USAGE}
+ALTER DEFAULT PRIVILEGES FOR ROLE owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE owner GRANT EXECUTE ON FUNCTIONS TO reader;
+SET ROLE owner;
+${TOKEN_FUNCTION}
+RESET ROLE;`;

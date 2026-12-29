@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { SqlFile } from '#cli/types/parsers.ts';
+import type { SqlFile } from '#cli/types/parsers/sql.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
 import type { TableSettings } from '#cli/types/settings.ts';
 import type { Configuration } from '#cli/types/manifests.ts';

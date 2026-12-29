@@ -110,3 +110,57 @@ export const SETTING_REASON = 'The project contract requires this reviewed excep
 
 // tool install
 export const EMPTY_TOOL_INSTALL = { installed: [], missing: [], notes: [], steps: [] };
+
+// SQL dependency checks
+export const SQL_PROVIDER = 'supabase/migrations/1_provider.sql';
+export const SQL_CONSUMER = 'supabase/migrations/2_consumer.sql';
+export const SQL_PROJECT = 'supabase/config.toml';
+export const SQL_CASE = 'tests/helper.pgsql';
+export const SQL_SETUP = 'setup.pgsql';
+export const SQL_HOOK = `[auth.hook.custom_access_token]
+enabled=true
+uri="pg-functions://postgres/accounts/token"
+`;
+export const SQL_FUNCTIONS = `CREATE SCHEMA accounts;
+CREATE FUNCTION accounts.token(data jsonb) RETURNS jsonb LANGUAGE sql RETURN data;
+GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
+CREATE FUNCTION ready() RETURNS int LANGUAGE sql RETURN 1;`;
+export const SQL_SETTINGS = `[postgres]
+test_runs=[{name="ordinary",setup=["setup.pgsql"]}]
+[[scope]]
+path="tests"
+configurations=["sql"]
+`;
+export const SQL_FILES = {
+    [SQL_PROJECT]: SQL_HOOK,
+    [SQL_PROVIDER]: SQL_FUNCTIONS,
+    [SQL_CONSUMER]: 'SELECT ready();',
+    [SQL_SETUP]: '\\ir tests/helper.pgsql\n',
+    [SQL_CASE]: 'SELECT ready();',
+};
+export const SQL_FAILURES = [
+    {
+        check: 'postgres/migration-dependencies',
+        file: SQL_CONSUMER,
+        text: 'SELECT missing_migration();',
+        rule: 'missing-object',
+        line: 1,
+        column: 8,
+    },
+    {
+        check: 'postgres/test-dependencies',
+        file: SQL_CASE,
+        text: 'SELECT missing_case();',
+        rule: 'missing-object',
+        line: 1,
+        column: 8,
+    },
+    {
+        check: 'supabase/hook-dependencies',
+        file: SQL_PROJECT,
+        text: SQL_HOOK.replace('/token', '/missing'),
+        rule: 'hook-target',
+        line: 3,
+        column: 1,
+    },
+] as const;

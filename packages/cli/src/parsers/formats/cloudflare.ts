@@ -1,4 +1,4 @@
-import type { HeaderBlock, NumberedLine, ParsedHeadersFile } from '#cli/types/parsers.ts';
+import type { HeaderBlock, NumberedLine, ParsedHeadersFile } from '#cli/types/parsers/formats.ts';
 
 import {
     DETACH_PREFIX,

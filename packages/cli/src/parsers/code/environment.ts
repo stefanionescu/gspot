@@ -11,7 +11,7 @@ import type {
     EnvironmentNames,
     EnvironmentImports,
     EnvironmentReference,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/code.ts';
 import {
     OS_MODULE,
     VARIABLE_NAME,

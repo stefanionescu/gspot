@@ -17,7 +17,7 @@ import type {
     PythonDependency,
     DependencySections,
     DependencyFileParser,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/projects.ts';
 import {
     PIPFILE,
     GIT_SUFFIX,

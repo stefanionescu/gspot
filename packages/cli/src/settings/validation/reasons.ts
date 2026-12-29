@@ -1,8 +1,8 @@
 import type { z } from 'zod';
 import { isTable } from '#cli/system/tables.ts';
-import type { KeyPath } from '#cli/types/parsers.ts';
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
 import { findChildSchema } from '#cli/settings/lookup.ts';
+import type { KeyPath } from '#cli/types/parsers/formats.ts';
 import { getSettingValue } from '#cli/settings/values/inherit.ts';
 import type { Settings, SettingsError, AvailableSettings } from '#cli/types/settings.ts';
 

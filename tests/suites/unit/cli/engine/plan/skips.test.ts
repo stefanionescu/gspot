@@ -28,6 +28,30 @@ test('a check whose required setting is missing is skipped with a note naming th
     ]);
 });
 
+test.each([false, true])('the SQL test check looks for a run written only in a child (present %j)', async (present) => {
+    const tables = present ? '[scope.postgres]\ntest_runs=[{name="ordinary", setup=["load.pgsql"]}]\n' : '';
+    await using sandbox = await createGitSandbox(
+        {
+            'gspot.toml': buildSandboxSettings(['postgres'], {
+                level: 'all',
+                scopes: [{ path: 'app', configurations: ['postgres'] }],
+                tables,
+            }),
+            'app/load.pgsql': 'SELECT 1;',
+        },
+        { commit: true },
+    );
+    using session = await openSession(sandbox.path);
+    const check = 'postgres/test-dependencies';
+    const planned = planChecks(session, { stage: 'commit', only: [check] });
+    expect(planned).toMatchObject([{ check: { id: check }, scope: { path: '' } }]);
+    expect(planned[0]!.skip).toStrictEqual(
+        present ? undefined : { cause: 'setting', note: expect.stringContaining('postgres.test_runs') as string },
+    );
+    const { report } = await runSandboxChecks(session, { only: [check] });
+    expect(report.checks).toMatchObject([{ check, scope: '', status: present ? 'passed' : 'skipped', findings: [] }]);
+});
+
 test.each([...NEXT_INTL_PROJECTS])(
     'translations/messages runs only where the project depends on next-intl: $name (selected: $selected)',
     async ({ scope, files, selected }) => {

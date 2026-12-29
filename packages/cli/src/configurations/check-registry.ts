@@ -8,7 +8,6 @@ import { HTML_CHECKS } from '#cli/configurations/language/html/checks.ts';
 import { YAML_CHECKS } from '#cli/configurations/language/yaml/checks.ts';
 import { EXPO_CHECKS } from '#cli/configurations/framework/expo/checks.ts';
 import { PROSE_CHECKS } from '#cli/configurations/general/prose/checks.ts';
-import type { MigrationCheck } from '#cli/types/configurations/postgres.ts';
 import { AGENTS_CHECKS } from '#cli/configurations/general/agents/checks.ts';
 import { PYTEST_CHECKS } from '#cli/configurations/testing/pytest/checks.ts';
 import { VITEST_CHECKS } from '#cli/configurations/testing/vitest/checks.ts';
@@ -22,6 +21,7 @@ import { checkGeneratorOutputs } from '#cli/configurations/generator-outputs.ts'
 import { NGINX_CHECKS } from '#cli/configurations/infrastructure/nginx/checks.ts';
 import { XCODE_CHECKS } from '#cli/configurations/infrastructure/xcode/checks.ts';
 import { MARKDOWN_CHECKS } from '#cli/configurations/language/markdown/checks.ts';
+import type { MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
 import { GENERATOR_OUTPUT_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 import { REACT_DOM_CHECKS } from '#cli/configurations/framework/react-dom/checks.ts';
 import { REPOSITORY_CHECKS } from '#cli/configurations/general/repository/checks.ts';
@@ -99,6 +99,7 @@ import { STRUCTURE_SHARED_PREFIXES_CHECKS } from '#cli/configurations/general/st
 import { POSTGRES_CONSTRAINT_NAMES_CHECKS } from '#cli/configurations/database/postgres/checks/constraint-names.ts';
 import { POSTGRES_DYNAMIC_SQL_CHECKS } from '#cli/configurations/database/postgres/checks/functions/dynamic-sql.ts';
 import { SUPABASE_STORAGE_POLICIES_CHECKS } from '#cli/configurations/platform/supabase/checks/storage-policies.ts';
+import { POSTGRES_DEPENDENCY_CHECKS } from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
 import { DETECTED_CONFIGURATIONS_CHECKS } from '#cli/configurations/general/gspot/checks/detected-configurations.ts';
 import { PLACEHOLDER_DOCSTRINGS_CHECKS } from '#cli/configurations/language/python/checks/placeholder-docstrings.ts';
 import { ROW_LEVEL_SECURITY_CHECKS } from '#cli/configurations/database/postgres/checks/access/row-level-security.ts';
@@ -106,8 +107,10 @@ import { POSTGRES_EDITED_MIGRATIONS_CHECKS } from '#cli/configurations/database/
 import { FUNCTION_DECLARATIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/declarations.ts';
 import { POSTGRES_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/database/postgres/checks/functions/trivial.ts';
 import { DOCKER_SERVICE_SECURITY_CHECKS } from '#cli/configurations/infrastructure/docker/checks/service-security.ts';
+import { SUPABASE_HOOK_DEPENDENCIES_CHECKS } from '#cli/configurations/platform/supabase/checks/hook-dependencies.ts';
 import { POSTGRES_COMMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/comment-layout.ts';
 import { STRUCTURE_TRIVIAL_FUNCTIONS_CHECKS } from '#cli/configurations/general/structure/checks/trivial-functions.ts';
+import { POSTGRES_TEST_DEPENDENCIES_CHECKS } from '#cli/configurations/database/postgres/checks/dependencies/test-runs.ts';
 import { DEFINER_SEARCH_PATH_CHECKS } from '#cli/configurations/database/postgres/checks/functions/definer-search-path.ts';
 import { POSTGRES_STATEMENT_LAYOUT_CHECKS } from '#cli/configurations/database/postgres/checks/layout/statement-layout.ts';
 
@@ -163,6 +166,7 @@ export const CHECK_CODE = joinTables<CheckCode>([
             POSTGRES_GRANTS_CHECKS,
             POSTGRES_LIST_LAYOUT_CHECKS,
             POSTGRES_MIGRATION_ORDER_CHECKS,
+            POSTGRES_DEPENDENCY_CHECKS,
             POSTGRES_CONSTRAINT_NAMES_CHECKS,
             POSTGRES_POLICY_NAMES_CHECKS,
             POSTGRES_SECTIONS_CHECKS,
@@ -170,8 +174,10 @@ export const CHECK_CODE = joinTables<CheckCode>([
             POSTGRES_TRIVIAL_FUNCTIONS_CHECKS,
             ROW_LEVEL_SECURITY_CHECKS,
             SUPABASE_STORAGE_POLICIES_CHECKS,
+            SUPABASE_HOOK_DEPENDENCIES_CHECKS,
         ]),
     ),
+    POSTGRES_TEST_DEPENDENCIES_CHECKS,
     PROSE_CHECKS,
     SQL_CHECKS,
     PYTEST_CHECKS,

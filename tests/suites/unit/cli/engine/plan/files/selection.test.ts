@@ -9,6 +9,7 @@ import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
 import { isActive, planChecks } from '#cli/engine/plan/checks.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { SANDBOX_PACKAGES } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/files.ts';
@@ -110,14 +111,31 @@ test('a root vitest that runs the tests of a nested scope counts the files of th
         'packages/a/a.test.js': 'test("a", () => {});\n',
     });
     using _pins = fakeToolExecutables(['vitest']);
-    using _run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
+    using run = fakeCommands(undefined, (command) =>
+        Promise.resolve({
+            code: 0,
+            stdout: command.includes('--version') ? SANDBOX_PACKAGES.vitest : '',
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        }),
+    );
     using session = await openSession(sandbox.path);
     // With no --only, a JavaScript check plans the root scope first, and it leaves out the nested scope.
     const { report } = await runSandboxChecks(session, { cwd: sandbox.path, stage: 'push' });
-    expect(report.checks.find(({ check }) => check === 'vitest/tests')).toMatchObject({
-        scope: '',
-        fileCount: session.repository.files.length,
-    });
+    expect(report.checks.filter(({ check }) => check === 'vitest/tests')).toMatchObject([
+        {
+            scope: '',
+            fileCount: session.repository.files.length,
+            status: 'passed',
+            findings: [],
+        },
+    ]);
+    const calls = run.mock.calls.filter(
+        ([command]) => command.includes('run') && command.includes('--passWithNoTests'),
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]![0].join(' ')).not.toContain('packages/a');
 });
 
 test('deleting a file starts a check that any edit starts, with the deleted path as its trigger', async () => {

@@ -2,7 +2,7 @@ import { cp } from 'node:fs/promises';
 import { openRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import type { GitFile } from '#cli/types/repository.ts';
-import type { ParsedTsconfig } from '#cli/types/parsers.ts';
+import type { ParsedTsconfig } from '#cli/types/parsers/projects.ts';
 import { join, posix, dirname, basename, relative } from 'node:path';
 import { readIgnoredPaths } from '#cli/repository/files/gitignore.ts';
 import type { CopyPlan, DeclarationDependencies } from '#cli/types/engine.ts';

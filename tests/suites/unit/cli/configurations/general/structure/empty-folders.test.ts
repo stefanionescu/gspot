@@ -60,8 +60,12 @@ test('a run of selected files reports a placeholder file only when it selects th
     const run = async (paths: string[]) => {
         const selection = { content: 'working-tree', paths } as const;
         const { report } = await runSandboxChecks(session, { only: ['structure/empty-folders'], selection });
-        return report.checks.flatMap(({ findings }) => findings.map(({ file }) => file));
+        return report.checks;
     };
-    expect(await run(['src/index.ts'])).toStrictEqual([]);
-    expect(await run(['logs/.gitkeep'])).toStrictEqual(['logs/.gitkeep']);
+    expect(await run(['src/index.ts'])).toMatchObject([
+        { check: 'structure/empty-folders', scope: '', status: 'passed', findings: [] },
+    ]);
+    expect(await run(['logs/.gitkeep'])).toMatchObject([
+        { check: 'structure/empty-folders', scope: '', status: 'failed', findings: [{ file: 'logs/.gitkeep' }] },
+    ]);
 });

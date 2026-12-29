@@ -1,5 +1,5 @@
 import type { TransactionStmt } from '@pgsql/types';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import { TRANSACTION_ENDS, TRANSACTION_STARTS } from '#cli/config/configurations/postgres/schema.ts';
 
 import type {
@@ -8,7 +8,7 @@ import type {
     RenamedDeclaration,
     MigrationStatement,
     MigrationTransaction,
-} from '#cli/types/configurations/postgres.ts';
+} from '#cli/types/configurations/postgres/schema.ts';
 
 // Rollback keeps its target. Release removes the target as well as every later savepoint.
 function applySavepoint(
@@ -50,7 +50,7 @@ function applyTransaction(
 }
 
 /**
-Discard rolled-back statements before replay. This also undoes changes to privileges and restores dropped objects
+Discard rolled-back statements before replay. This also undoes changes to privileges and restores dropped declarations
 without copying the schema at every savepoint. The surviving statements keep their source locations.
 */
 export function listSchemaChanges(migrations: readonly Migration[]): MigrationStatement[] {
@@ -66,7 +66,7 @@ export function listSchemaChanges(migrations: readonly Migration[]): MigrationSt
     return changes;
 }
 
-// A rename moves the entry of the object to its new name.
+// A rename moves the entry of the declaration to its new name.
 export function moveEntry<Value>(entries: Map<string, Value> | undefined, name: string, renamed: string): void {
     const value = entries?.get(name);
     if (entries === undefined || value === undefined) return;

@@ -3,6 +3,8 @@ import { test, expect } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
+import { SQL_FILES, SQL_FAILURES, SQL_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 import {
@@ -71,3 +73,25 @@ test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
     const checked = await spawnGspot(sandbox.path, ['check', ...only]);
     expect(parsePassingReport(checked).checks).toMatchObject(expected);
 });
+
+test.each(SQL_FAILURES.filter((sample) => sample.check.startsWith('postgres/')))(
+    '$check agrees in text and JSON and accepts the repaired SQL',
+    async ({ check, file, text, line, column, rule }) => {
+        const settings = buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS });
+        await using sandbox = await createGitSandbox(
+            { 'gspot.toml': settings, ...SQL_FILES, [file]: text },
+            { commit: true },
+        );
+        const printed = await spawnGspot(sandbox.path, ['check', '--only', check]);
+        expect(printed.code).toBe(1);
+        expect(printed.stdout).toContain(`${file}:${String(line)}:${String(column)}`);
+        expect(printed.stdout).toContain(rule);
+        const expected = { file, line, column, rule };
+        const corrected = { files: { [file]: SQL_FILES[file] } };
+        await assertCheckSample(
+            { root: sandbox.path, run: spawnGspot },
+            { check, files: { [file]: text }, expected, corrected },
+            runCheckOnChanges,
+        );
+    },
+);

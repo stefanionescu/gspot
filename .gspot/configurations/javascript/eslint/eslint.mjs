@@ -463,8 +463,7 @@ const block2 = setLevelRules({"settings": {
             "pattern": [
                 "packages/cli/src/parsers/**",
                 "packages/cli/src/config/parsers/**",
-                "packages/cli/src/types/parsers.ts",
-                "packages/cli/src/types/parsers.ts/**",
+                "packages/cli/src/types/parsers/**",
                 "packages/cli/src/schemas/parsers.ts",
                 "packages/cli/src/schemas/parsers.ts/**"
             ],

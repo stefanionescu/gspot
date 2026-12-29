@@ -115,7 +115,7 @@ test('install writes the generated files, exits 1, and names the tools that stay
     expect(existsSync(join(sandbox.path, shellcheck))).toBe(true);
 });
 
-test('one install of npm and Python tools looks for mise on PATH once', async () => {
+test('install looks for mise once while installing Bun tools and reporting missing Python tools', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
         'package.json': '{"private":true,"packageManager":"bun@1.4.2"}',
@@ -123,10 +123,14 @@ test('one install of npm and Python tools looks for mise on PATH once', async ()
     using session = await openSession(sandbox.path);
     await createFileTree(sandbox.path, buildToolLockfiles(session.toolConfigurations));
     using lookup = fakeExecutableLookup((name) => (name === 'node' ? undefined : null));
-    using _commands = fakeCommands(undefined, () =>
+    using commands = fakeCommands(undefined, () =>
         Promise.resolve({ code: 0, stdout: '1.4.2\n', stderr: '', end: 'exited', duration: 1 }),
     );
-    await runGspot(sandbox.path, ['install', '--json']);
+    const result = await runGspot(sandbox.path, ['install', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const report = installOutputSchema.parse(JSON.parse(result.stdout));
+    expect(report.missing.join(' ')).toContain('uv');
+    expect(commands.mock.calls.some(([command]) => command.includes('bun') && command.includes('install'))).toBe(true);
     expect(lookup.mock.calls.filter(([name]) => name === 'mise')).toHaveLength(1);
 });
 

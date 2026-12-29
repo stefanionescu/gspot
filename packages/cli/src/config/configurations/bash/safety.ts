@@ -1,4 +1,4 @@
-import type { BashForm } from '#cli/types/parsers.ts';
+import type { BashForm } from '#cli/types/parsers/code.ts';
 import type { RuleExplanation } from '#cli/types/tools.ts';
 import type { BashCommandForm } from '#cli/types/configurations/language.ts';
 

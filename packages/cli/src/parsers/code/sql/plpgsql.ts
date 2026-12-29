@@ -2,17 +2,15 @@ import { remember } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { plpgsqlResultSchema } from '#cli/schemas/parsers.ts';
-import { maskSqlTokens, listSqlTokens, listNodeFields } from '#cli/parsers/code/sql.ts';
+import { maskSqlTokens, listSqlTokens } from '#cli/parsers/code/sql/tokens.ts';
 
 import type {
-    CodeBlock,
     PlpgsqlCatch,
-    BodyStatement,
     StatementNode,
     PlpgsqlFunction,
     PlpgsqlVariable,
     PlpgsqlStatement,
-} from '#cli/types/parsers.ts';
+} from '#cli/types/parsers/sql.ts';
 import {
     ARRAY_RETURN,
     RECORD_TYPE_NAME,
@@ -25,7 +23,7 @@ import {
     PLPGSQL_VARIABLE_KINDS,
     PLPGSQL_STATEMENT_PREFIX,
     PLPGSQL_IMPLICIT_VARIABLES,
-} from '#cli/config/parsers/code.ts';
+} from '#cli/config/parsers/sql.ts';
 
 /**
 Without a database the PL/pgSQL parser treats a named composite array as a record. A built-in scalar array
@@ -260,20 +258,6 @@ function listVariables(datums: ReadonlyArray<Record<string, unknown>>, body: Plp
     });
 }
 
-/**
-Get the body of a function or of a DO block as its parse tree holds it. A function keeps it in a list, and a DO block
-as one string.
-*/
-function getBodySource(statement: CodeBlock): string | undefined {
-    const body = listNodeFields(
-        statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options,
-        'DefElem',
-    ).find(({ defname }) => defname === 'as')?.arg;
-    if (body === undefined) return undefined;
-    const [listed] = listNodeFields('List' in body ? body.List.items : undefined, 'String');
-    return ('String' in body ? body.String.sval : undefined) ?? listed?.sval;
-}
-
 async function parseBlock(text: string): Promise<unknown> {
     const { parsePlPgSQL } = await import('libpg-query');
     try {
@@ -298,34 +282,6 @@ export function* walkStatements(statements: readonly PlpgsqlStatement[]): Genera
     }
 }
 
-/**
-Get the language of a function or of a DO block. A DO block without one is PL/pgSQL.
-*/
-export function getFunctionLanguage(statement: CodeBlock): string | undefined {
-    const argument = listNodeFields(
-        statement.kind === 'DoStmt' ? statement.fields.args : statement.fields.options,
-        'DefElem',
-    ).find(({ defname }) => defname === 'language')?.arg;
-    const language = argument !== undefined && 'String' in argument ? argument.String.sval?.toLowerCase() : undefined;
-    return language ?? (statement.kind === 'DoStmt' ? 'plpgsql' : undefined);
-}
-
-/**
-Find the dollar-quoted body of a function or of a DO block in the file text, so that its lines keep their file
-positions.
-*/
-export function findFunctionBody(text: string, statement: CodeBlock): BodyStatement | undefined {
-    const source = getBodySource(statement);
-    const statementText = text.slice(statement.start, statement.end);
-    for (const { start, end, kind } of listSqlTokens(statementText)) {
-        if (kind !== 'dollar') continue;
-        const tagLength = statementText.indexOf('$', start + 1) - start + 1;
-        const inner = statementText.slice(start + tagLength, end - tagLength);
-        if (inner === source) return { start: statement.start + start + tagLength, text: inner };
-    }
-    return undefined;
-}
-
 export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunction | undefined> {
     return remember(cache, PARSED_PLPGSQL, text, async (): Promise<PlpgsqlFunction | undefined> => {
         const result = await parseBlock(text);
@@ -336,8 +292,10 @@ export function parsePlpgsql(text: string, cache: RunCache): Promise<PlpgsqlFunc
         const names = datums.map((datum) => listDatumNames(datum)[0] ?? '');
         const block = getStatementNode(action);
         // The parser appends a RETURN without a line to every body; the source holds no such statement.
-        const body = block === undefined ? [] : parseStatement(block, names).children.filter(({ line }) => line > 0);
+        const parsed = block === undefined ? undefined : parseStatement(block, names);
+        const body = parsed?.children.filter(({ line }) => line > 0) ?? [];
         return {
+            ...(parsed !== undefined && { block: parsed }),
             variables: listVariables(datums, body),
             body,
             names: datums.flatMap((datum) => listDatumNames(datum)),

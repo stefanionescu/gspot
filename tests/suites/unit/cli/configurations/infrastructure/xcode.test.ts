@@ -52,9 +52,14 @@ test('membership combines projects in a scope and checks nested scopes independe
 
     const broken = await runSandboxChecks(sandbox.path, { only: ['xcode/files-without-target'] });
 
-    expect(broken.report.checks.map(({ scope, findings }) => ({ scope, findings }))).toStrictEqual([
-        { scope: '', findings: [] },
-        { scope: 'nested', findings: [matchFields({ file: 'nested/Extra.swift', rule: 'untargeted' })] },
+    expect(broken.report.checks).toMatchObject([
+        { check: 'xcode/files-without-target', scope: '', status: 'passed', findings: [] },
+        {
+            check: 'xcode/files-without-target',
+            scope: 'nested',
+            status: 'failed',
+            findings: [{ file: 'nested/Extra.swift', rule: 'untargeted' }],
+        },
     ]);
 });
 

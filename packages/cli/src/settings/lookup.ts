@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { KeyPath } from '#cli/types/parsers.ts';
 import type { Setting } from '#cli/types/settings.ts';
 import { PATH_ROLES } from '#cli/config/settings/fields.ts';
 import { toolsSchema } from '#cli/schemas/settings/tools.ts';
+import type { KeyPath } from '#cli/types/parsers/formats.ts';
 import { formatSchema } from '#cli/schemas/settings/fields.ts';
 import { namingSchema, importRulesSchema } from '#cli/schemas/settings/tables.ts';
 import { configurationTableSchemas } from '#cli/schemas/settings/configurations.ts';

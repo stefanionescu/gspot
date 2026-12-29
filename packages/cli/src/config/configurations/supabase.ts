@@ -3,6 +3,11 @@ import { REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { STALE_IGNORE_RULE, STALE_IGNORE_EXPLANATION } from '#cli/config/engine.ts';
 import { BUCKETS_TABLE, SYNTAX_EXPLANATIONS } from '#cli/config/configurations/shared.ts';
 
+// auth hooks
+export const HOOK_ADDRESS = /^pg-functions:\/\/(?<database>[\w-]+)\/(?<schema>[\p{L}_][\p{L}\p{N}_$]*)\/(?<name>[\p{L}_][\p{L}\p{N}_$]*)$/u;
+export const HOOK_ROLE = 'supabase_auth_admin';
+export const HOOK_TYPE = 'jsonb';
+
 // checks
 // A storage policy names a bucket by this column of storage.objects.
 export const BUCKET_COLUMN = 'bucket_id';
@@ -66,3 +71,31 @@ export const VERIFY_JWT_MESSAGE =
 
 // generated config
 export const SUPABASE_RULES = { 'gspot/no-unvalidated-json-body': 'error' } as const;
+
+// database objects
+export const SUPABASE_DATABASE_MEMBERS: Readonly<Record<string, number | string>> = {
+    'auth.uid': 0,
+    'auth.role': 0,
+    'auth.jwt': 0,
+    'auth.email': 0,
+    'auth.users': 'relation',
+    'auth.sessions': 'relation',
+    'auth.identities': 'relation',
+    'auth.refresh_tokens': 'relation',
+    'auth.mfa_factors': 'relation',
+    'storage.objects': 'relation',
+    'storage.buckets': 'relation',
+    'storage.foldername': 1,
+    'storage.filename': 1,
+    'storage.extension': 1,
+    'storage.operation': 0,
+    'storage.allow_only_operation': 1,
+    'vault.decrypted_secrets': 'relation',
+    'vault.secrets': 'relation',
+    'realtime.messages': 'relation',
+    auth: 'schema',
+    storage: 'schema',
+    realtime: 'schema',
+    vault: 'schema',
+    extensions: 'schema',
+};

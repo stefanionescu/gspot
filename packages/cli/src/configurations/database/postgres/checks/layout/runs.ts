@@ -1,5 +1,5 @@
 import { WHITESPACE_RUN } from '#cli/config/system.ts';
-import type { SqlStatement } from '#cli/types/parsers.ts';
+import type { SqlStatement } from '#cli/types/parsers/sql.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
 import { RUN_GAP, RUN_TAIL } from '#cli/config/configurations/postgres/layout.ts';
 

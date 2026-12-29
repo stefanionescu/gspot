@@ -67,6 +67,7 @@ test('a rule that needs type information reports nothing in a file without a Typ
     const typedRules = Object.entries(plugin.rules).flatMap(([name, rule]) =>
         rule.meta.docs?.requiresTypeChecking === true ? [[`gspot/${name}`, 'error'] as const] : [],
     );
+    expect(typedRules.map(([rule]) => rule)).toContain('gspot/no-in-misuse');
     const config: object = {
         files: ['**/*.tsx'],
         languageOptions: { parser },

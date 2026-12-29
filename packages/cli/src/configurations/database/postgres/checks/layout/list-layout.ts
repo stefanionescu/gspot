@@ -1,21 +1,16 @@
 import type { RunCache, TextRange } from '#cli/types/system.ts';
-import type { CodeBlock, SqlStatement } from '#cli/types/parsers.ts';
+import { listBodyStatements } from '#cli/parsers/code/sql/queries.ts';
+import { listTextOffsets } from '#cli/parsers/code/sql/statements.ts';
 import type { LayoutEdit } from '#cli/types/configurations/shared.ts';
-import { listBodyStatements } from '#cli/parsers/code/placed-queries.ts';
+import type { CodeBlock, SqlStatement } from '#cli/types/parsers/sql.ts';
 import { getLineIndent, replaceRanges } from '#cli/system/text/positions.ts';
-import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/plpgsql.ts';
-import { maskSqlTokens, listSqlTokens, listTextOffsets, findClosingBracket } from '#cli/parsers/code/sql.ts';
+import { findFunctionBody, getFunctionLanguage } from '#cli/parsers/code/sql/bodies.ts';
+import type { Migration, MigrationCheck } from '#cli/types/configurations/postgres/schema.ts';
+import { maskSqlTokens, listSqlTokens, findClosingBracket } from '#cli/parsers/code/sql/tokens.ts';
 import { fixLayoutEdits, reportLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
 import { splitEntries, listTopParentheses } from '#cli/configurations/database/postgres/checks/layout/masked-text.ts';
+import type { SqlList, LayoutFormat, SearchedText, WrittenLists } from '#cli/types/configurations/postgres/layout.ts';
 
-import type {
-    SqlList,
-    Migration,
-    LayoutFormat,
-    SearchedText,
-    WrittenLists,
-    MigrationCheck,
-} from '#cli/types/configurations/postgres.ts';
 import {
     COMMENT_TOKENS,
     CALL_ENTRY_SIZE,

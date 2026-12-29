@@ -21,7 +21,7 @@ test('the jest pattern of a nested scope escapes its regex characters', async ()
     using _pins = fakeToolExecutables(['jest']);
     using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     await runSandboxCheck(sandbox.path, 'jest/tests', { scope: '' });
-    const pattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
+    const pattern = new RegExp(run.mock.calls.at(-1)![0].at(-1)!, 'u');
     expect(pattern.test('packages/aXb/x.test.ts')).toBe(true);
     expect(pattern.test('packages/a.b/x.test.ts')).toBe(false);
 });
@@ -37,9 +37,10 @@ test('the jest pattern of the root scope leaves out the check copies, and a copy
     using _pins = fakeToolExecutables(['jest']);
     using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     await runSandboxCheck(sandbox.path, 'jest/tests', { scope: '' });
-    const rootPattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
+    const rootPattern = new RegExp(run.mock.calls.at(-1)![0].at(-1)!, 'u');
     await runSandboxCheck(copy, 'jest/tests', { scope: '' });
-    const copyPattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
+    expect(run).toHaveBeenCalledTimes(2);
+    const copyPattern = new RegExp(run.mock.calls.at(-1)![0].at(-1)!, 'u');
     // Jest turns each / of a pattern into the separator of the system, so the test matches paths written with /.
     const root = realpathSync(sandbox.path).split(sep).join('/');
     expect(rootPattern.test(`${root}/${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
@@ -60,7 +61,11 @@ test('a nested scope with a jest config that does not select Jest leaves its tes
     using run = fakeCommands().mockResolvedValue({ code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 });
     using session = await openSession(sandbox.path);
     const { report } = await runSandboxChecks(session, { only: ['jest/tests'] });
-    expect(report.checks).toMatchObject([{ scope: '', fileCount: session.repository.files.length }]);
-    const pattern = new RegExp(run.mock.calls.at(-1)?.[0].at(-1) ?? '', 'u');
+    expect(report.checks).toMatchObject([
+        { check: 'jest/tests', scope: '', status: 'passed', fileCount: session.repository.files.length, findings: [] },
+    ]);
+    expect(run).toHaveBeenCalledTimes(1);
+    const pattern = new RegExp(run.mock.calls[0]![0].at(-1)!, 'u');
+    expect(pattern.test(`${COPIES_FOLDER}/1-x/a.test.js`)).toBe(false);
     expect(pattern.test('packages/a/a.test.js')).toBe(true);
 });

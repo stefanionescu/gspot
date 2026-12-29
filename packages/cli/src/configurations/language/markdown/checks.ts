@@ -5,10 +5,11 @@ import { getPosition } from '#cli/system/text/positions.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import { readTrackedText } from '#cli/system/files/reads.ts';
+import type { ParseCache } from '#cli/types/parsers/code.ts';
 import { JSONC_OPTIONS } from '#cli/config/parsers/formats.ts';
+import type { CodeFence } from '#cli/types/parsers/formats.ts';
 import { listCodeFences } from '#cli/parsers/formats/markdown.ts';
 import { SYNTAX_RULE } from '#cli/config/configurations/shared.ts';
-import type { CodeFence, ParseCache } from '#cli/types/parsers.ts';
 import type { CheckCode, PlannedCheck, CheckFinding } from '#cli/types/engine.ts';
 import { parse, type ParseError, type ParseOptions, printParseErrorCode } from 'jsonc-parser/lib/esm/main.js';
 

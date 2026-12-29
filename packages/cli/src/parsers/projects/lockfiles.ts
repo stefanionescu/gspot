@@ -8,10 +8,10 @@ import { parseFileFields } from '#cli/parsers/validation.ts';
 import { isTable, findValueAt } from '#cli/system/tables.ts';
 import { parseYamlDocuments } from '#cli/parsers/formats/yaml.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
-import type { LockfileName, FoundLockfile } from '#cli/types/parsers.ts';
 import { LINE_BREAK, REGEXP_SYNTAX_CHARACTERS } from '#cli/config/system.ts';
 import { decodeCachedText, readOptionalBytes } from '#cli/system/files/reads.ts';
 import { listInstalledDependencies } from '#cli/parsers/projects/dependencies.ts';
+import type { LockfileName, FoundLockfile } from '#cli/types/parsers/projects.ts';
 
 import {
     bunLockfileSchema,

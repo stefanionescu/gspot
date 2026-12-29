@@ -23,9 +23,11 @@ import {
     RULE_PAGES,
     RULE_PACKAGES,
     UNKNOWN_RULES,
+    RUFF_SUMMARIES,
     MARKDOWNLINT_INSTALLED_FILES,
 } from '#tests/config/commands/lookup.ts';
 
+const ruff = `.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`;
 async function readToolRules(name: string, specifier: string): Promise<Record<string, unknown>> {
     if (name === '@gspothq/eslint-plugin') return plugin.rules;
     const require = createRequire(join(toolModules, 'package.json'));
@@ -146,29 +148,22 @@ test('explain names the runtime record for no-undef, and no fix for a rule that 
     expect(JSON.parse(other.stdout)).toMatchObject({ rule: 'no-param-reassign', fix: null });
 });
 
-test.each([
-    {
-        summary: 'Add `from __future__ import annotations` to simplify `{name}`',
-        description: 'Add `from __future__ import annotations` to simplify `<name>`',
+test.each([...RUFF_SUMMARIES])(
+    'explain writes the fields of the Ruff summary "$summary" as placeholders',
+    async ({ summary, description }) => {
+        await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['python']), [ruff]: '' });
+        using _commands = fakeCommands().mockResolvedValue({
+            code: 0,
+            stdout: JSON.stringify({ name: 'a-rule', summary, explanation: '' }),
+            stderr: '',
+            end: 'exited',
+            duration: 1,
+        });
+        const result = await runGspot(sandbox.path, ['explain', 'python/ruff', 'FA100', '--json']);
+        expect(result.code, result.stderr).toBe(0);
+        expect(JSON.parse(result.stdout)).toMatchObject({ description, changeOptions: null });
     },
-    { summary: 'Unused {}', description: 'Unused <value>' },
-    { summary: 'Expected {count:?} blank lines', description: 'Expected <count> blank lines' },
-])('explain writes the fields of the Ruff summary "$summary" as placeholders', async ({ summary, description }) => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python']),
-        [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
-    });
-    using _commands = fakeCommands().mockResolvedValue({
-        code: 0,
-        stdout: JSON.stringify({ name: 'a-rule', summary, explanation: '' }),
-        stderr: '',
-        end: 'exited',
-        duration: 1,
-    });
-    const result = await runGspot(sandbox.path, ['explain', 'python/ruff', 'FA100', '--json']);
-    expect(result.code, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ description, changeOptions: null });
-});
+);
 
 test('explain gives Ruff summaries and reserves its full explanation for verbose output', async () => {
     await using sandbox = await createGitSandbox({
@@ -177,7 +172,7 @@ test('explain gives Ruff summaries and reserves its full explanation for verbose
             scopes: [{ path: 'app', configurations: ['swift'] }],
         }),
         'app/source.swift': 'let count = 1\n',
-        [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
+        [ruff]: '',
     });
     using commands = fakeCommands().mockResolvedValue({
         code: 0,
@@ -196,16 +191,14 @@ test('explain gives Ruff summaries and reserves its full explanation for verbose
     const child = await runGspot(join(sandbox.path, 'app'), ['explain', 'python/ruff', 'F401', '--verbose']);
     expect(child.code, child.stderr).toBe(0);
     expect(child.stdout).toContain('Delete the import that no expression reads.');
-    expect(
-        commands.mock.calls.every(([command]) => command.slice(1).join(' ') === 'rule F401 --output-format json'),
-    ).toBe(true);
+    expect(commands.mock.calls.map(([command]) => command.slice(1).join(' '))).toStrictEqual([
+        'rule F401 --output-format json',
+        'rule F401 --output-format json',
+    ]);
 });
 
 test('explain prints the check help when Ruff stops before it answers', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python']),
-        [`.gspot/.venv/${executableLayout.environmentFolder}/ruff${isWindows ? '.exe' : ''}`]: '',
-    });
+    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings(['python']), [ruff]: '' });
     using _commands = fakeCommands().mockResolvedValue({
         code: 0,
         stdout: '',

@@ -4,7 +4,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { spawnGspot } from '#tests/setup/cli/commands.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
-import { ESLINT_SANDBOX, DEBUGGER_SAMPLE, JAVASCRIPT_MODULE } from '#tests/config/integration/javascript.ts';
+
+import {
+    CYCLE_ENTRY,
+    ESLINT_SANDBOX,
+    DEBUGGER_SAMPLE,
+    JAVASCRIPT_MODULE,
+} from '#tests/config/integration/javascript.ts';
 
 const eslintSandbox = createSharedSandbox({ ...ESLINT_SANDBOX, level: 'basic' });
 
@@ -20,8 +26,7 @@ test('javascript/import-cycles reports a cycle and skips a disable comment for a
         {
             check: 'javascript/import-cycles',
             files: {
-                'src/first.js':
-                    "import { second } from './second.js';\n\n// eslint-disable-next-line acme/no-loops -- reason: the project loads acme.\nexport const first = second;\n",
+                'src/first.js': CYCLE_ENTRY,
                 'src/second.js': "import { first } from './first.js';\n\nexport const second = first;\n",
             },
             expected: { file: 'src/first.js', line: 1, rule: 'import-x/no-cycle' },
@@ -29,7 +34,7 @@ test('javascript/import-cycles reports a cycle and skips a disable comment for a
                 { file: 'src/first.js', line: 1, rule: 'import-x/no-cycle' },
                 { file: 'src/second.js', line: 1, rule: 'import-x/no-cycle' },
             ],
-            corrected: { files: { 'src/second.js': 'export const second = 2;\n' } },
+            corrected: { files: { 'src/first.js': CYCLE_ENTRY, 'src/second.js': 'export const second = 2;\n' } },
         },
         runCheckOnChanges,
     );
@@ -71,7 +76,14 @@ rules = { eqeqeq = ["smart"] }
                 { file: 'scripts/missing.js', line: 10, rule: 'eqeqeq' },
                 { file: 'scriptsx/a.js', line: 10, rule: 'eqeqeq' },
             ],
-            corrected: { files: { 'scripts/missing.js': JAVASCRIPT_MODULE, 'scriptsx/a.js': JAVASCRIPT_MODULE } },
+            corrected: {
+                files: {
+                    'a.js': looseModule,
+                    'src/missing.js': looseModule,
+                    'scripts/missing.js': JAVASCRIPT_MODULE,
+                    'scriptsx/a.js': JAVASCRIPT_MODULE,
+                },
+            },
         },
         runCheckOnChanges,
     );

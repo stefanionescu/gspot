@@ -28,6 +28,14 @@ export const RULE_PAGES = [
     },
     { check: 'css/stylelint', rule: 'color-no-invalid-hex', tool: 'stylelint', key: 'color-no-invalid-hex' },
 ] as const;
+export const RUFF_SUMMARIES = [
+    {
+        summary: 'Add `from __future__ import annotations` to simplify `{name}`',
+        description: 'Add `from __future__ import annotations` to simplify `<name>`',
+    },
+    { summary: 'Unused {}', description: 'Unused <value>' },
+    { summary: 'Expected {count:?} blank lines', description: 'Expected <count> blank lines' },
+] as const;
 export const UNKNOWN_RULES = [
     ['javascript/eslint', 'no-consolee'],
     ['javascript/eslint', 'n/no-such-rule'],

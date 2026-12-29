@@ -1,27 +1,27 @@
 import { test, expect } from 'bun:test';
 import { openRunCache } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
-import { parseSqlFile } from '#cli/parsers/code/sql.ts';
 import { getPosition } from '#cli/system/text/positions.ts';
-import { findFunctionBody } from '#cli/parsers/code/plpgsql.ts';
-import type { CodeBlock, BodyStatement } from '#cli/types/parsers.ts';
-import { listPlacedQueries, listBodyStatements } from '#cli/parsers/code/placed-queries.ts';
+import { findFunctionBody } from '#cli/parsers/code/sql/bodies.ts';
+import { parseSqlFile } from '#cli/parsers/code/sql/statements.ts';
+import type { SqlText, CodeBlock } from '#cli/types/parsers/sql.ts';
+import { listLintQueries, listBodyStatements } from '#cli/parsers/code/sql/queries.ts';
 
 import {
     TRIGGER_ASSIGNMENTS,
     UNDECLARED_LOOP_SQL,
     BODY_STATEMENT_CASES,
     PLPGSQL_FUNCTION_SQL,
+    PLPGSQL_LINT_QUERIES,
     SQL_LANGUAGE_FUNCTION,
-    PLPGSQL_PLACED_QUERIES,
-} from '#tests/config/parsers/code/plpgsql.ts';
+} from '#tests/config/parsers/code/sql.ts';
 
 /**
 Parse a sample and list what a reader of bodies finds in the body of its first statement, a function or a DO block.
 */
 async function listFromBody<Found>(
     text: string,
-    readBody: (text: string, statement: CodeBlock, body: BodyStatement, cache: RunCache) => Promise<Found[]>,
+    readBody: (text: string, statement: CodeBlock, body: SqlText, cache: RunCache) => Promise<Found[]>,
 ): Promise<Found[]> {
     const cache = openRunCache(process.cwd());
     const parsed = await parseSqlFile(text, cache);
@@ -33,22 +33,22 @@ async function listFromBody<Found>(
     return readBody(text, statement, body, cache);
 }
 
-test('the queries and expressions of a PL/pgSQL body are placed as SQL at their file positions', async () => {
-    const placed = await listFromBody(PLPGSQL_FUNCTION_SQL, listPlacedQueries);
+test('lint queries preserve the source positions of PL/pgSQL statements and expressions', async () => {
+    const queries = await listFromBody(PLPGSQL_FUNCTION_SQL, listLintQueries);
     expect(
-        placed.map(({ start, text, source, fills, blanked }) => ({
+        queries.map(({ start, text, source, fills, blanked }) => ({
             ...getPosition(PLPGSQL_FUNCTION_SQL, start),
             text: text.split('\n', 1)[0],
             source: PLPGSQL_FUNCTION_SQL.slice(source.start, source.end).split('\n', 1)[0],
             fills,
             blanked: blanked.map((range) => PLPGSQL_FUNCTION_SQL.slice(range.start, range.end)),
         })),
-    ).toStrictEqual(PLPGSQL_PLACED_QUERIES.map((query) => ({ ...query, blanked: [...query.blanked] })));
+    ).toStrictEqual(PLPGSQL_LINT_QUERIES.map((query) => ({ ...query, blanked: [...query.blanked] })));
 });
 
 test('a SQL function body is one statement that ends with a semicolon', async () => {
     const start = SQL_LANGUAGE_FUNCTION.indexOf('$$') + 2;
-    expect(await listFromBody(SQL_LANGUAGE_FUNCTION, listPlacedQueries)).toStrictEqual([
+    expect(await listFromBody(SQL_LANGUAGE_FUNCTION, listLintQueries)).toStrictEqual([
         {
             names: new Set(),
             start,
@@ -60,26 +60,26 @@ test('a SQL function body is one statement that ends with a semicolon', async ()
     ]);
 });
 
-test('a body that Postgres would refuse places nothing', async () => {
-    expect(await listFromBody(UNDECLARED_LOOP_SQL, listPlacedQueries)).toStrictEqual([]);
+test('a rejected function body yields no lint queries', async () => {
+    expect(await listFromBody(UNDECLARED_LOOP_SQL, listLintQueries)).toStrictEqual([]);
 });
 
-test('a DO block places its queries and expressions as a function body does', async () => {
-    const placed = await listFromBody(
+test('a DO block exposes queries and expressions to the linter', async () => {
+    const queries = await listFromBody(
         'DO $$\nBEGIN\n    IF app.is_ready() THEN\n        DELETE FROM app.items;\n    END IF;\nEND\n$$;\n',
-        listPlacedQueries,
+        listLintQueries,
     );
-    expect(placed.map(({ text }) => text)).toStrictEqual(['SELECT app.is_ready();', 'DELETE FROM app.items;']);
+    expect(queries.map(({ text }) => text)).toStrictEqual(['SELECT app.is_ready();', 'DELETE FROM app.items;']);
 });
 
 test('a scalar or a record assignment exposes just its value at the original position', async () => {
-    const placed = await listFromBody(TRIGGER_ASSIGNMENTS, listPlacedQueries);
-    expect(placed.map(({ text, source }) => [text, TRIGGER_ASSIGNMENTS.slice(source.start, source.end)])).toStrictEqual(
-        [
-            ['SELECT trim(NEW.name);', 'trim(NEW.name)'],
-            ['SELECT upper(label);', 'upper(label)'],
-        ],
-    );
+    const queries = await listFromBody(TRIGGER_ASSIGNMENTS, listLintQueries);
+    expect(
+        queries.map(({ text, source }) => [text, TRIGGER_ASSIGNMENTS.slice(source.start, source.end)]),
+    ).toStrictEqual([
+        ['SELECT trim(NEW.name);', 'trim(NEW.name)'],
+        ['SELECT upper(label);', 'upper(label)'],
+    ]);
 });
 
 test.each([...BODY_STATEMENT_CASES])(

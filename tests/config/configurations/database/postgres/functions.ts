@@ -92,8 +92,16 @@ CREATE FUNCTION app.many() RETURNS int BEGIN ATOMIC
 END;
 CREATE PROCEDURE app.empty() BEGIN ATOMIC END;
 `.replaceAll('\n', '\r\n'),
-    sizes: ['app.one()', 'app.many()', 'app.many()'],
-    short: ['app.one()', 'app.pair()', 'app.empty()'],
+    sizes: [
+        { fingerprint: 'app.one()', line: 1, rule: 'function-lines', measurement: '3 code lines' },
+        { fingerprint: 'app.many()', line: 9, rule: 'function-lines', measurement: '3 code lines' },
+        { fingerprint: 'app.many()', line: 9, rule: 'function-statements', measurement: '3 statements' },
+    ],
+    short: [
+        { fingerprint: 'app.one()', line: 1, statements: 1 },
+        { fingerprint: 'app.pair()', line: 5, statements: 2 },
+        { fingerprint: 'app.empty()', line: 14, statements: 0 },
+    ],
 };
 export const TWO_STATEMENT_SQL = `CREATE FUNCTION app.pair() RETURNS int LANGUAGE sql AS $$
 SELECT 1;

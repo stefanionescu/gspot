@@ -1,16 +1,16 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
-import { createFileTree } from 'testdirs';
+import { testdir, createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runCheckCode } from '#cli/engine/run/checks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
-import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { SHIPPED_RUN, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
 import { PROJECT_NOTES, GENERATOR_CASES, UNTRACKED_NOTES } from '#tests/config/configurations/shared.ts';
 
 async function prepareGeneratorProject(root: string, scenario: (typeof GENERATOR_CASES)[number]): Promise<void> {
@@ -59,13 +59,18 @@ test.each([...GENERATOR_CASES])(
     },
 );
 
-test('a generator that writes under node_modules reports nothing stale', async () => {
+test.each([
+    { output: 'node_modules/.cache/state.txt', status: 'passed', findings: [] },
+    { output: '.cache/state.txt', status: 'failed', findings: [{ file: '.cache/state.txt', rule: 'stale' }] },
+])('a generator writing $output returns $status', async ({ output, status, findings }) => {
+    await using records = await testdir();
+    const trace = join(records.path, 'calls');
     await using sandbox = await createGitSandbox({});
     const scenario = GENERATOR_CASES[0];
     await prepareGeneratorProject(sandbox.path, scenario);
     using session = await openSession(sandbox.path);
     const { check, ...plan } = planSandboxCheck(session, scenario.check);
-    const command = [...FAKE_TOOL, '--write', 'node_modules/.cache/state.txt=state'];
+    const command = [...FAKE_TOOL, '--record', trace, '--write', `${output}=state`];
     const planned = { ...plan, check: { ...check, command } };
     const result = await runCheckCode(
         { ...session, generation: CHECK_GENERATION },
@@ -73,5 +78,6 @@ test('a generator that writes under node_modules reports nothing stale', async (
         SHIPPED_RUN.selectCheckCode(planned.check),
         {},
     );
-    expect(result.findings).toStrictEqual([]);
+    expect(await readCallRecords(trace)).toHaveLength(1);
+    expect(result).toMatchObject({ check: scenario.check, scope: '', status, findings });
 });

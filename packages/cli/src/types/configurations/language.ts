@@ -3,11 +3,13 @@ import type { CST } from 'yaml';
 import type { Node } from 'web-tree-sitter';
 import type { CheckFinding } from '#cli/types/engine.ts';
 import type { TrackedFile } from '#cli/types/repository.ts';
+import type { ScriptSyntax } from '#cli/types/parsers/code.ts';
+import type { PostgresToken } from '#cli/types/parsers/sql.ts';
 import type { FENCE_GRAMMARS } from '#cli/config/parsers/code.ts';
 import type { TextRange, FileSystem } from '#cli/types/system.ts';
+import type { ParsedTsconfig } from '#cli/types/parsers/projects.ts';
 import type { DOCSTRING_STYLES } from '#cli/config/configurations/python.ts';
 import type { xccovSchema, deptrySchema } from '#cli/schemas/configurations.ts';
-import type { ScriptSyntax, PostgresToken, ParsedTsconfig } from '#cli/types/parsers.ts';
 
 export type LayoutFinding = Pick<CheckFinding, 'line' | 'rule' | 'message'>;
 
@@ -102,7 +104,7 @@ export type SqlfluffSource = {
 export type RowsFromClause = { start: number; close: number; alias: string; statement: TextRange };
 
 // The function bodies of a file as the copy places them: the offset where each file line starts, the source text that
-// the placed queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
+// the lint queries leave blank, such as an INTO target, the select lists that fill variables, outside brackets, and
 // the expressions that the copy writes behind a SELECT of its own.
 export type CopiedBodies = {
     starts: number[];

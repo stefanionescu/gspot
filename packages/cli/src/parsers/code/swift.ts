@@ -3,8 +3,8 @@ import type { Node } from 'web-tree-sitter';
 import { remember } from '#cli/system/cache.ts';
 import type { RunCache } from '#cli/types/system.ts';
 import { parseSource } from '#cli/parsers/code/grammars.ts';
-import type { SwiftMemberCall } from '#cli/types/parsers.ts';
 import { PACKAGE_SWIFT } from '#cli/config/parsers/projects.ts';
+import type { SwiftMemberCall } from '#cli/types/parsers/code.ts';
 
 import {
     SWIFT_TEST_TAG,
