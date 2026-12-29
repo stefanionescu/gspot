@@ -107,6 +107,7 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
   to do about it, and it cites its commits by hash.
 - Keep the owner's descriptions word for word: the first sentence of `README.md`, and the `description` in
   `packages/cli/package.json`.
+- Use `|` between the page title and `gspot`. Keep the middle dot out of project text and code.
 - List every content page of `docs/` in the sidebar.
 - The docs site serves only the pages of the current version. Add no redirect from an old URL.
 

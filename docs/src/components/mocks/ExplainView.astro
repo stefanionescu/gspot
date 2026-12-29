@@ -28,7 +28,7 @@ const parts = (['description', 'why', 'fix', 'example'] as const).flatMap((key) 
     <div class="explain">
         <p class="explain-command scroll-fade">$ {command} {check} {rule}</p>
         <p class="explain-title">
-            <span class="explain-name">{check}</span> <span class="explain-name">· {rule}</span>
+            <span class="explain-name">{check}</span> <span class="explain-name">| {rule}</span>
         </p>
         <dl class="explain-parts">
             {

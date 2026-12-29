@@ -500,7 +500,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 On macOS, 6,149 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
-The site audit checked 188 pages at 390, 768, 1,024, and 1,440 pixels without a failure.
+The site audit covers 187 pages at 390, 768, 1,024, and 1,440 pixels. Agent setup is part of the Quickstart.
 
 In a copy of the backend, the check found all 27 migration pairs in the audit.
 The ordinary and committed runs each found all 49 forward calls in the test suite.

@@ -1,9 +1,9 @@
 ---
-title: Ignore a finding
-description: "Limit an exception to a line, finding, rule, or path. Remove it after you fix the problem."
+title: Exceptions
+description: "Limit an exception to the affected code, record the reason, and remove it after the fix."
 ---
 
-Fix the problem when you can. If you need an exception, limit its scope. Record why you need it.
+Use a suppression comment for one line or `gspot ignore` to record an exception in `gspot.toml`.
 
 A saved exception can hide future findings. Use the smallest scope that fits and explain it in at least two words.
 Use `gspot explain ./<file>` to see which checks and exceptions apply to a file.
@@ -104,7 +104,7 @@ src/api/schema.ts linguist-generated
 lib/upstream/** linguist-vendored
 ```
 
-## Remove an ignore
+## Remove an exception
 
 Review `gspot check --verbose` for the exceptions that apply. Keep the same `--rule` and `--paths` when removing
 one record. `gspot unignore <check>` alone removes every exception for that check.

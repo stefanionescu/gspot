@@ -61,7 +61,7 @@ function formatSuppressionComment(suppression: Suppression | undefined): string 
     if (suppression === undefined) return '';
     return suppression.forbidden === true
         ? REFUSED_SUPPRESSION_MESSAGE
-        : `\n\nTo silence one place, write a comment such as:\n\n\`\`\`text\n${suppression.example ?? ''}\n\`\`\``;
+        : `\n\nTo suppress one finding, add a comment like this.\n\n\`\`\`text\n${suppression.example ?? ''}\n\`\`\``;
 }
 
 function formatTurnOff(reference: CliReference['checks'][number]): string {
@@ -129,7 +129,7 @@ export function formatCheckSection(reference: CliReference['checks'][number]): s
 export function buildCheckIndex(): ReferencePage {
     const { checks } = CLI_REFERENCE;
     return buildReferencePage(
-        'Checks reference',
+        'Checks',
         CHECKS_DESCRIPTION,
         CHECKS_OPENING +
             Object.entries(CLI_REFERENCE.groups)

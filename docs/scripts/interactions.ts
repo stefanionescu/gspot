@@ -11,15 +11,58 @@ const PREVIOUS_LINK = -2;
 const CONTENTS = 'gspot-contents';
 const QUICKSTART = '/docs/quickstart/';
 
+async function waitForLayout(page: Page): Promise<void> {
+    await page.evaluate(
+        () =>
+            new Promise<void>((done) => {
+                globalThis.requestAnimationFrame(() =>
+                    globalThis.requestAnimationFrame(() => {
+                        done();
+                    }),
+                );
+            }),
+    );
+}
+
+async function checkSidebar(page: Page, route: string): Promise<PageFailure[]> {
+    if (!route.startsWith(DOCS_HOME_URL)) return [];
+    const menu = page.locator('.docs-menu-button');
+    const isMobile = await menu.isVisible();
+    if (isMobile) {
+        await menu.press('Enter');
+        await waitForLayout(page);
+    }
+    const selector = '[data-sidebar-tree]';
+    const state = await page.locator(selector).evaluateAll(([tree]) => {
+        if (!tree) return { sidebar: false };
+        const { location } = globalThis;
+        const isDirect = [...tree.querySelectorAll('a')].some((link) => link.pathname === location.pathname);
+        const selected = tree.querySelectorAll('[aria-current]');
+        const [link] = selected;
+        if (!(link instanceof HTMLAnchorElement)) return { currentLink: false };
+        const fill = globalThis.getComputedStyle(link).backgroundColor;
+        const rows = [...tree.querySelectorAll('a, summary')];
+        const highlighted = rows.filter((row) => globalThis.getComputedStyle(row).backgroundColor === fill);
+        const bounds = link.getBoundingClientRect();
+        const parent = new URL('..', location.href).pathname;
+        return {
+            onlyLink: selected.length === 1,
+            onlyHighlight: highlighted.length === 1,
+            destination: isDirect
+                ? link.pathname === location.pathname
+                : link.pathname === parent && parent !== '/docs/',
+            state: link.ariaCurrent === (isDirect ? 'page' : 'true'),
+            visible: link.checkVisibility() && bounds.top >= 0 && bounds.bottom <= globalThis.innerHeight,
+        };
+    });
+    if (isMobile) await page.keyboard.press('Escape');
+    if (Object.values(state).every(Boolean)) return [];
+    return [{ rule: 'sidebar', selector, text: 'Current page', measure: JSON.stringify(state) }];
+}
+
 async function checkActiveHeading(page: Page, target: string, action: string): Promise<PageFailure[]> {
-    const state = await page.evaluate(async () => {
-        await new Promise<void>((done) => {
-            globalThis.requestAnimationFrame(() =>
-                globalThis.requestAnimationFrame(() => {
-                    done();
-                }),
-            );
-        });
+    await waitForLayout(page);
+    const state = await page.evaluate(() => {
         const selected = [
             ...globalThis.document.querySelectorAll<HTMLAnchorElement>('gspot-contents a[aria-current="true"]'),
         ];
@@ -86,12 +129,13 @@ async function checkContents(page: Page): Promise<PageFailure[]> {
 
 async function checkNavigation(page: Page): Promise<PageFailure[]> {
     const address = page.url();
-    const last = '#next-steps';
+    const column = page.locator('.contents-column a');
+    const last = await column.last().evaluate((link: HTMLAnchorElement) => link.hash);
     await page.goto(address + last);
     const failures = await checkActiveHeading(page, last, 'Direct link');
     const summary = page.locator('.contents-menu summary');
     const isMobile = await summary.isVisible();
-    const links = page.locator(isMobile ? '.contents-menu a' : '.contents-column a');
+    const links = isMobile ? page.locator('.contents-menu a') : column;
     const previous = links.nth(PREVIOUS_LINK);
     if (isMobile) {
         await summary.press('Enter');
@@ -122,9 +166,14 @@ async function checkNavigation(page: Page): Promise<PageFailure[]> {
     failures.push(...(await checkActiveHeading(page, last, 'Back')));
     await page.goForward();
     failures.push(...(await checkActiveHeading(page, hash, 'Forward')));
-    await page.keyboard.press('End');
     await page.evaluate(() => {
-        globalThis.scrollTo(0, globalThis.document.documentElement.scrollHeight);
+        globalThis.scrollTo(0, 0);
+    });
+    failures.push(...(await checkActiveHeading(page, '#_top', 'Scroll away from a link')));
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => {
+        const root = globalThis.document.documentElement;
+        return root.scrollHeight - root.clientHeight - globalThis.scrollY <= 1;
     });
     failures.push(...(await checkActiveHeading(page, last, 'Scroll after following a link')));
     if (page.url() !== address + hash)
@@ -252,6 +301,7 @@ export async function checkInteractions(page: Page, route: string): Promise<Page
         .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     if (icons.length !== 1 || icons[0] !== FAVICON)
         failures.push({ rule: 'icon', selector: 'link', text: FAVICON, measure: icons.join(', ') });
+    failures.push(...(await checkSidebar(page, route)));
     if (await page.locator('html[data-has-toc]').count()) failures.push(...(await checkContents(page)));
     if (route === QUICKSTART) failures.push(...(await checkNavigation(page)));
     if (route === '/' || route === DOCS_HOME_URL) failures.push(...(await checkIntegrationLinks(page, route)));

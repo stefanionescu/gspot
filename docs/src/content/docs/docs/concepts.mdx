@@ -1,12 +1,12 @@
 ---
 title: How checks work
-description: "Follow a Python file from detection through Git hooks to a lint finding."
+description: "See how gspot selects a check, when it runs, and what a finding looks like."
 ---
 
 import InlineText from '#docs/components/InlineText.astro';
 import { LEVEL_ROWS } from '#docs/config/reference.ts';
 
-A configuration selects checks for part of your project, such as a language, framework, or platform.
+This example follows a Python file from setup to a failed commit.
 
 ## Configurations
 
@@ -63,8 +63,8 @@ To return to the default, run `gspot unset level`, then `gspot install`.
 
 ## Stages
 
-The stage sets when a check runs. `python/ruff` runs at commit, so an unused import can block a commit
-that includes `orders.py`.
+Each check has a stage. For example, `python/ruff` runs before a commit, so an unused import in a staged
+`orders.py` can block that commit.
 
 | Stage     | What runs                                                                           |
 | --------- | ----------------------------------------------------------------------------------- |
@@ -80,7 +80,7 @@ You can also add [your own command](/docs/command-checks/) to a stage.
 
 A scope gives a folder its own configurations and settings. If the `api` folder is a scope, `orders.py` uses
 its settings. Files outside it keep the root settings unless another scope covers them.
-[Monorepos](/docs/monorepos/) shows how to set up two folders.
+See [how to configure a monorepo](/docs/monorepos/).
 
 ## Trust
 

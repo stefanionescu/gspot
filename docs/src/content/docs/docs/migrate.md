@@ -1,6 +1,6 @@
 ---
-title: Migrate existing linters
-description: "Check the settings that carry over, the files setup deletes and the scripts you need to update."
+title: Import linter settings
+description: "Review which settings gspot imports, which files it replaces, and which commands need updating."
 ---
 
 Commit your tool configs before gspot replaces them.
@@ -9,7 +9,7 @@ Commit your tool configs before gspot replaces them.
 It needs an unchanged copy of each file at `HEAD`. Read a previous config with `git show <commit>:<path>`.
 To recover a file, save any new edits first, then run `git restore --source=<commit> -- <path>`.
 
-## Read the plan
+## Preview the changes
 
 Install the project dependencies. [Scan a copy](/docs/quickstart/#try-gspot-on-a-copy) of a project you trust.
 The scan can load your formatter and linter configs. Use the same level and selection options for scan and init.
@@ -32,7 +32,7 @@ Review three parts of the report.
 When the plan matches your project, follow [Set up gspot](/docs/quickstart/#set-up-gspot).
 For the example above, use `gspot init --level all`. Review the diff before committing.
 
-## Formatting that init carries over
+## Formatter settings
 
 The `what init carries` section lists the settings that setup copied and the ones it dropped.
 

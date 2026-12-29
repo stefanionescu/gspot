@@ -1,7 +1,6 @@
 import { FEATURES } from '#docs/config/frame.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
-import { SITE_TITLE, REPOSITORY_URL } from '#docs/config/site.ts';
 import type { FeatureCell, IntegrationLink } from '#docs/types/sections.ts';
 
 // features
@@ -9,54 +8,53 @@ const [HOOKS_FEATURE, AGENTS_FEATURE, CHECKS_FEATURE] = FEATURES;
 
 // agents section
 export const AGENTS_SECTION = {
-    title: 'Rules for your coding agent',
-    lead: 'gspot lists the rules for your project in `AGENTS.md`. Each entry tells the agent when to read the rule file.',
+    title: 'Rules for coding agents',
+    lead: '`AGENTS.md` tells your agent which rules apply to each task. Add your own instructions outside the block gspot manages.',
     rules: { label: AGENTS_FEATURE.name, href: AGENTS_FEATURE.href },
 } as const;
 
 // checks section
 export const CHECKS_SECTION = {
-    title: 'Check staged changes',
-    lead: 'The commit hook checks the files you stage. If it finds a problem, the report tells you where to look and how to fix it.',
+    title: 'Checks before a commit',
+    lead: 'When a check fails, the commit stops. The report names the file and suggests a fix.',
     commits: {
         icon: 'commit',
-        title: 'Work in progress',
-        text: 'Stage part of a file and the hook checks that version. Your other edits stay in your working tree.',
+        title: 'Stage part of a file',
+        text: 'The hook checks the version you staged. You can keep working on the rest of the file.',
         link: { label: HOOKS_FEATURE.name, href: HOOKS_FEATURE.href },
     },
     fixes: {
         icon: 'fixed',
         title: 'Apply fixes',
-        text: 'Run `gspot check --fix <file>` to apply available fixes and check the result. Review the diff before you stage it.',
+        text: 'Run `gspot check --fix <file>` to fix what the tools can. Review the diff before staging it.',
         link: { label: CHECKS_FEATURE.name, href: CHECKS_FEATURE.href },
     },
 } as const;
 
 // hero
 export const HERO = {
-    title: 'Check code before you commit',
-    lead: 'gspot sets up linters, formatters, and Git hooks for your project. It also writes instructions for your coding agent.',
+    title: 'Catch errors before you commit',
+    lead: 'gspot sets up linters, formatters, Git hooks, and rules for coding agents in your project.',
     quickstart: { label: 'Quickstart', href: CLI_REFERENCE.routes.quickstart },
 } as const;
 // The render is drawn wider than its box, at most at its own width.
 export const HERO_ART_WIDTHS = [680, 1376];
-export const HOME_PAGE_TITLE = `${SITE_TITLE} · ${HERO.title}`;
 
 // record section
 export const RECORD_SECTION = {
-    title: 'Explain an exception',
-    lead: 'Use `gspot ignore` with `--reason` to record why a finding can stay. Limit the exception to the file or rule that needs it.',
+    title: 'Exceptions by file or rule',
+    lead: 'Use `gspot ignore` to limit an exception to a rule or path. Include `--reason` so reviewers know why.',
 } as const;
 
 // setup section
 export const SETUP_SECTION = {
-    title: 'Configure gspot in gspot.toml',
-    lead: 'Commit your tool configs before setup. `gspot init` detects languages, frameworks, and platforms, imports supported settings, and removes the configs it replaces.',
+    title: 'Project settings',
+    lead: 'Choose checks and formatting in `gspot.toml`. Select a project to see an example you can copy.',
     groupsLabel: 'Configuration examples',
     copyLabel: 'Copy gspot.toml',
     links: [
-        { label: 'Quickstart', href: CLI_REFERENCE.routes.quickstart },
-        { label: 'View on GitHub', href: REPOSITORY_URL },
+        { label: 'Change settings', href: CLI_REFERENCE.routes.changeSettings },
+        { label: 'Settings reference', href: CLI_REFERENCE.routes.settings },
     ],
 } as const;
 
@@ -67,25 +65,25 @@ export const OVERVIEW = {
         {
             icon: 'pin',
             title: 'Tool versions',
-            text: 'Commit the lockfiles in `.gspot/` so other clones install the same tool versions.',
+            text: 'Commit the lockfiles in `.gspot/` so everyone installs the same tool versions.',
             href: CLI_REFERENCE.routes.install,
         },
         {
             icon: 'layers',
             title: 'Check levels',
-            text: 'Start with `basic`. Choose `all` to add checks such as naming and file length.',
+            text: 'Start with `basic`. Switch to `all` for stricter rules on naming, file length, and code structure.',
             href: CLI_REFERENCE.routes.levels,
         },
         {
             icon: 'scan',
-            title: 'Try gspot',
-            text: 'Run `npx @gspothq/cli scan` to check a temporary copy. Review the report before setup.',
+            title: 'Preview changes',
+            text: 'Run `npx @gspothq/cli scan` to check a copy and see which files setup will replace.',
             href: CLI_REFERENCE.routes.quickstart,
         },
         {
             icon: 'workflow',
             title: 'Continuous integration',
-            text: 'Run gspot in your pipeline or generate a GitHub or GitLab workflow.',
+            text: 'Use your existing pipeline or generate a workflow for GitHub Actions or GitLab CI.',
             href: CLI_REFERENCE.routes.ci,
         },
         {
@@ -102,20 +100,20 @@ export const OVERVIEW = {
         },
         {
             icon: 'type',
-            title: 'Types',
-            text: 'Type checks run before you push. The tools depend on your project.',
+            title: 'Type checks',
+            text: 'Before a push, gspot runs tools such as TypeScript for `.ts` files and basedpyright for Python.',
             href: CLI_REFERENCE.routes.configurations,
         },
         {
             icon: 'format',
             title: 'Formatting',
-            text: 'Set indentation, quotes, and line width in `[format]`. Use an override for files that need different settings.',
+            text: 'Set indentation, quotes, and line width in `[format]`. Override them for specific files.',
             href: CLI_REFERENCE.routes.changeSettings,
         },
         {
             icon: 'help',
-            title: 'Understand a finding',
-            text: 'Run `gspot explain <check>` to see an example and the suggested fix.',
+            title: 'Check details',
+            text: 'Run `gspot explain <check>` for an example, the reason for the check, and a suggested fix.',
             href: '/docs/run-checks/#explain-a-finding',
         },
     ],

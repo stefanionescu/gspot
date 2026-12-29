@@ -1,6 +1,5 @@
 import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
-import type { LogoName } from '#docs/types/frame.ts';
 import type { CollectionEntry } from 'astro:content';
 import type { ListRow, FileExcerpt } from '#docs/types/mocks.ts';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
@@ -12,7 +11,6 @@ export type ReferencePage = {
         description?: string;
         editUrl: false;
         tableOfContents?: false | { maxHeadingLevel: number };
-        head?: Array<{ tag: 'title'; content: string }>;
     };
     body: string;
     headings?: MarkdownHeading[];
@@ -86,29 +84,6 @@ The sidebar link of a page, or of the index page that holds it, with the label o
 */
 export type SidebarPlace = { href: string; section: string; state: 'page' | 'true' };
 
-export type SidebarTreeLink = {
-    type: 'link';
-    href: string;
-    label: string;
-    logo: LogoName | undefined;
-    state: SidebarPlace['state'] | undefined;
-};
-
-/**
-A language group of the sidebar, which opens to its own page and the pages of its frameworks.
-*/
-export type SidebarTreeGroup = {
-    type: 'group';
-    label: string;
-    logo: LogoName | undefined;
-    entries: SidebarEntry[];
-    isOpen: boolean;
-    /**
-    An empty string when the page of the language is the current page, which marks the group as current.
-    */
-    current: '' | undefined;
-};
-
 type PageRule =
     | 'bad-status'
     | 'broken-image'
@@ -122,6 +97,7 @@ type PageRule =
     | 'metadata'
     | 'overlap'
     | 'setup-window'
+    | 'sidebar'
     | 'table-label'
     | 'page-overflow'
     | 'small-target'

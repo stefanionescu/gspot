@@ -1,6 +1,6 @@
 ---
 title: Express services
-description: "Return JSON from an Express handler and keep request values out of HTML and SQL."
+description: "Handle request data safely in responses, database queries, and error messages."
 configurations: [express]
 ---
 

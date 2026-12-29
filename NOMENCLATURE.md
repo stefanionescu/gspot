@@ -123,6 +123,7 @@ The [dependency checks](packages/cli/src/configurations/database/postgres/checks
   A `call` is a call expression. Use `CallNode` when a constructor call also qualifies. A `testCall` describes the
   test framework, modifiers, and callback. Keep the listener names ESLint requires.
 - On the site, a `page` has a `route`. A `heading` identifies a section. Its `link` in the contents list names that section.
+  Use `Page name | gspot` for the browser tab. Keep punctuation in product and file names such as `Next.js` and `gspot.toml`.
 - In tests, a `sandbox` owns the temporary project. A `sample` holds the input, expected findings, and correction.
   Use `failed` for the failing run, `corrected` for the run after repairing the input, and `fixed` for the result
   of `--fix`.
@@ -4268,7 +4269,7 @@ scripts/interactions.ts
     value CONTENTS  CONTENTS_LISTS  PREVIOUS_LINK  QUICKSTART
     checkActiveHeading(page, target, action)  checkContents(page)  checkCopy(group, id, expected)
     checkInteractions(page, route)  checkNavigation(page)  checkSetup(page)  checkSetup.value.writeText(text)
-    checkTableLabels(page)  measureExample(page, id)
+    checkSidebar(page, route)  checkTableLabels(page)  measureExample(page, id)  waitForLayout(page)
 scripts/page-checks.ts
     type ClipAxes
     value PAGE_CONSTANTS  PAGE_FUNCTIONS
@@ -4439,17 +4440,14 @@ src/components/starlight/MobileMenuToggle.astro
 src/components/starlight/OnThisPage.astro
     value title  toc
 src/components/starlight/PageTitle.astro
-    value description  entry  section  sidebar  title
+    value description  entry  notice  section  sidebar  title
 src/components/starlight/RuleRedirect.astro
     value id  link
 src/components/starlight/Sidebar.astro
-    value changelog  link  place  sidebar  tree
+    value link  pane  place  sidebar  tree
 src/components/starlight/TableOfContents.astro
     type Props
     value depth  items
-src/components/starlight/TreeList.astro
-    type Props
-    value depth  entries  items  place
 src/components/starlight/TwoColumnContent.astro
     value editUrl
 src/components/starlight/theme/Provider.astro
@@ -4458,8 +4456,9 @@ src/components/starlight/theme/Select.astro
     type ThemeSwitch
     ThemeSwitch.connectedCallback()  ThemeSwitch.connectedCallback.applyChoice(choice)
 src/config/changelog.ts
-    value CHANGELOG_LOADER_NAME  CHANGELOG_PAGES  COMMIT_HASH  COMMIT_LIST  NOTES_HEADING  RELEASE_HEADING
-    value RELEASE_TABLE_NAMES  RELEASE_TITLES  SENTENCE_END  SITE_VERSION  SUMMARY_SENTENCES  TAG_PREFIX
+    value CHANGELOG_LOADER_NAME  CHANGELOG_PAGES  COMMIT_HASH  COMMIT_LIST  DEVELOPMENT_GUIDES  DEVELOPMENT_NOTICE
+    value NOTES_HEADING  RELEASE_HEADING  RELEASE_TABLE_NAMES  RELEASE_TITLES  SENTENCE_END  SITE_VERSION
+    value SQL_DEPENDENCIES_VERSION  SUMMARY_SENTENCES  TAG_PREFIX
     getSiteVersion()
 src/config/features/mocks.ts
     value ANNOTATION  COMMIT_MESSAGE  DIFF_RUN  EXPLAIN_VIEW  LEVEL_SWITCH  PRE_PUSH  RULE_TREE  SETUP_RUNBOOK
@@ -4476,7 +4475,7 @@ src/config/home/mocks.ts
     value AGENTS_FILE  AGENT_SESSION  COMMIT_TIMELINE  FIX_STREAM  IGNORE_FILE  SETUP_GROUPS
 src/config/home/sections.ts
     value AGENTS_FEATURE  AGENTS_SECTION  CHECKS_FEATURE  CHECKS_SECTION  CONFIGURATIONS  HERO  HERO_ART_WIDTHS
-    value HOME_PAGE_TITLE  HOOKS_FEATURE  INTEGRATIONS_SECTION  OVERVIEW  RECORD_SECTION  SETUP_SECTION  TOOL_LINKS
+    value HOOKS_FEATURE  INTEGRATIONS_SECTION  OVERVIEW  RECORD_SECTION  SETUP_SECTION  TOOL_LINKS
 src/config/icons.ts
     value ICONS  ICON_STROKE_WIDTH  ICON_VIEW_BOX
 src/config/integration/pages.ts
@@ -4500,11 +4499,11 @@ src/config/reference.ts
     value CHECKS_DESCRIPTION  CHECKS_HEADING  CHECKS_OPENING  CHECK_FIX_MESSAGE  CHECK_NEEDS_LABELS
     value CHECK_RUN_LABELS  CI_BASE_ROWS  COMMANDS_DESCRIPTION  COMMANDS_OPENING  COMMAND_JSON_FIELDS
     value CONDITION_SEPARATOR  CONFIGURATIONS_DESCRIPTION  CONFIGURATIONS_OPENING  CONFIGURATION_GROUPS
-    value CONFIGURATION_TITLE_LABEL  CONFIG_FILES_HEADING  DEFAULTS_HEADING  DEFAULT_OPTION_DESCRIPTION
+    value CONFIGURATION_SUBJECTS  CONFIG_FILES_HEADING  DEFAULTS_HEADING  DEFAULT_OPTION_DESCRIPTION
     value DEFINITION_HEADING  DOCS_SOURCE_NAME  ENVIRONMENT_VARIABLES  ENVIRONMENT_VARIABLES_HEADING
     value ERROR_DESCRIPTIONS  ESLINT_FIX_MESSAGE  EXAMPLE_MESSAGE  EXIT_CODES_HEADING  EXIT_CODE_HEADING
     value GITHUB_BASE_LABELS  GITLAB_BASE_LABELS  GLOBAL_OPTIONS_HEADING  HELP_HEADING  IGNORED_PATHS_HEADING
-    value INSTALLED_HEADING  LANGUAGE_PLACEHOLDER  LEVEL_ADVICE  LEVEL_ROWS  LEVEL_SUGGESTION  LINT_RULES_HEADING
+    value INSTALLED_HEADING  LANGUAGE_PLACEHOLDER  LEVEL_ROWS  LEVEL_SUGGESTION  LINT_RULES_HEADING
     value LISTED_VALUES_LIMIT  LITERAL_CONSTRUCTS  LOCAL_FILES_MESSAGE  MINOR_HEADING_LEVEL  MONOREPOS_SCOPE_MESSAGE
     value NO_CONFIG_MESSAGE  OPTION_FLAG  PAGES_FOLDER  PLUGIN_USAGE  PURPOSE_HEADING  REASONED_VALUE_LABEL
     value REFERENCE_FOLDERS  REFERENCE_IDS_KEY  REFUSED_FORM_LABEL  REFUSED_SUPPRESSION_MESSAGE  RULES_OFF_HEADING
@@ -4526,9 +4525,9 @@ src/config/site.ts
     value DESCRIPTION_META  DOCS_FOOTER_LABELS  EDIT_URL  FAVICON  GIT_LOG_BYTES  HTML_ESCAPES
     value HTML_SPECIAL_CHARACTER  INLINE_CODE_SPAN  MERMAID_THEME  MIGRATION_TABLE_NAMES  NPM_URL  OPEN_GRAPH
     value OPEN_GRAPH_CODE  OPEN_GRAPH_HEADING  OPEN_GRAPH_IMAGE_META  OPEN_GRAPH_LINE_BREAK  OPEN_GRAPH_MARKUP
-    value OPEN_GRAPH_TABS  OVERVIEW_LABEL  PAGE_SOURCES  PAGE_TITLE_ID  RELEASES_URL  REPOSITORY_URL
-    value SCROLL_FADE_CLASS  SIDEBAR  SIDEBAR_LOGOS  SITE_ICONS  SITE_TITLE  SOURCE_GROUP  SOURCE_PATTERN_SPECIAL
-    value TABLE_BOX_CLASS  TABLE_HEADING_TAGS  THEME_CHOICES  THEME_SWITCH_LABEL  TITLE_DELIMITER
+    value OPEN_GRAPH_TABS  PAGE_SOURCES  PAGE_TITLE_ID  RELEASES_URL  REPOSITORY_URL  SCROLL_FADE_CLASS  SIDEBAR
+    value SIDEBAR_LOGOS  SITE_ICONS  SITE_TITLE  SOURCE_GROUP  SOURCE_PATTERN_SPECIAL  TABLE_BOX_CLASS
+    value TABLE_HEADING_TAGS  THEME_CHOICES  THEME_SWITCH_LABEL  TITLE_DELIMITER
 src/content.config.ts
     value collections  configurationNameSchema  guideSchema
     buildDocsSource()  buildDocsSource.load(context)  buildGuideIndex(context)
@@ -4548,7 +4547,7 @@ src/pages/404.astro
 src/pages/[integration].astro
     type Props
     value checks  docsColumn  docsHref  docsLabel  examples  examplesLabel  facts  hasLint  integration  lint
-    value lintGroups  lintLabel  listColumns  logo  mirrored  name  page  rule  ruleCopyLabel  ruleFile
+    value lintGroups  lintLabel  listColumns  logo  mirrored  name  notice  page  rule  ruleCopyLabel  ruleFile
     value ruleFileLabel  ruleText  sections  settingsFile  settingsLabel  setupText  slug  splits  stage  timeline
     value timelineLabel  timelineRows  timelineText
     getStaticPaths()
@@ -4616,8 +4615,9 @@ src/scripts/contents.ts
     type PageContents
     PageContents.connectedCallback()  PageContents.connectedCallback.refresh()
     PageContents.connectedCallback.schedule()  PageContents.disconnectedCallback()
-    findActiveHeading(headings, header, summary)  readHeadings(contents)  readMenu(contents)  revealLink(pane, link)
-    watchMenu(menu, summary, signal)  watchNavigation(signal, select)  watchNavigation.release(event)
+    findActiveHeading(headings, preferred)  isAtAnchor(target, offset, remaining)  readHeadings(contents)
+    readMenu(contents)  revealLink(pane, link)  watchMenu(menu, summary, signal)  watchNavigation(signal, select)
+    watchNavigation.release(event)
 src/scripts/copy.ts
     value status  timers
 src/scripts/fade.ts
@@ -4631,7 +4631,7 @@ src/scripts/install.ts
 src/scripts/tabs.ts
     MOVES.ArrowLeft(index, count)  MOVES.ArrowRight(index, count)  MOVES.End(_, count)  MOVES.Home()  selectTab(tab)
 src/sidebar.ts
-    buildSidebarList(entries, depth, place)  buildTreeGroup(group, place)  findSidebarPlace(sidebar, pathname)
+    findSidebarPlace(sidebar, pathname)
 src/social-image.ts
     buildSocialImageUrl(pathname, site)
 src/types/frame.ts
@@ -4643,7 +4643,7 @@ src/types/mocks.ts
 src/types/pages.ts
     type ConfigurationGuide  ContentsHeading  ContentsMenu  IntegrationFacts  IntegrationPage  IntegrationRoute
     type IntegrationSlug  OpenGraphAssets  OpenGraphCard  PageFailure  PageLimits  PageRule  ReferencePage  Release
-    type ReleaseRoute  SidebarEntry  SidebarPlace  SidebarTreeGroup  SidebarTreeLink  TimelineStage
+    type ReleaseRoute  SidebarEntry  SidebarPlace  TimelineStage
 src/types/reference.ts
     type AcceptedSettingValues  CheckNeed  CliReference  CommandReference  JsonField  JsonTable  SectionLinks
     type SettingReference  SettingVariant  Suppression

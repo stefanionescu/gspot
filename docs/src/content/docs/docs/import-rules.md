@@ -1,9 +1,9 @@
 ---
-title: Restrict imports
-description: "Order application layers, check an import in both directions and allow only the dependencies a layer needs."
+title: Import rules
+description: "Set which folders can import from each other and catch imports that cross a boundary."
 ---
 
-Define which folders can import code from each other.
+Each `[[import_rule]]` in `gspot.toml` names a group of files and the groups it can import.
 
 ## Write the rules in order
 
@@ -43,7 +43,7 @@ For Python and Swift, run `gspot check --only structure/import-rules`.
 A pattern like `src/app/**` also matches stylesheets. Use `src/app/**/*.{ts,tsx}` to cover only those code files.
 Review a change that widens access with [`gspot/weakenings`](/docs/gspot-toml/#changes-that-need-a-reason).
 
-## Every code file belongs to a rule
+## File ownership
 
 After you declare import rules, `structure/import-rules` reports code files that no rule covers.
 The coverage check skips test files, tool configs, local ESLint plugin modules, mise tasks,
@@ -51,7 +51,7 @@ The coverage check skips test files, tool configs, local ESLint plugin modules, 
 
 A file outside the rules can still have other restrictions. At level `all`, only test files can import test files.
 
-## Allow a rule that comes later
+## Imports from a later group
 
 Use `can_import` for dependencies that the default order cannot express. It replaces the list of earlier
 layers. The layer can still import its own files.

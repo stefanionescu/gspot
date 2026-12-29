@@ -125,9 +125,11 @@ async function auditPage(job: Job, browser: Browser, origin: string, index: Page
         const path = fileURLToPath(new URL(`${String(job.width)}/${name === '' ? 'index' : name}.png`, AUDIT_FOLDER));
         await page.screenshot({ path, fullPage: true, animations: 'disabled' });
         const status = response?.status() ?? 0;
-        const measure = `status ${String(status)}, not ${String(job.status)}`;
+        if (status !== job.status) {
+            const measure = `Expected status ${String(job.status)}. Got ${String(status)}.`;
+            return [{ route: job.route, width: job.width, rule: 'bad-status', selector: '', text: url, measure }];
+        }
         const failures: PageFailure[] = [
-            ...(status === job.status ? [] : [{ rule: 'bad-status' as const, selector: '', text: url, measure }]),
             ...found,
             ...(index === undefined ? [] : await checkContent(page, job.route, index)),
             ...(await checkInteractions(page, job.route)),

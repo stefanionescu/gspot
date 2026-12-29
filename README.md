@@ -32,7 +32,7 @@ Review the generated files and commit them. For a project that already has `gspo
 ## Documentation
 
 - [Quickstart](https://generativespotting.com/docs/quickstart/)
-- [Migrate existing linters](https://generativespotting.com/docs/migrate/)
+- [Import linter settings](https://generativespotting.com/docs/migrate/)
 - [Run checks](https://generativespotting.com/docs/run-checks/)
 - [Commands](https://generativespotting.com/docs/reference/commands/)
 - [Settings](https://generativespotting.com/docs/reference/gspot-toml/)

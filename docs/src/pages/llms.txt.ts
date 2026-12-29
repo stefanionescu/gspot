@@ -17,14 +17,12 @@ export const GET: APIRoute = async () => {
     );
     const allIds = lines.keys().toArray();
     const sections = SIDEBAR.map(({ label, items }) => {
-        const ids = items
-            .flatMap((entry) => ('items' in entry ? entry.items.map(({ slug }) => slug) : [entry.slug]))
-            .flatMap((id) => {
-                if (!REFERENCE_INDEX.test(id)) return [id];
-                const folder = id.replace(REFERENCE_INDEX, '/');
-                const pages = allIds.filter((page) => page.startsWith(folder) && page !== id);
-                return [id, ...pages.toSorted()];
-            });
+        const ids = items.flatMap(({ slug: id }) => {
+            if (!REFERENCE_INDEX.test(id)) return [id];
+            const folder = id.replace(REFERENCE_INDEX, '/');
+            const pages = allIds.filter((page) => page.startsWith(folder) && page !== id);
+            return [id, ...pages.toSorted()];
+        });
         const links = ids.map((id) => {
             const line = lines.get(id);
             if (line === undefined) throw new Error(`The sidebar repeats or cannot find ${id} in llms.txt.`);

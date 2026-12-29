@@ -24,7 +24,7 @@ export const DETECTION_TAG_LABELS: Readonly<Record<string, string>> = { dockerfi
 // docs links
 export const DOCS_ROUTES = {
     quickstart: '/docs/quickstart/',
-    setupPrompt: '/docs/setup-prompt/',
+    setupPrompt: '/docs/quickstart/#agent-setup',
     install: '/docs/install/',
     stage: '/docs/concepts/#stages',
     levels: '/docs/concepts/#levels',

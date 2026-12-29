@@ -174,7 +174,8 @@ export const PAGE_SOURCES: ReadonlyArray<{ route: RegExp; sources: readonly stri
         sources: [
             'docs/src/pages/[integration].astro',
             'docs/src/config/integrations.ts',
-            'docs/src/config/integration-pages.ts',
+            'docs/src/config/integration/',
+            'docs/src/reference/integrations.ts',
         ],
     },
 ];
@@ -201,65 +202,21 @@ export const TABLE_BOX_CLASS = 'table-scroll';
 export const TABLE_HEADING_TAGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4', 'h5', 'h6']);
 
 // sidebar
-export const OVERVIEW_LABEL = 'Overview';
-// A language group opens to its own page, labeled Overview, then to the pages of its frameworks.
 export const SIDEBAR = [
     {
         label: 'Getting started',
         items: [
             { slug: 'docs' },
             { slug: 'docs/quickstart' },
-            { slug: 'docs/setup-prompt' },
             { slug: 'docs/install' },
             { slug: 'docs/concepts' },
             { slug: 'docs/compare' },
-            { slug: 'docs/migrate' },
-            { slug: 'docs/copy-settings' },
-            { slug: 'docs/upgrade' },
         ],
     },
     {
-        label: 'Languages and frameworks',
-        items: [
-            {
-                label: 'JavaScript and TypeScript',
-                collapsed: true,
-                items: [
-                    { slug: 'docs/javascript-typescript' },
-                    { slug: 'docs/nextjs' },
-                    { slug: 'docs/react' },
-                    { slug: 'docs/astro' },
-                    { slug: 'docs/svelte' },
-                    { slug: 'docs/vue' },
-                    { slug: 'docs/express' },
-                    { slug: 'docs/nestjs' },
-                    { slug: 'docs/expo' },
-                    { slug: 'docs/react-native' },
-                ],
-            },
-            {
-                label: 'Python',
-                collapsed: true,
-                items: [
-                    { slug: 'docs/python' },
-                    { slug: 'docs/django' },
-                    { slug: 'docs/fastapi' },
-                    { slug: 'docs/flask' },
-                ],
-            },
-            { slug: 'docs/swift' },
-            { slug: 'docs/sql' },
-            { slug: 'docs/css' },
-            { slug: 'docs/html' },
-            { slug: 'docs/markdown' },
-            { slug: 'docs/bash' },
-        ],
-    },
-    {
-        label: 'Use gspot',
+        label: 'Using gspot',
         items: [
             { slug: 'docs/run-checks' },
-            { slug: 'docs/ignore' },
             { slug: 'docs/hooks' },
             { slug: 'docs/ci' },
             { slug: 'docs/coding-agents' },
@@ -268,26 +225,61 @@ export const SIDEBAR = [
         ],
     },
     {
-        label: 'Configure',
+        label: 'Configuration',
         items: [
             { slug: 'docs/gspot-toml' },
             { slug: 'docs/lint-rules' },
+            { slug: 'docs/ignore' },
             { slug: 'docs/import-rules' },
             { slug: 'docs/command-checks' },
             { slug: 'docs/monorepos' },
         ],
     },
     {
-        label: 'Topics',
+        label: 'Languages',
+        items: [
+            { slug: 'docs/bash' },
+            { slug: 'docs/css' },
+            { slug: 'docs/html' },
+            { slug: 'docs/javascript-typescript' },
+            { slug: 'docs/markdown' },
+            { slug: 'docs/python' },
+            { slug: 'docs/sql' },
+            { slug: 'docs/swift' },
+        ],
+    },
+    {
+        label: 'Frameworks and libraries',
+        items: [
+            { slug: 'docs/astro' },
+            { slug: 'docs/django' },
+            { slug: 'docs/expo' },
+            { slug: 'docs/express' },
+            { slug: 'docs/fastapi' },
+            { slug: 'docs/flask' },
+            { slug: 'docs/nestjs' },
+            { slug: 'docs/nextjs' },
+            { slug: 'docs/react' },
+            { slug: 'docs/react-native' },
+            { slug: 'docs/svelte' },
+            { slug: 'docs/vue' },
+        ],
+    },
+    {
+        label: 'Project checks',
         items: [
             { slug: 'docs/security' },
             { slug: 'docs/dependencies' },
             { slug: 'docs/licenses' },
             { slug: 'docs/testing' },
+            { slug: 'docs/site' },
             { slug: 'docs/spelling' },
             { slug: 'docs/prose' },
-            { slug: 'docs/site' },
         ],
+    },
+    {
+        label: 'Migration and upgrades',
+        items: [{ slug: 'docs/migrate' }, { slug: 'docs/copy-settings' }, { slug: 'docs/upgrade' }],
     },
     {
         label: 'Reference',
@@ -302,7 +294,6 @@ export const SIDEBAR = [
         ],
     },
 ];
-// The sidebar shows the logo of each language and framework beside its page, and beside the group of a language.
 export const SIDEBAR_LOGOS: Readonly<Record<string, LogoName>> = {
     '/docs/astro/': 'astro',
     '/docs/bash/': 'gnubash',
@@ -335,8 +326,7 @@ export const SITE_ICONS = [
 
 // site identity
 export const SITE_TITLE = 'gspot';
-// The docs pages join the page and the site in a title with the mark that the site pages use.
-export const TITLE_DELIMITER = '·';
+export const TITLE_DELIMITER = '|';
 
 // site links
 export const REPOSITORY_URL = cliPackage.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, '');

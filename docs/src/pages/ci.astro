@@ -1,6 +1,5 @@
 ---
 import { excerptFile } from '#docs/mock-text.ts';
-import { SITE_TITLE } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
@@ -20,7 +19,7 @@ const [pipeline] = CLI_REFERENCE.ci.pipelines;
 if (pipeline === undefined) throw new Error('The CLI reference holds no CI pipeline.');
 ---
 
-<Layout title={`${heading} · ${SITE_TITLE}`} description={lead}>
+<Layout title={heading} description={lead}>
     <div class="feature">
         <PageHero art={art} title={heading} lead={lead} action={docs} />
         <Split {...workflow}>

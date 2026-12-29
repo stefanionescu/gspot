@@ -1,6 +1,5 @@
 ---
 import { getCollection } from 'astro:content';
-import { SITE_TITLE } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import Layout from '#docs/components/frame/Layout.astro';
 import Window from '#docs/components/mocks/Window.astro';
@@ -11,6 +10,7 @@ import MockCard from '#docs/components/mocks/MockCard.astro';
 import Timeline from '#docs/components/mocks/Timeline.astro';
 import type { IntegrationRoute } from '#docs/types/pages.ts';
 import Columns from '#docs/components/sections/Columns.astro';
+import { DEVELOPMENT_NOTICE } from '#docs/config/changelog.ts';
 import PageHero from '#docs/components/sections/PageHero.astro';
 import ListWindow from '#docs/components/mocks/ListWindow.astro';
 import ListColumns from '#docs/components/sections/ListColumns.astro';
@@ -38,7 +38,8 @@ const { name, slug, logo } = integration;
 const { page, settingsFile, checks, timeline, examples, lint, rule } = facts;
 const sections = INTEGRATION_SECTIONS;
 const docsLabel = sections.hero[page.docs].replaceAll('{name}', () => name);
-const setupText = sections.setup.text.replaceAll('{detects}', () => page.detects);
+const notice = slug === 'postgres' || slug === 'supabase' ? DEVELOPMENT_NOTICE : '';
+const setupText = [sections.setup.text.replaceAll('{detects}', () => page.detects), notice].join(' ').trim();
 const settingsLabel = sections.setup.fileLabel.replaceAll('{name}', () => name);
 // The timeline names the hook that stopped its commits, and ends with the commit that passed.
 const stage = sections.timeline.stages[timeline.stage];
@@ -97,7 +98,7 @@ const docsColumn = {
 };
 ---
 
-<Layout title={`${page.title} · ${SITE_TITLE}`} description={page.lead}>
+<Layout title={page.title} description={page.lead}>
     <div class="integration-page">
         <PageHero
             art={`tile-${slug}.png`}

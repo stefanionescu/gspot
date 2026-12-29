@@ -3,12 +3,11 @@
 // that only screen readers and agents read.
 export const CHANGELOG_PAGES = {
     title: 'Release notes',
-    pageTitle: 'Release notes · gspot',
     description: 'Find what changed in each version and what to do when you upgrade.',
     notes: 'Read release notes',
     notesVersion: 'for gspot {version}',
     back: 'Release notes',
-    entryTitle: 'gspot {version} · Release notes',
+    entryTitle: 'Release notes for {version}',
     coverLabel: 'gspot {version}',
     searchTitle: 'gspot {version}',
     unreleased: 'Unreleased',
@@ -72,3 +71,16 @@ function getSiteVersion(): string {
 }
 
 export const SITE_VERSION = getSiteVersion();
+
+// SQL dependency checks
+export const DEVELOPMENT_GUIDES = new Set([
+    'docs/sql',
+    'docs/reference/checks/index',
+    'docs/reference/configurations/postgres',
+    'docs/reference/configurations/supabase',
+    'docs/reference/gspot-toml/index',
+]);
+const SQL_DEPENDENCIES_VERSION = '0.5.0';
+export const DEVELOPMENT_NOTICE = Object.hasOwn(RELEASE_TITLES, SQL_DEPENDENCIES_VERSION)
+    ? ''
+    : `SQL dependency checks require gspot ${SQL_DEPENDENCIES_VERSION}, which is still in development. The latest release is ${SITE_VERSION}.`;

@@ -115,7 +115,7 @@ function formatTopicIndex(topic: string, label: string, rules: ReadonlyArray<{ n
     const path = `${CLI_REFERENCE.routes.eslintPlugin}${topic}/`;
     const links = rules.map(({ name }) => `<li id="${name}"><a href="${path}#${name}"><code>${name}</code></a></li>`);
     return formatSection(
-        `[${label}](${path})`,
+        `[${label.charAt(0).toUpperCase()}${label.slice(1)}](${path})`,
         `<ul class="rule-index">\n${links.join('\n')}\n</ul>`,
         SUBSECTION_HEADING_LEVEL,
     );
@@ -126,8 +126,11 @@ function buildTopicPage(
     rules: ReadonlyArray<(typeof plugin.rules)[keyof typeof plugin.rules]>,
 ): ReferencePage {
     const { label, description } = RULE_TOPICS[topic];
-    const page = buildReferencePage(label, description, rules.map((rule) => formatRuleSection(rule)).join(''));
-    page.data.head = [{ tag: 'title', content: `${label} · ESLint rules` }];
+    const page = buildReferencePage(
+        `ESLint rules for ${label}`,
+        description,
+        rules.map((rule) => formatRuleSection(rule)).join(''),
+    );
     page.data.tableOfContents = { maxHeadingLevel: TABLE_HEADING_LEVEL };
     return page;
 }

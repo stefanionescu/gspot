@@ -204,7 +204,7 @@ export function buildSettingsPage(): ReferencePage {
     const page = buildReferencePage(
         'gspot.toml settings',
         SETTINGS_DESCRIPTION,
-        `[gspot.toml](${CLI_REFERENCE.routes.changeSettings}) says how to change these settings, and the [JSON Schema](${CLI_REFERENCE.routes.schema}) gives your editor the same keys.\n${formatSection(
+        `See [Project settings](${CLI_REFERENCE.routes.changeSettings}) for examples. Use the [JSON Schema](${CLI_REFERENCE.routes.schema}) to validate keys in your editor.\n${formatSection(
             TOP_LEVEL_HEADING,
             formatSettingKeys(topLevelKeys, TABLE_HEADING_LEVEL + 1),
             TABLE_HEADING_LEVEL,

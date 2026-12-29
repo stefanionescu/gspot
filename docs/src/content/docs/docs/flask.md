@@ -1,6 +1,6 @@
 ---
 title: Flask routes
-description: "Check Flask session settings and find routes that pass request data straight to a redirect or a template."
+description: "Check session settings, redirects, and how templates use request data."
 configurations: [flask]
 ---
 

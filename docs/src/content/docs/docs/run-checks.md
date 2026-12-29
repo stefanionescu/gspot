@@ -1,19 +1,16 @@
 ---
 title: Run checks
-description: "Read a failed check, choose files, apply one fix and verify the result."
+description: "Select files and checks, read the results, and apply fixes."
 ---
 
-Run `gspot check` to see what needs attention.
-
-For example, this excerpt shows a formatting problem in one file.
+Run `gspot check` from your project. A failed check names the file and the problem.
 
 ```text
 failed   format/prettier  1 finding
   src/old.ts  Not formatted the way Prettier formats it.
 ```
 
-`format/prettier` is the check ID. The next line names the file and the problem. If the tool reports a line,
-column or lint rule, the finding includes them. A [scope](/docs/concepts/#scopes) appears before the check ID.
+`format/prettier` is the check ID. A finding can also include the line, column, and lint rule. A [scope](/docs/concepts/#scopes) appears before the check ID.
 
 ## Explain a finding
 

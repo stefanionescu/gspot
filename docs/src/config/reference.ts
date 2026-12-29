@@ -2,9 +2,9 @@ import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { CheckNeed } from '#docs/types/reference.ts';
 
 // check pages
-export const CHECKS_DESCRIPTION = 'Find when each check runs and what it reports.';
-export const CHECKS_OPENING = `The [stage](${CLI_REFERENCE.routes.stage}) tells you when a check runs. The [level](${CLI_REFERENCE.routes.levels}) tells you whether it runs at \`basic\` or requires \`all\`. Run \`gspot explain <check>\` to see its status in your project.\n`;
-export const CHECK_FIX_MESSAGE = '`gspot check --fix` fixes what it can.';
+export const CHECKS_DESCRIPTION = 'Look up when each check runs and what it reports.';
+export const CHECKS_OPENING = `The [stage](${CLI_REFERENCE.routes.stage}) sets when a check runs. The [level](${CLI_REFERENCE.routes.levels}) column shows the minimum level. Run \`gspot explain <check>\` to see why a check runs or skips your project.\n`;
+export const CHECK_FIX_MESSAGE = '`gspot check --fix <file>` can apply fixes for this check.';
 export const CHECK_NEEDS_LABELS = {
     build: 'a build',
     dependencies: 'the installed npm dependencies',
@@ -19,8 +19,8 @@ export const CHECK_RUN_LABELS = {
     files: '',
     history: '',
 } as const;
-export const REFUSED_FORM_LABEL = 'Refused; use `gspot ignore`';
-export const REFUSED_SUPPRESSION_MESSAGE = '\n\nA suppression comment is refused; use `gspot ignore`.';
+export const REFUSED_FORM_LABEL = 'Use `gspot ignore` for this tool.';
+export const REFUSED_SUPPRESSION_MESSAGE = '\n\nUse `gspot ignore` for this check. gspot rejects suppression comments.';
 export const SUPPRESSIONS_CHECK = 'gspot/suppressions';
 export const SUPPRESSION_FORMS_HEADING = 'Suppression forms';
 export const TURN_OFF_HEADING = 'Turn it off';
@@ -70,14 +70,11 @@ export const ERROR_DESCRIPTIONS = {
 
 // command pages
 export const COMMANDS_DESCRIPTION = 'Find the options, examples, and exit codes for each command.';
-export const COMMANDS_OPENING = `gspot reads the \`gspot.toml\` at the top of the Git repository, so you can run it from any folder. Start each command the way [your repository installs gspot](${CLI_REFERENCE.routes.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
+export const COMMANDS_OPENING = `Run commands from any folder in the Git repository. gspot reads \`gspot.toml\` at the root. Use the [command prefix for your installation](${CLI_REFERENCE.routes.install}#add-gspot), such as \`bun x --no-install gspot\` or \`mise exec -- gspot\`.\n\n`;
 export const DEFINITION_HEADING = 'What it is';
 export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string]> = [
-    [
-        '`NO_COLOR`',
-        'Any nonempty value turns color off, and replaces the progress line of a check run with a line for each check that runs long.',
-    ],
-    ['`TERM`', 'When `dumb`, replaces the progress line of a check run with a line for each check that runs long.'],
+    ['`NO_COLOR`', 'A nonempty value disables color and prints a separate progress line for each slow check.'],
+    ['`TERM`', 'Set to `dumb` for a separate progress line for each slow check.'],
     [
         '`XDG_CACHE_HOME`, `LOCALAPPDATA`',
         'The cache folder, as an absolute path. gspot ignores any other `XDG_CACHE_HOME`.',
@@ -111,15 +108,26 @@ export const CONFIGURATION_GROUPS = Object.entries(CLI_REFERENCE.groups).map(([g
     title,
     configurations: CLI_REFERENCE.configurations.filter((configuration) => configuration.group === group),
 }));
+// Some menu labels need a singular noun before "configuration".
+export const CONFIGURATION_SUBJECTS = new Map([
+    ['agents', 'Agent rule'],
+    ['bash', 'Shell script'],
+    ['commits', 'Commit message'],
+    ['dependencies', 'Dependency'],
+    ['docs', 'Documentation'],
+    ['format', 'Formatting'],
+    ['licenses', 'License'],
+    ['postgres', 'PostgreSQL'],
+    ['secrets', 'Secret scanning'],
+    ['translations', 'Translation'],
+]);
 export const CONFIGURATIONS_DESCRIPTION = 'Find the checks, tools, and settings for each configuration.';
 export const ALL_FILES_LABEL = 'All files in the scope';
-export const ALWAYS_SELECTED_MESSAGE = 'Always.';
+export const ALWAYS_SELECTED_MESSAGE = 'gspot selects this configuration in every project.';
 export const CONDITION_SEPARATOR = ', or ';
 export const CONFIGURATIONS_OPENING =
-    'gspot selects configurations from the files of each scope. `gspot add <name>` and ' +
-    '`gspot remove <name>` change the selection, and `gspot list` shows it.\n';
-// The guide and the site page of a stack carry its name too, so the title of a configuration page says what it is.
-export const CONFIGURATION_TITLE_LABEL = 'configuration';
+    'gspot detects configurations from the files in each scope. Run `gspot list` to see the current selection. ' +
+    'Use `gspot add <name>` or `gspot remove <name>` to change it.\n';
 export const CONFIG_FILES_HEADING = 'Files gspot writes';
 export const DEFAULTS_HEADING = 'Defaults set for other configurations';
 export const IGNORED_PATHS_HEADING = 'Paths that must stay out of Git';
@@ -128,7 +136,7 @@ export const LOCAL_FILES_MESSAGE = '`repository/local-files` reports a tracked f
 export const RULES_OFF_HEADING = 'Lint rules turned off';
 export const RULE_FILES_HEADING = 'Rules for coding agents';
 export const RULE_FILE_HEADING = 'Rule file';
-export const SELECTED_HEADING = 'Selected when';
+export const SELECTED_HEADING = 'How gspot selects it';
 export const SELF_INSTALL_LABEL = ', install it yourself';
 export const SETS_HEADING = 'What it sets';
 export const SETTINGS_HEADING = 'Settings';
@@ -174,77 +182,77 @@ export default [
 } as const;
 export const RULE_TOPICS = {
     accessibility: {
-        label: 'Accessibility',
+        label: 'accessibility',
         description: 'Check labels, embedded content, and table headings in markup.',
     },
     assertions: {
-        label: 'Assertions in tests',
+        label: 'assertions in tests',
         description: 'Find assertions that cannot fail or that check the wrong value.',
     },
     aws: { label: 'AWS CDK', description: 'Review access, network and storage settings in AWS resource definitions.' },
     collections: {
-        label: 'Collections',
+        label: 'collections',
         description: 'Find overwritten entries, empty collections and mistakes when reading arrays or maps.',
     },
     comments: {
-        label: 'Comments',
+        label: 'comments',
         description: 'Find commented-out code, misplaced documentation and comments that interrupt imports.',
     },
     'control-flow': {
-        label: 'Control flow',
+        label: 'control flow',
         description: 'Check switch cases, conditions and branches that make a function hard to follow.',
     },
     cryptography: {
-        label: 'Cryptography',
+        label: 'cryptography',
         description: 'Find code that uses unsafe defaults when handling sensitive values.',
     },
     functions: {
-        label: 'Functions',
+        label: 'functions',
         description:
             'Check function inputs and return values. See when to split a function that changes behavior based on an argument.',
     },
     layout: {
-        label: 'Code layout',
+        label: 'code layout',
         description: 'Keep calls, conditions and their arguments together so readers can follow the statement.',
     },
     logic: {
-        label: 'Logic',
+        label: 'logic',
         description: 'Find bitwise operators in conditions and comparisons that can give the wrong result.',
     },
     networks: {
-        label: 'Networks',
+        label: 'networks',
         description: 'Check network requests for unsafe connection settings and unprotected data.',
     },
     promises: {
-        label: 'Promises',
+        label: 'promises',
         description: 'Check how asynchronous code starts work, awaits results and handles errors.',
     },
     react: { label: 'React', description: 'Check React component state, props and rendering.' },
     regex: {
-        label: 'Regular expressions',
+        label: 'regular expressions',
         description: 'Find ambiguous regular expression anchors and patterns that are hard to review.',
     },
     security: {
-        label: 'Security',
+        label: 'security',
         description: 'Check template rendering, escaping and other uses of untrusted input.',
     },
-    servers: { label: 'Servers', description: 'Check request limits, origin policies and error responses.' },
+    servers: { label: 'servers', description: 'Check request limits, origin policies and error responses.' },
     structure: {
-        label: 'Code structure',
+        label: 'code structure',
         description: 'Check imports across folder boundaries and find modules that only forward other imports.',
     },
-    testing: { label: 'Tests', description: 'Find tests that can finish without running their assertions.' },
-    types: { label: 'Types', description: 'Find redundant optional types and intersections that add no constraints.' },
+    testing: { label: 'tests', description: 'Find tests that can finish without running their assertions.' },
+    types: { label: 'types', description: 'Find redundant optional types and intersections that add no constraints.' },
     utilities: {
-        label: 'Utility libraries',
+        label: 'utility libraries',
         description: 'Check utility imports and changes to objects that a shallow copy still shares.',
     },
-    variables: { label: 'Variables', description: 'Find shadowed names and assignments whose value is lost.' },
+    variables: { label: 'variables', description: 'Find shadowed names and assignments whose value is lost.' },
     vue: {
         label: 'Vue',
         description: 'Find class components and mixins to migrate to the Vue Composition API.',
     },
-    web: { label: 'Web', description: 'Check resource integrity and the settings used to sanitize HTML.' },
+    web: { label: 'web security', description: 'Check resource integrity and the settings used to sanitize HTML.' },
 } as const;
 export const TYPE_INFORMATION_MESSAGE = ' This rule needs TypeScript type information.';
 
@@ -257,23 +265,20 @@ export const TABLE_HEADING_LEVEL = 2;
 export const COMMAND_JSON_FIELDS = new Set(['exitCode', 'notes', 'version']);
 
 // levels
-const LEVEL_ADVICE = {
-    basic: 'an existing codebase',
-    all: 'a new repository or one that coding agents write',
-} as const;
 export const LEVEL_ROWS = [
     {
         level: 'basic',
-        description: `${CLI_REFERENCE.levelSummaries.basic} Choose it for ${LEVEL_ADVICE.basic} or a first try, where a wrong finding on correct code costs the most.`,
+        description: CLI_REFERENCE.levelSummaries.basic,
         tools: 'None',
     },
     {
         level: 'all',
-        description: `${CLI_REFERENCE.levelSummaries.all} Choose it for ${LEVEL_ADVICE.all}, where the code can follow the strict style rules from the start.`,
+        description: CLI_REFERENCE.levelSummaries.all,
         tools: CLI_REFERENCE.allLevelTools.join(', '),
     },
 ];
-export const LEVEL_SUGGESTION = `\`basic\` for ${LEVEL_ADVICE.basic}, and \`all\` for ${LEVEL_ADVICE.all}`;
+export const LEVEL_SUGGESTION =
+    '`basic` for existing projects and `all` for projects with stricter style and structure rules';
 
 // reference markdown
 export const LITERAL_CONSTRUCTS = ['htmlFlow', 'htmlText', 'autolink', 'attention', 'characterReference'];
@@ -304,7 +309,7 @@ export const SENTENCE_END = /[.\n]$/u;
 // settings pages
 export const SETTINGS_DESCRIPTION = 'Find a setting, its default, and where you can change it.';
 export const ANGLE_BRACKETS = /[<>]/gu;
-export const BANNED_NAME_MESSAGE = `See [Accept a banned name](${CLI_REFERENCE.routes.changeSettings}#accept-a-banned-name) for an exact-name exception.\n\n`;
+export const BANNED_NAME_MESSAGE = `See [Allow a specific name](${CLI_REFERENCE.routes.changeSettings}#allow-a-specific-name) for an exact-name exception.\n\n`;
 export const CATEGORY_PLACEHOLDER = '<category>';
 export const LANGUAGE_PLACEHOLDER = '<language>';
 export const LISTED_VALUES_LIMIT = 12;

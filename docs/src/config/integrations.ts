@@ -38,13 +38,13 @@ export const integrationPageSchema = z.object({
 export const FIRST_SENTENCE = /^.*?\.(?=\s|$)/u;
 export const INTEGRATION_SECTIONS = {
     hero: {
-        guide: '{name} setup guide',
-        reference: '{name} configuration reference',
+        guide: '{name} guide',
+        reference: '{name} reference',
         installMenu: 'hero-install-menu',
     },
     setup: {
-        title: 'Setup and checks',
-        text: 'gspot looks for {detects}. This example shows the settings and checks for one project.',
+        title: 'Project settings',
+        text: 'gspot looks for {detects}. These settings enable the checks shown here.',
         file: 'gspot.toml',
         fileLabel: 'gspot.toml for {name}',
         copyLabel: 'Copy gspot.toml',
@@ -52,7 +52,7 @@ export const INTEGRATION_SECTIONS = {
         levelLabel: 'all',
     },
     timeline: {
-        text: 'In this example, the `{hook}` hook stops the {stage}. {fix} Then retry the {stage}.',
+        text: 'The `{hook}` hook blocks this {stage}. {fix} Then try again.',
         label: 'Example of a failed {stage} and a successful retry',
         blockedTime: '09:14:02',
         passedTime: '09:21:37',
@@ -61,8 +61,8 @@ export const INTEGRATION_SECTIONS = {
         ruleLabel: 'rule',
         commitLabel: 'commit',
         stages: {
-            commit: { title: 'A failed commit', hook: 'pre-commit' },
-            push: { title: 'A failed push', hook: 'pre-push' },
+            commit: { title: 'Fix a blocked commit', hook: 'pre-commit' },
+            push: { title: 'Fix a blocked push', hook: 'pre-push' },
         },
     },
     examples: {
@@ -85,14 +85,14 @@ export const INTEGRATION_SECTIONS = {
         },
     },
     rules: {
-        title: 'Agent instructions',
-        text: 'Open `.gspot/rules/{file}` to read the instructions for your agent. `AGENTS.md` tells the agent when to use them.',
+        title: 'Agent rules',
+        text: '`AGENTS.md` tells your agent when to read `.gspot/rules/{file}`.',
         copyLabel: 'Copy {file}',
         fileLabel: 'The first lines of {file}',
     },
     settings: {
-        title: 'Settings',
-        text: 'Run `gspot set <setting> <value>` to change a setting. Explain a weaker value with `--reason`.',
+        title: 'Change a setting',
+        text: 'Run `gspot set <setting> <value>` to change a setting. Use `--reason` to explain a change that weakens a check.',
         more: 'See all {name} settings',
     },
     level: {
@@ -104,7 +104,7 @@ export const INTEGRATION_SECTIONS = {
     },
     tools: {
         title: 'Tools and versions',
-        text: '`gspot install` installs each tool at the version shown. Unpinned tools come from your project or your machine.',
+        text: 'Run `gspot install` to get the versions listed here. You supply any tool without a pinned version.',
         unpinned: 'not pinned',
         more: 'See all {name} tools',
     },
@@ -112,15 +112,15 @@ export const INTEGRATION_SECTIONS = {
         title: 'Next steps',
         quickstart: {
             title: 'Quickstart',
-            text: 'Add gspot, run `gspot init`, and commit the setup.',
+            text: 'Preview changes on a copy before installing gspot.',
             link: 'Quickstart',
         },
         docs: {
-            text: 'Learn which project files gspot reads and how to change the settings.',
+            text: 'Find the files gspot reads and the settings you can change.',
         },
         checks: {
-            title: 'Checks reference',
-            text: 'Find when each check runs and what it reports.',
+            title: 'Checks',
+            text: 'Look up when each check runs and what it reports.',
             link: 'Checks reference',
         },
     },

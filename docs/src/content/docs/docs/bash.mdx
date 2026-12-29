@@ -1,12 +1,12 @@
 ---
-title: Check shell scripts
-description: "Find mistakes in shell scripts, remove temporary files on exit and check Zsh syntax."
+title: Shell scripts
+description: "Check Bash and Zsh syntax, command arguments, and cleanup after a script exits."
 configurations: [bash]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-ShellCheck finds shell mistakes. shfmt formats scripts.
+gspot runs ShellCheck and shfmt on Bash scripts. For Zsh, it runs `zsh -n`.
 
 ## Remove a temporary file
 

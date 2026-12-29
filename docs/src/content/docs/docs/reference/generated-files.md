@@ -1,6 +1,6 @@
 ---
-title: Generated files and caches
-description: "See what to commit, which tools stay in the clone and how to clear caches without losing settings."
+title: Generated files
+description: "Identify files to commit, files to regenerate, and caches you can remove."
 ---
 
 Commit the generated settings and hooks. Keep local tool installs out of Git.
@@ -31,7 +31,7 @@ Review `git status --short` and `git diff` after setup or an upgrade. Commit the
 | Manifests and lockfiles in `.gspot/`                    | Tool packages and pinned versions                                                      |
 | `eslint.config.mjs`, `ruff.toml` and similar files      | Load the config in `.gspot/` for tools and editors                                     |
 | `.editorconfig` and `.prettierignore`                   | Editor settings and files that Prettier skips                                          |
-| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml` | The generated [CI workflow](/docs/ci/#let-gspot-write-the-workflow), if enabled        |
+| `.github/workflows/gspot.yml` or `.gitlab/ci/gspot.yml` | The generated [CI workflow](/docs/ci/#generate-a-workflow), if enabled                 |
 | `AGENTS.md` and `.gitattributes`                        | Managed blocks between gspot markers                                                   |
 | Shared files such as `bunfig.toml`                      | Individual settings such as `install.security.scanner`                                 |
 

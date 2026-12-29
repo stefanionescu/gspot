@@ -73,15 +73,25 @@ function revealLink(pane: HTMLElement, link: HTMLAnchorElement): void {
     else if (row.bottom > bounds.bottom - padding) pane.scrollTop += row.bottom - bounds.bottom + padding;
 }
 
+// Browsers can stop short of the exact anchor. Use the heading's height to allow for rounding and font changes.
+function isAtAnchor(target: HTMLElement, offset: number, remaining: number): boolean {
+    const { top, bottom, height } = target.getBoundingClientRect();
+    if (bottom <= offset) return false;
+    return remaining <= 1 || top <= offset + height;
+}
+
 function findActiveHeading(
     headings: ContentsHeading[],
-    header: HTMLElement,
-    summary: HTMLElement,
+    preferred: ContentsHeading | undefined,
 ): ContentsHeading | undefined {
-    const range = Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight);
-    const top = Math.min(range, Math.max(0, globalThis.scrollY));
-    if (range > 1 && range - top <= 1) return headings.at(-1);
-    const offset = Math.max(header.getBoundingClientRect().bottom, summary.getBoundingClientRect().bottom);
+    const root = document.documentElement;
+    const range = root.scrollHeight - root.clientHeight;
+    if (range <= 1) return preferred ?? headings[0];
+    // Match the browser's anchor position, including the gap below the sticky header.
+    const offset = Number(getComputedStyle(root).scrollPaddingBlockStart.replace(/px$/u, '')) || 0;
+    const remaining = range - globalThis.scrollY;
+    if (preferred && isAtAnchor(preferred.target, offset, remaining)) return preferred;
+    if (remaining <= 1) return headings.at(-1);
     return headings.findLast(({ target }) => target.getBoundingClientRect().top <= offset + 1) ?? headings[0];
 }
 
@@ -131,7 +141,7 @@ class PageContents extends HTMLElement {
         let selected: ContentsHeading | undefined;
         const refresh = (): void => {
             this.#frame = 0;
-            const next = preferred ?? findActiveHeading(headings, header, summary);
+            const next = findActiveHeading(headings, preferred);
             if (next === undefined || next === selected) return;
             selected?.columnLink.removeAttribute('aria-current');
             selected?.menuLink.removeAttribute('aria-current');

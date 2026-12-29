@@ -1,9 +1,9 @@
 ---
-title: Add a custom check
-description: "Select files, parse a command's output and add a fixer for a project-specific check."
+title: Custom checks
+description: "Run a project command on selected files and include its findings in the gspot report."
 ---
 
-Run a project command and show its errors in the gspot report.
+Define a `[[command_check]]` in `gspot.toml` when your project needs a check that gspot does not provide.
 
 ## Find old file names
 

@@ -101,8 +101,8 @@ export const FIX_STREAM = {
 // record mocks
 export const IGNORE_FILE = {
     name: 'gspot.toml',
-    label: 'Two ignores in gspot.toml, each with a reason',
-    copyLabel: 'Copy the ignores',
+    label: 'Two exceptions in gspot.toml and their reasons',
+    copyLabel: 'Copy the exceptions',
     markedKeys: ['reason'],
     code: `[[ignore]]
 check = "javascript/eslint"

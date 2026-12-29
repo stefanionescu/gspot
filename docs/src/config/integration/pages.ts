@@ -7,8 +7,8 @@ import type { integrationPageSchema } from '#docs/config/integrations.ts';
 // timelines.ts.
 export const INTEGRATION_PAGES = {
     typescript: {
-        title: 'Check TypeScript code',
-        lead: 'ESLint checks the code. TypeScript checks types. Knip reports unused exports.',
+        title: 'TypeScript checks',
+        lead: 'Catch type errors, lint staged files with ESLint, and find unused exports with Knip.',
         detects: 'TypeScript files or `tsconfig.json`',
         featuredConfigurations: ['typescript'],
         settings: {
@@ -25,8 +25,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     javascript: {
-        title: 'Check JavaScript code',
-        lead: 'ESLint checks JavaScript. Knip finds unused files and exports.',
+        title: 'JavaScript checks',
+        lead: 'Lint files with ESLint, format them with Prettier, and find unused files and exports.',
         detects: 'JavaScript files or `package.json`',
         featuredConfigurations: ['javascript'],
         settings: { configurations: ['javascript'], tables: { format: { indent_width: 2 } } },
@@ -47,8 +47,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     python: {
-        title: 'Check Python code',
-        lead: 'Ruff lints and formats Python. basedpyright checks types. deptry compares imports with declared dependencies.',
+        title: 'Python checks',
+        lead: 'Lint and format code with Ruff, check types with basedpyright, and find missing dependencies with deptry.',
         detects: 'Python files or `pyproject.toml`',
         featuredConfigurations: ['python', 'pytest'],
         packageManager: 'mise',
@@ -66,8 +66,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     swift: {
-        title: 'Check Swift code',
-        lead: 'SwiftLint checks the code. SwiftFormat formats it. Periphery looks for unused declarations.',
+        title: 'Swift checks',
+        lead: 'Run SwiftLint and SwiftFormat before a commit and find unused declarations with Periphery.',
         detects: 'Swift files or `Package.swift`',
         featuredConfigurations: ['swift', 'xcode'],
         packageManager: 'mise',
@@ -82,8 +82,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     postgres: {
-        title: 'Check PostgreSQL migrations',
-        lead: 'Find calls to missing functions, check grants and catch risky changes before a migration runs.',
+        title: 'PostgreSQL checks',
+        lead: 'Review migration order, privileges, and row security before applying schema changes.',
         detects: 'a PostgreSQL dependency such as `pg`',
         featuredConfigurations: ['postgres', 'sql'],
         settings: {
@@ -102,8 +102,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     supabase: {
-        title: 'Check Supabase projects',
-        lead: 'Check Auth hook permissions, storage policies and token verification for Edge Functions.',
+        title: 'Supabase checks',
+        lead: 'Review Auth hook permissions, Storage policies, and token verification for Edge Functions.',
         detects: '`supabase/config.toml`',
         featuredConfigurations: ['supabase'],
         settings: {
@@ -123,8 +123,8 @@ export const INTEGRATION_PAGES = {
         docs: 'reference',
     },
     nextjs: {
-        title: 'Check Next.js projects',
-        lead: 'ESLint checks pages and components. Next.js generates route types before TypeScript checks the app.',
+        title: 'Next.js checks',
+        lead: 'Generate route types, check components, and catch build settings that hide errors.',
         detects: '`next` in your dependencies',
         featuredConfigurations: ['nextjs'],
         settings: {
@@ -141,8 +141,8 @@ export const INTEGRATION_PAGES = {
         ],
     },
     react: {
-        title: 'Check React projects',
-        lead: 'Check hook calls, component code, and accessibility. gspot also checks that React and React DOM versions match.',
+        title: 'React checks',
+        lead: 'Catch invalid hook calls, missing list keys, and mismatched React and React DOM versions.',
         detects: 'React in your dependencies',
         featuredConfigurations: ['react', 'react-dom'],
         settings: {
@@ -152,32 +152,32 @@ export const INTEGRATION_PAGES = {
         checks: ['javascript/eslint', 'format/prettier', 'react-dom/react-versions', 'typescript/tsc', 'vitest/tests'],
     },
     astro: {
-        title: 'Check Astro projects',
-        lead: 'ESLint checks component markup and accessibility. `astro check` reports type errors before you push.',
+        title: 'Astro checks',
+        lead: 'Lint component markup with ESLint and run `astro check` for type errors before you push.',
         detects: '`.astro` files or an Astro dependency',
         featuredConfigurations: ['astro'],
         settings: { configurations: ['typescript', 'astro', 'css'], tables: { format: { indent_width: 2 } } },
         checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'astro/astro-check', 'typescript/tsc'],
     },
     svelte: {
-        title: 'Check Svelte projects',
-        lead: 'ESLint checks Svelte components. `svelte-check` reports compiler, accessibility, and type errors.',
+        title: 'Svelte checks',
+        lead: 'Lint components with ESLint and catch compiler, accessibility, and type errors with `svelte-check`.',
         detects: '`.svelte` files or a Svelte dependency',
         featuredConfigurations: ['svelte'],
         settings: { configurations: ['typescript', 'svelte', 'css'], tables: { format: { indent_width: 2 } } },
         checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'svelte/svelte-check', 'javascript/knip'],
     },
     vue: {
-        title: 'Check Vue projects',
-        lead: 'ESLint checks Vue templates and accessibility. `vue-tsc` checks component types before you push.',
+        title: 'Vue checks',
+        lead: 'Lint templates with ESLint and check component types with `vue-tsc` before you push.',
         detects: '`.vue` files or a Vue dependency',
         featuredConfigurations: ['vue'],
         settings: { configurations: ['typescript', 'vue', 'css'], tables: { format: { indent_width: 2 } } },
         checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'vue/vue-tsc', 'javascript/knip'],
     },
     django: {
-        title: 'Check Django projects',
-        lead: 'Semgrep flags request data in redirects and file paths. Ruff and basedpyright check the Python code.',
+        title: 'Django checks',
+        lead: 'Find unsafe redirects and file paths with Semgrep. Run Ruff and basedpyright on the Python code.',
         detects: 'Django in your dependencies',
         featuredConfigurations: ['django'],
         packageManager: 'mise',
@@ -188,8 +188,8 @@ export const INTEGRATION_PAGES = {
         checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
     },
     fastapi: {
-        title: 'Check FastAPI projects',
-        lead: 'Ruff checks FastAPI routes. Semgrep flags debug mode and responses that expose exception text.',
+        title: 'FastAPI checks',
+        lead: 'Find missing route parameters, debug settings, and error responses that expose exception text.',
         detects: 'FastAPI in your dependencies',
         featuredConfigurations: ['fastapi'],
         packageManager: 'mise',
@@ -197,8 +197,8 @@ export const INTEGRATION_PAGES = {
         checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
     },
     docker: {
-        title: 'Check Dockerfiles and Compose files',
-        lead: 'Check Dockerfiles for build errors and Compose services for settings such as privileged access.',
+        title: 'Docker checks',
+        lead: 'Lint Dockerfiles and review Compose settings such as privileged access and socket mounts.',
         detects: 'Dockerfiles and Compose files',
         featuredConfigurations: ['docker'],
         settings: { configurations: ['docker'] },
@@ -213,8 +213,8 @@ export const INTEGRATION_PAGES = {
         docs: 'reference',
     },
     'github-actions': {
-        title: 'Check GitHub Actions workflows',
-        lead: 'Check workflow syntax, action versions, and token permissions before you commit.',
+        title: 'GitHub Actions checks',
+        lead: 'Catch workflow syntax errors and review action versions and token permissions before you commit.',
         detects: 'workflows in `.github/workflows/`',
         featuredConfigurations: ['github-actions'],
         settings: { configurations: ['github-actions'] },

@@ -1,14 +1,14 @@
 ---
-title: Check FastAPI routes
-description: "Match FastAPI route parameters to function arguments and keep debug output out of responses."
+title: FastAPI routes
+description: "Find missing path parameters and responses that expose debug details."
 configurations: [fastapi]
 ---
 
 Ruff checks route declarations. Semgrep checks settings and responses.
 
-## Match the path
+## Path parameters
 
-The route declares `item_id`, but the function takes no argument. `python/ruff` reports `FAST003`.
+The route declares `item_id`, but the function has no matching parameter. `python/ruff` reports `FAST003`.
 
 ```python title="app/main.py"
 from fastapi import FastAPI

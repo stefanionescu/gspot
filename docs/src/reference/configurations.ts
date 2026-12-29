@@ -3,7 +3,6 @@ import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { CliReference } from '#docs/types/reference.ts';
 import { formatCheckSection } from '#docs/reference/checks.ts';
 import { formatSettingLink } from '#docs/reference/settings.ts';
-import { SITE_TITLE, TITLE_DELIMITER } from '#docs/config/site.ts';
 import type { ReferencePage, ConfigurationGuide } from '#docs/types/pages.ts';
 import { formatTable, formatSection, buildReferencePage, formatConfigurationLink } from '#docs/reference/markdown.ts';
 
@@ -26,10 +25,10 @@ import {
     CONFIG_FILES_HEADING,
     CONFIGURATION_GROUPS,
     IGNORED_PATHS_HEADING,
+    CONFIGURATION_SUBJECTS,
     CONFIGURATIONS_OPENING,
     TOOLS_VERSIONS_HEADING,
     ALWAYS_SELECTED_MESSAGE,
-    CONFIGURATION_TITLE_LABEL,
     CONFIGURATIONS_DESCRIPTION,
 } from '#docs/config/reference.ts';
 
@@ -61,13 +60,17 @@ function formatSelection(configuration: CliReference['configurations'][number]):
     if (configuration.always_selected) return ALWAYS_SELECTED_MESSAGE;
     const { conditions, exclusions, requiredBy } = configuration.selection;
     const unless = exclusions.length === 0 ? '' : `, ${exclusions.join(', ')}`;
-    const selected = conditions.length === 0 ? '' : `A scope has ${conditions.join(CONDITION_SEPARATOR)}${unless}.`;
+    const selected =
+        conditions.length === 0
+            ? ''
+            : `gspot selects this configuration when a scope has ${conditions.join(CONDITION_SEPARATOR)}${unless}.`;
     const owners = new Intl.ListFormat('en', { type: 'disjunction' }).format(
         requiredBy.map((name) => formatConfigurationLink(name)),
     );
     return (
-        [selected, owners === '' ? '' : `Also when ${owners} requires it.`].filter(Boolean).join(' ') ||
-        `You run \`gspot add ${configuration.name}\`.`
+        [selected, owners === '' ? '' : `gspot also selects it when required by ${owners}.`]
+            .filter(Boolean)
+            .join(' ') || `Run \`gspot add ${configuration.name}\` to enable it.`
     );
 }
 
@@ -111,7 +114,7 @@ function formatConfigurationGuide(name: string, guides: Map<string, Configuratio
     const guide = guides.get(name);
     if (guide === undefined) return '';
     const { slug, title } = guide;
-    return `Read [${title}](/${slug}/).`;
+    return `See the [${title} guide](/${slug}/).`;
 }
 
 function buildConfigurationPage(
@@ -164,14 +167,8 @@ function buildConfigurationPage(
         .filter(Boolean)
         .join(' ');
     const body = opening + sections.map(([title, content]) => formatSection(title, content)).join('');
-    const page = buildReferencePage(configuration.name, configuration.description, body);
-    page.data.head = [
-        {
-            tag: 'title',
-            content: `${configuration.name} ${CONFIGURATION_TITLE_LABEL} ${TITLE_DELIMITER} ${SITE_TITLE}`,
-        },
-    ];
-    return page;
+    const subject = CONFIGURATION_SUBJECTS.get(configuration.name) ?? configuration.title;
+    return buildReferencePage(`${subject} configuration`, configuration.description, body);
 }
 
 export function buildConfigurationPages(guides: Map<string, ConfigurationGuide>): Map<string, ReferencePage> {

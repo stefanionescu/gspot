@@ -1,6 +1,6 @@
 ---
-title: Configure lint rules
-description: "Inspect a rule, change its options and check the effect on one file."
+title: Lint rules
+description: "Look up a rule, change its options, and check the result on one file."
 ---
 
 Set rule options in `gspot.toml`. The level decides which rules run.
@@ -46,7 +46,7 @@ If the rule needs a different level or a plugin, check the error from `gspot set
 Changing options that gspot supplies can trigger `gspot/weakenings`.
 [Review the change](/docs/gspot-toml/#changes-that-need-a-reason) before pushing.
 
-## Settings that set rule options
+## Options shared by several rules
 
 Some rules read settings outside the rule table. Change the setting that owns the option.
 

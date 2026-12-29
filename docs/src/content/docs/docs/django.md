@@ -1,6 +1,6 @@
 ---
 title: Django views
-description: "Use a named Django view for a redirect and find the Semgrep rule that checks the target."
+description: "Check how views use request data in redirects, HTML responses, and file paths."
 configurations: [django]
 ---
 

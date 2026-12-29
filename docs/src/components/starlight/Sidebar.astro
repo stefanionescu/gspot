@@ -1,22 +1,13 @@
 ---
 import { findSidebarPlace } from '#docs/sidebar.ts';
-import type { SidebarEntry } from '#docs/types/pages.ts';
+import { SIDEBAR_LOGOS } from '#docs/config/site.ts';
+import StackLogo from '#docs/components/StackLogo.astro';
 import Search from '@astrojs/starlight/components/Search.astro';
-import TreeList from '#docs/components/starlight/TreeList.astro';
 import MenuFooter from '#docs/components/starlight/MenuFooter.astro';
 import { HEADER_LABELS, CHANGELOG_URL } from '#docs/config/frame.ts';
 
 const { sidebar } = Astro.locals.starlightRoute;
 const place = findSidebarPlace(sidebar, Astro.url.pathname);
-// The changelog is a site page, so Starlight leaves it out of the pages that the docs step through.
-const changelog: SidebarEntry = {
-    type: 'link',
-    label: HEADER_LABELS.changelog,
-    href: CHANGELOG_URL,
-    isCurrent: false,
-    badge: undefined,
-    attrs: {},
-};
 ---
 
 <div class="docs-sidebar">
@@ -25,34 +16,53 @@ const changelog: SidebarEntry = {
     </div>
     <div class="docs-tree" data-sidebar-tree>
         {
-            sidebar.map((section) => (
-                <div class="docs-tree-section">
-                    {section.type === 'group' && <p class="docs-tree-title">{section.label}</p>}
-                    <TreeList
-                        entries={section.type === 'group' ? section.entries : [section]}
-                        depth={0}
-                        place={place}
-                    />
-                </div>
-            ))
+            sidebar.map((section) =>
+                section.type === 'group' && (
+                    <div>
+                        <p class="docs-tree-title">{section.label}</p>
+                        <ul class="side-list">
+                            {section.entries.map((entry) => {
+                                if (entry.type !== 'link') return null;
+                                const logo = SIDEBAR_LOGOS[entry.href];
+                                const current = entry.href === place?.href ? place.state : undefined;
+                                return (
+                                    <li>
+                                        <a class="side-link" href={entry.href} aria-current={current}>
+                                            {logo !== undefined && <StackLogo name={logo} size={15} />}
+                                            {entry.label}
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                ),
+            )
         }
-        <TreeList entries={[changelog]} depth={0} place={place} />
+        <a class="side-link" href={CHANGELOG_URL}>{HEADER_LABELS.changelog}</a>
     </div>
     <MenuFooter />
 </div>
 
 <script>
-    // The tree scrolls on its own, so a page low in it would open out of view. The tree then starts at the top of a row,
-    // so no row shows cut in half under the search field.
+    // The drawer scrolls on small screens. On wider screens only the list scrolls between the search field and footer.
     const tree = document.querySelector<HTMLElement>('[data-sidebar-tree]');
-    const link = tree === null ? null : tree.querySelector<HTMLElement>('[aria-current]');
-    if (tree !== null && link !== null && link.getBoundingClientRect().bottom > tree.getBoundingClientRect().bottom) {
-        link.scrollIntoView({ block: 'center' });
-        const start = tree.getBoundingClientRect().top + Number(getComputedStyle(tree).paddingBlockStart.replace('px', ''));
-        const row = [...tree.querySelectorAll<HTMLElement>('.side-link, .docs-tree-title')].find(
-            (item) => item.checkVisibility() && item.getBoundingClientRect().top >= start,
-        );
-        if (row !== undefined) tree.scrollTop += row.getBoundingClientRect().top - start;
+    const pane = tree?.closest<HTMLElement>('.sidebar-pane');
+    const link = tree?.querySelector<HTMLElement>('[aria-current]');
+    if (tree && pane && link) {
+        const observer = new ResizeObserver(() => {
+            const container = pane.matches(':popover-open') ? pane : tree;
+            const { top, bottom } = container.getBoundingClientRect();
+            const row = link.getBoundingClientRect();
+            const style = getComputedStyle(tree);
+            const start = top + Number(style.paddingBlockStart.replace('px', ''));
+            const end = bottom - Number(style.paddingBlockEnd.replace('px', ''));
+            if (row.top >= start && row.bottom <= end) return;
+            const heading = link.closest('ul')?.previousElementSibling;
+            const section = heading?.getBoundingClientRect().top ?? row.top;
+            container.scrollTop += Math.max(section - start, row.bottom - end);
+        });
+        observer.observe(tree);
     }
 </script>
 
@@ -78,14 +88,49 @@ const changelog: SidebarEntry = {
         line-height: 26px;
     }
 
+    .side-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .side-link {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-block-size: 34px;
+        padding: 6px 12px;
+        border-radius: var(--radius-control);
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-small);
+        line-height: 22px;
+        text-decoration: none;
+        transition: color var(--duration-hover) ease;
+    }
+
+    .side-link:hover {
+        color: var(--color-text);
+    }
+
+    .side-link[aria-current] {
+        background: var(--color-fill-strong);
+        color: var(--color-text);
+        font-weight: 600;
+    }
+
+    @media (width < 64rem) {
+        .side-link {
+            min-block-size: var(--target-size);
+        }
+    }
+
     @media (width >= 50rem) {
         .docs-sidebar {
             block-size: 100%;
             min-block-size: 0;
         }
 
-        /* The tree scrolls between the search field and the theme switch, and fades out at both ends. The top fade
-        covers the gap under the search field, so the first row shows in full until the tree scrolls. */
+        /* The top fade covers the gap under the search field, so the first row shows in full. */
         .docs-tree {
             flex: 1;
             align-content: start;

@@ -1,14 +1,12 @@
 ---
-title: Set up your editor
-description: "Find the config files your editor can load and verify that saved files pass the same checks."
+title: Editor setup
+description: "Use the same lint and format settings in your editor and Git hooks."
 ---
-
-Point your editor at the tool settings that gspot generates.
 
 Run `gspot install` in the clone. It installs the plugins that the generated configs load.
 Run `gspot doctor` to check that the tools are ready.
 
-## How editors find the generated config files
+## Config files editors read
 
 Open the project root in your editor. These files load the settings under `.gspot/`.
 

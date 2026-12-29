@@ -1,12 +1,12 @@
 ---
-title: Check SQL and PostgreSQL migrations
-description: "Check SQL formatting, PostgreSQL migrations, Supabase Auth hooks, and SQL tests before you commit."
+title: SQL and PostgreSQL
+description: "Format SQL and check PostgreSQL migrations, Supabase Auth hooks, and SQL tests."
 configurations: [sql, postgres]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-Choose the SQL dialect before you run SQLFluff.
+The SQL configuration runs SQLFluff. The PostgreSQL configuration adds checks for migrations and function bodies.
 
 ## Dialect
 
@@ -217,7 +217,7 @@ lists the checks for grants, policies, constraint names, and statement layout.
 
 ## Replace SQLFluff settings
 
-During `gspot init`, review the changes to `.sqlfluff` and `.sqlfluffignore` before you accept them.
+Run `gspot scan` and review the proposed changes to `.sqlfluff` and `.sqlfluffignore` before you run `gspot init`.
 A separate SQLFluff section in `pyproject.toml`, `setup.cfg` or `tox.ini` triggers
 `gspot/conflicting-configs`. Move the settings you need into `gspot.toml` and remove the old section.
 See [Exceptions](/docs/ignore/) to allow a specific finding.

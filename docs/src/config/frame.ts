@@ -27,11 +27,11 @@ export const INSTALL_LABELS = {
 
 // features
 export const FEATURES = [
-    { name: 'Hooks', line: 'Check staged files and pushed commits', href: '/hooks/', icon: 'hook' },
-    { name: 'Agent rules', line: 'Give your agent project rules', href: '/agents/', icon: 'bot' },
+    { name: 'Git hooks', line: 'Check staged files, messages, and outgoing commits', href: '/hooks/', icon: 'hook' },
+    { name: 'Agent rules', line: 'Share project rules through AGENTS.md', href: '/agents/', icon: 'bot' },
     {
         name: 'Checks',
-        line: 'See what gspot checks and fixes',
+        line: 'Choose checks and apply fixes',
         href: '/checks/',
         icon: 'layers',
     },
@@ -52,9 +52,9 @@ export const FOOTER_COLUMNS = [
         title: 'Docs',
         links: [
             { label: 'Quickstart', href: CLI_REFERENCE.routes.quickstart },
-            { label: 'Change settings', href: CLI_REFERENCE.routes.changeSettings },
-            { label: 'Checks reference', href: CLI_REFERENCE.routes.checks },
-            { label: 'Setup prompt', href: CLI_REFERENCE.routes.setupPrompt },
+            { label: 'Project settings', href: CLI_REFERENCE.routes.changeSettings },
+            { label: 'Checks', href: CLI_REFERENCE.routes.checks },
+            { label: 'Agent setup', href: CLI_REFERENCE.routes.setupPrompt },
         ],
     },
     {
@@ -127,7 +127,6 @@ export const TOML_LINE_WIDTH = 56;
 
 // not found
 export const NOT_FOUND = {
-    pageTitle: 'Page not found · gspot',
     title: 'Page not found',
     lead: 'Check the address or look up the topic in the docs.',
     docs: 'Open docs',
@@ -138,5 +137,5 @@ export const NOT_FOUND = {
 export const SKIP_LINK_LABEL = 'Skip to content';
 
 // setup prompt
-export const SETUP_PROMPT = `Fetch and follow the instructions at ${CLI_REFERENCE.urls.setup} to set up gspot in this repository.`;
-export const SETUP_PROMPT_LABELS = { idle: 'Setup prompt', copied: 'Prompt copied' } as const;
+export const SETUP_PROMPT = `Follow ${CLI_REFERENCE.urls.setup} to set up gspot. Show me the scan and ask for approval before changing files.`;
+export const SETUP_PROMPT_LABELS = { idle: 'Copy agent prompt', copied: 'Prompt copied' } as const;

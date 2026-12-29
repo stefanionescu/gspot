@@ -27,16 +27,18 @@ function readMarkdown(text: string, links: Set<string>): number {
 
 async function auditMarkdown(page: Page, route: string, links: Set<string>): Promise<PageFailure[]> {
     const destination = `${route}index.md`;
-    const alternate = await page.locator('link[rel="alternate"][type="text/markdown"]').getAttribute('href');
+    const alternates = await page
+        .locator('link[rel="alternate"][type="text/markdown"]')
+        .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')));
     const response = await page.request.get(new URL(destination, page.url()).href);
     const headings = response.ok() ? readMarkdown(await response.text(), links) : 0;
-    if (headings === 1 && alternate === destination) return [];
+    if (headings === 1 && alternates.length === 1 && alternates[0] === destination) return [];
     return [
         {
             rule: 'markdown',
             selector: 'link[rel="alternate"]',
             text: destination,
-            measure: `Link ${alternate ?? 'missing'}, status ${response.status()}, ${headings} titles.`,
+            measure: `Link ${alternates.join(', ') || 'missing'}, status ${response.status()}, ${headings} titles.`,
         },
     ];
 }
@@ -130,7 +132,7 @@ export async function checkContent(page: Page, route: string, index: PageIndex):
         ['description', data.description, data.description[0]],
     ] as const;
     const required: Record<string, boolean> = {
-        title: data.title !== '',
+        'Page name | gspot': /^[^|\u{B7}]+ \| gspot$/u.test(data.title),
         headings: data.headings === 1,
         ids: ids.size === data.ids.length,
     };

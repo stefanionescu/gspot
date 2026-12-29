@@ -1,6 +1,6 @@
 ---
-title: Configure a monorepo
-description: "Set shared defaults at the root, override them in one package and check which scope owns a file."
+title: Monorepos
+description: "Share settings across packages and give individual folders their own checks."
 ---
 
 Give a folder its own tools or settings with a scope.

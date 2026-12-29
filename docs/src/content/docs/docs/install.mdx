@@ -1,6 +1,6 @@
 ---
-title: Install gspot
-description: "Install the tools for an existing project, add gspot to a new one or remove it from a clone."
+title: Installation
+description: "Install gspot and its tools, set up a fresh clone, or remove gspot from a project."
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -8,10 +8,8 @@ import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import InlineText from '#docs/components/InlineText.astro';
 import { MISE_HOST_LIST, RELEASE_AGE_EXCLUSIONS } from '#docs/config/setup.ts';
 
-In a fresh clone, install the project dependencies and run `gspot install`.
-
-[Set up a clone](#set-up-a-clone) if the project has `gspot.toml`. For a new setup,
-[add gspot](#add-gspot) after you check the requirements.
+If the project has `gspot.toml`, [set up your clone](#set-up-a-clone).
+For a new project, [follow the Quickstart](/docs/quickstart/).
 
 ## What you need
 
@@ -100,7 +98,7 @@ If a firewall blocks downloads, allow the hosts for the tools you use.
 - `github.com` for the tree-sitter grammars and Vale packages
 - `pypi.org` and `files.pythonhosted.org` for Python packages
 
-## If your package manager refuses a new gspot release
+## Minimum release age
 
 Check the minimum release age in your project. Wait until the package meets that age.
 If your project allows an exception, limit it to the gspot packages.

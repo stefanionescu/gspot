@@ -1,16 +1,14 @@
 ---
 title: Copy settings
-description: "Preview another project's settings, apply them once and review the values that stay local."
+description: "Use another project's `gspot.toml` as a starting point without copying its local paths and commands."
 ---
 
-Pass another project's `gspot.toml` to `gspot init --from`.
+## Preview the settings
 
-Use a local copy you trust. Preview it first. If the report matches what you want,
-[commit the configs that setup replaces](/docs/migrate/) and run init with the same file.
+From the Git root, pass the path to a local `gspot.toml` you trust. This example uses a sibling project named `api`.
 
 ```shell
 gspot scan --from ../api/gspot.toml
-gspot init --from ../api/gspot.toml
 ```
 
 gspot combines the listed configurations with the ones it detects in your project.
@@ -21,12 +19,23 @@ The copy includes shared settings such as limits and their reasons, naming, cove
 An exception for a whole check or rule can carry over. Review it before setup.
 The project's formatter settings can override the template. Check the formatting section of the report.
 
-Read `left out of <file>` to see what stayed behind.
+## Review excluded settings
+
+The report lists omitted settings under `left out of <file>`.
 
 - Paths, scopes, import rules, local plugins and exceptions for specific files belong to the source project.
 - Command checks and settings that run code stay local. Set up CI separately.
 - When no selected configuration reads a setting or exception, gspot lists it with that reason.
   Add the configuration you need, then set the value in the new project.
+
+## Apply the settings
+
+[Commit the configs that setup replaces](/docs/migrate/). The next command deletes those files without
+asking again. Use the same file and options that you previewed.
+
+```shell
+gspot init --from ../api/gspot.toml
+```
 
 The copy happens once. Later edits to the source file leave your project unchanged.
 A configuration without matching files can still supply agent rules. Its file checks report `skipped (no-files)`.

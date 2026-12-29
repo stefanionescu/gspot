@@ -1,6 +1,6 @@
 ---
-title: Check NestJS services
-description: "Set the NestJS compiler options and register a service in its module."
+title: NestJS services
+description: "Check compiler options, provider registration, and controller code."
 configurations: [nestjs]
 ---
 

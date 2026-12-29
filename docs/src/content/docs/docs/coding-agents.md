@@ -1,14 +1,15 @@
 ---
-title: Give agents project rules
-description: "Keep your own instructions alongside the rules that gspot writes for coding agents."
+title: Agent rules
+description: "Keep your project instructions alongside the rules gspot selects for your code."
 ---
 
-Read `AGENTS.md` to find the rules for a task.
+To have an agent install gspot, use the [Quickstart prompts](/docs/quickstart/#agent-setup).
+For the full list of guides in Markdown, open [llms.txt](/llms.txt).
 
-## The `AGENTS.md` block
+## How gspot selects rules
 
-`gspot install` lists the applicable rules between two markers. Each entry says when to open a file.
-For example, a TypeScript project can have this entry.
+`gspot install` updates the list between two markers in `AGENTS.md`. Each entry specifies when to
+read a rule file. For example, a TypeScript project can include this entry.
 
 ```markdown
 <!-- >>> gspot managed >>> -->
@@ -33,7 +34,7 @@ When you change the order status, update the transition table in `docs/orders.md
 
 Run `gspot install` and review the changes to `AGENTS.md` with `git diff`. Your instructions stay in place when the list changes.
 
-## Agents that read `AGENTS.md`
+## Agent support
 
 [Codex](https://developers.openai.com/codex/guides/agents-md),
 [Cursor](https://cursor.com/docs/context/rules), and
@@ -47,7 +48,7 @@ add this line to import the same instructions.
 @AGENTS.md
 ```
 
-## Leave out some rules
+## Exclude specific rules
 
 `rule_files.exclude` replaces the full list of paths to leave out. gspot removes those files and their entries.
 Keep any earlier exclusions you still need.
@@ -58,14 +59,10 @@ gspot set rule_files.exclude .gspot/rules/PLANNING.md .gspot/rules/TASKS.md
 
 Use `gspot unset rule_files.exclude` to restore the default selection.
 
-## Turn rules off
+## Disable agent rules
 
 Run `gspot set rule_files.enabled false`. gspot removes the rule files and the managed block.
 If the block was the whole file, it removes `AGENTS.md` too. Use `gspot unset rule_files.enabled` to restore the rules.
 
 Excluding rules or turning them off [needs a reason](/docs/gspot-toml/#changes-that-need-a-reason).
 Review `gspot check --only gspot/weakenings` before pushing.
-
-## Documentation for coding agents
-
-[setup.md](/setup.md) separates a scan from setup. [llms.txt](/llms.txt) links to the Markdown copy of each guide.

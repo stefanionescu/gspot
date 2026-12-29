@@ -1,11 +1,9 @@
 ---
-title: Compare gspot with other tools
-description: "Compare who installs the tools, where the rules live and how to run the checks in Git and CI."
+title: Tool comparison
+description: "Compare how gspot, hook managers, and linting tools install and run checks."
 ---
 
-Start with the tools that already run in your project.
-
-Compare who installs each linter, where you keep its rules, and how your Git hooks and CI jobs run it.
+If your project already runs linters, first decide which tool will manage their versions, settings, and hooks.
 
 | Tool                                                                                                                 | Installation and settings                                                                                                                                       | Git hooks and CI                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

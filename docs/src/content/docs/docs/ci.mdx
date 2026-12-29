@@ -1,17 +1,15 @@
 ---
-title: Run checks in CI
-description: "Run checks on changed files, run complete test suites and fix differences in generated files."
+title: Continuous integration
+description: "Run gspot in an existing pipeline or generate a workflow for GitHub Actions or GitLab CI."
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { CI_BASE_ROWS } from '#docs/config/reference.ts';
 
-Choose an existing pipeline or let gspot generate a workflow.
-
 - [Keep your pipeline](#run-gspot-in-your-pipeline) if it already installs dependencies or starts services,
   needs private packages or uses custom runners.
-- [Generate a workflow](#let-gspot-write-the-workflow) to run gspot on GitHub or GitLab.
+- [Generate a workflow](#generate-a-workflow) to run gspot on GitHub or GitLab.
 
 ## Run gspot in your pipeline
 
@@ -27,9 +25,9 @@ for tool release lookups.
     ))}
 </Tabs>
 
-Yarn Classic uses <code>{CLI_REFERENCE.yarnClassicInstall}</code>. Replace
+Yarn Classic uses <code>{CLI_REFERENCE.yarnClassicInstall}</code>.
 
-<code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code> with the test check IDs for your project.
+Replace <code>{CLI_REFERENCE.ci.exampleTestChecks.join(',')}</code> with the test check IDs for your project.
 With no test runner, remove `--skip` and the final test command.
 
 Set <code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> to the revision to compare against.
@@ -54,7 +52,7 @@ Set <code>{`$${CLI_REFERENCE.ci.baseVariable}`}</code> to the revision to compar
     </tbody>
 </table>
 
-### Files to copy
+### Workflow examples
 
 The jobs below use `mise.toml` to select Node.js and the package manager. Pin both there.
 Use this workflow on GitHub.
@@ -79,14 +77,14 @@ For GitLab, add the following job to `.gitlab-ci.yml`.
     ))}
 </Tabs>
 
-### More about your pipeline
+### Dependencies and exit codes
 
 - Run `gspot check` under `mise exec --` if a command check reads variables from the mise `[env]` table.
 - Build workspace packages first when TypeScript imports their generated types.
 - Cache downloads by gspot version, tool pins, and lockfiles. Keep credentials out of the cache.
 - Fail the job on a nonzero exit. Code 1 means findings remain. Code 2 means a command or check did not finish.
 
-## Let gspot write the workflow
+## Generate a workflow
 
 ### Turn CI on
 
@@ -190,7 +188,7 @@ gspot set ci.setup_command -- bun install --frozen-lockfile
 
 gspot passes each argument literally. Use a project script if you need pipes, shell variables, or multiple commands.
 
-### A check that needs a running service
+### Checks that need a service
 
 For example, `supabase/stale-types` needs a running Supabase database. Without it, the check reports `missing`.
 

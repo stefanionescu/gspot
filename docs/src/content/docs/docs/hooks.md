@@ -1,9 +1,7 @@
 ---
 title: Git hooks
-description: "See which changes each Git hook checks and reproduce a failure without committing or pushing."
+description: "Run the checks for a commit, a commit message, or a push without completing the Git operation."
 ---
-
-Git runs different checks when you commit, write a message, and push.
 
 `gspot init` enables the hooks. In a new clone, run `gspot install`.
 Review [what the hooks can run](/docs/concepts/#trust) before using them on unfamiliar code.
@@ -15,7 +13,7 @@ Review [what the hooks can run](/docs/concepts/#trust) before using them on unfa
 | `pre-push`   | The remote and old and new revisions for each pushed reference | `gspot check --only push --base origin/main` to preview changes since `origin/main` |
 
 A failed check stops the commit or push. A staged change can cause findings in other files.
-[Clean up the first findings](/docs/quickstart/#clean-up-the-first-findings) explains how to handle those errors.
+[Fix the first findings](/docs/quickstart/#fix-the-first-findings) before you try again.
 
 The push hook checks the latest commit of each branch you push. At level `all`,
 `commits/commitlint-pushed` also checks the intervening messages. [Test checks](/docs/testing/#what-starts-the-tests)

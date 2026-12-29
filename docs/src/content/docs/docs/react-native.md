@@ -1,10 +1,10 @@
 ---
-title: Check React Native apps
-description: "Replace a long ScrollView with a FlatList and read window dimensions inside a component."
+title: React Native apps
+description: "Render long lists efficiently and update the layout when the window size changes."
 configurations: [react-native]
 ---
 
-Check component code and list rendering with ESLint.
+ESLint flags calls to `map` directly inside `ScrollView` and calls to `Dimensions.get` at module load.
 
 ## Render a list
 

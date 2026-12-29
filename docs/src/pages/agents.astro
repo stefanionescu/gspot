@@ -1,5 +1,4 @@
 ---
-import { SITE_TITLE } from '#docs/config/site.ts';
 import Layout from '#docs/components/frame/Layout.astro';
 import Split from '#docs/components/sections/Split.astro';
 import Runbook from '#docs/components/mocks/Runbook.astro';
@@ -16,7 +15,7 @@ const { art, heading, lead, docs, sections, columns } = FEATURE_PAGES.agents;
 const [prompt, rules, session] = sections;
 ---
 
-<Layout title={`${heading} · ${SITE_TITLE}`} description={lead}>
+<Layout title={heading} description={lead}>
     <div class="feature">
         <PageHero art={art} title={heading} lead={lead} action={docs}>
             <SetupPromptButton slot="actions" />

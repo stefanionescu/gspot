@@ -1,32 +1,27 @@
 ---
-title: What gspot does
-description: "See which tools gspot runs for your project and how to try them on a copy."
+title: Overview
+description: "gspot runs linters, formatters, and tests through Git hooks and continuous integration."
 ---
 
 import Integrations from '#docs/components/Integrations.astro';
 import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
 
-gspot runs checks on your code and writes instructions for your coding agent.
+Choose checks in [`gspot.toml`](/docs/gspot-toml/). gspot installs the tools, writes their configs, and
+lists the [rules for coding agents](/docs/coding-agents/) in `AGENTS.md`.
 
-## Try it on a copy
+## Start here
 
-Run a [scan](/docs/quickstart/#try-gspot-on-a-copy) to see the first findings, the tools you need, and the files that
-setup replaces. You can review the report before changing your project.
-
-## Set it up
-
-- [Follow the Quickstart](/docs/quickstart/#set-up-gspot) to install the tools and turn on Git hooks.
-- [Give setup to a coding agent](/docs/setup-prompt/) to review the report together and let the agent commit the setup.
-- [Move existing linter settings](/docs/migrate/) into `gspot.toml`.
-- If the project already has `gspot.toml`, [set up your clone](/docs/install/#set-up-a-clone).
+- **New project.** Follow the [Quickstart](/docs/quickstart/) to preview the checks on a copy before setup.
+- **Existing setup.** If the project has `gspot.toml`, [install the tools and hooks](/docs/install/#set-up-a-clone).
+- **Existing linters.** [Review the settings gspot can import](/docs/migrate/) and the files it replaces.
 
 ## Run checks
 
-Git hooks check your changes before a commit or push. You can also [run checks yourself](/docs/run-checks/)
-or [run them in CI](/docs/ci/). The [check reference](/docs/reference/checks/) lists what each check reports.
+[Git hooks](/docs/hooks/) check staged files before a commit and run project checks before a push.
+You can also [run a check yourself](/docs/run-checks/) or [add gspot to CI](/docs/ci/).
 
 ## Integrations
 
 <Integrations groups={INTEGRATION_GROUPS} />
 
-[See all configurations](/docs/reference/configurations/).
+[Browse all configurations](/docs/reference/configurations/).

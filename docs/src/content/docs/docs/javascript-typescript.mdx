@@ -1,15 +1,14 @@
 ---
 title: JavaScript and TypeScript
-description: "Choose browser or Node.js globals, set import extensions and check types in JavaScript and TypeScript projects."
+description: "Choose browser or Node.js globals, set import extensions, and find type errors and unused exports."
 configurations: [javascript, typescript]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-ESLint checks the code. TypeScript checks types. Knip finds unused code.
-
-Before you commit, `javascript/eslint` checks the changed files. To look up a finding, run
-`gspot explain javascript/eslint <rule>` from the repository root. Replace `<rule>` with the name in the report.
+`javascript/eslint` checks changed files before a commit. The TypeScript compiler and Knip run before a push.
+To look up a lint finding, run `gspot explain javascript/eslint <rule>` at the Git root.
+Replace `<rule>` with the name in the report.
 
 ## JavaScript runtimes
 

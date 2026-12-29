@@ -1,12 +1,12 @@
 ---
-title: Check Next.js apps
-description: "Run Next.js type generation, keep build errors visible and check server imports."
+title: Next.js apps
+description: "Check route types, build settings, and server code that can reach the browser."
 configurations: [nextjs]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-Generate route types before checking the app with TypeScript.
+In a Next.js project, `nextjs/tsc` replaces `typescript/tsc`.
 
 ## Check a fresh clone
 
@@ -20,7 +20,7 @@ gspot check --only nextjs/tsc
 This gives the compiler the route types and `next-env.d.ts` that a fresh clone lacks.
 If type generation fails, fix the error it prints before running the command again.
 
-The check replaces `typescript/tsc` in a Next.js project. The generated workflow also runs `next typegen` after
+The generated workflow also runs `next typegen` after
 [it installs the dependencies](/docs/ci/#install-your-dependencies).
 
 <ChecksTable />
@@ -30,7 +30,7 @@ The check replaces `typescript/tsc` in a Next.js project. The generated workflow
 `javascript/eslint` flags `ignoreBuildErrors: true` and `ignoreDuringBuilds: true` in `next.config.*`.
 Remove the option so the build reports errors. Fix the first error before working through the rest.
 
-## Keep server code on the server
+## Server and client code
 
 The `env` field in `next.config.*` puts values in the client bundle. Read secrets on the server.
 In a `server/` folder or a `*.server.*` file, import `server-only` or declare `"use server"`.

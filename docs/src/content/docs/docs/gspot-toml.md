@@ -1,9 +1,9 @@
 ---
-title: Change settings
-description: "Inspect a value, change it in gspot.toml, undo a change and find out when to reinstall tools."
+title: Project settings
+description: "Read and change values in `gspot.toml`, undo changes, and add configurations."
 ---
 
-Run `gspot list settings` to see the settings that apply to your project.
+Run these commands from the Git root. gspot reads `gspot.toml` there.
 
 ## See the current settings
 
@@ -69,7 +69,7 @@ gspot remove vitest --reason "The project now uses Jest."
 that no scope still needs and deletes them. Adding the configuration again starts with its defaults.
 Recover earlier values from Git. Configurations that apply to every project stay on.
 
-## When files of a new kind appear or go
+## New or unused configurations
 
 Run `gspot check --only gspot/detected-configurations`. If a new file or dependency needs a configuration,
 the finding names the `gspot add` command. Run it and then `gspot install`.
@@ -138,7 +138,7 @@ gspot install
 
 Keep each inline TOML table on one line. [Validate the file in your editor](/docs/editors/#validate-gspottoml).
 
-## Accept a banned name
+## Allow a specific name
 
 At level `all`, `naming/identifiers` flags words such as `helper` in variable names.
 Use [`naming.banned_words`](/docs/reference/gspot-toml/#naming.banned_words) to add words or

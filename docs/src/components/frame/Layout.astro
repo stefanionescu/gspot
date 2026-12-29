@@ -6,13 +6,13 @@ import Footer from '#docs/components/frame/Footer.astro';
 import Header from '#docs/components/frame/Header.astro';
 import { buildSocialImageUrl } from '#docs/social-image.ts';
 import { MARKDOWN_FILE, MARKDOWN_PAGE_STATUS } from '#docs/config/markdown-copies.ts';
-import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR } from '#docs/config/site.ts';
 import monoFont from '@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2?url';
 import sansFont from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR, TITLE_DELIMITER } from '#docs/config/site.ts';
 
 type Props = {
     /**
-    The text of the title element, which names the page.
+    The page name without the site name.
     */
     title: string;
     /**
@@ -20,7 +20,7 @@ type Props = {
     */
     description: string;
 };
-const { title } = Astro.props;
+const title = `${Astro.props.title} ${TITLE_DELIMITER} ${SITE_TITLE}`;
 const description = Astro.props.description.replaceAll('`', '');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);
