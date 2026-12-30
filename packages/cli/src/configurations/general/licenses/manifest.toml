@@ -5,13 +5,13 @@ title = "Licenses"
 [[check]]
 example = "A dependency with a license outside `licenses.allowed` reports a finding for that version. Replace it, or write a `[[licenses.allowed_package]]` record with its name, version, and the license in a reason."
 files = { filenames = ["bun.lock", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "requirements.txt"], kinds = ["source", "generated"] }
-help = "Replace the package, or write a [[licenses.allowed_package]] record by hand with its name, version, and a reason naming the license."
+help = "Replace the dependency or add a `[[licenses.allowed_package]]` record with the package name, version, and reason for the exception."
 large_files = true
 name = "allowed"
 needs = ["network"]
 runs = "scope"
 stage = "push"
-summary = "Uses OSV-Scanner to check each locked package against the allowed licenses and package exceptions."
+summary = "OSV-Scanner compares the license of each locked package with the allowed licenses and package exceptions."
 tool = "osv-scanner"
 when = { setting = "licenses.allowed" }
-why = "A license the project cannot accept arrives silently with a transitive dependency."
+why = "A transitive dependency can introduce a license the project does not accept."

@@ -106,7 +106,7 @@ function findLimitClause(node: unknown, word: string, { tokens, positions }: Sql
     return keyword?.text.toUpperCase() === word ? { keyword, index } : undefined;
 }
 
-// SQLFluff's Postgres grammar omits ROW[S] and requires LIMIT before OFFSET.
+// SQLFluff's PostgreSQL grammar omits ROW[S] and requires LIMIT before OFFSET.
 function markOffsetSyntax(
     { at, source, tokens }: SqlRegion,
     offset: LimitClause,

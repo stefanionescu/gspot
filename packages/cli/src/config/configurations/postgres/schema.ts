@@ -147,9 +147,9 @@ export const FOREIGN_KEY_INDEX_EXPLANATIONS = {
 export const AMBIGUOUS_ROUTINE_RULE = 'ambiguous-routine';
 // The schema of the built-in types. The grammar writes it before the SQL spellings of a type, such as `integer`.
 export const BUILT_IN_SCHEMA = 'pg_catalog';
-// Postgres names the privilege to call a function EXECUTE.
+// PostgreSQL names the privilege to call a function EXECUTE.
 export const CALL_PRIVILEGE = 'execute';
-// The name that Postgres gives an index column of a CASE whose ELSE names nothing.
+// The name that PostgreSQL gives an index column of a CASE whose ELSE names nothing.
 export const CASE_COLUMN_NAME = 'case';
 export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
     CONSTR_PRIMARY: 'pkey',
@@ -158,12 +158,12 @@ export const CONSTRAINT_SUFFIXES: Readonly<Record<string, string>> = {
     CONSTR_FOREIGN: 'fkey',
     CONSTR_CHECK: 'check',
 };
-// Postgres ends the name that it gives an unnamed index with this suffix.
+// PostgreSQL ends the name that it gives an unnamed index with this suffix.
 export const DEFAULT_INDEX_SUFFIX = 'idx';
 export const DISABLED_OPTION_VALUES: ReadonlySet<string> = new Set(['false', 'off', '0']);
-// The name that Postgres gives an index column of an expression that names no column, function, keyword, or type.
+// The name that PostgreSQL gives an index column of an expression that names no column, function, keyword, or type.
 export const EXPRESSION_COLUMN_NAME = 'expr';
-// The name that Postgres gives an index column of a keyword expression, by the node of the expression, or by the
+// The name that PostgreSQL gives an index column of a keyword expression, by the node of the expression, or by the
 // operation that the node holds when one node stands for several keywords.
 export const EXPRESSION_KEYWORDS: Readonly<Record<string, string>> = {
     AEXPR_NULLIF: 'nullif',
@@ -173,7 +173,7 @@ export const EXPRESSION_KEYWORDS: Readonly<Record<string, string>> = {
     IS_LEAST: 'least',
     RowExpr: 'row',
 };
-// Postgres reserves the role name public for PUBLIC.
+// PostgreSQL reserves the role name public for PUBLIC.
 export const PUBLIC_ROLE = 'public';
 // The name of each role that a keyword stands for, by the type that the parser gives it.
 export const KEYWORD_ROLES: Readonly<Record<string, string>> = {
@@ -184,7 +184,7 @@ export const KEYWORD_ROLES: Readonly<Record<string, string>> = {
 };
 // The replay keeps state only for keys: a primary or unique key indexes its columns, and a foreign key needs an index.
 export const KEY_CONSTRAINT_KINDS: ReadonlySet<string> = new Set(['CONSTR_FOREIGN', 'CONSTR_PRIMARY', 'CONSTR_UNIQUE']);
-// Postgres cuts a longer name to this many bytes.
+// PostgreSQL cuts a longer name to this many bytes.
 export const MAX_NAME_BYTES = 63;
 export const PUBLIC_SCHEMA = 'public';
 // The replay keeps state only for tables and views. A rename or a SET SCHEMA of one of them moves what the replay keeps
@@ -214,14 +214,14 @@ export const CONSTRAINT_NAME_RULE = 'constraint-name';
 export const INDEX_NAME_RULE = 'index-name';
 export const CONSTRAINT_NAME_EXPLANATIONS = {
     [CONSTRAINT_NAME_RULE]: {
-        description: `A constraint carries a name made of its table without the schema, what it covers, and the suffix of its kind: \`<table>_<subject>_<suffix>\`. The suffix is \`key\` for \`UNIQUE\`, \`excl\` for \`EXCLUDE\`, \`fkey\` for \`FOREIGN KEY\`, and \`check\` for \`CHECK\`. The name of a primary key is \`<table>_pkey\`. A key that \`USING INDEX\` adds without a name takes the name of its index. Postgres cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that Postgres keeps starts with \`<table>_\`, or for a primary key, equals \`<table>_pkey\` cut the same way.`,
-        why: 'Postgres names the broken constraint in the error of a write, and a migration drops a constraint by its name. A name built from the table, what it covers, and its kind tells a reader which rule a row broke.',
+        description: `A constraint carries a name made of its table without the schema, what it covers, and the suffix of its kind: \`<table>_<subject>_<suffix>\`. The suffix is \`key\` for \`UNIQUE\`, \`excl\` for \`EXCLUDE\`, \`fkey\` for \`FOREIGN KEY\`, and \`check\` for \`CHECK\`. The name of a primary key is \`<table>_pkey\`. A key that \`USING INDEX\` adds without a name takes the name of its index. PostgreSQL cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that PostgreSQL keeps starts with \`<table>_\`, or for a primary key, equals \`<table>_pkey\` cut the same way.`,
+        why: 'PostgreSQL names the broken constraint in the error of a write, and a migration drops a constraint by its name. A name built from the table, what it covers, and its kind tells a reader which rule a row broke.',
         fix: 'Name the constraint with `CONSTRAINT <name>` in the statement that creates it.',
         example:
             '`CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES app.customers (id)` in `CREATE TABLE app.orders` reports `constraint-name`. Name it `orders_customer_id_fkey`.',
     },
     [INDEX_NAME_RULE]: {
-        description: `An index carries a name made of its table without the schema, what it covers, and \`index\`: \`<table>_<subject>_index\`. A unique index ends in \`key\`, as a unique constraint does: \`<table>_<subject>_key\`. Postgres cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that Postgres keeps starts with \`<table>_\`.`,
+        description: `An index carries a name made of its table without the schema, what it covers, and \`index\`: \`<table>_<subject>_index\`. A unique index ends in \`key\`, as a unique constraint does: \`<table>_<subject>_key\`. PostgreSQL cuts a name to ${MAX_NAME_BYTES} bytes, and a longer name fits when the part that PostgreSQL keeps starts with \`<table>_\`.`,
         why: 'A migration drops or rebuilds an index by its name, and a query plan names each index it reads. A name built from the table and what it covers tells a reader which index a plan uses, and `key` marks an index that refuses duplicates.',
         fix: 'Name the index in the `CREATE INDEX` statement that creates it.',
         example:

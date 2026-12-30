@@ -37,10 +37,10 @@ selector = "ImportDeclaration[source.value='next/navigation'] > ImportSpecifier[
 
 [[check]]
 example = "When the base locale defines `welcome` and another lacks it, the check reports the missing key. Add the translation with the same placeholders."
-help = "Correct the message, or add the missing key to the locale."
+help = "Compare the affected locale with the base messages. Add missing keys, remove obsolete keys, and fix any reported JSON or ICU syntax errors."
 name = "messages"
 runs = "scope"
 stage = "push"
-summary = "Checks next-intl messages in `translations.messages_folder` for invalid JSON or ICU syntax, empty messages, and keys missing from or added to the base set."
+summary = "gspot checks next-intl messages in `translations.messages_folder` for invalid JSON or ICU syntax, empty messages, and keys that differ from the base set."
 when = { dependencies = ["next-intl"], setting = "translations.messages_folder" }
-why = "next-intl loads one locale at a time, so only a comparison with the base finds a missing key."
+why = "A key can work in one locale and be missing in another. Comparing each locale with the base set exposes those differences."

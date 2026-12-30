@@ -26,10 +26,10 @@ tool = "ansible-lint"
 command = ["ansible-lint", "-c", "{config_file:ansible-lint}", "--offline", "--nocolor", "-f", "pep8"]
 example = "A task with `ansible.builtin.command: systemctl restart nginx` reports `command-instead-of-module`. Use `ansible.builtin.systemd` with `name: nginx` and `state: restarted` instead."
 files = { extensions = [".yml", ".yaml", ".cfg", ".j2"] }
-help = "Change the task the way the rule says."
+help = "Find the task named by `ansible-lint`. Correct the module arguments or task structure described by the rule, then check the playbook again."
 name = "ansible-lint"
 needs = ["project-code"]
 runs = "scope"
 stage = "commit"
-summary = "Runs ansible-lint beside each ansible.cfg or at the scope root, with the moderate profile at level basic and the production profile at level all."
-why = "Playbooks run as root on production hosts, and a non-idempotent task changes them each time."
+summary = "`ansible-lint` runs beside each `ansible.cfg` or at the root of the scope. It uses the `moderate` profile for `basic` and the `production` profile for `all`."
+why = "A playbook can change production hosts with elevated permissions. A task that repeats a change on every run can damage an otherwise correct setup."

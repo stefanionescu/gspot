@@ -72,7 +72,7 @@ function isFunctionCalled(text: string, caller: CheckFunction, callee: CheckFunc
 
 /**
 List the check functions that the tables of a migration need: those that a table calls, and those that a required check
-function calls, because Postgres needs each of them before the table.
+function calls, because PostgreSQL needs each of them before the table.
 */
 function listRequiredFunctions(migration: Migration, functions: readonly CheckFunction[]): Set<CheckFunction> {
     const calls = listTableCalls(migration);

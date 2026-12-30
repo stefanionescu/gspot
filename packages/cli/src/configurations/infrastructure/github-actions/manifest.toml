@@ -30,33 +30,33 @@ command = ["actionlint", "-ignore", "is potentially untrusted", "-no-color", "{f
 example = "A workflow expression with the unknown context `${{ unknown.value }}` reports an error. Use a supported context and property there instead."
 exit_codes = [1]
 files = { paths = ["**/.github/workflows/*.{yml,yaml}"], kinds = ["source", "generated"] }
-help = "Fix the line actionlint names."
+help = "Correct the expression, input, or shell command on the line reported by `actionlint`."
 name = "actionlint"
 output = { format = "regex", pattern = "^(?<file>[^:]+):(?<line>\\d+):(?<column>\\d+): (?<message>.*?) \\[(?<rule>[a-z-]+)\\]$" }
 rules = ["GITHUB-ACTIONS.md"]
 stage = "commit"
-summary = "Checks every GitHub Actions workflow with actionlint: syntax, expressions, action inputs, and shell steps."
+summary = "`actionlint` checks workflow syntax, expressions, action inputs, and shell steps in GitHub Actions."
 tool = ["actionlint", "shellcheck"]
-why = "A workflow error surfaces on the first push after the change, in CI, where it costs a round trip."
+why = "A typo in an expression or an action input can prevent an entire workflow from running."
 
 [[check]]
 example = "A job with no `timeout-minutes` reports `job-timeout`. Add `timeout-minutes: 30` to the job."
 files = { paths = ["**/.github/workflows/*.{yml,yaml}"] }
-help = "Apply the fix that the message names."
+help = "Set a timeout and a specific runner version. Pass inputs to shell commands through environment variables and document any allowed failure."
 name = "workflow-shape"
 rules = ["GITHUB-ACTIONS.md", "SECURITY.md"]
 stage = "commit"
-summary = "Checks job timeouts, runner versions, shell commands, and the reasons for allowing failures."
-why = "A hung job or a moving runner image costs a day to find, and an expression in `run:` becomes shell code."
+summary = "gspot checks job timeouts, runner versions, shell commands, and the reasons for allowing a job or step to fail."
+why = "A job without a timeout can occupy a runner for hours. A changing runner image can alter the tools a job uses."
 
 [[check]]
 command = ["zizmor", "--offline", "--no-progress", "--format", "github", "--config", "{config_file:zizmor}", "{files}"]
 example = "A workflow that puts pull request text straight into a shell command reports `template-injection`. Pass the text through a step environment variable, and quote its expansion."
 exit_codes = [11, 12, 13, 14]
-help = "Apply the fix zizmor names."
+help = "Review the trigger and permissions that `zizmor` reports. Limit the token to the access the job needs and keep untrusted values out of shell source."
 name = "zizmor"
 output = { format = "regex", pattern = "^::(?:warning|error|notice) file=(?<file>[^,]+),line=(?<line>\\d+),title=(?<rule>[^:]+)::(?<message>.*)$" }
 rules = ["GITHUB-ACTIONS.md"]
 stage = "commit"
-summary = "Audits GitHub Actions workflows and composite actions with zizmor for template injection, excessive permissions, and dangerous triggers."
-why = "A workflow runs with the repository's credentials; an injectable expression can hand them to a stranger."
+summary = "`zizmor` checks GitHub Actions workflows and composite actions for template injection, excessive permissions, and dangerous triggers."
+why = "A workflow can have access to repository credentials. An untrusted value passed directly into a script can change the commands it runs."

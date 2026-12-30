@@ -43,67 +43,67 @@ tool = "purgecss"
 
 [[check]]
 example = "A build that imports a missing template fails the check. Fix the import, or restore that file."
-help = "Run the build command by hand and fix what it prints. Name the command under site.build_command."
+help = "Run the command in `site.build_command` locally. Fix the first build error and check that the command writes the expected output folder."
 name = "build"
 needs = ["build"]
 runs = "scope"
 stage = "push"
-summary = "Runs `site.build_command` and reports build errors or a missing output folder."
+summary = "gspot runs `site.build_command` and reports build errors or a missing output folder."
 why = "Other site checks read the built files, so a failed build hides their findings."
 
 [[check]]
 example = "A template that writes `<img src=\"logo.png\">` without alternative text reports a finding in the built HTML. Add `alt` text in the template, or `alt=\"\"` for a decorative image."
-help = "Fix the template or the content that writes the markup the rule names."
+help = "Find the template or content that produced the reported HTML. Correct the markup there and rebuild the page."
 name = "html-validate"
 needs = ["build"]
 rules = ["ACCESSIBILITY.md", "HTML.md", "SITE.md"]
 runs = "scope"
 stage = "push"
-summary = "Validates every built page with html-validate."
+summary = "`html-validate` checks the markup of each page in the built site."
 tool = "html-validate"
-why = "Templates can each be valid and still join into a page with two main elements or a missing label."
+why = "Two valid templates can produce invalid HTML when combined. For example, each template can add its own `main` element."
 
 [[check]]
 example = "A built `.unused-banner` selector that no page or script uses reports a finding. Delete the rule, or list a class that a script adds under `site.allowed_classes` with a reason."
-help = "Delete the rule, or list a name a script adds at run time under site.allowed_classes with a reason."
+help = "Remove unused selectors. If a script adds the class at runtime, list it in `site.allowed_classes` with a reason."
 name = "purgecss"
 needs = ["build"]
 rules = ["SITE.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds unused selectors from the scope's stylesheets in the built CSS."
+summary = "PurgeCSS finds selectors in the CSS output that the site does not use. The check covers stylesheets in the current scope."
 tool = "purgecss"
-why = "Visitors download an unused selector, and maintainers still read it."
+why = "Unused selectors increase the amount of CSS that visitors download."
 
 [[check]]
 example = "A link to `/missing/` reports a broken destination when that page does not exist. Point it at an existing page, or add the page."
-help = "Fix the link, or the page it points at."
+help = "Correct the link target or restore the missing page or heading."
 name = "lychee"
 needs = ["build"]
 rules = ["ACCESSIBILITY.md", "HTML.md", "SITE.md"]
 runs = "scope"
 stage = "push"
-summary = "Checks the links between built pages, stylesheets, and fragments without a server or network requests."
+summary = "Lychee checks local links between built pages, stylesheets, and page sections. It runs without a server or network access."
 tool = "lychee"
-why = "A visitor hits a broken internal link before the author notices it."
+why = "Links between source files can break when the build changes a page path or heading ID."
 
 [[check]]
 example = "A sitemap URL for `/removed/` with no built page reports a stale route. Remove it from the sitemap source, and rebuild."
-help = "Add the page to the sitemap, remove the dead URL, or leave a page out under site.allowed_unlisted_pages."
+help = "Add missing pages to the sitemap and remove stale URLs. List intentionally omitted pages in `site.allowed_unlisted_pages`."
 name = "sitemap"
 needs = ["build"]
 runs = "scope"
 stage = "push"
-summary = "Finds missing pages in the sitemap and sitemap entries without a built page."
-why = "Search engines find an unlisted page late, and get an error for a listed route with no page."
+summary = "gspot reports pages missing from the sitemap and sitemap entries with no matching page."
+why = "A missing page makes the sitemap incomplete. A stale entry sends search engines to a page that no longer exists."
 
 [[check]]
 example = "An image that no built page or stylesheet references reports an unused asset. Delete it from the source assets, and rebuild."
 files = { paths = ["**/*"], kinds = ["source", "binary"] }
-help = "Delete the file."
+help = "Check whether code builds the asset path at runtime. If the file is unused, remove it. Otherwise, correct the reference."
 name = "unused-assets"
 rules = ["SITE.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds files in asset folders that no page, stylesheet, or script references."
-why = "An asset that no page names still ships with every deploy."
+summary = "gspot finds files in asset folders that no page, stylesheet, or script references."
+why = "The build can still include unused images, fonts, and scripts in each deployment."

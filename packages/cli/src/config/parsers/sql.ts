@@ -48,7 +48,7 @@ export const CALL_NODES: Readonly<Record<string, 'function' | 'procedure'>> = {
 };
 export const DOLLAR_TAG_BLOCKER = /[\p{L}\p{N}_$]/u;
 export const IDENTIFIER_START = /[A-Za-z_]/u;
-// Outside strings and comments, a Postgres operator is a run of operator characters.
+// Outside strings and comments, a PostgreSQL operator is a run of operator characters.
 export const POSTGRES_WORD =
     /[A-Za-z_\u{80}-\u{10FFFF}][\w$\u{80}-\u{10FFFF}]*|\$\d+|\d[\d_]*|[+*/<>=~!@#%^&|\u{60}?-]+|\S/gu;
 export const SQL_QUOTE_FUNCTIONS = new Set(['quote_ident', 'quote_literal', 'quote_nullable']);

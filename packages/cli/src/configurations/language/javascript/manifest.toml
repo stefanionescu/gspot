@@ -327,9 +327,9 @@ needs = ["dependencies"]
 output = { children = ["messages"], format = "json", fields = { column = "column", file = "filePath", fixable = "fix", line = "line", message = "message", rule = "ruleId" } }
 rules = ["JAVASCRIPT.md", "TYPESCRIPT.md", "WORKING.md", "NAMING.md", "TESTING.md", "ERRORS.md", "COMMENTS.md"]
 stage = "commit"
-summary = "Runs ESLint on JavaScript, TypeScript, component files, and `package.json`."
+summary = "ESLint checks JavaScript, TypeScript, component files, and `package.json`."
 tool = ["eslint", "node"]
-why = "ESLint catches mistakes that the runtime accepts: unused code, unsafe patterns, and functions that only forward."
+why = "ESLint catches unused code and unsafe patterns that a JavaScript runtime can accept."
 
 [[check]]
 command = ["eslint", "--max-warnings", "0", "--no-warn-ignored", "--no-inline-config", "--config", "{config_file:import-cycles}", "--format", "json", "{files}"]
@@ -341,9 +341,9 @@ name = "import-cycles"
 output = { children = ["messages"], format = "json", fields = { column = "column", file = "filePath", fixable = "fix", line = "line", message = "message", rule = "ruleId" } }
 rules = ["JAVASCRIPT.md"]
 stage = "push"
-summary = "Reports import cycles between modules."
+summary = "gspot reports modules that import each other directly or through other modules."
 tool = ["eslint", "node"]
-why = "A cycle makes the start order of a module depend on which file loads first."
+why = "A cycle can leave an imported value uninitialized when another module first reads it."
 
 [[check]]
 example = "Passing a number to a JSDoc `string` parameter reports a type error. Pass a string, or fix the JSDoc."
@@ -353,7 +353,7 @@ name = "tsc"
 needs = ["dependencies"]
 runs = "scope"
 stage = "push"
-summary = "Type-checks plain JavaScript through its JSDoc comments."
+summary = "TypeScript checks the types in JavaScript files using their JSDoc comments."
 tool = "tsc"
 why = "JSDoc types let the compiler catch calls with missing arguments or incompatible types."
 
@@ -368,9 +368,9 @@ output = { format = "knip" }
 rules = ["WORKING.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds unused files, exports, and dependencies."
+summary = "Knip finds unused files, exports, and dependencies."
 when = { filenames = ["package.json"] }
-why = "Code that nothing uses still gets read, maintained, and shipped."
+why = "Unused exports complicate the public API. Unused dependencies add installation and maintenance work."
 
 [[check]]
 command = ["biome", "lint", "--config-path", "{config_file:biome}", "--reporter=rdjson", "--max-diagnostics=none", "--only=complexity/noExcessiveCognitiveComplexity", "{files}"]
@@ -385,5 +385,5 @@ name = "biome"
 output = { format = "json", list = "diagnostics", fields = { file = "location.path", line = "location.range.start.line", column = "location.range.start.column", rule = "code.value", message = "message" } }
 rules = ["SUPPRESSIONS.md", "WORKING.md"]
 stage = "commit"
-summary = "Checks the cognitive complexity of each function against `limits.javascript.max_cognitive_complexity` and `limits.typescript.max_cognitive_complexity`."
+summary = "Biome compares each function's cognitive complexity with `limits.javascript.max_cognitive_complexity` or `limits.typescript.max_cognitive_complexity`."
 why = "Nested control flow makes a function harder to follow and change."

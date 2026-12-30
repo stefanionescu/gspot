@@ -58,14 +58,14 @@ tool. See [migration history](https://supabase.com/docs/guides/local-development
 - Validate user-controlled key segments and limit their length before use.
 - Do not embed secrets, provider tokens, raw user text, or private identifiers in object keys.
 
-## Edge functions
+## Function deployment
 
 - Each deployable function lives under `functions/<function-name>/` in the CLI functions root, with a
-  `[functions.<name>]` table whose `entrypoint` path starts from the folder of `config.toml`. Shared code lives in
+  `[functions.<name>]` table. Resolve `entrypoint` relative to the folder containing `config.toml`. Keep shared code in
   `functions/_shared/`, which Supabase never deploys.
-- Name a function folder in kebab-case for its callable operation, not its technology: `submit-order`, never
-  `SubmitOrder` or `provider_handler`. The folder, the `config.toml` table, and the deployed name match.
-- Edge Functions run on Deno; read `DENO.md` beside this file too.
+- Name the function after its operation in kebab-case, such as `submit-order`. Use that name for the folder,
+  the `config.toml` table, and the deployed function.
+- Edge Functions run on Deno. Read `DENO.md` beside this file.
 - Keep `verify_jwt = true` for user-authenticated functions. Set it to `false` only when the function exposes nothing
   but public, harmless behavior, verifies a provider webhook signature, checks a service secret, or takes a Vault secret
   from cron.

@@ -43,9 +43,9 @@ function findBodyNode(statement: SqlStatement): SqlNodeFields['String'] | undefi
 
 /**
 Map the body node of each function and DO block to its text without its line comments and its layout. A run of the
-white space that Postgres reads between tokens drops out where it touches `(`, `)`, or `,`, and every other run reads as
+white space that PostgreSQL reads between tokens drops out where it touches `(`, `)`, or `,`, and every other run reads as
 one space. Each string, quoted name, and dollar quote of the body keeps its text. So does any other white space
-character, such as U+00A0, which Postgres reads as part of a name. A change to one of them, two tokens that merge into
+character, such as U+00A0, which PostgreSQL reads as part of a name. A change to one of them, two tokens that merge into
 one, a token that splits in two, or a comma that moves past a token then changes the body. A `--` inside a string of the
 body starts no comment.
 */
@@ -89,8 +89,8 @@ function serializeStatements(statements: readonly SqlStatement[], compare: Rewri
     };
     return statements.flatMap(({ kind, fields }) => {
         if (kind === 'CreateFunctionStmt') {
-            // Postgres applies SET and RESET in the order written, and reads the other options in any order. A lone
-            // SECURITY INVOKER equals no SECURITY, and Postgres refuses a second SECURITY. The options stand apart from
+            // PostgreSQL applies SET and RESET in the order written, and reads the other options in any order. A lone
+            // SECURITY INVOKER equals no SECURITY, and PostgreSQL refuses a second SECURITY. The options stand apart from
             // the other fields, whose order then stays the same when a fix writes the first option of a function.
             const options = listNodeFields(fields.options, 'DefElem');
             const securities = options.filter(({ defname }) => defname === 'security');

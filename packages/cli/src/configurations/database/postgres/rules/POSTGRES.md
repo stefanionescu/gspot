@@ -1,6 +1,6 @@
-# Postgres
+# PostgreSQL
 
-Read this rule when you change Postgres migrations, policies, functions, grants, or database tests.
+Read this rule when you change PostgreSQL migrations, policies, functions, grants, or database tests.
 
 Use the roles and schemas the application declares.
 
@@ -60,7 +60,7 @@ Use the roles and schemas the application declares.
 - Use `USING (true)` or `WITH CHECK (true)` only for a public or service-only table. Explain each open clause
   in its own comment.
 - A privileged service role still needs explicit table grants, never a bypass for precise ones.
-- A view that clients can read sets `security_invoker = true` on Postgres 15 and later to apply the RLS of its tables.
+- A view that clients can read sets `security_invoker = true` on PostgreSQL 15 and later to apply the RLS of its tables.
   Otherwise, revoke access to it or keep it in a private schema.
 
 ## Functions and grants
@@ -97,7 +97,7 @@ Use the roles and schemas the application declares.
 - A procedure takes no volatility, and a procedure that commits or rolls back takes no `SET` clause.
 - A SQL function that the planner inlines takes no `SET` clause of any setting; qualify every name in it instead.
 - A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs no `SET search_path`, because
-  Postgres resolves its names when it creates the function.
+  PostgreSQL resolves its names when it creates the function.
 - Revoke `EXECUTE` from `PUBLIC` on every function, then grant it to the roles that call it.
 
 ## Migration layout

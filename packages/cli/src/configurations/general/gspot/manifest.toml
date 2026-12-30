@@ -13,60 +13,60 @@ system = true
 version_command = ["--version"]
 
 [[check]]
-example = "A `.commitlintrc.json` while gspot runs commitlint reports a conflicting config file. Delete it, and write the rule you need in `gspot.toml`, such as `commits.types`. A script `eslint .` in `package.json` reports a lint command. Replace it with `gspot check`."
-help = "Delete the file or the line that the message names, or replace the line with `gspot check`. gspot writes the settings of this tool; move a rule you need into gspot.toml."
+example = "If gspot runs commitlint, a separate `.commitlintrc.json` can conflict. Move settings such as `commits.types` into `gspot.toml` before removing that file. Replace a duplicate `eslint .` script with `gspot check`."
+help = "Move any settings you still need into `gspot.toml` before removing the old configuration file. Remove duplicate lint commands or replace them with `gspot check`."
 name = "conflicting-configs"
 rules = ["GENERATED.md"]
 runs = "once"
 stage = "commit"
-summary = "Finds old tool configs that gspot replaces and scripts, hooks, CI steps, or `devDependencies` that still use those tools directly."
-why = "The tool ignores changes to its old config. A separate lint command can run twice or use different settings."
+summary = "gspot reports old tool configurations and scripts, hooks, CI steps, or `devDependencies` that still use the tools directly."
+why = "Changes to an old configuration file can have no effect. A separate command can run the same tool twice with different settings."
 
 [[check]]
-example = "An edit by hand to a generated config file reports `changed`. Move the change into gspot.toml, then run `gspot check --fix` or `gspot install`. A stale tool lockfile under `.gspot/` needs `gspot install`."
-help = "Change gspot.toml, then run `gspot check --fix` or `gspot install`. After a merge, run `gspot install`."
+example = "A manual edit to a generated file triggers `changed`. Move the intended setting into `gspot.toml` and run `gspot install` to regenerate the file."
+help = "Review the diff and move any intentional settings into `gspot.toml`. Run `gspot install` to regenerate the files, including after a merge."
 name = "generated-files"
 rules = ["GENERATED.md"]
 runs = "once"
 stage = "commit"
-summary = "Compares generated files with the settings and reports `changed`, `absent`, and `stray` files."
-why = "A generated file that drifts from gspot.toml runs a tool with settings nobody chose."
+summary = "gspot compares the generated files with the project settings and reports `changed`, `absent`, and `stray` files."
+why = "A missing or outdated file can cause a tool to use different settings from those in `gspot.toml`."
 
 [[check]]
 example = "An `[[ignore]]` record with `paths = [\"nowhere/**\"]` that matches no file reports `unmatched-path`. Remove the record, or correct its path and keep the reason."
-help = "Correct the path or the record, or remove it. Each message names the path, the import rule, or the ignore."
+help = "Check the path, import rule, or exception named in the report. Update it to match the intended files or remove the obsolete record."
 name = "unmatched-paths"
 rules = ["SUPPRESSIONS.md"]
 runs = "once"
 stage = "commit"
-summary = "Finds paths in `gspot.toml` that match no tracked file, exceptions for inactive checks, and import rules that cover no files."
-why = "An ignore or a path setting that matches nothing misleads the next reader, and so does an ignore of a check that never runs. An import rule that owns no file checks no import."
+summary = "gspot reports paths in `gspot.toml` that match no tracked file, exceptions for inactive checks, and import rules that cover no files."
+why = "A path that matches nothing can leave files outside an import rule. An exception for an inactive check can hide a problem if the check runs again."
 
 [[check]]
 example = "An `eslint-disable-next-line` comment without a reason reports a finding. Fix the code and remove the comment, or append `-- reason: ...` that explains the exception."
 files = { paths = ["**/*"] }
-help = "Fix the finding and remove the suppression, or add a reason in the syntax of the tool. Never suppress a size or complexity limit: split the code by its steps, or ask the user to raise it in gspot.toml."
+help = "Fix the problem and remove the suppression, or give a reason using the tool's syntax. For size or complexity limits, split the code or request a justified change to `gspot.toml`."
 name = "suppressions"
 rules = ["SUPPRESSIONS.md"]
 stage = "commit"
-summary = "Reports suppressions with no reason, any that lift a size or complexity limit, and Semgrep or Vale suppressions."
-why = "A suppression with no reason hides a finding nobody reviewed."
+summary = "gspot rejects suppressions that lack a reason or lift a size or complexity limit. It also rejects Semgrep and Vale suppression comments."
+why = "A reason lets reviewers decide whether a suppression still applies."
 
 [[check]]
 example = "A `main.py` in a repository that selects only `markdown` reports `detected-configuration`. Run `gspot add python`, or `gspot remove python --reason \"<why>\"`."
-help = "Add the configuration, or remove it with a reason."
+help = "Review the detected files. Run the suggested `gspot add` command if the configuration applies. Otherwise, use `gspot remove` with a reason."
 name = "detected-configurations"
 runs = "once"
 stage = "commit"
-summary = "Finds configurations that gspot detects but `gspot.toml` neither enables nor excludes."
-why = "Files that no selected configuration covers pass every check, because no check reads them."
+summary = "gspot reports configurations that it detects but that `gspot.toml` neither enables nor excludes."
+why = "Adding a language, framework, or platform can introduce files that the selected checks do not cover."
 
 [[check]]
 example = "A push that raises `limits.max_file_lines` with no reason reports `setting`. Run `gspot set limits.max_file_lines 400 --reason \"the generated parser needs it\"`."
-help = "Give the change a reason, or undo it. Each message names the setting or the rule."
+help = "Explain why the reported setting or rule needs to change, or restore its previous value."
 name = "weakenings"
 rules = ["SUPPRESSIONS.md", "WORKING.md"]
 runs = "once"
 stage = "push"
-summary = "Flags changes to `gspot.toml` that weaken checks without a reason. These include wider exceptions, removed configurations, lower levels, weaker settings, and disabled hooks or rules."
-why = "A change to the settings is the easiest way to pass a check, and only its reason tells a reviewer that someone chose it."
+summary = "Changes that weaken checks in `gspot.toml` need a reason. These include wider exceptions, removed configurations, lower levels, weaker settings, and disabled hooks or rules."
+why = "A reason lets reviewers see why a change relaxes a rule and which files it affects."

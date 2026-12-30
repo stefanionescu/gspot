@@ -24,12 +24,12 @@ tool = "html-validate"
 [[check]]
 command = ["html-validate", "--config", "{config_file:html-validate}", "--formatter", "json", "{files}"]
 example = "An `<img src=\"logo.png\">` without alternative text reports a finding. Add `alt` text, or leave it empty for a decorative image."
-help = "Change the markup the way the rule page says."
+help = "Correct the nesting or missing attribute named in the report. For an image, provide alternative text that describes its purpose."
 name = "html-validate"
 rules = ["HTML.md"]
 stage = "commit"
-summary = "Validates HTML files for nesting, required attributes, and text alternatives."
-why = "Each browser repairs broken markup differently, and a screen reader announces only what remains."
+summary = "`html-validate` checks HTML nesting, required attributes, and text alternatives."
+why = "Invalid nesting can change the structure of a page. A missing label can make a control hard to identify with a screen reader."
 
 [[check]]
 example = "A button with an inline `onclick` attribute reports a finding. Remove it, and attach the listener from a script file."
@@ -37,5 +37,5 @@ help = "Move the script into its own file, and attach the handler there. Structu
 name = "inline-scripts"
 rules = ["HTML.md", "SECURITY.md"]
 stage = "commit"
-summary = "Reports inline scripts, event handler attributes, and executable URLs in HTML files."
-why = "A content security policy blocks injected code only when it leaves out `unsafe-inline`, and each inline script then needs a nonce or a hash."
+summary = "gspot reports inline scripts, event handler attributes, and executable URLs in HTML files."
+why = "A strict Content Security Policy can block inline scripts, event handlers, and executable URLs."

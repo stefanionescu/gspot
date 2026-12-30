@@ -54,74 +54,74 @@ selector = 'ObjectExpression:has(> Property[key.value="Access-Control-Allow-Orig
 [[check]]
 example = "An enabled Auth hook calls `accounts.set_token_role` with no schema grant. Give `supabase_auth_admin` USAGE on `accounts` and EXECUTE on the function."
 files = { migrations = true, paths = ["supabase/config.toml"] }
-help = "Point the hook at a function that accepts and returns jsonb. Grant schema access and execution to supabase_auth_admin. Verify role membership in the database if migrations leave it unclear."
+help = "Point the hook at a function that accepts and returns `jsonb`. Grant `USAGE` on the schema and `EXECUTE` on the function to `supabase_auth_admin`. Verify role membership in the database if the migrations leave it unclear."
 level = "all"
 name = "hook-dependencies"
 runs = "scope"
 stage = "commit"
-summary = "Checks the database functions and permissions used by enabled Supabase Auth hooks."
+summary = "gspot checks that the database functions used by enabled Supabase Auth hooks exist and have the required permissions."
 why = "A missing function or a revoked grant can block sign in even when every migration succeeds."
 
 [[check]]
 example = "A storage bucket with no policy on `storage.objects` reports a finding. Add a migration that defines access for that bucket."
 files = { filenames = ["config.toml"], migrations = true }
-help = "Add a policy on storage.objects for the bucket in a migration."
+help = "Add a policy on `storage.objects` for the bucket in a migration. Test which operations each role can perform."
 name = "storage-policies"
 runs = "scope"
 stage = "commit"
-summary = "Checks that a policy on `storage.objects` names each bucket listed in the Supabase project file. This check cannot verify access or find buckets created only by SQL."
+summary = "Each bucket in the Supabase project file must appear in a policy on `storage.objects`. This check cannot verify access or find buckets created only by SQL."
 why = "A missing bucket name can reveal a gap in the storage policies. Review the roles and conditions to confirm who can access the files."
 
 [[check]]
 example = "`verify_jwt = false` with no comment reports `verify-jwt`. Write `verify_jwt = false # A signed provider webhook.` on the line."
 files = { filenames = ["config.toml"] }
-help = "Give the reason in a comment on the same line, or set `verify_jwt = true`."
+help = "Explain the exception in a comment on the same line, or set `verify_jwt = true`."
 name = "verify-jwt"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each `verify_jwt = false` in the project file has a comment that says why."
-why = "A function with `verify_jwt = false` takes requests from anyone, and the reason belongs beside the setting."
+summary = "Each `verify_jwt = false` entry in the Supabase project file needs a comment explaining why the function disables token verification."
+why = "Disabling token verification lets requests reach the function without a verified token. The comment explains which other check protects the endpoint or why it is public."
 
 [[check]]
 example = "Client code that reads a Supabase service-role key reports a finding. Move the key and the privileged work into an edge function."
 files = { tags = ["javascript", "typescript", "vue", "svelte", "astro", "swift", "python"], extensions = [".kt", ".dart"] }
-help = "Move code to edge functions or tests."
+help = "Keep privileged operations in an Edge Function. Remove secret and service role keys from client code. Rotate keys that have been exposed."
 name = "service-role-key"
 stage = "commit"
-summary = "Flags references to secret or service role keys outside Edge Functions and test files."
+summary = "gspot flags references to secret or service role keys outside Edge Functions and test files."
 why = "Secret and service role keys bypass row-level security, so a client bundle that holds either exposes privileged database access."
 
 [[check]]
 example = "An Edge Function declaring `var greeting = \"hello\";` reports `no-var`. Use `const greeting = \"hello\";` instead."
 files = { paths = ["{setting:supabase.functions_folder}/**"] }
-help = "Change the code the way the rule says; `deno lint --rules` explains each one."
+help = "Look up the reported Deno rule with `deno lint --rules`. Correct the code and run the check again."
 name = "deno-lint"
 runs = "scope"
 stage = "commit"
-summary = "Runs `deno lint` on each Edge Function using the function's own `deno.json` when present."
+summary = "gspot runs `deno lint` on each Edge Function using the function's own `deno.json` when present."
 tool = "deno"
-why = "Edge functions run under Deno, and its linter covers runtime APIs that the Node rules miss."
+why = "Edge Functions run in Deno. Its linter checks runtime APIs that the Node.js rules can miss."
 
 [[check]]
 example = "An edge function that assigns a string to a number variable reports a type error. Correct the value or the type."
-help = "Fix the first error Deno prints; later ones often come from the same mistake."
+help = "Fix the first type or import error Deno reports. Run the check again to see which errors remain."
 name = "deno-check"
 needs = ["network"]
 runs = "scope"
 stage = "push"
-summary = "Runs `deno check` on the entry file of each Edge Function."
+summary = "gspot runs `deno check` on the entry file of each Edge Function."
 tool = "deno"
-why = "The project compiler cannot resolve the import map of a function, so only Deno can check its types."
+why = "Deno resolves each function's imports with its own configuration. The project type checker can miss errors in that environment."
 
 [[check]]
 command = ["supabase", "gen", "types", "typescript", "--local", "{each:--schema:supabase.schemas}"]
 example = "A types file that differs from the local Supabase schema reports drift. Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to that file."
 generator_outputs = [{ stdout = "{setting:supabase.types_file}" }]
-help = "Apply this commit's migrations to the local database with `supabase migration up`, then write the output of `supabase gen types typescript --local` to the file."
+help = "Apply the migrations to the local database with `supabase migration up`. Write the output of `supabase gen types typescript --local` to the file named by `supabase.types_file`."
 name = "stale-types"
 needs = ["docker"]
 runs = "scope"
 stage = "push"
-summary = "Compares `supabase.types_file` with the output the Supabase CLI writes from the local database."
+summary = "gspot compares `supabase.types_file` with the types the Supabase CLI generates from the local database."
 when = { setting = "supabase.types_file" }
-why = "Stale types let code compile against a column the database dropped."
+why = "Outdated types can let code compile after a column disappears from the database."

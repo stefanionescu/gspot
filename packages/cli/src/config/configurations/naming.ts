@@ -6,7 +6,7 @@ export const NAME_QUOTE = '`';
 
 // identifiers check
 export const SQL_SYNTAX_HELP =
-    'Fix the syntax at the reported line. gspot reads this file as Postgres: for a folder in another dialect, run `gspot set sql.dialect <dialect> --scope <folder>`.';
+    'Fix the syntax at the reported line. gspot parsed this file as PostgreSQL. To use a different dialect in this folder, run `gspot set sql.dialect <dialect> --scope <folder>`.';
 
 // naming settings
 // JavaScript files follow the naming table of TypeScript, so one set of naming.typescript settings covers both.

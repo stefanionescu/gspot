@@ -5,7 +5,7 @@ const UNNAMED_KEYS_SQL =
     'CREATE TABLE posts (id int PRIMARY KEY, author_id int REFERENCES users (id), title text UNIQUE, CHECK (id > 0));\n';
 export const DEFAULT_NAME_CASES = [
     {
-        name: 'an unnamed foreign key is dropped by the name that Postgres gives it',
+        name: 'an unnamed foreign key is dropped by the name that PostgreSQL gives it',
         files: {
             'migrations/1_posts.sql': UNNAMED_KEYS_SQL,
             'migrations/2_change.sql': 'ALTER TABLE posts DROP CONSTRAINT posts_author_id_fkey;\n',
@@ -30,7 +30,7 @@ export const DEFAULT_NAME_CASES = [
         fingerprints: [],
     },
     {
-        name: 'DROP INDEX finds an unnamed index by the name that Postgres gives it',
+        name: 'DROP INDEX finds an unnamed index by the name that PostgreSQL gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
 CREATE INDEX ON members (team_id);
@@ -40,7 +40,7 @@ DROP INDEX members_team_id_idx;
         fingerprints: ['public.members(team_id)'],
     },
     {
-        name: 'DROP INDEX finds an unnamed index on expressions by the name that Postgres gives it',
+        name: 'DROP INDEX finds an unnamed index on expressions by the name that PostgreSQL gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id), name text);
 CREATE INDEX ON members (team_id, lower(name), (team_id + 1));
@@ -50,7 +50,7 @@ DROP INDEX members_team_id_lower_expr_idx;
         fingerprints: ['public.members(team_id)'],
     },
     {
-        name: 'DROP INDEX finds an unnamed index on a cast, a keyword, or a call by the name that Postgres gives it',
+        name: 'DROP INDEX finds an unnamed index on a cast, a keyword, or a call by the name that PostgreSQL gives it',
         files: {
             'migrations/1_accounts.sql': `CREATE TABLE events (account_id int REFERENCES accounts (id), created_at timestamptz);
 CREATE INDEX ON events (account_id, (created_at::date));
@@ -66,7 +66,7 @@ DROP INDEX tags_account_id_lower_idx;
         fingerprints: ['public.events(account_id)', 'public.notes(account_id)', 'public.tags(account_id)'],
     },
     {
-        name: 'DROP INDEX finds an unnamed index on a wrapped expression by the name that Postgres gives it',
+        name: 'DROP INDEX finds an unnamed index on a wrapped expression by the name that PostgreSQL gives it',
         files: {
             'migrations/1_items.sql': `CREATE TABLE items (account_id int REFERENCES accounts (id), data jsonb, name text, done boolean);
 CREATE INDEX ON items (account_id, ((data->>'k')::int));
@@ -88,7 +88,7 @@ DROP INDEX items_account_id_nullif_greatest_idx;
         fingerprints: ['public.items(account_id)'],
     },
     {
-        name: 'DROP INDEX finds an unnamed index with INCLUDE columns by the name that Postgres gives it',
+        name: 'DROP INDEX finds an unnamed index with INCLUDE columns by the name that PostgreSQL gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id), role text);
 CREATE INDEX ON members (team_id) INCLUDE (role);
@@ -98,7 +98,7 @@ DROP INDEX members_team_id_role_idx;
         fingerprints: ['public.members(team_id)'],
     },
     {
-        name: 'DROP CONSTRAINT finds an unnamed key with INCLUDE columns by the name that Postgres gives it',
+        name: 'DROP CONSTRAINT finds an unnamed key with INCLUDE columns by the name that PostgreSQL gives it',
         files: {
             'migrations/1_members.sql':
                 'CREATE TABLE members (team_id int REFERENCES teams (id), role text, UNIQUE (team_id) INCLUDE (role));\nALTER TABLE members DROP CONSTRAINT members_team_id_role_key;\n',
@@ -106,7 +106,7 @@ DROP INDEX members_team_id_role_idx;
         fingerprints: ['public.members(team_id)'],
     },
     {
-        name: 'USING INDEX adopts an unnamed index by the name that Postgres gives it',
+        name: 'USING INDEX adopts an unnamed index by the name that PostgreSQL gives it',
         files: {
             'migrations/1_members.sql': `CREATE TABLE members (team_id int REFERENCES teams (id));
 CREATE UNIQUE INDEX ON members (team_id);

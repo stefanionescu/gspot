@@ -14,7 +14,7 @@ import {
 async function checkForeignKeyIndexes(session: Session, planned: PlannedCheck): Promise<CheckFinding[]> {
     const migrations = await readParsedMigrations(session, planned);
     const schema = buildDatabaseSchema(migrations, session.cache);
-    // Postgres finds the child rows of a parent row with an equality on every column of the foreign key. An index serves
+    // PostgreSQL finds the child rows of a parent row with an equality on every column of the foreign key. An index serves
     // that lookup when it starts with those columns, in any order. A unique index made only of key columns finds at
     // most one row.
     return schema.foreignKeys

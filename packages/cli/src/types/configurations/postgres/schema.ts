@@ -73,7 +73,7 @@ export type Schema = {
           : Readonly<MutableSchema[Key]>;
 };
 
-// Postgres gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
+// PostgreSQL gives PUBLIC the EXECUTE privilege on a new function unless the global default privileges revoke it. A
 // default privilege for one schema can only add to the global defaults.
 type PublicCallDefaults = { global: boolean; schemas: Set<string> };
 
@@ -125,7 +125,7 @@ export type MigrationStatement = { migration: Migration; statement: SqlStatement
 export type WrittenConstraint = { node: Constraint; column?: string };
 
 // The name of a constraint or an index that a statement creates, with what the check reads beside it: the rule that
-// covers the name, the word for the object in a message, the name as Postgres keeps it, its template, and where a
+// covers the name, the word for the object in a message, the name as PostgreSQL keeps it, its template, and where a
 // constraint starts, in bytes of the parsed text. The template holds the text before and after the subject of the name,
 // or the whole name when the name takes no subject. An index starts at its statement.
 export type CheckedName = {

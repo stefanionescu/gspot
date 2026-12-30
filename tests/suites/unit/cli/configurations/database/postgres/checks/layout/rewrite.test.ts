@@ -47,7 +47,7 @@ test.each([
     ...FUNCTION_REWRITES_ACCEPTED.map((sample) => ({ ...sample, written: true })),
     ...FUNCTION_REWRITES_REFUSED.map((sample) => ({ ...sample, written: false })),
 ])(
-    'a layout fix writes a function with $name only when Postgres reads it the same',
+    'a layout fix writes a function with $name only when PostgreSQL reads it the same',
     async ({ before, after, written }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['postgres']),

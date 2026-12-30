@@ -17,7 +17,7 @@ import {
 
 const installedSandbox = createSharedSandbox(SQL_SANDBOX);
 
-test('SQLFluff reads the SQL inside a Postgres function body, without a fix or a warning for its declared input', async () => {
+test('SQLFluff reads the SQL inside a PostgreSQL function body, without a fix or a warning for its declared input', async () => {
     const { root } = installedSandbox();
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: {

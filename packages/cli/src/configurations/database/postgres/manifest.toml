@@ -3,7 +3,7 @@ allowed_words = ["PostgreSQL", "Postgres"]
 [configuration]
 description = "Check PostgreSQL migrations, permissions, indexes and function bodies."
 requires = ["sql"]
-title = "Postgres"
+title = "PostgreSQL"
 
 [detect]
 content = { "prisma/schema.prisma" = '(?:^|\n)[\t ]*provider[\t ]*=[\t ]*"postgresql"' }
@@ -32,11 +32,11 @@ tool = "squawk"
 command = ["squawk", "--config", "{config_file:squawk}", "--reporter", "json", "{files}"]
 example = "A migration that adds a constraint with a full table scan reports a finding. Create the constraint first, and validate it in a separate migration."
 files = { migrations = true }
-help = "Follow the advice squawk prints for the rule."
+help = "Follow the advice Squawk prints for the reported rule."
 name = "squawk"
 output = { format = "json", line_base = 0, fields = { file = "file", line = "line", column = "column", rule = "rule_name", message = ["message", "help"] } }
 stage = "commit"
-summary = "Checks migrations after `postgres.frozen_through` for changes that could lock or rewrite tables or break the running application."
+summary = "Squawk flags changes after `postgres.frozen_through` that can lock or rewrite tables or break the running application."
 why = "A migration that takes an exclusive lock on a large table stops the application for as long as it runs."
 
 [[check]]
@@ -46,28 +46,28 @@ help = "Rename the new migration with a version later than the newest committed 
 name = "migration-order"
 runs = "scope"
 stage = "commit"
-summary = "Checks for missing or duplicate migration versions and new versions that sort before committed migrations."
-why = "A migration that sorts before an applied one never runs on databases already past it."
+summary = "Each migration needs a unique version. New versions must sort after the latest committed migration."
+why = "A database that has already applied a later version can skip a new migration with an earlier version."
 
 [[check]]
-example = "An edit to a committed migration, or its deletion or rename, reports a finding. Restore the original file under its path, and write the change as a new migration. `CREATE OR REPLACE FUNCTION` of a function that no earlier migration creates reports `drift-guard`. Write `CREATE FUNCTION`."
+example = "If no earlier migration defines `app.total`, `CREATE OR REPLACE FUNCTION app.total` triggers `drift-guard`. Use `CREATE FUNCTION` for the first definition."
 files = { migrations = true }
-help = "Restore the file with `git checkout`, and write the change as a new migration. Keep `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`, and `OR REPLACE` only on a function that an earlier migration creates."
+help = "Review your diff and move the change to a new migration. Restore the committed version of the old file. Use `IF NOT EXISTS` only on `CREATE INDEX CONCURRENTLY`. Use `OR REPLACE` only for a function an earlier migration creates."
 name = "edited-migrations"
 runs = "scope"
 stage = "commit"
-summary = "Finds changes to committed migrations and statements that can conceal a different database state."
-why = "An applied migration never runs again, so an edit reaches only new databases, and environments drift apart. `IF NOT EXISTS` and `OR REPLACE` hide that drift."
+summary = "gspot reports edits to committed migrations and statements that can hide differences between databases."
+why = "Editing an applied migration changes the result of a new installation. Existing databases keep the old result. `IF NOT EXISTS` and `OR REPLACE` can hide that difference."
 
 [[check]]
 example = "A function in the first migration calls `app.total()` from the second. Define `app.total()` before its caller in new migrations. Preserve applied migrations."
 files = { migrations = true }
-help = "Define each object before the statement that uses it. Break circular calls and writes. Test the actual values of dynamic SQL that the source cannot settle."
+help = "Define each object before the statement that uses it. Break circular calls and writes. If a query depends on runtime data, test the values the application actually uses."
 level = "all"
 name = "migration-dependencies"
 runs = "scope"
 stage = "commit"
-summary = "Checks calls, reads, writes, triggers, and scheduled jobs in migration order."
+summary = "gspot checks that objects exist before migrations use them in calls, queries, writes, triggers, or scheduled jobs."
 why = "A reset can finish before a stored query first runs. A missing table or function can then break the first request."
 
 [[check]]
@@ -77,38 +77,38 @@ level = "all"
 name = "test-dependencies"
 runs = "once"
 stage = "commit"
-summary = "Checks SQL setup files, relative includes, and isolated test cases against the finished application schema."
+summary = "gspot checks each SQL test against the completed application schema and its setup files. It follows relative includes and keeps test cases separate."
 when = { setting = "postgres.test_runs" }
 why = "A test can pass after another test left helper functions or tables behind."
 
 [[check]]
 example = "A new table without row-level security reports a finding. Add `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for it."
 files = { migrations = true }
-help = "Enable row-level security on the table, name the roles of each policy, wrap identity calls in `(select ...)`, explain each `USING (true)` or `WITH CHECK (true)`, and set `security_invoker = true` on client views."
+help = "Enable row security on each table. Name the roles in each policy and wrap identity calls in `(select ...)`. Explain each `USING (true)` or `WITH CHECK (true)` clause. Set `security_invoker = true` on client views."
 name = "row-level-security"
 runs = "scope"
 stage = "commit"
-summary = "Checks tables and views in `postgres.client_schemas` for row security. Checks every policy for explicit roles, identity calls and a reason for each `USING (true)` or `WITH CHECK (true)` clause."
-why = "A client that reaches the schema reads and writes every row of a table without row security."
+summary = "Tables and views in `postgres.client_schemas` need row security. gspot checks policy roles, identity calls, and the reason for each `USING (true)` or `WITH CHECK (true)` clause."
+why = "Without row security, a role with table privileges can access rows that belong to other users."
 
 [[check]]
 example = "The statement `GRANT ALL ON TABLE public.items TO app_reader;` reports a broad grant. If the role only reads rows, use `GRANT SELECT ON TABLE public.items TO app_reader;`."
 files = { migrations = true }
-help = "Name the privileges the role needs, such as `SELECT` alone. Revoke EXECUTE from PUBLIC on a SECURITY DEFINER function, and revoke each grant on a trigger function."
+help = "Grant only the privileges each role needs. Revoke `EXECUTE` from `PUBLIC` on `SECURITY DEFINER` functions. Revoke grants on trigger functions."
 name = "grants"
 runs = "scope"
 stage = "commit"
-summary = "Reports unsafe grants and functions that expose privileged access."
-why = "A full grant includes privileges that nobody meant to give, a definer function that PUBLIC can run lets every role act with its owner's rights, and a grant on a trigger function lets clients call it directly."
+summary = "gspot reports broad grants and functions that expose privileged access."
+why = "Broad grants can expose data to the wrong roles. A `SECURITY DEFINER` function that grants `EXECUTE` to `PUBLIC` lets any role with schema access run it with the owner's privileges."
 
 [[check]]
-example = "A `SECURITY DEFINER` function without `SET search_path`, or with `SET search_path = public`, reports a finding. Add `SET search_path = ''` to the definition, and schema-qualify the objects in its body. A `SECURITY DEFINER` function with no comment directly above its `CREATE` reports `definer-reason`."
+example = "A function with `SECURITY DEFINER SET search_path = public` needs `SET search_path = ''` and qualified object names. A missing comment above `CREATE FUNCTION` triggers `definer-reason`."
 files = { migrations = true }
-help = "Set `search_path = ''` in the definition, and qualify every name inside it. A search_path that names `public` or `\"$user\"`, or that `FROM CURRENT` copies, still reports. Say why the function runs as its owner in a comment directly above its `CREATE`."
+help = "Set `search_path = ''` in the function definition and qualify object names. Avoid `public`, `\"$user\"`, and `FROM CURRENT`. Explain why the function runs as its owner in a comment immediately above `CREATE FUNCTION`."
 name = "definer-search-path"
 runs = "scope"
 stage = "commit"
-summary = "Checks the search path and required explanation for a `SECURITY DEFINER` function."
+summary = "Each `SECURITY DEFINER` function needs a safe search path and a comment explaining why it runs as its owner."
 why = "A `SECURITY DEFINER` function runs with its owner's privileges. An unsafe search path can let a caller substitute objects. Document why the function needs those privileges."
 
 [[check]]
@@ -118,8 +118,8 @@ help = "Add a full index that starts with all foreign key columns. If a partial 
 name = "foreign-key-indexes"
 runs = "scope"
 stage = "commit"
-summary = "Checks that the foreign key columns come first in a full index, in any order, or form a primary or unique key on their own."
-why = "A parent update or delete looks up child rows. A partial index may serve a particular lookup, but the rule requires an index covering all rows."
+summary = "The foreign key columns must come first in a full index, in any order, or form a primary or unique key on their own."
+why = "When a parent row changes or disappears, PostgreSQL looks up its child rows. A partial index can help a specific query, but this check requires coverage for every row."
 
 [[check]]
 example = "A PL/pgSQL function of 140 code lines reports `function-lines`. Move each job into a helper function, or the query that builds the result into a view."
@@ -131,8 +131,8 @@ limits = ["max_function_lines", "max_function_statements", "max_block_nesting", 
 name = "function-size"
 runs = "scope"
 stage = "commit"
-summary = "Applies `limits.sql` to functions last defined after the frozen migrations. Counts lines of code, statements, nesting depth, and parameters."
-why = "A long database function does several jobs, and none of them can be read, tested, or reviewed alone."
+summary = "gspot applies `limits.sql` to functions last defined after the frozen migrations. It counts lines of code, statements, nesting depth, and parameters."
+why = "Long functions with deeply nested branches make it harder to test each path and review a change."
 
 [[check]]
 example = "A `LANGUAGE sql` function `app.double(p int)` whose body is `SELECT p * 2` reports `trivial-function`. Check where clients use `app.double` before moving the expression."
@@ -144,7 +144,7 @@ limits = ["trivial_function_statements"]
 name = "trivial-functions"
 runs = "scope"
 stage = "commit"
-summary = "Flags SQL and PL/pgSQL routines after the frozen migrations with at most `limits.sql.trivial_function_statements` statements. Trigger and event trigger functions are exempt."
+summary = "gspot flags SQL and PL/pgSQL routines after the frozen migrations with at most `limits.sql.trivial_function_statements` statements. Trigger and event trigger functions are exempt."
 why = "A small wrapper can hide a simple expression. A short routine can also be a public API that other applications call."
 
 [[check]]
@@ -155,8 +155,8 @@ level = "all"
 name = "function-shape"
 runs = "scope"
 stage = "commit"
-summary = "Checks how functions delimit their bodies and structure PL/pgSQL blocks."
-why = "Each of these adds names and steps that a reader has to follow, a dropped error hides why the work failed, and gspot and SQLFluff skip a body between single quotes."
+summary = "gspot checks how functions delimit their bodies and structure PL/pgSQL blocks."
+why = "Unused variables and extra steps obscure the result. A discarded error hides the cause of a failure. gspot and SQLFluff skip function bodies in single quotes."
 
 [[check]]
 example = "`EXECUTE 'SELECT * FROM ' || p_table;` reports `dynamic-sql`. Write `EXECUTE format('SELECT * FROM %I', p_table);`."
@@ -165,93 +165,93 @@ help = "Build the statement with `format()` and `%I` for names and `%L` for valu
 name = "dynamic-sql"
 runs = "scope"
 stage = "commit"
-summary = "Flags PL/pgSQL functions that build SQL for `EXECUTE` with `||` or with `%s` in `format()`."
-why = "Text joined into SQL lets a value that holds a quote change the statement, which is SQL injection."
+summary = "gspot flags PL/pgSQL functions that build SQL for `EXECUTE` with `||` or with `%s` in `format()`."
+why = "A quote in a value can change the meaning of a statement built by joining strings."
 
 [[check]]
 example = "`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;` reports `search-path` and `volatility`. Add `STABLE SET search_path = ''` to the definition."
 files = { migrations = true }
-help = "Add `SET search_path = ''` and `IMMUTABLE`, `STABLE`, or `VOLATILE` to the definition, and qualify every name in the body, or run `ALTER FUNCTION` in a new migration for a function that a migration already created."
+help = "Set `search_path = ''`, qualify object names, and declare the correct volatility with `IMMUTABLE`, `STABLE`, or `VOLATILE`. For an existing function, use `ALTER FUNCTION` in a new migration."
 level = "all"
 name = "function-declarations"
 runs = "scope"
 stage = "commit"
-summary = "Checks search paths and the declarations that each function needs."
-why = "A function that resolves names through the caller's search path runs the objects that the caller puts first, and Postgres calls an undeclared function again for every row."
+summary = "gspot checks the search path and declarations of each function."
+why = "A caller can change which objects a function finds through the search path. PostgreSQL assumes a function is volatile unless you declare its volatility."
 
 [[check]]
 example = "A migration that puts its Indexes section above its Internal functions reports `section-order`. Move the Indexes section, with its banner, below the Trigger functions and RPC functions sections."
 files = { migrations = true }
-help = "Put each statement under the banner of its section, and keep the sections in the order that `gspot explain postgres/sections section-order` lists. Run `gspot check --fix --only postgres/sections` to sort each run of the `ALTER TABLE` lines of row level security by length."
+help = "Run `gspot explain postgres/sections section-order` to see the required order. Put each statement under its section heading. Run `gspot check --fix --only postgres/sections` to sort consecutive `ALTER TABLE` statements for row security by length."
 level = "all"
 name = "sections"
 runs = "scope"
 stage = "commit"
-summary = "Checks the order of migration sections and the statements under each heading."
-why = "Migrations that keep one layout let a reader find the tables, functions, and grants of any file at once, and the order lets each section read only what the sections above it create."
+summary = "gspot checks the order of migration sections and the statements under each heading."
+why = "A consistent order makes tables, functions, and grants easy to find. Later sections can use objects created earlier in the migration."
 
 [[check]]
 example = "`CREATE POLICY reads_orders ON app.orders FOR SELECT TO shopper USING (true);` reports a name that leaves the template. Name it `shopper_can_read_orders`."
 files = { migrations = true }
-help = "Name each policy `<role>_can_<action>_<subject>`, with `read`, `insert`, `update`, `delete`, or `manage` for `FOR ALL`. `user` may stand for `authenticated`."
+help = "Name policies `<role>_can_<action>_<subject>`. Use `read`, `insert`, `update`, or `delete` for individual actions and `manage` for `FOR ALL`. You can use `user` for `authenticated`."
 level = "all"
 name = "policy-names"
 runs = "scope"
 stage = "commit"
-summary = "Checks policies created or renamed after the frozen migrations. Each name must identify the role, action, and resource it protects."
-why = "A name that says who may do what lets a reader find the policy of a role and an action without reading its expressions."
+summary = "A policy created or renamed after the frozen migrations must identify the role, action, and resource in its name."
+why = "A descriptive name tells reviewers who can perform an action before they read the policy expression."
 
 [[check]]
 example = "`CREATE INDEX ON app.orders (customer_id);` reports an index without a name. Name it `orders_customer_id_index`."
 files = { migrations = true }
-help = "Name each primary key `<table>_pkey`, each other constraint `<table>_<subject>_<suffix>` with the suffix `key`, `excl`, `fkey`, or `check`, and each index `<table>_<subject>_index`, or `<table>_<subject>_key` when it is unique."
+help = "Name primary keys `<table>_pkey`. For other constraints, use `<table>_<subject>_<suffix>` with `key`, `excl`, `fkey`, or `check`. Name indexes `<table>_<subject>_index` and unique indexes `<table>_<subject>_key`."
 level = "all"
 name = "constraint-names"
 runs = "scope"
 stage = "commit"
-summary = "Checks constraints and indexes created or renamed after the frozen migrations. Each name must identify the table, what the constraint or index covers, and its type."
+summary = "Constraint and index names must identify the table, subject, and type. The check covers names added or changed after the frozen migrations."
 why = "PostgreSQL reports constraint names when a write fails. A name that identifies the table, columns, and type helps you locate the constraint or index in a migration."
 
 [[check]]
 example = "`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;` reports `function-layout`. Run `gspot check --fix` to put each clause on its own line and write `SECURITY INVOKER`."
 files = { migrations = true }
-help = "Run `gspot check --fix --only postgres/statement-layout`, or put each clause of the statement on its own line, flush left at the indent of the statement. Write one grant for each object. Write the clauses of a function in the order of `CREATE FUNCTION`, with `SECURITY`. Move a comment inside a trigger, a policy, a grant, or the header of a function above the statement. Move the columns and constraints of a table by hand. Put the columns first, with `created_at` and `updated_at` last, then the table constraints in the order `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, and `CHECK`. Write `ON UPDATE` and `ON DELETE` on each foreign key."
+help = "Run `gspot check --fix --only postgres/statement-layout`. Align clauses with the statement, put comments above it, and use one grant per object. Follow `CREATE FUNCTION` clause order and include `SECURITY`. Order table columns manually, with `created_at` and `updated_at` last. Order constraints by `PRIMARY KEY`, `UNIQUE`, `EXCLUDE`, `FOREIGN KEY`, then `CHECK`. Specify `ON UPDATE` and `ON DELETE` for each foreign key."
 level = "all"
 name = "statement-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks line breaks and indentation in migration statements."
-why = "One clause per line shows when a trigger fires and whom a policy serves at a glance, and SQLFluff refuses the clause lines indented."
+summary = "gspot checks line breaks and indentation in migration statements."
+why = "Separate clauses make it easier to see when a trigger fires and which roles a policy covers."
 
 [[check]]
 example = "`GRANT EXECUTE ON FUNCTION app.read_items() TO reader;` above `REVOKE ALL ON FUNCTION app.count_items() FROM public;` reports the revoke. Move the revoke up to the other function revokes."
 files = { migrations = true }
-help = "Order the Grants section as schema grants, table grants, function revokes, then function grants; list privileges and columns in their order; and sort each run of revokes or grants by length, shortest first."
+help = "Start with schema grants, then table grants, function revokes, and function grants. Use the reported order for privileges and columns. Sort each group of revokes or grants from shortest to longest."
 level = "all"
 name = "grant-order"
 runs = "scope"
 stage = "commit"
-summary = "Checks the order of grant groups, privileges, and columns."
-why = "Grants in one order let a reader see at once what each role may do, and a missing or repeated function stands out."
+summary = "gspot checks the order of grant groups, privileges, and columns."
+why = "A consistent order makes missing or duplicate grants easier to spot when reviewing a role's permissions."
 
 [[check]]
 example = "`GRANT INSERT (\n    id,\n    name\n) ON TABLE app.items TO editor;` reports a list that fits on one line. Run `gspot check --fix` to join it. A `jsonb_build_object` call past the print width breaks into one key and its value per line."
 files = { migrations = true }
-help = "Run `gspot check --fix --only postgres/list-layout`. A list that fits the print width stands on one line; otherwise put each item on its own line, one indent deeper than the line that opens it. An item of a `json_build_object` or `jsonb_build_object` call is a key with its value."
+help = "Run `gspot check --fix --only postgres/list-layout`. Keep a list on one line if it fits the print width. Otherwise, put each item on its own line and indent it one level. Keep each key with its value in `json_build_object` and `jsonb_build_object`."
 level = "all"
 name = "list-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks where long lists and JSON key and value pairs wrap."
-why = "One form for each length keeps the migrations alike: a short list reads at a glance, and a long one shows each item on its own line, where a change touches one line."
+summary = "gspot checks where long lists and JSON key and value pairs wrap."
+why = "A short list fits on one line. In a long list, one item per line makes additions and removals easier to review."
 
 [[check]]
 example = "A `--` line of 130 characters at a comment width of 120 reports `comment-width`. Run `gspot check --fix` to refill its paragraph."
 files = { migrations = true }
-help = "Run `gspot check --fix --only postgres/comment-layout`, or refill the long comment, put one space after `--`, delete the bare `--` line, or put a blank line before the comment."
+help = "Run `gspot check --fix --only postgres/comment-layout`. Wrap long comments, put one space after `--`, remove empty comment lines, and separate comment blocks with a blank line."
 level = "all"
 name = "comment-layout"
 runs = "scope"
 stage = "commit"
-summary = "Checks comment width, spacing, and blank lines in migrations."
-why = "Comments at one width with one kind of break read as prose, and a blank line shows which statements a comment opens."
+summary = "gspot checks the width and spacing of migration comments and the blank lines around them."
+why = "Blank lines show which statement a comment explains. A consistent width keeps longer comments readable."

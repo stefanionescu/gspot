@@ -45,9 +45,9 @@ export const WINDOWS_SELECTOR_SEPARATOR = new RegExp(String.raw`\\(?!${GLOB_SPEC
 
 // levels
 export const ALL_LEVEL_SUMMARY =
-    'Level all adds stricter rules, which can flag correct code or enforce a style preference.';
+    'With `all`, gspot also enforces stricter rules for naming, file size, and code structure.';
 export const LEVEL_SUMMARY =
-    'Level basic checks for bugs, security problems, code style, broken docs and config, formatting, and a reason on each suppression.';
+    'With `basic`, gspot checks for bugs, security issues, formatting problems, and mistakes in documentation and settings.';
 
 // records
 export const NO_CHECK_PATHS_MESSAGE = 'An ignore without check needs paths.';
@@ -130,44 +130,45 @@ export const SETTINGS_EXAMPLES = [
     { import_rule: [{ name: 'core', paths: ['src/core/**'] }] },
 ] as const;
 export const TABLE_DESCRIPTIONS: Readonly<Record<string, string>> = {
-    scope: 'Settings for one folder.',
-    javascript: 'Tell the JavaScript checks what they cannot work out alone: scripts, entry points, and import limits.',
-    python: 'Tell the Python tools where imports resolve from, and which docstring style to check.',
-    trpc: 'The files that hold tRPC routers and server code.',
-    zustand: 'Where a Zustand store may live.',
-    format: 'How every formatter lays out your code.',
-    limits: 'Size and complexity limits, with values per language.',
-    naming: 'The naming rules for files, folders, and identifiers, with values per language.',
-    cloudflare: 'What `wrangler types` writes, for the check that keeps the file current.',
-    commits: 'The types and scopes that a commit message may use.',
-    coverage: 'The share of code that tests must cover.',
-    dependencies: 'How gspot and the dependency checks treat new packages.',
-    docker: 'Where base images may come from, and which severities Trivy reports.',
-    docs: 'The external links that the link check leaves alone.',
-    drizzle: 'How the Drizzle checks find your clients.',
-    json: 'Schemas for data files that SchemaStore does not know.',
-    licenses: 'The licenses that dependencies may use, and the packages excepted from them.',
-    nginx: 'The container that tests your nginx configuration.',
-    openapi: 'The committed OpenAPI document, and the command that writes it.',
-    postgres: 'Which schemas and migrations the Postgres checks read, and how your runner applies them.',
-    secrets: 'Where your example environment files are, and which functions read environment variables.',
-    security: 'Your own Semgrep rules.',
-    site: 'How the site builds, and the class names and pages that the site checks accept.',
-    spelling: 'The English dialect and the extra words that the spelling check accepts.',
-    sql: 'How SQLFluff parses your queries.',
-    supabase: 'Where the edge functions and the generated database types live.',
-    translations: 'Where the message files live, and which locale the others follow.',
-    swift: 'Which Xcode project to build, and which imports the analyzer keeps.',
-    repository: 'What Git may track.',
-    prose: 'Headings to ban, and the length limits of documentation.',
-    xcode: 'What an Xcode project may request.',
-    tools: 'Options for single tools.',
-    ignore: 'Checks and lint rules turned off, each with a reason.',
-    command_check: 'Your own commands, run as checks.',
-    structure: 'Re-exports, the size of a copied block, and the files that may read the environment.',
-    hooks: 'Whether gspot install turns on the Git hooks.',
-    ci: 'The CI workflow that gspot writes.',
-    rule_files: 'The rule files that gspot writes for coding agents.',
+    scope: 'Set the configurations and options for one folder.',
+    javascript: 'List scripts and entry points and set limits on imports.',
+    python: 'Set the import paths and docstring style for Python tools.',
+    trpc: 'Identify the files that contain tRPC routers and server code.',
+    zustand: 'Choose which files can declare Zustand stores.',
+    format: 'Set formatting options that apply across tools.',
+    limits: 'Set size and complexity limits for each language.',
+    naming: 'Choose how to name files, folders, and identifiers in each language.',
+    cloudflare: 'Identify the file that must match the output of `wrangler types`.',
+    commits: 'List the types and scopes allowed in commit messages.',
+    coverage: 'Set the minimum coverage your test suites must reach.',
+    dependencies: 'Set the rules for accepting new package versions and registries.',
+    docker: 'Choose the allowed sources for base images and the severity levels that Trivy reports.',
+    docs: 'List the external links that gspot can skip.',
+    drizzle: 'Tell gspot how to find your Drizzle clients.',
+    json: 'Assign schemas to files that SchemaStore does not recognize.',
+    licenses: 'List the allowed licenses and any exceptions for individual packages.',
+    nginx: 'Choose the container image that tests your nginx configuration.',
+    openapi: 'Specify the OpenAPI document to track and the command that generates it.',
+    postgres:
+        'Choose the PostgreSQL schemas and migrations to check. Specify how your runner applies migrations and runs SQL tests.',
+    secrets: 'List your example environment files and the functions that read environment variables.',
+    security: 'Add your own Semgrep rules.',
+    site: 'Set the site build command and list exceptions for class names and pages.',
+    spelling: 'Select an English dialect and list additional words that the spelling check accepts.',
+    sql: 'Select the dialect SQLFluff uses to parse your queries.',
+    supabase: 'Specify the paths to your Supabase Edge Functions and generated database types.',
+    translations: 'Specify the message folder and the base locale for comparing translations.',
+    swift: 'Select the Xcode project to build and the imports to keep during analysis.',
+    repository: 'Set limits on the files you track in Git.',
+    prose: 'List headings to exclude and set length limits for documentation.',
+    xcode: 'Specify the entitlements your Xcode project can request.',
+    tools: 'Set options for individual tools.',
+    ignore: 'Record each exception with a reason and the checks, rules, or paths it covers.',
+    command_check: 'Run a project command as a check and specify how gspot reads its output.',
+    structure: 'Set rules for re-exports, duplicate code, and the files that can read environment variables.',
+    hooks: 'Choose whether `gspot install` enables Git hooks.',
+    ci: 'Configure the continuous integration workflow that gspot generates.',
+    rule_files: 'Choose which rule files gspot writes for coding agents.',
 };
 export const TOOL_TIMEOUT_SECONDS_DEFAULT = 600;
 export const UNSAFE_CHARACTERS = /[\\:<>"|?*\p{Cc}]/u;
@@ -191,5 +192,5 @@ export const HIDDEN_FACT_KEYS = [
     'value_names',
 ] as const;
 export const JSON_SCHEMA_DIALECT = 'https://json-schema.org/draft/2020-12/schema';
-export const SCHEMA_DESCRIPTION = 'The settings of gspot for one repository.';
+export const SCHEMA_DESCRIPTION = 'This file defines the gspot settings for one Git project.';
 export const SETTING_NAME_PLACEHOLDER = '<name>';

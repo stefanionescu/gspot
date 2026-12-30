@@ -37,13 +37,13 @@ required_tools = ["eslint-plugin-drizzle"]
 command = ["drizzle-kit", "generate"]
 example = "A schema change with no new migration reports drift. Run `drizzle-kit generate`, review the migration, and commit it."
 files = { paths = ["drizzle.config.ts", "drizzle.config.js", "drizzle.config.mts", "drizzle.config.mjs", "drizzle.config.cts", "drizzle.config.cjs"] }
-help = "Run `drizzle-kit generate` and commit the migration."
+help = "Run `drizzle-kit generate`. Review the generated SQL and commit the migration with the schema change."
 name = "stale-migrations"
 needs = ["project-code"]
 runs = "scope"
 stage = "push"
-summary = "Runs `drizzle-kit generate` and fails when it creates a migration."
-why = "A schema change with no migration works only on the machine that pushed it."
+summary = "gspot runs `drizzle-kit generate` and reports a failure if it creates a migration."
+why = "Without a migration, another installation can keep using the old schema after the application starts expecting the new one."
 
 [[check.generator_outputs]]
 pattern = "**/*"

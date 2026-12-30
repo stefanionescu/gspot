@@ -45,13 +45,13 @@ rules = ["import-x/no-default-export"]
 
 [[check]]
 example = "`const count: number = \"one\";` reports an incompatible assignment. Assign a number, such as `const count: number = 1;`."
-help = "Fix the first error from `tsc`. It may explain the errors that follow."
+help = "Fix the first TypeScript error and run the check again. Later errors can have the same cause."
 name = "tsc"
 needs = ["dependencies"]
 rules = ["TYPESCRIPT.md"]
 runs = "scope"
 stage = "push"
-summary = "Runs `tsc` for each TypeScript project with the options for the selected level. Without a `tsconfig.json`, it checks the TypeScript files in the scope."
+summary = "`tsc` checks each TypeScript project with the options for the selected level. Without a `tsconfig.json`, it checks the TypeScript files in the scope."
 tool = "tsc"
 why = "A type error can cause a crash at runtime. Running `tsc` checks the whole project before you push."
 
@@ -62,5 +62,5 @@ name = "tsconfig"
 rules = ["TYPESCRIPT.md"]
 runs = "scope"
 stage = "commit"
-summary = "Requires `strict` in each project `tsconfig.json`. Level `all` also requires `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noImplicitReturns`, and `noPropertyAccessFromIndexSignature`."
+summary = "Each project must enable `strict` in `tsconfig.json`. The `all` level also requires `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noImplicitReturns`, and `noPropertyAccessFromIndexSignature`."
 why = "Disabling `strict` weakens type checks for every file in that TypeScript project."

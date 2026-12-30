@@ -108,7 +108,7 @@ export const SIZE_LIMITS = [
 ] as const;
 
 // sql files
-// gspot reads SQL with the Postgres parser, so only a file in one of these dialects parses as written.
+// gspot reads SQL with the PostgreSQL parser, so only a file in one of these dialects parses as written.
 export const POSTGRES_PARSER_DIALECTS: ReadonlySet<string> = new Set(['postgres']);
 export const SQL_EXTENSION = '.sql';
 

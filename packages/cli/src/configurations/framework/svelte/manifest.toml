@@ -67,6 +67,6 @@ name = "svelte-check"
 needs = ["project-code"]
 runs = "scope"
 stage = "push"
-summary = "Runs `svelte-check` on Svelte components and TypeScript files. Reports compiler warnings, accessibility issues, and type errors."
+summary = "`svelte-check` reports compiler warnings, accessibility issues, and type errors in Svelte components and TypeScript files."
 tool = "svelte-check"
 why = "`tsc` cannot read Svelte components. The Svelte compiler also catches accessibility issues in the markup."

@@ -63,7 +63,7 @@ async function parseInlineSelect(
 }
 
 /**
-Tell whether the planner inlines a SQL function into the query that calls it. These are the conditions of the Postgres
+Tell whether the planner inlines a SQL function into the query that calls it. These are the conditions of the PostgreSQL
 wiki: a function that is not STRICT and has no SET clause of any setting, with a body of one SELECT, that is either
 set-returning and STABLE or IMMUTABLE, or scalar with a SELECT that isScalarSelect accepts. A SECURITY DEFINER function
 never gets here.
@@ -79,8 +79,8 @@ async function isInlined(routine: DatabaseFunction, definition: FunctionDefiniti
 
 /**
 Tell whether a function that sets no search_path needs one. postgres/definer-search-path covers a SECURITY DEFINER
-function, and Postgres resolves the names of a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, when it creates
-the function. Postgres refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the
+function, and PostgreSQL resolves the names of a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, when it creates
+the function. PostgreSQL refuses COMMIT and ROLLBACK in a procedure that has a SET clause, and a SET clause stops the
 planner from inlining a SQL function.
 */
 async function isSearchPathRequired(
@@ -115,7 +115,7 @@ async function formatSearchPathIssue(
 async function listFunctionFindings(key: string, routine: DatabaseFunction, cache: RunCache): Promise<CheckFinding[]> {
     const { volatility, trigger, definition } = routine;
     if (definition === undefined) return [];
-    // A trigger function needs no volatility, and Postgres takes none for a procedure.
+    // A trigger function needs no volatility, and PostgreSQL takes none for a procedure.
     const isProcedure = definition.statement.fields.is_procedure === true;
     const isVolatilityMissing = !trigger && !isProcedure && volatility === undefined;
     const pathIssue = await formatSearchPathIssue(key, { routine, definition }, cache);

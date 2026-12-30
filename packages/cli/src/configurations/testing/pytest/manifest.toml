@@ -49,13 +49,13 @@ coverage_arguments = ["--cov", "--cov-config", "--cov-fail-under"]
 example = "pytest-cov reports `FAIL Required test coverage of 90% not reached. Total coverage: 85%`. Add a Python test for the uncovered behavior."
 exit_codes = [1, 5]
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
-help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower `coverage.min_line_percent` only with a reason."
+help = "Fix the failed tests, then add cases for uncovered behavior. A lower `coverage.min_line_percent` needs a reason."
 name = "tests"
 needs = ["project-code", "python-environment"]
 output = { format = "regex", pattern = "^(?:(?:FAILED|ERROR) (?<file>[^\\s:]+)(?:::\\S+)?(?: - .*)?|FAIL Required test coverage.*|(?:=+ )?no tests ran in .+?(?: =+)?)$" }
 runs = "scope"
 stage = "push"
-summary = "Runs pytest and checks line coverage against the configured minimum."
+summary = "gspot runs pytest and compares line coverage with the configured minimum."
 tool = ["pytest", "pytest-cov"]
 when = { filenames = ["test_*.py", "*_test.py", "conftest.py"] }
-why = "A coverage minimum keeps new code from arriving untested."
+why = "A drop in coverage can reveal that the suite exercises fewer lines. Review the uncovered code."

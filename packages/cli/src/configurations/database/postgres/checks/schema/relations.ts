@@ -22,7 +22,7 @@ export function dropTables(state: SchemaState, isDropped: (table: string) => boo
         for (const table of entries.keys()) if (isDropped(table)) entries.delete(table);
     for (const table of state.secured) if (isDropped(table)) state.secured.delete(table);
     state.indexes = state.indexes.filter((index) => !isDropped(index.table));
-    // Postgres drops a table that a foreign key references only with CASCADE, which drops that foreign key.
+    // PostgreSQL drops a table that a foreign key references only with CASCADE, which drops that foreign key.
     dropForeignKeys(state, (key) => isDropped(key.referencedTable));
 }
 

@@ -8,23 +8,23 @@ languages = true
 
 [[check]]
 example = "`export const userHelper = 1;` reports the banned word `helper`. Rename it after what it holds, such as `userCount`."
-help = "Rename the thing after what it holds or does. To keep a name, list it exactly under `allowed_names` in a `[[naming.exception]]` record with a reason, or change a limit with `gspot set naming.<language>.max_words`."
+help = "Name a value after what it holds and a function after what it does. To allow a specific name, add it to `allowed_names` in a `[[naming.exception]]` record with a reason. To change the word limit, use `gspot set naming.<language>.max_words`."
 level = "all"
 name = "identifiers"
 rules = ["NAMING.md"]
 stage = "commit"
-summary = "Checks every identifier against the naming settings: banned words, case, length, and word count."
+summary = "gspot checks identifiers for banned words, letter case, length, and word count."
 why = "Names such as `enhancedHandler`, `ensureConfigIfNeeded`, and `utils` hide what the value holds or the code does."
 
 [[check]]
 example = "`utils/format.js` reports `utils`. Move it into the folder of the feature it serves, such as `invoices/format.js`."
-help = "Rename the file or folder, or add a path rule under [[naming.exception]] with a reason."
+help = "Rename the file or folder to match the naming rules. For a path exception, add a `[[naming.exception]]` record with a reason."
 level = "all"
 name = "paths"
 rules = ["NAMING.md"]
 stage = "commit"
-summary = "Checks every file name, without its extension, and every folder name against the case rules of its language and the banned words."
-why = "A file such as `enhanced-utils.ts` collects code with no clear place. One case rule keeps imports predictable."
+summary = "gspot checks file and folder names for banned words and the letter case required by the language. It ignores file extensions."
+why = "Consistent names make import paths predictable. A name such as `enhanced-utils.ts` gives little indication of what the file contains."
 
 [[check]]
 example = "An allowed name that no source file contains reports an unmatched record. Remove the name, or correct it to the exact identifier and scope."
@@ -33,8 +33,8 @@ level = "all"
 name = "allowed-names"
 runs = "once"
 stage = "commit"
-summary = "Reports allowed names that no source file uses."
-why = "An allowed name that nothing uses stays in gspot.toml after the code that needed it is gone."
+summary = "gspot reports names on the allowed list that no source file uses."
+why = "An unused exception can allow a new identifier with the same name for a different purpose."
 
 [naming]
 allowed_names = ["toJSON", "toString", "valueOf", "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "NODE_ENV", "CI", "HOME", "PATH", "PWD", "TMPDIR", "TERM", "SHELL", "USER", "LANG", "NO_COLOR", "FORCE_COLOR", "GITHUB_TOKEN", "GITHUB_ACTIONS", "GITHUB_SHA", "GITHUB_REF"]

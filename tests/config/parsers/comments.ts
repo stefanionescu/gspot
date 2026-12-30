@@ -66,7 +66,7 @@ select 1;
         [],
     ],
     [
-        'Postgres block comment',
+        'PostgreSQL block comment',
         'source.pgsql',
         `/* Example directive:
 -- marker: Literal sample text.

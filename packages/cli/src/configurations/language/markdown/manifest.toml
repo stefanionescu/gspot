@@ -33,17 +33,17 @@ command = ["markdownlint-cli2", "--no-globs", "--config", "{config_file:markdown
 example = "A heading that jumps from level one to level three reports MD001. Change the later heading to level two."
 exit_codes = [1]
 fix = ["markdownlint-cli2", "--fix", "--no-globs", "--config", "{config_file:markdownlint-cli2}", "{files:prefix=:}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves; read the rule name for the rest."
+help = "Use the `fix:` command in the report to apply automatic fixes. Check the remaining headings, lists, and code blocks against the named Markdown rules."
 name = "markdownlint"
 output = { format = "json", fields = { file = "fileName", line = "lineNumber", column = "errorRange.0", rule = "ruleNames.0", message = ["ruleDescription", "errorDetail", "errorContext"], fixable = "fixInfo" } }
 stage = "commit"
-summary = "Checks the headings, lists, and spacing of every Markdown file."
-why = "Consistent Markdown renders the same in every viewer."
+summary = "Markdownlint checks headings, lists, and spacing in Markdown files."
+why = "Inconsistent indentation can turn a list item into a code block or change a heading's meaning."
 
 [[check]]
 example = "A `bash` fence with `if then` reports a syntax error. Correct the Bash, or label the block `text` when it holds no code."
 help = "Fix the code, or label the block `text` when it holds prose."
 name = "fences"
 stage = "commit"
-summary = "Checks the code blocks of Markdown and MDX files for syntax errors."
-why = "A code block that fails to parse shows readers a program that cannot run."
+summary = "gspot checks code blocks in Markdown and MDX files for syntax errors."
+why = "A syntax error can keep readers from running a copied example."

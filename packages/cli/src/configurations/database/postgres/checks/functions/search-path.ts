@@ -3,7 +3,7 @@ import type { SearchPathKind, DatabaseFunction } from '#cli/types/configurations
 import { SAFE_SCHEMAS, EXPOSED_SCHEMAS, COPIED_SEARCH_PATH } from '#cli/config/configurations/postgres/functions.ts';
 
 /**
-Tell what the search_path of a function names. Postgres reads each value of a SET search_path clause as one schema
+Tell what the search_path of a function names. PostgreSQL reads each value of a SET search_path clause as one schema
 name, so `'public, app'` names one schema.
 */
 export function detectSearchPath(settings: DatabaseFunction['settings']): SearchPathKind {

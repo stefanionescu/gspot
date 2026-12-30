@@ -76,7 +76,7 @@ function listBodyEdits(body: SqlText, queries: readonly LintQuery[], names: Read
 }
 
 export async function checkKeywords(session: CheckSession, planned: PlannedCheck): Promise<CheckFinding[]> {
-    // The check reads the Postgres dialects, whose parser it uses.
+    // The check reads the PostgreSQL dialects, whose parser it uses.
     if (!POSTGRES_PARSER_DIALECTS.has(getTable(planned.scope.settings, 'sql').dialect))
         throw new CheckStop('skipped', KEYWORD_DIALECT_NOTE);
     const findings = await Promise.all(

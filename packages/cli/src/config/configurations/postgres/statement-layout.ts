@@ -15,7 +15,7 @@ export const CHECK_STATEMENTS: ReadonlySet<string> = new Set([
 ]);
 // The words that join the conditions of a CHECK, BETWEEN, whose AND joins no condition, and the words of CASE_DEPTHS.
 export const CONDITION_WORD = /\b(?:AND|OR|BETWEEN|CASE|END)\b/giu;
-// Postgres stores NO ACTION for an action that a foreign key leaves out, so only the text shows that a key states both.
+// PostgreSQL stores NO ACTION for an action that a foreign key leaves out, so only the text shows that a key states both.
 export const FOREIGN_KEY_ACTIONS: readonly RegExp[] = [/\bON\s+UPDATE\b/iu, /\bON\s+DELETE\b/iu];
 export const FOREIGN_KEY_ACTIONS_MESSAGE = 'Write both ON UPDATE and ON DELETE for this foreign key.';
 // The clauses of a function header in the order of the synopsis of CREATE FUNCTION, each by the name of its option in
@@ -54,7 +54,7 @@ const POLICY_LAYOUT_MESSAGE =
 // an ALTER TABLE.
 export const REFERENCES_END = /,|\bREFERENCES\b/iu;
 export const REFERENCES_WORD = /\bREFERENCES\b/giu;
-// The clause that a fix writes into a function header without SECURITY, as Postgres runs such a function with the
+// The clause that a fix writes into a function header without SECURITY, as PostgreSQL runs such a function with the
 // rights of its caller.
 export const SECURITY_INVOKER = 'SECURITY INVOKER';
 export const STATEMENT_COMMENT_MESSAGE =
@@ -143,7 +143,7 @@ export const STATEMENT_LAYOUT_EXPLANATIONS = {
     [STATEMENT_LAYOUT_RULES.foreignKeyActions]: {
         description:
             'Each `REFERENCES` in a `CREATE TABLE` or an `ALTER TABLE` states both `ON UPDATE` and `ON DELETE`.',
-        why: 'Postgres takes `NO ACTION` for an action that a foreign key leaves out. Both written actions show what happens to the rows that point to an updated or a deleted row.',
+        why: 'PostgreSQL defaults to `NO ACTION` for each omitted action. Explicit actions show how an update or deletion affects referencing rows.',
         fix: 'Add `ON UPDATE` and `ON DELETE`, each with the action that the key needs, such as `CASCADE`, `RESTRICT`, `SET NULL`, or `NO ACTION`.',
         example:
             '`owner_id BIGINT REFERENCES app.owners (id) ON DELETE CASCADE` reports `foreign-key-actions`, as it leaves out `ON UPDATE`.',

@@ -325,14 +325,14 @@ example = "`eval(user_input)` reports S307. Parse the input instead, and allow o
 exit_codes = [1]
 files = { extensions = [".py", ".pyi"] }
 fix = ["ruff", "check", "--no-cache", "--fix", "--quiet", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves."
+help = "Run the `fix:` command in the report. Review the diff and use `gspot explain python/ruff <rule>` to look up any remaining rule."
 limit_languages = ["python"]
 limits = { "C901" = "max_cyclomatic_complexity", "PLR0915" = "max_function_statements", "PLR0913" = "max_function_parameters", "PLR0912" = "max_function_branches", "PLR0911" = "max_function_returns" }
 name = "ruff"
 output = { format = "json", fields = { file = "filename", line = "location.row", column = "location.column", rule = "code", message = "message", fixable = "fix.applicability" } }
 stage = "commit"
-summary = "Runs Ruff with the rules for the selected level, including security checks."
-why = "Undefined names, unused code, and insecure calls fail at run time or open a security hole, and a reader misses them."
+summary = "Ruff checks Python files against the rules for the selected level, including security rules."
+why = "An undefined name can stop a program. An unsafe call can expose data even if the program runs successfully."
 
 [[check]]
 command = [
@@ -352,61 +352,61 @@ help = "Run the `fix:` command that the report prints."
 name = "ruff-format"
 output = { format = "regex", pattern = "^(?<file>[^:]+):(?<line>\\d+):(?<column>\\d+): unformatted: ", fixable = "unformatted: ", message = "This file is not formatted the way Ruff formats it." }
 stage = "commit"
-summary = "Checks the layout of every Python file against the Ruff formatter."
-why = "One layout everywhere keeps a diff about the change."
+summary = "Ruff reports Python files whose layout differs from the formatter output."
+why = "A consistent format keeps unrelated spacing changes out of code reviews."
 
 [[check]]
 command = ["basedpyright", "--outputjson"]
 example = "`count: int = \"one\"` reports an incompatible type. Assign a number, such as `count: int = 1`, or change the annotation to `str`."
 exit_codes = [1]
 files = { extensions = [".py", ".pyi"] }
-help = "Fix the type, or narrow it where the value arrives."
+help = "Correct the type annotation or check the value where it enters the function so the type checker can narrow its type."
 name = "basedpyright"
 needs = ["python-environment"]
 output = { format = "json", list = "generalDiagnostics", line_base = 0, fields = { file = "file", line = "range.start.line", column = "range.start.character", rule = "rule", message = "message" } }
 runs = "scope"
 stage = "push"
-summary = "Checks Python types. At level `all`, it also requires type annotations."
-why = "The type checker finds a wrong type before a user hits the crash."
+summary = "basedpyright checks Python types. At level `all`, it also requires type annotations."
+why = "Type checking catches calls that pass the wrong arguments before the affected code runs."
 
 [[check]]
 cwd = "scope"
 example = "A docstring that documents `name` for a function that takes `path` reports a mismatch. Document `path` instead."
 files = { extensions = [".py"] }
-help = "Bring the docstring in line with the signature."
+help = "Update the docstring to match the function signature, return value, and exceptions."
 name = "pydoclint"
 output = { format = "grouped", file_pattern = "^(?<file>\\S.*\\.py)$", pattern = "^\\s+(?<line>\\d+): (?<rule>DOC\\d+): (?<message>.*)$" }
 stage = "commit"
-summary = "Checks that each docstring names the arguments, return value, and exceptions of its function. At level `all`, a one-line docstring names the arguments too."
+summary = "pydoclint checks that each docstring names the arguments, return value, and exceptions of its function. At level `all`, a one-line docstring must name the arguments too."
 tool = "pydoclint"
-why = "A docstring that contradicts the signature misleads more than none, because people trust it."
+why = "Callers rely on the docstring to learn which arguments to pass and which errors to handle."
 
 [[check]]
 env = { PYTHONDONTWRITEBYTECODE = "1" }
 example = "An import of a third-party package missing from the project dependencies reports a finding. Declare the package and update the lockfile, or remove the import."
 files = { extensions = [".py"], filenames = ["pyproject.toml"] }
-help = "Declare the dependency, or remove the one nothing imports."
+help = "Declare packages the code imports directly. Remove unused dependencies from the manifest and update the lockfile."
 name = "deptry"
 needs = ["python-environment"]
 output = { format = "regex", pattern = "^(?<file>[^:\\s][^:]*?)(?::(?<line>\\d+):(?<column>\\d+))?: (?<rule>DEP\\d+) (?<message>.*)$" }
 runs = "scope"
 stage = "push"
-summary = "Compares imports with declared dependencies. Reports missing and unused packages and direct imports of transitive dependencies."
+summary = "deptry compares imports with declared dependencies. It reports missing and unused packages and direct imports of transitive dependencies."
 tool = ["uv", "deptry"]
-why = "An import that works through somebody else's dependency breaks the day they drop it."
+why = "An import can work because a different package installs the dependency. Updating that package can break the import."
 
 [[check]]
 example = "A function that no Python file of the scope calls reports `unused-function`. Delete it. A file of hooks that a framework calls by name gets an ignore for its path."
 exit_codes = [3]
 files = { extensions = [".py"] }
-help = "Delete the unused definition or the unreachable code."
+help = "Check for callers outside the scope and for dynamic registration. Remove definitions or branches that the program cannot reach."
 level = "all"
 name = "vulture"
 runs = "scope"
 stage = "push"
-summary = "Finds unreachable code and unused functions, classes, methods, attributes, and properties in the scope."
+summary = "Vulture finds unreachable code and unused functions, classes, methods, attributes, and properties in the scope."
 tool = "vulture"
-why = "Code that nothing calls still costs a reader time and still has to compile and pass review."
+why = "Unused definitions can hide which implementations a program calls and make changes harder to review."
 
 [[check]]
 example = "A Python function over `limits.python.max_function_lines` reports `function-lines` with its count. Split it into functions that each do one job."
@@ -417,26 +417,26 @@ limit_languages = ["python"]
 limits = ["max_function_lines"]
 name = "function-size"
 stage = "commit"
-summary = "Checks the code line count of each Python function against `limits.python.max_function_lines`."
-why = "A long function does more than one job, and a reader has to hold all of it at once."
+summary = "gspot compares each Python function's code line count with `limits.python.max_function_lines`."
+why = "A long function makes individual steps and error paths harder to test in isolation."
 
 [[check]]
 example = "A `requirements.txt` kept by hand beside a locked project reports a second dependency list. Export it from the lockfile, declare it generated, and install from the lock."
 files = { filenames = ["uv.lock", "poetry.lock", "pdm.lock"], kinds = ["source", "generated"], paths = ["**/requirements*.txt", "**/requirements/*.txt"], tags = ["shell", "dockerfile", "yaml", "toml"] }
-help = "Export the requirements file from the lockfile, declare it generated, and replace `pip install` with the locked command."
+help = "Declare the dependencies in `pyproject.toml`. Export any required requirements file from the lockfile and mark it as generated. Use the locked install command in place of `pip install`."
 level = "all"
 name = "pip-installs"
 runs = "scope"
 stage = "commit"
-summary = "Checks that pyproject.toml lists every dependency, with no hand-kept requirements file and no `pip install`."
-why = "Two dependency lists drift apart, and the image installs packages the lockfile never pinned."
+summary = "Python dependencies belong in `pyproject.toml`. gspot reports manually maintained requirements files and `pip install` commands."
+why = "Separate dependency lists can disagree. An installation outside the project lockfile can use different package versions."
 
 [[check]]
 example = "A docstring that only repeats a function or class name reports a placeholder. Describe the behavior, the arguments, and the effects that the name leaves out."
 files = { extensions = [".py"] }
-help = "Say what the function or class does that its name does not, or for whom it exists."
+help = "Describe the behavior, inputs, or constraints that the function or class name leaves out."
 level = "all"
 name = "placeholder-docstrings"
 stage = "commit"
-summary = "Flags placeholders in docstrings, repeated function or class names, and class descriptions that start with `Class that`, `Class for`, or `A class`."
-why = "A docstring that says nothing satisfies the lint rule and wastes the line."
+summary = "gspot flags docstrings with placeholders or repeated function or class names. It also flags class descriptions that start with `Class that`, `Class for`, or `A class`."
+why = "A docstring that repeats a name gives callers no information about behavior or constraints."

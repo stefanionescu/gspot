@@ -63,7 +63,7 @@ export const FUNCTION_DECLARATION_RULES = { searchPath: 'search-path', volatilit
 export const FUNCTION_DECLARATION_EXPLANATIONS = {
     [FUNCTION_DECLARATION_RULES.searchPath]: {
         description:
-            "Each function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, such as `SET search_path = ''`. A procedure that commits or rolls back needs none, because Postgres refuses transaction control in a procedure with a `SET` clause. A SQL function that the planner inlines needs none, because a `SET` clause of any setting stops the inlining. A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs none, because Postgres resolves its names when it creates the function.",
+            "Each function sets a search_path that names no schema but `pg_catalog` and `pg_temp`, such as `SET search_path = ''`. A procedure that commits or rolls back needs none, because PostgreSQL refuses transaction control in a procedure with a `SET` clause. A SQL function that the planner inlines needs none, because a `SET` clause of any setting stops the inlining. A function with a SQL-standard body, `BEGIN ATOMIC ... END` or `RETURN`, needs none, because PostgreSQL resolves its names when it creates the function.",
         why: 'A function that resolves names through the search path of its caller runs the objects that the caller puts first. A search_path that names a schema lets each role that can create objects there choose what the function runs.',
         fix: "Add `SET search_path = ''` to the definition and qualify every name in the body, or run `ALTER FUNCTION ... SET search_path = ''` in a new migration. In a SQL function that the planner inlines, qualify every name instead.",
         example:
@@ -72,7 +72,7 @@ export const FUNCTION_DECLARATION_EXPLANATIONS = {
     [FUNCTION_DECLARATION_RULES.volatility]: {
         description:
             'Each function that is not a trigger function or a procedure declares `IMMUTABLE`, `STABLE`, or `VOLATILE`.',
-        why: 'Postgres treats an undeclared function as `VOLATILE`, so it calls it again for every row and cannot use it in an index.',
+        why: 'PostgreSQL treats a function as `VOLATILE` by default. A volatile function cannot appear in an index expression.',
         fix: 'Mark the function `IMMUTABLE` or `STABLE` when it only reads, and `VOLATILE` when it writes, or run `ALTER FUNCTION ... STABLE` in a new migration.',
         example: '`CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ ... $$;` reports `volatility`.',
     },
@@ -94,7 +94,7 @@ export const SCALAR_SELECT_CLAUSES = [
     'windowClause',
     'withClause',
 ] as const;
-// The PL/pgSQL statements that end a transaction. Postgres refuses them in a procedure that has a SET clause.
+// The PL/pgSQL statements that end a transaction. PostgreSQL refuses them in a procedure that has a SET clause.
 export const TRANSACTION_CONTROL_KINDS: ReadonlySet<string> = new Set(['commit', 'rollback']);
 
 // function-shape check
@@ -205,7 +205,7 @@ export const POSTGRES_FUNCTION_SIZE_EXPLANATIONS = {
     },
     'function-parameters': {
         description: 'A function takes at most `limits.sql.max_function_parameters` parameters.',
-        why: 'Callers pass long argument lists in the wrong order, and Postgres matches them by type, not by name.',
+        why: 'A long list of positional arguments makes it easy to swap values of the same type.',
         fix: 'Pass a composite type or a `jsonb` document, or split the function.',
         example: 'A function of 9 parameters with a limit of 7 reports `function-parameters`.',
     },

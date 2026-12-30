@@ -24,22 +24,22 @@ system = true
 command = ["plutil", "-lint", "{files}"]
 example = "A plist with an unclosed dictionary fails plutil. Close the dictionary element."
 files = { extensions = [".plist", ".entitlements"] }
-help = "Fix the element plutil names."
+help = "Correct the property list entry that `plutil` reports and parse the file again."
 name = "plutil"
 output = { format = "regex", pattern = "^(?<file>[^:]+): \\(?(?<message>(?!OK$).+?)\\)?$" }
 stage = "commit"
-summary = "Parses every property list and entitlements file with plutil."
-why = "A broken plist fails the build, or ships an app whose settings fell back to their defaults."
+summary = "`plutil` parses every property list and entitlements file."
+why = "An invalid property list can break a build or cause the app to use default settings."
 
 [[check]]
 example = "A run-script phase that calls `swiftlint` reports `lint-script`. Delete the phase: gspot runs SwiftLint before each commit."
 files = { paths = ["**/*.xcodeproj/project.pbxproj"] }
-help = "Set `SWIFT_STRICT_CONCURRENCY = complete`, declare the input and output files of each run-script phase, and take the linter and the formatter out of the build."
+help = "Set `SWIFT_STRICT_CONCURRENCY = complete`. Declare each script's input and output files. Run linters and formatters outside the build."
 name = "build-settings"
 runs = "scope"
 stage = "commit"
-summary = "Flags targets without strict concurrency and build scripts that run linters or formatters or omit file declarations."
-why = "A phase with no declared files runs on every build, and data races pass the compiler without strict concurrency."
+summary = "gspot reports targets without strict concurrency. It also reports build scripts that run linters or formatters or omit file declarations."
+why = "A build phase without declared inputs and outputs can run on every build. Strict concurrency checks catch unsafe access to shared data."
 
 [[check]]
 example = "A catalog string that lacks a required locale reports a finding. Add the translation, or mark the string as not translated."
@@ -48,56 +48,56 @@ help = "Add the translation, or mark the string as not translated in the catalog
 name = "xcstrings"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each string catalog parses and translates every string into all its locales."
-why = "A string with no translation shows its source language in the middle of a translated screen."
+summary = "Each string catalog must parse successfully and include a translation of every string for each locale."
+why = "A missing translation can leave text in the source language on an otherwise translated screen."
 
 [[check]]
 example = "A `Contents.json` that names a missing `icon.png` reports a finding. Add the image beside it, or remove the reference."
 files = { paths = ["**/*.xcassets/**"] }
-help = "Add the image or delete the asset."
+help = "Restore the missing image or correct its name in the asset catalog. Remove the entry if it is obsolete."
 name = "assets"
 runs = "scope"
 stage = "commit"
-summary = "Checks that each asset `Contents.json` parses and that every image it lists exists."
-why = "An image set with no image draws nothing at run time."
+summary = "gspot reads each asset catalog entry in `Contents.json` and checks that every listed image exists."
+why = "A missing image can leave an empty space in the app even when the asset catalog exists."
 
 [[check]]
 example = "An asset set that no source file or build setting names reports `unused-asset`. Delete it, or reference it where the app loads it."
 files = { paths = ["**/*.xcassets/**"], extensions = [".swift", ".storyboard", ".xib", ".plist", ".pbxproj", ".xcconfig"] }
-help = "Delete the asset, or name it in the code that loads it."
+help = "Check for references built at runtime. Use an explicit asset name in the code that loads it or remove the unused asset."
 name = "unused-assets"
 runs = "scope"
 stage = "commit"
-summary = "Finds asset sets that no source or Xcode build setting names."
-why = "An asset nobody names ships in the app for nothing."
+summary = "gspot finds asset sets that no source file or Xcode build setting names."
+why = "Unused assets can increase the size of the app download."
 
 [[check]]
 example = "A Swift file in no target reports a finding. Add the file to a target, or delete it."
 files = { extensions = [".swift"], paths = ["**/project.pbxproj"] }
-help = "Add the file to a target, or delete it."
+help = "Add the file to its intended target. Remove the file only after confirming that no target needs it."
 name = "files-without-target"
 runs = "scope"
 stage = "commit"
-summary = "Finds Swift files that belong to no target in the Xcode project."
-why = "Xcode never compiles a Swift file that belongs to no target, so it breaks unnoticed."
+summary = "gspot finds Swift files that belong to no target in the Xcode project."
+why = "A Swift file outside the project targets can escape compilation and testing."
 
 [[check]]
 example = "An `.entitlements` key missing from `xcode.allowed_entitlements` reports a finding. Remove it, or add it to that list."
 files = { extensions = [".entitlements"] }
-help = "Remove the entitlement, or add it to xcode.allowed_entitlements."
+help = "Remove unneeded entitlements. For an approved capability, add the entitlement to `xcode.allowed_entitlements`."
 name = "entitlements"
 runs = "scope"
 stage = "commit"
-summary = "Checks entitlements against `xcode.allowed_entitlements` when you set it."
+summary = "If you set `xcode.allowed_entitlements`, gspot compares each entitlement with that list."
 when = { setting = "xcode.allowed_entitlements" }
-why = "Each entitlement grants the app a system capability, so a new one needs its own review."
+why = "An entitlement can give the app a new system capability that needs review."
 
 [[check]]
 example = "An Info.plist with `NSAllowsArbitraryLoads` reports a finding. Remove the key, and add an exception only for a host that needs one."
 files = { extensions = [".plist"] }
-help = "Remove the key, and add an exception for the one host that needs it."
+help = "Remove the global exception. If one host needs an exception, restrict it to that host."
 name = "app-transport-security"
 runs = "scope"
 stage = "commit"
-summary = "Flags property lists that allow arbitrary network loads for every host."
-why = "Arbitrary loads let the app send plain HTTP to any host, and one forgotten debug setting ships that."
+summary = "gspot reports property lists that allow arbitrary network loads for every host."
+why = "A global exception lets the app send requests over plain HTTP to any host."

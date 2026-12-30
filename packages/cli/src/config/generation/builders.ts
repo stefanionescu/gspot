@@ -11,22 +11,24 @@ export const BLANK_LINE = '\n\n';
 export const COMMANDS_HEADING = '## Commands';
 export const FOLDER_RULE_LINE = 'A rule marked `in <folder>/` applies only to files in that folder.';
 export const GENERATED_FILES_LINE =
-    'Do not edit the files that gspot writes. `gspot/generated-files` reports an edit. Change `gspot.toml`, then run `gspot install`.';
-export const HOOK_REPORT_SENTENCE = 'When you commit, fix what the hook reports.';
+    'Do not edit generated files. If `gspot/generated-files` fails, review the diff, correct the settings in `gspot.toml`, then run `gspot install`.';
+export const HOOK_REPORT_SENTENCE =
+    'If the commit hook fails, fix the reported problems and stage the fixes before you retry.';
 export const MARKDOWN_HEADING = /^(#{1,5}) /u;
 export const PUSH_CHECK_SENTENCE = 'Before you push, run `gspot check --base origin/HEAD`.';
 export const RULES_HEADING = '# Rules';
-export const RULE_FIT_LINE = 'Read a rule below when its sentence fits your task.';
+export const RULE_FIT_LINE = 'Read each rule below that applies to your task.';
 export const RULE_OPENING_PREFIX = 'Read this rule ';
-export const RULE_PRECEDENCE_LINE = 'A more specific rule wins over a general one.';
+export const RULE_PRECEDENCE_LINE = 'If two rules conflict, follow the more specific rule.';
 export const SETTINGS_EDIT_LINES = [
-    'Change a setting with `gspot set`, `unset`, or `unignore`. Write the other `[[...]]` records by hand, after the user agrees, then run `gspot install`.',
-    'When `gspot check` names a new configuration, ask the user, then run the `gspot add` line it prints and `gspot install`.',
-    'Run `gspot ignore` or `gspot remove` only after the user agrees, with a reason.',
-    'After you edit a package manifest or a tsconfig, run `gspot install`.',
+    'Use `gspot set` or `gspot unset` to change a setting. Use `gspot unignore` to remove an exception.',
+    'If `gspot check` suggests a new configuration, ask the user first. Once they agree, run the suggested `gspot add` command and `gspot install`.',
+    'Get approval before running `gspot ignore` or `gspot remove`. Explain the exception with `--reason`.',
+    'Ask before adding other records such as `[[command_check]]` to `gspot.toml` by hand.',
+    'Run `gspot install` after editing `gspot.toml`, a package manifest, or a TypeScript configuration file.',
 ] as const;
 export const STAGED_CHECK_SENTENCE =
-    'Before you finish a change, stage it and run `gspot check --staged --only commit`.';
+    'Stage only your changes and run `gspot check --staged --only commit` before you finish.';
 
 // ci workflow
 export const CHECKOUT_OPTIONS = { 'fetch-depth': 0, 'persist-credentials': false } as const;

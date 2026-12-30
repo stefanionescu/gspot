@@ -182,7 +182,7 @@ test('POSTGRES.md shows a general limit and an SQL limit from gspot.toml, and th
     expect(POSTGRES_RULE_LIMITS.filter((limit) => postgres?.content.includes(limit) !== true)).toStrictEqual([]);
 });
 
-test('POSTGRES.md shows the limits of the sub-scope that selects Postgres when the root does not', async () => {
+test('POSTGRES.md shows the limits of the sub-scope that selects PostgreSQL when the root does not', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             rules: true,

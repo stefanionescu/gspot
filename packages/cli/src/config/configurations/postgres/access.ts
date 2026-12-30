@@ -9,13 +9,13 @@ export const TRIGGER_GRANT_RULE = 'trigger-execute-grant';
 export const GRANT_EXPLANATIONS = {
     [GRANT_ALL_RULE]: {
         description: 'A migration names the privileges it grants instead of `ALL`.',
-        why: 'A full grant includes truncating the table, adding triggers, and each privilege a later Postgres adds.',
+        why: 'A full grant can let a role truncate the table and add triggers. Grant only the privileges that role needs.',
         fix: 'Name the privileges that the role needs, such as `SELECT` alone.',
         example: '`GRANT ALL ON TABLE public.items TO app_reader;` reports `grant-all`.',
     },
     [PUBLIC_CALL_RULE]: {
         description: 'PUBLIC cannot run a `SECURITY DEFINER` function, and at level all, no function.',
-        why: 'Postgres lets every role run a new function, and a definer function runs with the rights of its owner.',
+        why: 'PostgreSQL grants execution on new functions to `PUBLIC` by default. A `SECURITY DEFINER` function runs with the privileges of its owner.',
         fix: 'Revoke EXECUTE from PUBLIC on the function, then grant it to the roles that call it.',
         example:
             '`CREATE FUNCTION app.promote(p uuid) ... SECURITY DEFINER ...` without `REVOKE EXECUTE ... FROM PUBLIC` reports `public-execute`.',

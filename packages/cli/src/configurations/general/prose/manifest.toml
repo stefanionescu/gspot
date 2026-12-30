@@ -248,24 +248,24 @@ tool = "vale"
 
 [[check]]
 example = "`Release on 03/04/2026.` reports `ambiguous-date`. Write `Release on March 4, 2026.` instead."
-help = "Write the date in ISO form, such as 2026-09-17, or with the month name."
+help = "Use `2026-09-17` or write the month name, as in `September 17, 2026`."
 name = "dates"
 rules = ["WRITING.md"]
 stage = "commit"
-summary = "Flags ambiguous dates such as `03/04/2026` in Markdown and code comments."
-why = "03/04/2026 means March or April, depending on where the reader lives."
+summary = "gspot flags ambiguous dates such as `03/04/2026` in Markdown and code comments."
+why = "Readers can interpret `03/04/2026` as March 4 or April 3."
 
 [[check]]
 example = "`We shipped this change last week.` reports `gspot.history`. Say what the code does now."
-help = "Rewrite the sentence the alert names, or add a real name and its reason to the `spelling.allowed_words` setting."
+help = "Rewrite the reported sentence. For a valid name that the spell checker flags, add it to `spelling.allowed_words` with a reason."
 level = "all"
 name = "vale"
 output = { format = "vale" }
 rules = ["WRITING.md"]
 stage = "commit"
-summary = "Checks prose against the complete gspot style and the upstream packages in Markdown, and the comment rules in code comments."
+summary = "Vale checks Markdown against the gspot style rules and the installed style packages. It applies the comment rules to code comments."
 tool = "vale"
-why = "One style keeps the documentation readable, and no other check reads sentences."
+why = "Long sentences and vague words make it harder to follow instructions and understand comments."
 
 [[check]]
 example = "A commit message that says `We should simply retry` reports `gspot.modals` and `gspot.marketing`. Write `Retry the request` instead."
@@ -275,6 +275,6 @@ name = "commit-message"
 output = { format = "vale" }
 rules = ["WRITING.md"]
 stage = "message"
-summary = "Checks new commit messages against the wording rules in `WRITING.md`, except the rule about history."
+summary = "New commit messages must follow the wording rules in `WRITING.md`. The rule about history does not apply."
 tool = "vale"
-why = "A commit message stays in the history, and a hedge or a private path stays with it."
+why = "A commit message stays in Git history. A clear subject helps reviewers understand the change without opening the diff."

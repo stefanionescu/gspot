@@ -31,7 +31,7 @@ help = "Run the `fix:` command in the report, then review the remaining SQLFluff
 name = "sqlfluff"
 output = { format = "json", children = ["violations"], fields = { file = "filepath", line = "start_line_no", column = "start_line_pos", rule = "code", message = "description", fixable = "fixes" } }
 stage = "commit"
-summary = "Uses the dialect in `sql.dialect` to check layout, capitalization, aliases, and ambiguous references."
+summary = "SQLFluff uses `sql.dialect` to check layout, capitalization, aliases, and ambiguous references."
 why = "When every SQL file follows one style, a reviewer can focus on what each statement does."
 
 [[check]]
@@ -39,5 +39,5 @@ example = "`if v_id is null then` in a function body reports `keyword-case` on `
 help = "Run `gspot check --fix --only sql/keywords` to uppercase keywords and types, fix spacing, and make PL/pgSQL names consistent."
 name = "keywords"
 stage = "commit"
-summary = "Checks PostgreSQL keyword case and spacing in SQL and PL/pgSQL."
-why = "SQLFluff reads a function body as a string and some keywords as function calls, so its capitalization rules pass them in any case."
+summary = "gspot checks the case and spacing of PostgreSQL keywords in SQL and PL/pgSQL."
+why = "SQLFluff can treat a function body as a string or a keyword as a function call. Its formatting rules can then skip those keywords."

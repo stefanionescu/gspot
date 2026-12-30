@@ -195,7 +195,7 @@ export function buildSqlfluffSource(text: string): SqlfluffSource {
 }
 
 /**
-Tell whether a finding of SQLFluff stays: it goes when it misreads valid Postgres. The source is the text that SQLFluff
+Tell whether a finding of SQLFluff stays: it goes when it misreads valid PostgreSQL. The source is the text that SQLFluff
 read: the file, or the copy of its function bodies.
 */
 export function isSqlfluffFindingKept(finding: Finding, source: SqlfluffSource): boolean {

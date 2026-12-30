@@ -44,12 +44,12 @@ command = ["vitest", "run", "--passWithNoTests", "--coverage", "--coverage.repor
 coverage_arguments = ["--coverage", "--coverage.reporter", "--coverage.thresholds.lines", "--coverage.thresholds.branches", "--coverage.thresholds.functions", "--coverage.thresholds.statements"]
 example = "Vitest reports `ERROR: Coverage for lines (85%) does not meet global threshold (90%)`. Add tests for the uncovered lines."
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
-help = "Fix each failed test, and add tests for the code that the report marks uncovered. Lower a minimum under `coverage` only with a reason."
+help = "Fix the failed tests, then add cases for uncovered behavior. A lower minimum under `coverage` needs a reason."
 name = "tests"
 needs = ["project-code"]
 output = { format = "regex", pattern = "^(?:ERROR: (?=Coverage for )| FAIL  (?<file>\\S+) (?:> |(?=\\[)))(?<message>.+)$" }
 runs = "scope"
 stage = "push"
-summary = "Runs Vitest and checks coverage for lines, branches, functions, and statements against the configured minimums."
+summary = "gspot runs Vitest and compares line, branch, function, and statement coverage with the configured minimums."
 tool = ["vitest", "@vitest/coverage-v8"]
-why = "A coverage minimum keeps new code from arriving untested."
+why = "A drop in coverage can reveal that the suite exercises fewer code paths. Review the uncovered lines and branches."

@@ -28,7 +28,7 @@ test('Squawk skips migrations through version 9007199254740992 without rounding'
     ]);
 });
 
-test('the Squawk config file of a Postgres child scope excludes the frozen migrations of every scope', async () => {
+test('the Squawk config file of a PostgreSQL child scope excludes the frozen migrations of every scope', async () => {
     await using sandbox = await createGitSandbox({
         ...CHILD_MIGRATIONS,
         'gspot.toml': buildSandboxSettings([], { level: 'all', tables: CHILD_POSTGRES_SCOPE_TABLES }),

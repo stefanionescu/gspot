@@ -10,8 +10,8 @@ extensions = [".yaml", ".yml"]
 
 [[check]]
 example = "Two `enabled` keys in one YAML mapping report a duplicate key. Keep one, and delete the other."
-help = "Fix the reported YAML value or layout."
+help = "Correct the reported value or indentation. Remove duplicate keys and quote strings that YAML can interpret as other types."
 name = "syntax"
 stage = "commit"
-summary = "Checks YAML syntax, duplicate keys, anchors, ambiguous scalar values, and file conventions."
-why = "A YAML file that parses differently between consumers can silently change the values that the program reads."
+summary = "gspot checks YAML syntax, duplicate keys, anchors, ambiguous scalar values, and file conventions."
+why = "YAML readers can interpret the same unquoted value differently. Duplicate keys can hide an earlier value."

@@ -58,7 +58,7 @@ test('an exception block lists the conditions and statements of each catch', asy
     ).toStrictEqual([{ conditions: ['others'], statements: [{ kind: 'raise', expressions: ['SQLERRM'] }] }]);
 });
 
-test('a body that Postgres would refuse gives no function', async () => {
+test('a body that PostgreSQL would refuse gives no function', async () => {
     const statement = await parseFunction(UNDECLARED_LOOP_SQL);
     const cache = openRunCache(process.cwd());
     expect(await parsePlpgsql(UNDECLARED_LOOP_SQL.slice(statement.start, statement.end), cache)).toBeUndefined();

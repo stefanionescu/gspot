@@ -5,7 +5,7 @@ import { dropTables } from '#cli/configurations/database/postgres/checks/schema/
 import { dropFunctions } from '#cli/configurations/database/postgres/checks/schema/routines.ts';
 
 /**
-Apply a DROP SCHEMA. Postgres drops every object in each schema with it, and the default privileges of the schema.
+Apply a DROP SCHEMA. PostgreSQL drops every object in each schema with it, and the default privileges of the schema.
 */
 export function dropSchema(statement: SqlStatement<'DropStmt'>, state: SchemaState): void {
     const schemas = new Set(listNodeFields(statement.fields.objects, 'String').map(({ sval = '' }) => sval));

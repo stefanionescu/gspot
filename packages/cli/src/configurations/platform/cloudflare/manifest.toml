@@ -31,30 +31,30 @@ selector = ':matches(Property[key.value="Access-Control-Allow-Origin"][value.val
 [[check]]
 example = "An indented `X-Frame-Options: DENY` at the top of `_headers` reports a header with no path. Put a path such as `/*` on an unindented line above it."
 files = { filenames = ["_headers"] }
-help = "Write each block as a path, then indented lines of a name, a colon, and a value. Add each missing security header to the block for `/*`."
+help = "Start each block with a path. Indent each header name and value below it, separated by a colon. Add the missing security headers to the `/*` block."
 name = "headers"
 rules = ["CLOUDFLARE.md"]
 stage = "commit"
-summary = "Checks that `_headers` holds only blocks of a path followed by indented name-value lines, and that the `/*` block sets X-Content-Type-Options, Referrer-Policy, and X-Frame-Options or a CSP frame-ancestors."
-why = "Cloudflare skips a line it cannot read, and a static site has no server code to set these protections, so a typo or a missing line silently drops a security header."
+summary = "Each `_headers` block starts with a path followed by indented headers. The `/*` block must set `X-Content-Type-Options`, `Referrer-Policy`, and either `X-Frame-Options` or a `frame-ancestors` directive in `Content-Security-Policy`."
+why = "A typo in `_headers` can leave a response without the protection the site expects."
 
 [[check]]
 example = "The `_redirects` line `/old /new 999` reports an unsupported redirect status. For a permanent redirect, change it to `/old /new 301`."
 files = { filenames = ["_redirects"] }
-help = "Write the rule as source, destination, and status."
+help = "Put the source and destination on the same line, followed by an optional supported status code. Remove any force suffix."
 name = "redirects"
 stage = "commit"
-summary = "Checks each redirect source, destination, and optional status: 200, 301, 302, 303, 307, or 308, without a force suffix."
-why = "Cloudflare drops a redirect it cannot parse, and the old address starts to answer 404."
+summary = "gspot checks each redirect source, destination, and optional status. Valid codes are `200`, `301`, `302`, `303`, `307`, and `308`. A force suffix is invalid."
+why = "An invalid redirect can leave visitors at the old address with a missing page."
 
 [[check]]
 command = ["wrangler", "types", "{file}", "--env-interface", "{setting:cloudflare.types_interface}"]
 example = "A Worker types file that differs from the output of `wrangler types` reports drift. Run `wrangler types`, and commit the new file."
 generator_outputs = [{ pattern = "**/{setting:cloudflare.types_file}" }]
-help = "Run `wrangler types` and commit the file."
+help = "Run `wrangler types`, review the changes, and commit the types file with the configuration."
 name = "stale-types"
 rules = ["CLOUDFLARE.md"]
 runs = "scope"
 stage = "push"
-summary = "Checks that the environment types file, when the scope has one, is tracked and matches what wrangler writes."
-why = "Stale binding types let code compile against a binding the configuration dropped."
+summary = "If a scope has an environment types file, it must be tracked in Git and match the output of Wrangler."
+why = "Outdated types can let code compile even after a binding disappears from the configuration."

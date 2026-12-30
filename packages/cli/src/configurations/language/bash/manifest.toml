@@ -52,7 +52,7 @@ help = "Fix the syntax at the line Zsh reports. Install zsh when the system lack
 name = "zsh-syntax"
 output = { format = "regex", pattern = "^(?<file>[^:]+):(?<line>\\d+):\\s*(?<message>.*)$" }
 stage = "commit"
-summary = "Checks the syntax of Zsh scripts with `zsh -n`."
+summary = "`zsh -n` checks the syntax of Zsh scripts."
 why = "Zsh syntax differs from Bash, so a Bash parser rejects valid Zsh programs."
 
 [[check]]
@@ -60,13 +60,13 @@ command = ["shellcheck", "--rcfile", "{config_file:shellcheckrc}", "--severity=s
 example = "In a Bash script, `printf \"%s\\n\" $name` reports SC2086 because the expansion permits word splitting and globbing. Use `printf \"%s\\n\" \"$name\"` to pass the value as one argument."
 exit_codes = [1]
 files = { tags = ["bash", "sh", "bats"] }
-help = "Read the SC code in the finding; `gspot explain bash/shellcheck SC2086` explains one code."
+help = "Use the `SC` code to look up the ShellCheck rule. For example, run `gspot explain bash/shellcheck SC2086`."
 name = "shellcheck"
 output = { format = "regex", pattern = "^(?<file>[^:]+):(?<line>\\d+):(?<column>\\d+): (?:note|warning|error|style): (?<message>.*?) \\[(?<rule>SC\\d+)\\]$" }
 rules = ["BASH.md", "SAFETY.md", "OPERATIONS.md"]
 stage = "commit"
-summary = "Runs ShellCheck over shell scripts, with its stable optional rules at level all."
-why = "Quoting, globbing, and exit-status mistakes pass on normal input, and fail on the first file name with a space."
+summary = "ShellCheck finds common errors in shell scripts. The `all` level enables its stable optional rules."
+why = "A missing quote can change the arguments a command receives when a file name contains spaces."
 
 [[check]]
 command = ["shfmt", "-d", "{files}"]
@@ -77,31 +77,31 @@ help = "Run the `fix:` command that the report prints."
 name = "shfmt"
 output = { format = "regex", pattern = "^(?:--- )?(?<file>.+?)(?:\\.orig$|:(?<line>\\d+):(?<column>\\d+): (?<message>.+)$)", message = "This script is not formatted the way shfmt formats it.", fixable = "^--- " }
 stage = "commit"
-summary = "Checks that every shell script matches the shfmt output, with the layout from `.editorconfig`."
-why = "One formatter means diffs show what changed, not how someone's editor indents."
+summary = "`shfmt` compares the formatting of each shell script with the settings in `.editorconfig`."
+why = "A shared format keeps changes to indentation out of unrelated diffs."
 
 [[check]]
 example = "An executable Bash script without `set -euo pipefail` reports a finding. Put that line before the first command, and when the script defines functions, call `main` last."
 files = { tags = ["bash"] }
-help = "Open with the shebang and run `set -euo pipefail` first. When an executable defines functions, end it with a call to main."
+help = "Start an executable with its shebang and `set -euo pipefail`. If it defines functions, end it with a call to `main`. Register cleanup for temporary files. Keep only declarations in a library."
 level = "all"
 name = "script-layout"
 rules = ["BASH.md"]
 stage = "commit"
-summary = "Checks the shebang, strict mode, temporary file cleanup, and the final `main` call in scripts with functions. Checks that libraries contain only declarations."
-why = "A script without strict mode runs on after a failed command, and one without a shebang runs in whichever shell starts it."
+summary = "gspot checks the shebang, strict mode, temporary file cleanup, and the final `main` call in scripts with functions. Shell libraries can contain only declarations."
+why = "Without a shebang, the script can run in the wrong shell. Without strict error handling, it can continue after a failed command."
 
 [[check]]
 example = "A private function `_orphan` that no script calls reports a finding. Delete it, or record a hook that needs it with `gspot ignore` and a reason."
 files = { tags = ["shell"] }
-help = "Delete the function."
+help = "Check for dynamic or external callers before removing an unused function."
 level = "all"
 name = "unused-functions"
 rules = ["BASH.md", "SAFETY.md", "OPERATIONS.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds shell functions that no script in the scope calls."
-why = "A function that nothing calls still costs reading and upkeep, and it hides which code runs."
+summary = "gspot finds shell functions that no script in the scope calls."
+why = "Unused functions make it harder to identify the commands a script actually runs."
 
 [[check]]
 example = "`_deaf one two` reports dead parameters when `_deaf` never reads its arguments. Drop them from the call, or use them in the function."
@@ -111,36 +111,36 @@ name = "unread-arguments"
 rules = ["BASH.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds shell functions called with arguments they never read."
-why = "An unread argument misleads the caller, who expects it to change the result."
+summary = "gspot reports shell functions that receive arguments they never read."
+why = "Callers can assume an argument changes the result even when the function ignores it."
 
 [[check]]
 example = "A function over `limits.bash.max_function_lines` reports `function-lines` with the count and the limit. Split it by job."
-help = "Split the script or the function, or raise the named limits.bash setting with a reason."
+help = "Split the script or function into smaller steps. If a different limit is appropriate, change the named `limits.bash` setting with a reason."
 level = "all"
 limit_languages = ["bash"]
 limits = ["max_function_lines", "max_function_branches", "max_block_nesting", "max_function_assignments"]
 name = "function-size"
 rules = ["BASH.md"]
 stage = "commit"
-summary = "Checks the limits on lines of code, branches, nesting depth, and assignments in each shell function."
-why = "A long script holds more than one job, and many branches or assignments hide several functions under one name."
+summary = "gspot measures lines of code, branches, nesting depth, and assignments in each shell function."
+why = "A shell function with many branches and assignments makes error paths harder to review and test."
 
 [[check]]
 example = "A shell heredoc containing a Python program reports embedded code. Move the program into a `.py` file and invoke that file from the shell script."
-help = "Move the embedded code into its own file and run that."
+help = "Move the embedded code into a Python or JavaScript file and call that file from the script."
 level = "all"
 name = "inline-scripts"
 rules = ["BASH.md"]
 stage = "commit"
-summary = "Finds inline Python and Node code, and heredocs piped into an interpreter, in shell scripts."
-why = "No check reads code inside a heredoc."
+summary = "gspot reports Python or Node.js code embedded in shell scripts and heredocs piped into an interpreter."
+why = "Code inside a heredoc can escape the syntax and lint checks that run on separate Python or JavaScript files."
 
 [[check]]
 example = "`killall worker` reports `broad-kill`. Stop the one process by its ID, or ignore the rule for that script with a reason."
-help = "Stop one process by its ID, delete only paths the script created, handle each failure, and write the form that the message names."
+help = "Stop only the process you started, using its ID. Clean up only temporary paths the script created. Check exit codes and replace the unsafe command named in the finding."
 name = "safety"
 rules = ["BASH.md", "SAFETY.md", "OPERATIONS.md"]
 stage = "commit"
-summary = "Finds broad process kills, recursive deletes outside traps that remove mktemp paths, and unsafe shell forms such as `typeset`, `eval`, and `curl` without `--fail`."
-why = "A broad kill or a recursive delete can destroy more than the script meant to."
+summary = "gspot flags broad process kills and recursive deletions outside traps that remove `mktemp` paths. It also flags unsafe uses of `typeset`, `eval`, and `curl` without `--fail`."
+why = "A broad process match can stop unrelated work. A recursive deletion can remove files outside the temporary folder."

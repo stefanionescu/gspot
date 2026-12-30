@@ -61,7 +61,7 @@ function getCreatedRelation(statement: SqlStatement): CreatedTarget | undefined 
     }
 }
 
-// Cut a name to at most the given bytes, as Postgres cuts a name that is too long, without splitting a character.
+// Cut a name to at most the given bytes, as PostgreSQL cuts a name that is too long, without splitting a character.
 export function clipName(name: string, bytes: number): string {
     let clipped = '';
     for (const character of name) {
@@ -72,8 +72,8 @@ export function clipName(name: string, bytes: number): string {
 }
 
 /**
-Build the name that Postgres gives a key or an index that a statement leaves unnamed: the table, the columns, and the
-label, joined by `_`. A name longer than Postgres allows loses bytes from the longer of the table and the columns first,
+Build the name that PostgreSQL gives a key or an index that a statement leaves unnamed: the table, the columns, and the
+label, joined by `_`. A name longer than PostgreSQL allows loses bytes from the longer of the table and the columns first,
 and the cut never splits a character.
 */
 export function buildDefaultName(table: string, columns: string[], label: string): string {
@@ -110,7 +110,7 @@ export function qualifyNameList(names: Node[] | undefined): string {
 export function buildConstraintName(table: string, node: Constraint, keys: string[]): string {
     const constraintName = node.conname ?? '';
     if (constraintName !== '') return constraintName;
-    // Postgres adds a digit to a column name that the INCLUDE columns repeat, so `UNIQUE (p_id) INCLUDE (p_id)` gives
+    // PostgreSQL adds a digit to a column name that the INCLUDE columns repeat, so `UNIQUE (p_id) INCLUDE (p_id)` gives
     // `rep_p_id_p_id1_key` where the replay gives `rep_p_id_p_id_key`.
     const included = listNodeFields(node.including, 'String').map(({ sval = '' }) => sval);
     const columns = node.contype === 'CONSTR_PRIMARY' ? [] : [...keys, ...included];

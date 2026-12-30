@@ -237,7 +237,7 @@ test('a bash variable that a later readonly line names is reported once, at the 
     ]);
 });
 
-test('a SQL file that Postgres cannot parse reports syntax, except in a scope that sets another sql.dialect', async () => {
+test('a SQL file that PostgreSQL cannot parse reports syntax, except in a scope that sets another sql.dialect', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['sql', 'postgres', 'naming'], {
             tables: '[[scope]]\npath = "store"\n[scope.sql]\ndialect = "sqlite"\n',
@@ -272,7 +272,7 @@ test('a React state setter does not count its set prefix', async () => {
     expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([{ line: 2, rule: 'words' }]);
 });
 
-test('SQL under the default dialect is not read as Postgres', async () => {
+test('SQL under the default dialect is not read as PostgreSQL', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['sql', 'naming']),
         'seed.sql': "PRAGMA foreign_keys = ON;\nINSERT OR REPLACE INTO account (id, name) VALUES (1, 'Ada');\n",

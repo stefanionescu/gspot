@@ -87,14 +87,14 @@ cwd = "scope"
 example = "`value as! NSString` reports `force_cast`. Use `as?` and handle the failure, or change the input type so no cast remains."
 files = { extensions = [".swift"] }
 fix = ["swiftlint", "lint", "--fix", "--quiet", "--no-cache", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves."
+help = "Apply the `fix:` command from the report. Review the diff and correct any remaining SwiftLint findings by hand."
 limit_languages = ["swift"]
 limits = { "file_length" = "max_file_lines", "function_parameter_count" = "max_function_parameters", "function_body_length" = "max_function_lines", "type_body_length" = "max_type_lines", "closure_body_length" = "max_closure_lines", "cyclomatic_complexity" = "max_cyclomatic_complexity" }
 name = "swiftlint"
 output = { format = "json", fields = { file = "file", line = "line", column = "character", rule = "rule_id", message = "reason" } }
 stage = "commit"
-summary = "Lints Swift files with the SwiftLint files of each scope and nested folder, and treats warnings as errors."
-why = "Forced casts and tries can crash, and a strong delegate can keep its owner alive."
+summary = "SwiftLint reads its settings from each scope and its nested folders. Warnings count as errors."
+why = "A forced cast or `try!` can crash the app. A strong reference to a delegate can keep its owner alive."
 
 [[check]]
 command = ["swiftformat", "--lint", "--config", "{config_file:swiftformat}", "{files}"]
@@ -106,20 +106,20 @@ help = "Run the `fix:` command that the report prints."
 name = "swiftformat"
 output = { format = "regex", pattern = "^(?<file>.+?):(?<line>\\d+):(?<column>\\d+): (?:error|warning): \\((?<rule>\\w+)\\) (?<message>.*)$" }
 stage = "commit"
-summary = "Checks the layout of every Swift file against the shipped SwiftFormat rules."
-why = "One layout everywhere keeps a diff about the change and not about where a brace went."
+summary = "SwiftFormat compares each Swift file with the formatting rules that gspot provides."
+why = "A shared layout keeps unrelated changes to braces and spacing out of code reviews."
 
 [[check]]
 example = "Assigning a string to an `Int` variable fails the build. Correct the value or the type."
-help = "Fix the first compiler error; later ones often come from the same mistake."
+help = "Fix the first compiler error and build again. Later errors can have the same cause."
 name = "build"
 needs = ["build", "network"]
 operating_systems = ["macos", "linux"]
 runs = "scope"
 stage = "push"
-summary = "Builds the package or Xcode scheme once per scope. Reports compiler errors and warnings in your code. Package builds treat warnings as errors."
+summary = "gspot builds the package or Xcode scheme once per scope and reports compiler errors and warnings in your code. Package builds treat warnings as errors."
 tool = ["swift", "xcodebuild"]
-why = "Swift checks types only during a build."
+why = "A build checks that the selected scheme or package compiles with its actual target settings and dependencies."
 
 [[check]]
 example = "An import that no compiled Swift source uses reports a finding. Remove the import."
@@ -129,9 +129,9 @@ needs = ["build", "network"]
 operating_systems = ["macos"]
 runs = "scope"
 stage = "manual"
-summary = "Uses SwiftLint and the compiler log to find unused imports and captured variables."
+summary = "SwiftLint reads the compiler log to find unused imports and captured variables."
 tool = "swiftlint"
-why = "An unused import slows the build and hides the real dependencies, and a captured variable can keep an object alive or read a stale value."
+why = "An unused import hides the dependencies a file needs. A captured variable can keep an object alive or hold an outdated value."
 
 [[check]]
 example = "A declaration that nothing references reports unused code. Delete it, and rebuild."
@@ -140,37 +140,37 @@ name = "periphery"
 needs = ["build", "network"]
 runs = "scope"
 stage = "push"
-summary = "Finds unused declarations in the built project."
+summary = "Periphery finds unused declarations in the built project."
 tool = "periphery"
-why = "People read, maintain, and migrate dead code without knowing that nothing uses it."
+why = "Unused declarations add work during reviews and migrations."
 
 [[check]]
 example = "`throw XCTSkip()` in a Swift test reports a missing reason. Restore the test, or give a reason such as `throw XCTSkip(\"Requires the hardware test device\")`."
 files = { tags = ["swift-test"] }
-help = "Write why the test stays off and what turns it on again, or delete it."
+help = "Explain why the test is disabled and what will allow it to run again. Restore the test once that condition is met."
 name = "skip-reasons"
 stage = "commit"
-summary = "Checks that skip calls and disabled traits name a nonempty reason, and unavailable tests carry an explanation."
-why = "A skipped test with no reason stays off, because nobody can tell when to restore it."
+summary = "Skipped, disabled, and unavailable Swift tests need an explanation. gspot checks skip calls, disabled traits, and availability annotations."
+why = "A reason tells the next developer when to enable a skipped test again."
 
 [[check]]
 example = "`UserDefaults.standard.set(value, forKey: \"accessToken\")` reports `secret-in-userdefaults`. Store the token in the Keychain."
 files = { extensions = [".swift"] }
-help = "Change the code the way the message says."
+help = "Review the reported call. Keep secrets out of logs and ordinary preferences, limit Keychain access, and pass values to SQLite as parameters."
 name = "security"
 stage = "commit"
-summary = "Finds always-accessible Keychain items, MD5 and SHA-1 hashes, each secret in UserDefaults, a plist read, or a log, and SQLite calls whose SQL text interpolates a value."
-why = "A secret in plain storage or a log outlives the app that wrote it, and a broken hash protects nothing."
+summary = "gspot reports Keychain items that are always accessible, MD5 and SHA-1 hashes, and secrets in UserDefaults, property list reads, or logs. It also flags values interpolated into SQLite statements."
+why = "Sensitive values in logs or ordinary storage can remain accessible after use. A value inserted directly into a SQL string can change the statement."
 
 [[check]]
 example = "A Swift target reports 85% line coverage against a 90% minimum. Add a test that exercises its uncovered lines, then rerun the target."
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
-help = "Add tests for the target, or lower its minimum with a reason."
+help = "Add tests for the uncovered behavior in the reported target. A lower coverage minimum needs a reason."
 name = "tests"
 needs = ["build", "network"]
 operating_systems = ["macos", "linux"]
 runs = "scope"
 stage = "push"
-summary = "Measures each source target in Xcode projects and Swift packages against `coverage.min_line_percent` and its `coverage.swift_target` minimum."
+summary = "gspot checks line coverage for each source target in Xcode projects and Swift packages against `coverage.min_line_percent` and the corresponding `coverage.swift_target` minimum."
 when = { tags = ["swift-test", "swift-test-target"] }
-why = "A coverage minimum for each target exposes Swift code that no test runs."
+why = "A high overall coverage figure can hide a target that few tests exercise."

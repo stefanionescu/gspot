@@ -27,5 +27,5 @@ help = "Run the `fix:` command that the report prints."
 name = "taplo"
 output = { format = "taplo" }
 stage = "commit"
-summary = "Checks that every TOML file parses and matches the taplo output under the shared settings."
-why = "One formatter keeps a diff about the values, not the spacing."
+summary = "Taplo checks each TOML file for syntax errors and formatting differences under the shared settings."
+why = "A shared format makes changes to configuration values easier to spot."

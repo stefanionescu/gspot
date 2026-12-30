@@ -252,7 +252,7 @@ export function checkJsonField(context: QueryContext, use: Extract<SqlUse, { kin
 }
 
 /**
-Postgres binds the trigger definition to column numbers. Its procedural body reads
+PostgreSQL binds the trigger definition to column numbers. Its procedural body reads
 names at execution, after any intervening table changes or function replacements.
 */
 export function checkTriggerReads(trace: DependencyTrace, trigger: RowTrigger): void {

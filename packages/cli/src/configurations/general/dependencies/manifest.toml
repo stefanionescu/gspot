@@ -43,45 +43,45 @@ output = { format = "osv-scanner" }
 rules = ["DEPENDENCIES.md"]
 runs = "once"
 stage = "push"
-summary = "Looks up every locked dependency in the Open Source Vulnerabilities (OSV) advisory database."
-why = "A locked version with an advisory ships a vulnerability that attackers can look up."
+summary = "OSV-Scanner looks up every locked dependency in the Open Source Vulnerabilities (OSV) advisory database."
+why = "A lockfile can keep installing a version with a known vulnerability even after a fix becomes available."
 
 [[check]]
 command = ["syncpack", "lint", "--config", "{config_file:syncpack}"]
 example = "Two package.json files that pin different versions of one dependency report a mismatch. Set both to the same version, and update the lockfile."
 files = { paths = ["**/*/package.json"] }
-help = "Set every package.json to the same version of the dependency, then update the lockfile."
+help = "Use a compatible dependency range in each `package.json`, then update the workspace lockfile."
 level = "all"
 name = "syncpack"
 output = { format = "regex", pattern = "^\\s*✘ (?<message>.+ in (?<file>\\S+) at \\S+) \\((?<rule>[A-Za-z]+)\\)$" }
 rules = ["DEPENDENCIES.md"]
 runs = "once"
 stage = "push"
-summary = "Checks that each dependency has ranges that agree across the workspace."
+summary = "Syncpack checks that version ranges for each dependency agree across the workspace."
 when = { configuration = "javascript" }
-why = "Two versions of a dependency in one workspace behave differently, so a bug shows in only one package."
+why = "A dependency can behave differently across versions. A change that works in one package can fail in another."
 
 [[check]]
 example = "A lockfile URL outside `dependencies.allowed_registries` reports its host. Install the package again from an allowed registry, or add that host to the list."
 files = { filenames = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"], kinds = ["source", "generated"] }
-help = "Install the package again from an allowed registry, or add the host to `dependencies.allowed_registries`. Keep the lockfile of one package manager, and delete the others."
+help = "Reinstall the package from an allowed registry. Add a host to `dependencies.allowed_registries` only after verifying it. Keep the lockfiles for the package manager the scope uses and remove obsolete ones."
 name = "lockfiles"
 rules = ["DEPENDENCIES.md"]
 runs = "scope"
 stage = "commit"
-summary = "Checks that lockfile downloads use HTTPS and an allowed registry host, and that each scope holds the lockfiles of one package manager."
-why = "A lockfile line from another host installs code nobody chose, and reviewers rarely read those files."
+summary = "Lockfile downloads must use HTTPS and an allowed registry host. A scope can contain lockfiles for only one package manager."
+why = "A lockfile can direct a package manager to download code from an unexpected registry."
 
 [[check]]
 example = "A `package.json` that asks for `zod ^4.1.0` while `bun.lock` records `^4.0.0` reports `stale-lockfile`. Run `bun install` and commit the lockfile."
 files = { filenames = ["package.json", "package-lock.json", "pnpm-lock.yaml", "bun.lock"], kinds = ["source", "generated"] }
-help = "Run the install of the package manager, and commit the lockfile it writes."
+help = "Run the project package manager's install command. Review the new lockfile and commit it with the manifest."
 name = "stale-lockfile"
 rules = ["DEPENDENCIES.md"]
 runs = "scope"
 stage = "commit"
-summary = "Checks that each `package.json` declares the dependencies that its npm, pnpm, or Bun lockfile records."
-why = "A frozen install in CI stops when package.json and the lockfile disagree, after the push has already landed."
+summary = "gspot compares the dependencies in each `package.json` with the entries in its npm, pnpm, or Bun lockfile."
+why = "An install that requires a frozen lockfile fails when the lockfile and `package.json` disagree."
 
 [[check]]
 example = "A `packageManager` of `bun@1.4.2` while `mise.toml` pins `bun = \"1.4.3\"` reports `package-manager-pin`. Write one version in both."
@@ -91,5 +91,5 @@ name = "package-manager-pin"
 rules = ["DEPENDENCIES.md"]
 runs = "scope"
 stage = "commit"
-summary = "Compares the package manager version in `package.json` with the mise pin. Projects that use pnpm, Yarn, or Bun must specify `packageManager` or `devEngines.packageManager`."
+summary = "gspot compares the package manager version in `package.json` with the mise pin. Projects that use pnpm, Yarn, or Bun must specify `packageManager` or `devEngines.packageManager`."
 why = "Corepack reads `packageManager` and mise uses its own pin. Different versions can produce different lockfiles."

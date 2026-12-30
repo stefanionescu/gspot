@@ -79,5 +79,5 @@ needs = ["project-code"]
 output = { format = "regex", pattern = "^(?<file>[^:\\s][^:]*):(?<line>\\d+):(?<column>\\d+) - (?:error|warning) (?<rule>[a-z-]+\\(\\d+\\)): (?<message>.*)$" }
 runs = "scope"
 stage = "push"
-summary = "Runs `astro check` to find type errors and warnings in Astro components."
+summary = "`astro check` finds type errors and warnings in Astro components."
 why = "`tsc` cannot read `.astro` files. `astro check` can find type errors in those components."

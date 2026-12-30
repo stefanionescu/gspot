@@ -29,10 +29,10 @@ command = ["v8r", "--output-format", "text", "{files}"]
 env = { V8R_CONFIG_FILE = "{config_file:v8r}" }
 example = "A JSON file with a string where its schema requires a boolean reports a mismatch. Replace the string with `true` or `false`."
 files = { paths = ["**/*.{json,jsonc,yaml,yml,toml}", "!**/package.json", "!**/tsconfig*.json", "!**/jsconfig.json", "!**/.github/workflows/**", "!**/.mise.local.toml", "!**/mise.local.toml", "!**/.mise.toml", "!**/mise.toml", "!**/mise/config.toml", "!**/.mise/config.toml", "!**/.config/mise.toml", "!**/.config/mise/config.toml", "!**/.mise/conf.d/*.toml", "!**/mise.*.toml", "!**/.mise.*.toml", "!**/.mise/**", "!**/.config/mise/**", "!**/gspot.toml"] }
-help = "Fix the key v8r names, or map the file to its schema under json.schemas."
+help = "Correct the key reported by `v8r`. If the file uses another schema, map the path to that schema in `json.schemas`."
 name = "v8r"
 needs = ["network"]
 output = { format = "regex", pattern = "^(?<file>[^#\\s]+)#(?<message>.+)$" }
 stage = "push"
-summary = "Validates SchemaStore files that other checks do not own, such as Compose, Dependabot, and Renovate files."
-why = "A key the schema rejects never takes effect, and nobody notices until the expected behavior fails to appear."
+summary = "`v8r` validates files with a SchemaStore schema that other checks do not cover. Examples include Compose, Dependabot, and Renovate files."
+why = "A configuration file can parse successfully and still contain a misspelled key or a value the tool rejects."

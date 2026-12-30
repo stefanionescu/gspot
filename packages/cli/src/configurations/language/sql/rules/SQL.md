@@ -16,7 +16,7 @@ FROM order_items
 WHERE deleted_at IS NULL;
 ```
 
-- Write `<>` for not equal, cast with `::` in Postgres, and name the columns in `GROUP BY` and `ORDER BY` instead of
+- Write `<>` for not equal, cast with `::` in PostgreSQL, and name the columns in `GROUP BY` and `ORDER BY` instead of
   their positions.
 - In a function body, write the PL/pgSQL keywords and the built-in types in uppercase too, such as `BEGIN`, `IF`,
   `INTO`, `PERFORM`, `RETURN`, and `UUID`.

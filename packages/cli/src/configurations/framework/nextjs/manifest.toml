@@ -84,6 +84,6 @@ name = "tsc"
 needs = ["project-code"]
 runs = "scope"
 stage = "push"
-summary = "Runs `next typegen`, then checks the app with strict TypeScript options."
+summary = "gspot runs `next typegen` to generate route types, then checks the app with strict TypeScript options."
 tool = ["tsc", "next"]
 why = "A fresh clone can lack `next-env.d.ts` and route types. Without them, `tsc` can report missing imports."

@@ -42,7 +42,7 @@ export function listTopParentheses(masked: string): Array<[number, number]> {
 /**
 Split a list at its top-level commas, outside every inner parenthesis and square bracket. The masked text finds the
 commas, and the source trims each entry, because a string at the end of an entry, such as a default value, is blank in
-the masked text. An entry drops only the white space that Postgres reads between tokens, so a name that starts with a
+the masked text. An entry drops only the white space that PostgreSQL reads between tokens, so a name that starts with a
 no-break space keeps it.
 */
 export function splitEntries(source: string, masked: string, open: number, close: number): TextRange[] {

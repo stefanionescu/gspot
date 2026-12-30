@@ -1,7 +1,7 @@
 import { JSON_CALL_CASES } from '#tests/config/configurations/database/postgres/json-calls.ts';
 
 // layout fix guard
-// A white space character that Postgres reads as part of a name, unlike the white space between tokens.
+// A white space character that PostgreSQL reads as part of a name, unlike the white space between tokens.
 const NO_BREAK_SPACE = '\u{A0}';
 // Edits of the body of BODY_EDIT_SQL that change what the body does.
 export const BODY_EDIT_CASES = [
@@ -253,7 +253,7 @@ END $$;
 `,
     },
     {
-        // Postgres reads the no-break space as part of the name, so the list keeps it.
+        // PostgreSQL reads the no-break space as part of the name, so the list keeps it.
         name: 'a granted column whose name starts with a no-break space',
         sql: `GRANT SELECT (
     ${NO_BREAK_SPACE}id, name

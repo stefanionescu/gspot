@@ -182,7 +182,7 @@ BEGIN ATOMIC RETURN (SELECT count(*) FROM app.items); END;
 `,
     },
     {
-        // Postgres applies SET and RESET in the order written, so RESET stays below the SET it undoes.
+        // PostgreSQL applies SET and RESET in the order written, so RESET stays below the SET it undoes.
         name: 'a header whose RESET follows its SET across COST',
         sql: "CREATE FUNCTION app.tune() RETURNS integer LANGUAGE sql SET work_mem = '64MB' COST 10 RESET work_mem AS $$ SELECT 1 $$;\n",
         rules: ['function-layout'],

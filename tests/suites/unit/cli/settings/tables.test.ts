@@ -74,7 +74,7 @@ test('a format override of a scope reaches the tool configs of that scope', asyn
     expect(selectFormat(scope.settings.tables.format, ['**/*.py'], 'api').indent_width).toBe(2);
 });
 
-test('Postgres client schemas come from Supabase or from gspot.toml', async () => {
+test('PostgreSQL client schemas come from Supabase or from gspot.toml', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], POSTGRES_SCOPE_SETTINGS),
         'migration.sql': 'CREATE TABLE public.entries (id int);\n',

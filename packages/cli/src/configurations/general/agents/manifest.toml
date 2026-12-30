@@ -18,5 +18,5 @@ help = "Move the rules to `AGENTS.md` at the repository root, then delete the ne
 name = "nested-files"
 rules = ["WORKING.md"]
 stage = "commit"
-summary = "Reports each tracked `AGENTS.md` outside the repository root."
-why = "An agent reads the root file, and a second file splits the rules so that one drifts from the other."
+summary = "gspot reports every tracked `AGENTS.md` outside the repository root."
+why = "A second `AGENTS.md` can give agents different instructions depending on which folder they edit."

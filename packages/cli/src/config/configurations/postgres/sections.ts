@@ -132,7 +132,7 @@ export const SECTION_EXPLANATIONS = {
     [SECTION_RULES.checkFunction]: {
         description:
             'A function sits above Tables, under Check functions, only when a table of the migration calls it in a check, a default, or a generated column, or when such a check function calls it.',
-        why: 'Postgres needs such a function before the table, and the section tells the reader why the function comes first.',
+        why: 'PostgreSQL needs the function when it creates the table. Grouping these functions shows why they come first.',
         fix: 'Move the function to Internal functions, or call it from the table that needs it.',
         example:
             'A function under Check functions that no `CREATE TABLE` of the migration calls reports `check-function`.',

@@ -28,21 +28,21 @@ tool = "gixy"
 [[check]]
 command = ["gixy", "--config", "{config_file:gixy}", "--format", "json", "{file}"]
 example = "A location for `/proxy/(.*)` with `proxy_pass http://$1` sends requests to any host and reports `ssrf`. Point `proxy_pass` at a fixed upstream instead."
-help = "Change the block the way the rule page says."
+help = "Find the directive in the reported nginx block. Follow the linked Gixy rule and verify the revised configuration."
 name = "gixy"
 output = { format = "json", fields = { file = "path", line = "line", rule = "plugin", message = "summary" } }
 stage = "commit"
-summary = "Checks nginx configs for request forgery, path traversal through `alias`, header injection, and exposed version numbers."
-why = "These mistakes parse and serve traffic, so they look like any other location block until an attacker uses them."
+summary = "Gixy checks nginx configuration files for request forgery, path traversal through `alias`, header injection, and exposed version numbers."
+why = "A valid nginx configuration can still expose files outside the intended directory or forward requests to an unintended host."
 
 [[check]]
 example = "The line `invalid_directive on;` fails `nginx -T`. Remove it, or replace it with a known directive such as `listen 443 ssl;`."
 files = { filenames = ["nginx.conf"] }
-help = "Fix the line nginx names. Set `nginx.image` to the one your deployment runs."
+help = "Fix the line reported by nginx. Use `nginx.image` to select the same image as the deployment."
 name = "syntax"
 needs = ["docker"]
 runs = "scope"
 stage = "push"
-summary = "Runs `nginx -T` on each main file inside the image, with a throwaway certificate and resolved upstream names."
+summary = "gspot runs `nginx -T` on each main configuration file inside the image. It uses a temporary certificate and resolves upstream names."
 tool = ["docker", "openssl"]
-why = "Only nginx itself can confirm that a file parses; otherwise the first test comes at the restart in production."
+why = "Testing the configuration with nginx catches parsing errors before a reload or restart."

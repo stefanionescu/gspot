@@ -67,9 +67,9 @@ function unwrapExpression(expression: Node | undefined): UnwrappedExpression | u
 }
 
 /**
-Get the name that Postgres gives an index column of an expression: the name of a column, of a called function, or of a
+Get the name that PostgreSQL gives an index column of an expression: the name of a column, of a called function, or of a
 keyword, inside any COLLATE, cast, or CASE. When that names nothing, the outermost cast or CASE names the column. Here
-a subscript or a field selection, and a JSON or XML expression, get `expr`, where Postgres names a subscript after its
+a subscript or a field selection, and a JSON or XML expression, get `expr`, where PostgreSQL names a subscript after its
 array, a field selection after its field, and the others after their keyword.
 */
 function getExpressionName(expression: Node | undefined): string {
@@ -88,7 +88,7 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     if (elements.length === 0) return;
     const table = qualifyRelation(statement.fields.relation);
     const dot = table.indexOf('.');
-    // Postgres adds a digit to a column name that the index repeats, so `(a + 1), (b + 1)` gives `t_expr_expr1_idx`
+    // PostgreSQL adds a digit to a column name that the index repeats, so `(a + 1), (b + 1)` gives `t_expr_expr1_idx`
     // where the replay gives `t_expr_expr_idx`. The name also holds the INCLUDE columns, which serve no foreign key.
     const names = [...elements, ...listNodeFields(statement.fields.indexIncludingParams, 'IndexElem')].map(
         ({ name, expr }) => name ?? getExpressionName(expr),
@@ -97,7 +97,7 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
         table,
         partial: statement.fields.whereClause !== undefined,
         name: statement.fields.idxname ?? buildDefaultName(table.slice(dot + 1), names, DEFAULT_INDEX_SUFFIX),
-        // Postgres indexes `((column))` as the column itself.
+        // PostgreSQL indexes `((column))` as the column itself.
         columns: elements.map(
             ({ name, expr }) =>
                 name ??
@@ -114,7 +114,7 @@ export const applyCreateIndex: StatementApplier<'IndexStmt'> = (statement, state
     });
 };
 
-// A primary or unique key added with USING INDEX takes over an existing unique index, and Postgres renames the index to
+// A primary or unique key added with USING INDEX takes over an existing unique index, and PostgreSQL renames the index to
 // the name of the key. Dropping the key then drops the index.
 export function adoptIndex(state: SchemaState, table: string, node: Constraint): void {
     const index = state.indexes.find((other) => other.table === table && other.name === node.indexname);

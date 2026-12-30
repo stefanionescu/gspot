@@ -60,7 +60,7 @@ name = "vue-tsc"
 output = { format = "regex", pattern = "^(?<file>[^(]+)\\((?<line>\\d+),(?<column>\\d+)\\): error (?<rule>TS\\d+): (?<message>.*)$" }
 runs = "scope"
 stage = "push"
-summary = "Checks Vue components and TypeScript files with `vue-tsc` and strict compiler options."
+summary = "`vue-tsc` checks Vue components and TypeScript files with strict compiler options."
 tool = "vue-tsc"
 when = { configuration = "typescript" }
 why = "`tsc` cannot read `.vue` files. `vue-tsc` checks the types in both scripts and templates."

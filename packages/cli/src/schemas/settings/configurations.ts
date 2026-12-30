@@ -113,8 +113,7 @@ const configurationTables = {
             generate_command: commandSchema.optional().meta({
                 leftOut: 'code',
                 configurations: ['openapi'],
-                description:
-                    'The command that writes the OpenAPI document from the code, run in the folder of the scope.',
+                description: 'Run this command in the scope folder to generate the OpenAPI document from the code.',
             }),
         })
         .optional(),

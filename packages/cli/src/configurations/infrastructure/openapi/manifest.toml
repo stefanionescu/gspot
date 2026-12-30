@@ -27,24 +27,24 @@ command = ["spectral", "lint", "--ruleset", "{config_file:spectral}", "--format"
 cwd = "root"
 example = "An operation that references an undefined schema reports a finding. Define the schema or fix the reference in the source, then generate the document again."
 files = { extensions = [".yaml", ".yml", ".json"] }
-help = "Change the document the way the rule says, or the code that writes it."
+help = "Correct the reported OpenAPI field. If the document is generated, change the source and regenerate the document."
 name = "spectral"
 output = { format = "regex", pattern = '^(?<file>.+):(?<line>\d+):(?<column>\d+) (?:error|warning) (?<rule>\S+) "(?<message>.*)"$' }
 runs = "scope"
 stage = "commit"
-summary = "Lints the file in `openapi.document` with the Spectral OpenAPI rules and the OWASP rules on credentials in URLs, HTTP Basic auth, and insecure auth schemes."
+summary = "Spectral checks the file named by `openapi.document` against the OpenAPI rules. The OWASP rules cover credentials in URLs, HTTP Basic authentication, and insecure authentication schemes."
 when = { setting = "openapi.document" }
-why = "Teams generate clients from this document, so an operation with no ID or an undefined response breaks them."
+why = "A missing operation ID or an undefined response can break clients generated from the API description."
 
 [[check]]
 command = ["{setting:openapi.generate_command}"]
 example = "A committed document that differs from the generator output reports drift. Run the generator, review the change, and commit it."
 generator_outputs = [{ path = "{setting:openapi.document}" }]
-help = "Run the command and commit the document it writes."
+help = "Run the command in `openapi.generate_command`. Review the changes and commit the regenerated document with the route changes."
 name = "stale-document"
 needs = ["project-code"]
 runs = "scope"
 stage = "push"
-summary = "Runs `openapi.generate_command` and fails when the document changes."
+summary = "gspot runs `openapi.generate_command` and reports any change to the document."
 when = { setting = "openapi.generate_command" }
-why = "A committed document that lags the routes describes a service that does not exist."
+why = "An outdated document can lead clients to call routes or send fields the service no longer accepts."

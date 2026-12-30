@@ -20,34 +20,34 @@ tool = "commitlint"
 [[check]]
 command = ["commitlint", "--config", "{config_file:commitlint}", "--edit", "{message_file}"]
 example = "The message `changed stuff` has no type or scope. Write `fix(cli): report missing configuration` instead."
-help = "Write `<type>: <subject>` or `<type>(<scope>): <subject>` in a first line of 72 characters or fewer, with `!` before the colon for a breaking change. Leave a blank line after the first line, and keep each line of the body within the same length. Change the accepted types with `gspot set commits.types`."
+help = "Start with `<type>: <subject>` or `<type>(<scope>): <subject>`. For a breaking change, put `!` before the colon. Keep the subject and each body line within 72 characters. Leave a blank line before the body. Set the allowed types with `gspot set commits.types`."
 level = "all"
 name = "commitlint"
 rules = ["GIT.md"]
 stage = "message"
-summary = "Checks a new commit message for a conventional type, an optional known scope, a first line of 72 characters or fewer, and a wrapped body."
-why = "Release notes, blame, and bisect depend on typed, scoped subjects, and a free-form message hides the change."
+summary = "Commitlint checks the type, scope, and body of a new commit message. The first line can contain up to 72 characters. The scope is optional and must be one the project recognizes."
+why = "A consistent type and subject make changes easier to find in the Git history and group in release notes."
 
 [[check]]
 example = "The trailer `Claude-Session: https://claude.ai/code/session_01Abc` reports `session-link`. Remove the line, and describe the change in the message itself."
-help = "Remove the line that the finding names."
+help = "Remove private references and CI skip markers. Add the issue number to a `Refs:` or `Closes:` footer, or remove the footer."
 name = "references"
 rules = ["GIT.md", "WRITING.md"]
 stage = "message"
-summary = "Checks a new commit message for AI session links, finding IDs, plan steps, home folder paths, markers that stop CI, and `Refs:` or `Closes:` footers with no issue number."
-why = "A reader of the history cannot open a chat session, a private finding, or a plan step, and a session link shares the chat with everyone who can read the repository."
+summary = "gspot flags AI session links, finding IDs, plan steps, home folder paths, and markers that skip CI in a new commit message. `Refs:` and `Closes:` footers need an issue number."
+why = "Private links and local paths can reveal information about the author. A reference without an issue number gives reviewers nothing to follow."
 
 [[check]]
 command = ["commitlint", "--config", "{config_file:commitlint}", "--edit", "{message_file}"]
 example = "A commit with the message `changed stuff` in the push fails. Reword it as `fix(cli): report missing configuration`, and coordinate first when others share that history."
-help = "Reword the commits that fail with `git rebase -i`, or change the rule with `gspot set tools.commitlint.rules`. To accept a finding, this check needs its own `[[ignore]]` record, because one for `commits/commitlint` does not cover it."
+help = "Correct the message before sharing the commit. For an unpublished commit, you can use `git rebase -i` and select `reword`. Set the rules with `gspot set tools.commitlint.rules`. An exception for `commits/commitlint` does not cover this check."
 level = "all"
 name = "commitlint-pushed"
 rules = ["GIT.md"]
 runs = "history"
 stage = "push"
-summary = "Checks the message of each commit in a push. A manual run covers every commit from the upstream merge base to HEAD."
-why = "A message written past the hook (--no-verify, a rebase, or a merge) still reaches the shared branch unless the push checks it."
+summary = "Commitlint checks each commit message in a push. A manual run covers every commit from the upstream merge base to `HEAD`."
+why = "A rebase, merge, or skipped commit hook can introduce a message that has never passed the local check."
 
 [commitlint.rules]
 body-leading-blank = [2, "always"]

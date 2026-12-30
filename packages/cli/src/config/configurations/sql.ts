@@ -1,7 +1,7 @@
 import type { RuleExplanations } from '#cli/types/tools.ts';
 
 // case lists
-// The special variables of PL/pgSQL. The Postgres manual writes them in upper case, so SQLFluff accepts them in either
+// The special variables of PL/pgSQL. The PostgreSQL manual writes them in upper case, so SQLFluff accepts them in either
 // case, in a function body and in the WHEN clause of a trigger alike.
 const PLPGSQL_SPECIAL_NAMES = [
     'NEW',
@@ -27,8 +27,8 @@ const PLPGSQL_SPECIAL_NAMES = [
 const SQLFLUFF_KEYWORD_CALLS = ['ANY', 'ARRAY', 'EXISTS', 'ALL', 'SOME', 'NOT', 'DISTINCT'] as const;
 
 // generated config
-// SQLFluff parses a `::` cast in most dialects, but several databases other than Postgres reject it, so only the
-// Postgres dialects ask for it.
+// SQLFluff parses a `::` cast in most dialects, but several databases other than PostgreSQL reject it, so only the
+// PostgreSQL dialects ask for it.
 export const SQLFLUFF_POSTGRES_RULE_OPTIONS = {
     'convention.casting_style': { preferred_type_casting_style: 'shorthand' },
 } as const;
@@ -51,7 +51,7 @@ export const SQL_FILES = ['**/*.sql', '**/*.pgsql', '**/*.psql'] as const;
 export const SQL_TAG = 'sql';
 
 // keywords check
-// The space between each keyword and the bracket after it. ARRAY takes none, as the Postgres manual writes it.
+// The space between each keyword and the bracket after it. ARRAY takes none, as the PostgreSQL manual writes it.
 export const BRACKET_GAPS: Readonly<Record<string, string>> = { ARRAY: '' };
 // The built-in types that a DECLARE section names with one word, or with the words of a longer name.
 export const BUILT_IN_TYPES: ReadonlySet<string> = new Set([
@@ -101,7 +101,7 @@ export const BUILT_IN_TYPES: ReadonlySet<string> = new Set([
     'zone',
 ]);
 export const KEYWORD_CALL = new RegExp(String.raw`(?<![\w$.])(${SQLFLUFF_KEYWORD_CALLS.join('|')})(\s*)\(`, 'giu');
-export const KEYWORD_DIALECT_NOTE = 'This check reads only Postgres SQL, and sql.dialect names another dialect.';
+export const KEYWORD_DIALECT_NOTE = 'This check requires PostgreSQL. The project uses a different sql.dialect.';
 export const KEYWORD_MESSAGES = {
     bracket: 'Write one space between this keyword and its bracket, and none after ARRAY.',
     case: 'Write this keyword in upper case.',
@@ -132,7 +132,7 @@ export const KEYWORD_EXPLANATIONS = {
     [KEYWORD_RULES.name]: {
         description:
             'A PL/pgSQL name, `NEW`, `OLD`, `FOUND`, `SQLERRM`, `SQLSTATE`, or a `TG_` name, stands in upper case or in lower case.',
-        why: 'The Postgres manual writes these names in upper case and identifiers are lower case, so both read well, and a mix of the two does not.',
+        why: 'Uppercase keywords stand out from lowercase identifiers in PostgreSQL queries.',
         fix: 'Run `gspot check --fix`, which writes the name in upper case.',
         example: '`New.id` and `Tg_Op` each report `special-name`.',
     },
@@ -143,7 +143,7 @@ export const KEYWORD_EXPLANATIONS = {
         example: '`v_id uuid;` reports `type-case`.',
     },
 } as const satisfies RuleExplanations;
-// The keywords of PL/pgSQL, from the keyword lists of Postgres, with OTHERS and the two boolean literals. SQLSTATE is
+// The keywords of PL/pgSQL, from the keyword lists of PostgreSQL, with OTHERS and the two boolean literals. SQLSTATE is
 // left out, as it is also the name of a variable.
 export const PLPGSQL_KEYWORDS: ReadonlySet<string> = new Set([
     'absolute',
@@ -287,7 +287,7 @@ export const POSITIONAL_INSERT = /\bINSERT\s+INTO\b/iu;
 export const POSITIONAL_SET_BRANCH = /\b(?:UNION|INTERSECT|EXCEPT)(?:\s+(?:ALL|DISTINCT))?\s*$/iu;
 // A name in front of a dot: an alias, a table, or a schema that a query reads a column or a table of.
 export const QUALIFIER = /(?<![\w.])(\w+)\./gu;
-// SQLFluff's Postgres dialect cannot parse ROWS FROM: it reads ROWS as a table, and the alias after the brackets as
+// SQLFluff's PostgreSQL dialect cannot parse ROWS FROM: it reads ROWS as a table, and the alias after the brackets as
 // a table it cannot find.
 export const ROWS_FROM = /\bROWS\s+FROM\s*\(/giu;
 export const ROWS_FROM_ALIAS = /^\s*(?:WITH\s+ORDINALITY\s+)?(?:AS\s+)?(\w+)/iu;
@@ -303,7 +303,7 @@ export const SQLFLUFF_CONSISTENCY_RULE = 'RF03';
 export const SQLFLUFF_COLUMN_RULES = new Set(['RF02', SQLFLUFF_CONSISTENCY_RULE]);
 export const SQLFLUFF_CONSISTENCY_ARGUMENTS = ['--rules', SQLFLUFF_CONSISTENCY_RULE] as const;
 export const SQLFLUFF_EXCLUDE_FLAG = '--exclude-rules';
-// The run on the copy of function bodies drops parse errors: Postgres checks the syntax of a body when the migration
+// The run on the copy of function bodies drops parse errors: PostgreSQL checks the syntax of a body when the migration
 // runs.
 export const SQLFLUFF_IGNORE_PARSING_ARGUMENTS = ['--ignore', 'parsing'] as const;
 export const SQLFLUFF_JOIN_RULE = 'AM08';

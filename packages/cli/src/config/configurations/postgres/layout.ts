@@ -163,7 +163,7 @@ export const MASK_FILLER = '_';
 export const OPENING_BRACKETS: ReadonlySet<string> = new Set(['(', '[']);
 
 // sql white space
-// A character of the white space that Postgres reads between tokens. Postgres reads any other white space character,
+// A character of the white space that PostgreSQL reads between tokens. PostgreSQL reads any other white space character,
 // such as U+00A0, as part of a name.
 export const SQL_SPACE = /[ \t\n\r\f\v]/u;
 export const SQL_SPACE_RUN = new RegExp(`${SQL_SPACE.source}+`, 'gu');

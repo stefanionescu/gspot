@@ -9,30 +9,30 @@ title = "Repository"
 binary_files = true
 example = "A tracked `notes/big.txt` over `repository.max_file_kilobytes` reports `size`. Delete the file, or store it through Git LFS."
 files = { paths = ["**"], kinds = ["source", "binary"] }
-help = "Track the file with Git LFS, classify it as generated or vendored in .gitattributes, or raise repository.max_file_kilobytes with a reason."
+help = "Track the file with Git LFS. If it is generated or vendored, mark it in `.gitattributes`. To change the size limit, set `repository.max_file_kilobytes` with a reason."
 name = "large-files"
 stage = "commit"
-summary = "Checks that each tracked file over the size limit goes through Git LFS or has a reason."
-why = "A large file in plain Git history stays in every clone forever."
+summary = "Each tracked file above the size limit needs Git Large File Storage (LFS) or a reason for an exception."
+why = "A large tracked file increases the amount of history that a full clone downloads, even after the file is deleted."
 
 [[check]]
 example = "A tracked `.env` reports `tracked-file`. Add the path to `.gitignore`, then run `git rm --cached .env`, which keeps the file on disk."
-help = "Add the reported file or folder to .gitignore and remove it from the index with `git rm --cached`."
+help = "For a local file, add the path to `.gitignore` and run `git rm --cached <path>` to keep the local copy. Point symbolic links at files inside the project or remove them from Git."
 name = "local-files"
 runs = "once"
 stage = "commit"
-summary = "Reports a tracked file at a path that a configuration keeps out of Git, and each tracked symbolic link that leaves the repository."
+summary = "gspot reports tracked files that a configuration keeps out of Git. It also reports tracked symbolic links that point outside the repository."
 symlink_files = true
-why = "Machine-local values and installed packages belong outside shared Git history."
+why = "Local settings and installed packages can expose private data. A link outside the repository can break in another clone."
 
 [[check]]
 example = "A line `<<<<<<< HEAD` left in a file reports `conflict-marker`. Resolve the conflict, and delete the markers."
 files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] }
-help = "Keep the side of the conflict that you want, and delete the marker lines."
+help = "Resolve each conflict, remove the marker lines, and review the combined result before staging it."
 name = "conflict-markers"
 stage = "commit"
-summary = "Finds unresolved Git merge markers in tracked text files."
-why = "A file with conflict markers holds both sides of a merge, and a fixer can turn the markers into content that passes."
+summary = "gspot finds unresolved Git merge markers in tracked text files."
+why = "A file with conflict markers can still contain both versions of a change. A formatter can make those markers harder to find."
 
 [[check]]
 binary_files = true
@@ -41,5 +41,5 @@ files = { paths = ["**"], kinds = ["source", "generated", "vendored", "binary"] 
 help = "Save the reported file as UTF-8."
 name = "encoding"
 stage = "commit"
-summary = "Checks that tracked text files use UTF-8."
-why = "A text check reads the wrong characters in a file that is not UTF-8."
+summary = "Tracked text files must use UTF-8."
+why = "Text tools can misread characters when files use different encodings."

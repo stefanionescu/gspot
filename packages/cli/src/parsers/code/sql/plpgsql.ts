@@ -263,7 +263,7 @@ async function parseBlock(text: string): Promise<unknown> {
     try {
         return await parsePlPgSQL(text);
     } catch (error) {
-        // The parser throws a plain Error for a body that Postgres refuses, and a subclass for a fault.
+        // The parser throws a plain Error for a body that PostgreSQL refuses, and a subclass for a fault.
         if (!(error instanceof Error) || error.constructor !== Error) throw error;
         if (!ARRAY_PARSE_ERRORS.has(error.message)) return undefined;
         const copy = buildArraySource(text);

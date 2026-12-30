@@ -60,7 +60,7 @@ export const TABLE_FINDING_CASES = [
         ],
     },
     {
-        // Postgres stores NO ACTION for an action left out, so only the text tells it apart from a written NO ACTION.
+        // PostgreSQL stores NO ACTION for an action left out, so only the text tells it apart from a written NO ACTION.
         name: 'foreign keys that leave out an action',
         sql: `CREATE TABLE app.orders (
     item_id bigint NOT NULL,

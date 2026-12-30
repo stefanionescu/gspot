@@ -45,11 +45,11 @@ example = "The declaration `color: #ggg` holds an invalid hex value and reports 
 exit_codes = [2]
 files = { extensions = [".css", ".vue", ".svelte", ".astro"] }
 fix = ["stylelint", "--config", "{config_file:stylelint}", "--fix", "--allow-empty-input", "{files}"]
-help = "Run the `fix:` command that the report prints for the rules that fix themselves."
+help = "Use the `fix:` command in the report to apply automatic fixes. Check each remaining declaration against the reported Stylelint rule."
 name = "stylelint"
 output = { format = "regex", pattern = "^(?<file>.+?):(?<line>\\d+):(?<column>\\d+): (?<message>.*) \\((?<rule>[\\w/@-]+)\\) \\[\\w+\\]$" }
 rules = ["CSS.md", "HTML.md", "ACCESSIBILITY.md"]
 stage = "commit"
-summary = "Lints every stylesheet with the standard stylelint rules, and refuses left and right properties and values, `outline: none`, and a `font-size` outside `rem`, `em`, and `%`."
+summary = "Stylelint checks each stylesheet against the standard rules. gspot also rejects physical left and right directions, `outline: none`, and font sizes outside `rem`, `em`, and `%`."
 tool = ["stylelint", "stylelint-config-standard", "postcss-html"]
-why = "A browser silently skips a declaration it cannot parse, so a typo in a property ships as a missing style."
+why = "Browsers can skip a declaration with a misspelled property or an invalid value."

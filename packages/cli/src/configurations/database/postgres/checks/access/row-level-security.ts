@@ -66,7 +66,7 @@ function findUnexplainedClause(
 }
 
 /**
-Postgres stores a WITH CHECK inherited from USING only once. Inspect explicit clauses separately
+PostgreSQL stores a WITH CHECK inherited from USING only once. Inspect explicit clauses separately
 and keep the source of each one when a later ALTER POLICY changes just the other.
 */
 function listOpenClauses(policy: DatabasePolicy, cache: RunCache): CheckFinding[] {

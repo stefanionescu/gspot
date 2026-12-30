@@ -35,7 +35,7 @@ markdown_extensions:
 ] as const;
 export const PRISMA_SCHEMA_CASES = [
     {
-        name: 'Postgres provider',
+        name: 'PostgreSQL provider',
         path: 'prisma/schema.prisma',
         source: `datasource db {
   provider = "postgresql"

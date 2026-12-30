@@ -20,11 +20,11 @@ version = "1.181.0"
 command = ["semgrep", "scan", "--strict", "--error", "--metrics", "off", "--disable-version-check", "--no-rewrite-rule-ids", "--quiet", "--json", "{files}"]
 example = "A rule in `security.semgrep_rules` with the pattern `eval(...)` reports its ID and location at `eval(userInput)`. Parse the input instead, and allow only known operations."
 exit_codes = [1, 3]
-help = "Change the code the way the message says."
+help = "Read the Semgrep rule and the reported source line. Trace the value to its origin and correct the unsafe operation before running the check again."
 name = "semgrep"
 output = { format = "semgrep" }
 rules = ["SECURITY.md"]
 stage = "push"
-summary = "Runs Semgrep with the rules from the selected configurations and any files listed in `security.semgrep_rules`."
+summary = "Semgrep runs the rules from your selected configurations and any files listed in `security.semgrep_rules`."
 when = { config_file = "semgrep" }
-why = "An injection or a logged secret reads like ordinary code, and a pattern rule finds it before a reviewer has to."
+why = "A call that logs a secret or builds a query from untrusted input can look harmless when reviewed in isolation."

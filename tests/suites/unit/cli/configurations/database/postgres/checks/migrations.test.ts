@@ -125,7 +125,7 @@ test.each(['', 'app'])('the default migration folders are read and a set folder 
     ).toStrictEqual([posix.join(scope, 'custom/5_custom.sql')]);
 });
 
-test('the Postgres checks plan a change to a migration and leave out a change to another SQL file', async () => {
+test('the PostgreSQL checks plan a change to a migration and leave out a change to another SQL file', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
         'migrations/1_teams.sql': 'CREATE TABLE teams (id int);\n',
@@ -146,7 +146,7 @@ test('the Postgres checks plan a change to a migration and leave out a change to
 });
 
 test.each(['prisma/migrations/20260101000000_init/migration.sql', 'drizzle/0001_init.sql'])(
-    '%s is read by the Postgres checks with its migration version',
+    '%s is read by the PostgreSQL checks with its migration version',
     async (path) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['postgres']),

@@ -1,9 +1,9 @@
-// A table name of 60 bytes leaves two bytes after `<table>_` in a name, so Postgres cuts each name that the templates
+// A table name of 60 bytes leaves two bytes after `<table>_` in a name, so PostgreSQL cuts each name that the templates
 // give it.
 const LONG_TABLE = 'subscription_renewal_reminder_notification_preferences_queue';
 // A table name of 61 bytes leaves one byte after `<table>_`, too few for a character of two bytes.
 const LONGER_TABLE = `${LONG_TABLE}s`;
-// Postgres keeps 63 bytes of a name, so a name that starts with a table name of 63 bytes keeps only the table name.
+// PostgreSQL keeps 63 bytes of a name, so a name that starts with a table name of 63 bytes keeps only the table name.
 const LONGEST_TABLE = `${LONG_TABLE}_v2`;
 const ORDERS_PATH = 'migrations/1_orders.sql';
 export const ORDERS_WITHOUT_NAMES = {
@@ -83,7 +83,7 @@ ALTER TABLE app.orders ADD CONSTRAINT orders_phone_key UNIQUE USING INDEX orders
         ],
     },
     {
-        name: 'names on a table near 60 bytes that Postgres cuts to 63 bytes',
+        name: 'names on a table near 60 bytes that PostgreSQL cuts to 63 bytes',
         files: {
             [ORDERS_PATH]: `CREATE TABLE app.${LONG_TABLE} (
     id uuid CONSTRAINT ${LONG_TABLE}_pkey PRIMARY KEY,
@@ -105,40 +105,40 @@ CREATE INDEX ${LONG_TABLE}_customer_id_index ON app.${LONG_TABLE} (customer_id);
         ],
     },
     {
-        name: 'names on a table of 63 bytes that Postgres cuts to the table name',
+        name: 'names on a table of 63 bytes that PostgreSQL cuts to the table name',
         files: {
             [ORDERS_PATH]: `CREATE TABLE app.${LONGEST_TABLE} (id uuid CONSTRAINT ${LONGEST_TABLE}_pkey PRIMARY KEY, email text CONSTRAINT ${LONGEST_TABLE}_email_key UNIQUE);\n`,
         },
         findings: [],
     },
     {
-        name: 'a foreign key name that Postgres cuts before a character of two bytes',
+        name: 'a foreign key name that PostgreSQL cuts before a character of two bytes',
         files: {
             [ORDERS_PATH]: `ALTER TABLE app.orders ADD CONSTRAINT orders_${'x'.repeat(55)}éyyy_fkey FOREIGN KEY (customer_id) REFERENCES app.customers (id);\n`,
         },
         findings: [],
     },
     {
-        name: 'a foreign key name that Postgres cuts before a character of four bytes',
+        name: 'a foreign key name that PostgreSQL cuts before a character of four bytes',
         files: {
             [ORDERS_PATH]: `ALTER TABLE app.orders ADD CONSTRAINT orders_${'x'.repeat(53)}😀yyy_fkey FOREIGN KEY (customer_id) REFERENCES app.customers (id);\n`,
         },
         findings: [],
     },
     {
-        name: 'an index name in capitals that Postgres folds and cuts before a character of two bytes',
+        name: 'an index name in capitals that PostgreSQL folds and cuts before a character of two bytes',
         files: { [ORDERS_PATH]: `CREATE INDEX Orders_${'X'.repeat(55)}éYYY_Index ON app.orders (customer_id);\n` },
         findings: [],
     },
     {
-        name: 'a quoted unique key name on a table of 61 bytes that Postgres cuts inside its subject',
+        name: 'a quoted unique key name on a table of 61 bytes that PostgreSQL cuts inside its subject',
         files: {
             [ORDERS_PATH]: `CREATE TABLE app.${LONGER_TABLE} (email text CONSTRAINT "${LONGER_TABLE}_é_key" UNIQUE);\n`,
         },
         findings: [],
     },
     {
-        name: 'a primary key name that Postgres cuts after the whole name of a primary key',
+        name: 'a primary key name that PostgreSQL cuts after the whole name of a primary key',
         files: {
             [ORDERS_PATH]: `CREATE TABLE app.orders (id uuid CONSTRAINT orders_pkey_${'x'.repeat(60)} PRIMARY KEY);\n`,
         },
@@ -206,7 +206,7 @@ CREATE INDEX ${LONG_TABLE}_customer_id_index ON app.${LONG_TABLE} (customer_id);
         findings: [{ line: 1, column: 1, rule: 'index-name' }],
     },
     {
-        name: 'an index named with the suffix that Postgres gives an unnamed index',
+        name: 'an index named with the suffix that PostgreSQL gives an unnamed index',
         files: { [ORDERS_PATH]: 'CREATE INDEX orders_customer_id_idx ON app.orders (customer_id);\n' },
         findings: [{ line: 1, column: 1, rule: 'index-name' }],
     },

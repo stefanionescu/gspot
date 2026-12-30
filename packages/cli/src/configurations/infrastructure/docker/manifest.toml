@@ -52,75 +52,75 @@ tool = "trivy"
 command = ["hadolint", "--no-color", "--config", "{config_file:hadolint}", "{files}"]
 example = "`FROM node:latest` reports DL3007, because that tag moves. Pin an explicit version tag or a digest."
 files = { tags = ["dockerfile"] }
-help = "Change the instruction the way the rule says."
+help = "Update the reported Dockerfile instruction. For a ShellCheck finding, correct the shell command in the `RUN` instruction."
 name = "hadolint"
 output = { format = "regex", pattern = "^(?<file>.+?):(?<line>\\d+) (?<rule>[A-Z]+\\d+) [a-z]+: (?<message>.*)$" }
 stage = "commit"
-summary = "Lints every Dockerfile, and runs ShellCheck over its RUN lines."
-why = "An unpinned base image makes a build nobody can repeat, and a cache left in a layer bloats the result."
+summary = "Hadolint checks each Dockerfile and runs ShellCheck on its `RUN` instructions."
+why = "An unpinned base image can change between builds. Package caches left in a layer increase the image size."
 
 [[check]]
 command = ["docker", "compose", "-f", "{file}", "config", "--quiet", "--no-interpolate", "--no-env-resolution"]
 example = "A Compose service with the unknown key `bogus` fails to parse. Remove the key, or use a supported one."
 files = { paths = ["**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.{yml,yaml}", "**/compose.*.{yml,yaml}", "**/compose-*.{yml,yaml}"] }
-help = "Read the message Compose prints; it names the key and the service."
+help = "Use the service and key in the Compose error to locate the invalid setting. Run `docker compose config` again after the change."
 name = "compose"
 output = { format = "regex", pattern = "^\\s*(?<message>\\S.*)$" }
 runs = "scope"
 stage = "push"
-summary = "Parses every Compose file with `docker compose config`, which needs no running daemon."
-why = "Valid YAML can still hold a key that Compose rejects, and otherwise the first sign comes during a deploy."
+summary = "`docker compose config` parses each Compose file without a running Docker daemon."
+why = "A file can contain valid YAML and still use a key that Docker Compose rejects."
 
 [[check]]
 example = "A Compose service with `privileged: true` reports `privileged-container`. Remove the feature that needs host privileges and delete the privileged setting."
 files = { paths = ["**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.{yml,yaml}", "**/compose.*.{yml,yaml}", "**/compose-*.{yml,yaml}"] }
-help = "Change the service the way the message says."
+help = "Remove privileged mode and host socket mounts from the reported service. Keep the host security profiles enabled."
 name = "service-security"
 stage = "commit"
-summary = "Reports each Compose service that runs privileged, mounts the Docker socket, or turns off its seccomp, AppArmor, or SELinux profile."
-why = "Each of these hands the container control of the host, so one bug in the service compromises the machine."
+summary = "gspot flags Compose services that run in privileged mode, mount the Docker socket, or disable their seccomp, AppArmor, or SELinux profiles."
+why = "Privileged mode, host socket mounts, and disabled security profiles can let a service access resources outside its container."
 
 [[check]]
 example = "`RUN npm install` reports `lockfile-install`. Write `RUN npm ci`, which installs the lockfile as it is."
 files = { tags = ["dockerfile"] }
-help = "Apply the fix that the message names."
+help = "Use the lockfile for dependency installs. Verify downloaded files before running them and use trusted package sources."
 name = "instructions"
 stage = "commit"
-summary = "Finds build instructions that change lockfiles, run downloaded code, or use unsafe package sources."
-why = "A build that rewrites its lockfile or runs a downloaded script ships code that nobody reviewed, and a shell as process 1 swallows the stop signal."
+summary = "gspot reports build instructions that change lockfiles, run downloaded code, or use unsafe package sources."
+why = "A build that changes the lockfile or runs a downloaded script can include code that nobody reviewed. A shell running as process 1 can also prevent shutdown signals from reaching the application."
 
 [[check]]
 example = "A Dockerfile with no `.dockerignore` beside it reports a finding. Add one that excludes the paths the finding names, such as `.git` and installed dependencies."
 files = { paths = ["**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.{yml,yaml}", "**/compose.*.{yml,yaml}", "**/compose-*.{yml,yaml}", "**/.dockerignore", "**/*.dockerignore"], tags = ["dockerfile"] }
-help = "Add a .dockerignore beside the Dockerfile with the paths the message names."
+help = "Put a `.dockerignore` file beside the Dockerfile. Exclude local files and dependencies, then check that every `COPY` source is still available."
 name = "dockerignore"
 runs = "once"
 stage = "commit"
-summary = "Checks that an ignore file beside every Dockerfile keeps `.git`, installed dependencies, and environment files out of the build, and that no `COPY` source sits in it."
-why = "Without it, the daemon receives the whole folder, and a `COPY` of it puts the history and secrets into the image."
+summary = "Each Dockerfile needs an ignore file that excludes `.git`, installed dependencies, and environment files from the build. Every `COPY` source must remain available."
+why = "Sending the entire project to the builder can include Git history and environment files. A broad `COPY` instruction can then add those files to the image."
 
 [[check]]
 command = ["trivy", "config", "--misconfig-scanners", "dockerfile", "--file-patterns", "dockerfile:(^|/)Dockerfile[-_][^./]+$", "--quiet", "--skip-check-update", "--config", "{config_file:trivy}", "--ignorefile", "{config_file:trivyignore}", "--exit-code", "10", "--format", "json", "."]
 example = "A Dockerfile whose final stage runs as root reports a finding. Create an unprivileged user, and switch to it with `USER` before the application starts."
 exit_codes = [10]
 files = { tags = ["dockerfile"] }
-help = "Change the file the way the message says."
+help = "Review the instruction Trivy flagged. Remove embedded secrets and run the application as an unprivileged user."
 name = "trivy-config"
 output = { format = "json", list = "Results", children = ["Misconfigurations"], fields = { file = "Target", line = "CauseMetadata.StartLine", rule = "ID", message = "Message" } }
 run_in_copy = true
 runs = "scope"
 stage = "push"
-summary = "Scans Dockerfiles for HIGH and CRITICAL misconfigurations, including a root user and exposed secrets."
-why = "A root user turns any bug in the service into full control of the container."
+summary = "Trivy reports Dockerfile misconfigurations rated `HIGH` or `CRITICAL`, including exposed secrets and containers that run as root."
+why = "If the service runs as root, code executed through a bug can inherit those privileges inside the container."
 
 [[check]]
 example = "An image with a vulnerable package reports the advisory. Move to an image version with the fixed package."
 files = { paths = ["**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.{yml,yaml}", "**/compose.*.{yml,yaml}", "**/compose-*.{yml,yaml}"] }
-help = "Move to a newer tag of the image."
+help = "Find a version of the image with the reported packages fixed. Update the image reference and scan it again."
 name = "trivy-image"
 needs = ["docker"]
 runs = "scope"
 stage = "manual"
-summary = "Scans every image a Compose file names for known vulnerabilities in its packages."
+summary = "Trivy scans each image named in a Compose file for packages with known vulnerabilities."
 tool = "trivy"
-why = "A base image carries hundreds of packages, and new advisories keep arriving after you pick it."
+why = "An image can contain packages with vulnerabilities discovered after the image was built."

@@ -83,7 +83,7 @@ async function runFakeSqlfluff(
     };
 }
 
-test('sql/sqlfluff lints a copy that holds the SQL of each Postgres function body at its line and column', async () => {
+test('sql/sqlfluff lints a copy that holds the SQL of each PostgreSQL function body at its line and column', async () => {
     await using sandbox = await createGitSandbox({});
     await writeSqlProject(sandbox.path, 'postgres', BODY_LINT_FUNCTION);
     const { findings, copies } = await runFakeSqlfluff(sandbox.path, [
@@ -153,7 +153,7 @@ test('sql/sqlfluff lints the expressions of a body, and keeps column rules on a 
 });
 
 test.each([
-    { name: 'a dialect that the Postgres parser does not read', dialect: 'ansi', source: BODY_LINT_FUNCTION },
+    { name: 'a dialect that the PostgreSQL parser does not read', dialect: 'ansi', source: BODY_LINT_FUNCTION },
     { name: 'a file without functions', dialect: 'postgres', source: 'SELECT 1;\n' },
 ])('sql/sqlfluff runs once for $name', async ({ dialect, source }) => {
     await using sandbox = await createGitSandbox({});
@@ -182,7 +182,7 @@ test.each([
     { dialect: 'postgres', sections: [SQLFLUFF_STYLE_SECTIONS, SQLFLUFF_CAST_SECTION] },
     { dialect: 'ansi', sections: [SQLFLUFF_STYLE_SECTIONS] },
 ])(
-    'sqlfluff.cfg of the $dialect dialect asks for <> and named columns, and for :: casts only in a Postgres dialect',
+    'sqlfluff.cfg of the $dialect dialect asks for <> and named columns, and for :: casts only in a PostgreSQL dialect',
     async ({ dialect, sections }) => {
         const text = await readGeneratedFile(
             buildSandboxSettings(['sql'], { tables: `[sql]\ndialect = "${dialect}"\n` }),

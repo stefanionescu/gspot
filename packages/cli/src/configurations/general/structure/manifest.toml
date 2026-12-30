@@ -25,32 +25,32 @@ name = "jscpd"
 rules = ["WORKING.md"]
 runs = "scope"
 stage = "push"
-summary = "Finds duplicate code across files and reports both locations."
+summary = "`jscpd` finds duplicate code across files and reports both locations."
 tool = "jscpd"
-why = "A fix in one place leaves the copied block broken in the other."
+why = "Fixing one copy of a block leaves the other copies unchanged."
 
 [[check]]
 example = "With `[[import_rule]]` records, a Python file under `app/` that imports `storage.models` from a rule it may not import reports `refused-import`. A code file that no rule covers reports `uncovered-file`."
 files = { extensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".py", ".pyi", ".swift"] }
-help = "Move the code into a rule that may import it, move that rule above, list the rule in `can_import`, or add the file to the paths of a rule."
+help = "Check which layer owns each file. Correct the path patterns or move the import to a layer that allows it. If the dependency is intentional, review the rule order and `can_import` list."
 name = "import-rules"
 rules = ["SUPPRESSIONS.md"]
 runs = "scope"
 stage = "commit"
-summary = "Reports imports between layers that the project forbids and files outside the declared layers."
+summary = "gspot reports imports that break the project rules for its layers. It also reports files outside the declared layers."
 when = { setting = "import_rule" }
-why = "An import across the layers, or a file outside every rule, breaks the structure that the rules describe."
+why = "An import can create an unexpected dependency between layers. A file outside every layer can escape those restrictions."
 
 [[check]]
 example = "An empty `src/old/`, or a `src/old/` that holds only an empty `src/old/tmp/`, reports `empty-folder`, and so does a `logs/` that holds only `.gitkeep`. Delete the folder."
 files = { paths = ["**"] }
-help = "Delete the folder."
+help = "Remove the empty folder and any unnecessary placeholder. If the program needs the folder at runtime, create it during setup."
 name = "empty-folders"
 rules = ["WORKING.md"]
 runs = "once"
 stage = "commit"
-summary = "Finds empty folders, including ones that contain only `.gitkeep` or `.keep`."
-why = "An empty folder promises code that is not there, and Git does not keep it, so it exists on one machine only."
+summary = "gspot finds empty folders, including those that contain only `.gitkeep` or `.keep`."
+why = "Git does not preserve empty directories. A placeholder file can make an unused folder appear necessary."
 
 [[check]]
 example = "With TypeScript at level `all`, a `feature/only.ts` alone in its folder reports `lone-file`. Move it up beside related code, and update its imports."
@@ -60,8 +60,8 @@ name = "lone-files"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds folders that contain just one code file."
-why = "A folder with one file adds a level to every import path and groups nothing."
+summary = "gspot finds folders that contain a single code file."
+why = "An extra folder lengthens import paths without grouping related files."
 
 [[check]]
 example = "At level `all`, a `src/models/` whose only entry is `src/models/user/` reports `pass-through-folder`. Move `user/` up to `src/user/`, and update its imports."
@@ -71,20 +71,20 @@ name = "pass-through-folders"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds folders that contain only one subfolder."
-why = "A folder that only holds one folder adds a level to every path and groups nothing."
+summary = "gspot finds folders that contain only one subfolder."
+why = "A folder with no files and one child adds a directory to every path below it."
 
 [[check]]
 example = "Sibling files `asset-card.ts`, `asset-list.ts`, and `asset-row.ts` share a repeated prefix. Move them into `asset/` with names `card.ts`, `list.ts`, and `row.ts`, then update imports."
-help = "Move the files into a folder named after the shared prefix, or raise `limits.min_shared_prefix_files` with a reason."
+help = "Group the related files under a folder named after the shared prefix. To change the threshold, set `limits.min_shared_prefix_files` with a reason."
 level = "all"
 limits = ["min_shared_prefix_files"]
 name = "shared-prefixes"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds sibling files that share a name prefix, such as `asset-card`, `asset-list`, and `asset-row`."
-why = "Sibling files with one prefix split a single concept by suffix, and a folder of that name groups them."
+summary = "gspot finds files in the same folder that share a prefix, such as `asset-card`, `asset-list`, and `asset-row`."
+why = "A shared prefix can identify a group of related files that belong in a folder of their own."
 
 [[check]]
 example = "A `report.ts` beside a `report/` folder reports a clash. Rename one after its job, and update each reference."
@@ -94,8 +94,8 @@ name = "file-folder-clashes"
 rules = ["NAMING.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds a file and folder that share a name, such as `turn.ts` next to `turn/`."
-why = "An import of ./turn names both, and a reader cannot tell which one loads."
+summary = "gspot reports a file and folder that share a name, such as `turn.ts` next to `turn/`."
+why = "An import such as `./turn` can refer to `turn.ts` or to an entry file under `turn/`. The result depends on the module resolver."
 
 [[check]]
 example = "A Python file over its line limit reports the count. Split it by responsibility."
@@ -106,21 +106,21 @@ limit_languages = ["python", "sql", "bash", "typescript"]
 limits = ["max_file_lines"]
 name = "long-files"
 stage = "commit"
-summary = "Reports files that exceed the line limit for their language."
-why = "A long file hides independent responsibilities from the reader."
+summary = "gspot reports files that exceed the line limit for their language."
+why = "A file that covers several unrelated tasks makes each change harder to review in isolation."
 
 [[check]]
 example = "A Bash function `wrapper() { original; }` reports `trivial-function`. Replace each call of `wrapper` with `original`, and delete `wrapper`."
 files = { extensions = [".py", ".swift"], tags = ["shell"] }
-help = "Inline a wrapper at its call sites. Keep a decision shared by several callers and methods that a contract requires. For a forwarding file, import from the defining module."
+help = "Inline a wrapper only when callers can safely replace it. Keep shared decisions and methods required by a contract. For a file that only re-exports code, import from the defining module."
 level = "all"
 limit_languages = ["python", "swift", "bash"]
 limits = ["trivial_function_statements"]
 name = "trivial-functions"
 rules = ["WORKING.md"]
 stage = "commit"
-summary = "Finds short Python, Swift and Bash functions to review for inlining. Skips recognized entry points and decisions called twice in the same file. Also finds files that contain only imports, re-exports or aliases."
-why = "A wrapper that just forwards its arguments adds another definition to read."
+summary = "gspot flags short Python, Swift, and Bash functions for review. It skips recognized entry points and decisions called twice in the same file. It also flags files that contain only imports, re-exports, or aliases."
+why = "A wrapper that only forwards arguments adds a call to follow without explaining the operation."
 
 [[check]]
 example = "A TypeScript file whose `function parseRow` sits below `export function loadRows` reports `private-below-public`. Move `parseRow` above `loadRows`."
@@ -130,8 +130,8 @@ level = "all"
 name = "function-order"
 rules = ["WORKING.md"]
 stage = "commit"
-summary = "Finds a private top-level function below a public one in Python, Swift, JavaScript, and TypeScript."
-why = "When each private function sits above the public functions, a reader finds a helper next to the code that uses it."
+summary = "gspot flags private top-level functions below public ones in Python, Swift, JavaScript, and TypeScript."
+why = "A consistent order makes private functions easier to find when reviewing the public code that calls them."
 
 [[check]]
 example = "A Swift `do { ... }` without `catch` reports `bare-block`. Move its statements into a function named after their step, or remove the `do`."
@@ -141,18 +141,18 @@ level = "all"
 name = "bare-blocks"
 rules = ["WORKING.md"]
 stage = "commit"
-summary = "Finds Swift `do` blocks without `catch`. ESLint reports the bare blocks of JavaScript and TypeScript."
-why = "A block that only groups statements hides a step that a named function would explain."
+summary = "gspot reports Swift `do` blocks without `catch`. ESLint covers bare blocks in JavaScript and TypeScript."
+why = "A block without a name leaves the purpose of the grouped statements unclear."
 
 [[check]]
 example = "A Python file that uses `os.environ` outside `structure.environment_readers` reports a finding. Move that access into an environment reader, and pass the value to callers."
 files = { extensions = [".swift"], tags = ["python", "shell"] }
-help = "Move the environment read into a file listed in structure.environment_readers, then pass the value to callers."
+help = "Move the environment read to a file listed in `structure.environment_readers` and pass the value to callers."
 level = "all"
 name = "environment-readers"
 rules = ["SETTINGS.md"]
 runs = "scope"
 stage = "commit"
-summary = "Finds environment reads outside the files listed in structure.environment_readers."
+summary = "gspot reports code that reads environment variables outside the files listed in `structure.environment_readers`."
 when = { setting = "structure.environment_readers" }
-why = "Environment reads spread through the code hide which settings a program needs."
+why = "Scattered environment reads make it harder to see which settings a program requires."
