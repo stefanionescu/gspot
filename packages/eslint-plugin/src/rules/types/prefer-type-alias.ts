@@ -19,7 +19,7 @@ export const preferTypeAlias = createRule<[], 'alias'>({
         docs: {
             level: 'all',
             description:
-                'Reports a union or intersection of three or more members that a file writes out three or more times, in any member order, outside type alias declarations. A union of one type with `null` or `undefined` passes.',
+                'This rule flags unions or intersections with at least three members that appear at least three times outside type alias declarations in one file. Member order does not matter. It allows one type combined with `null` or `undefined`.',
             why: 'A long composite type repeated in place hides that the places share one concept, and each copy must change together.',
             fix: 'Declare a type alias for the composite type and use its name in each place.',
             example:

@@ -43,7 +43,7 @@ export const preferPromiseShorthand = createRule<[], 'shorthand'>({
         docs: {
             level: 'all',
             description:
-                'Reports `new Promise` whose executor only calls its resolve or reject parameter with one argument.',
+                'This rule flags a `new Promise` executor that only calls its `resolve` or `reject` parameter with one argument.',
             why: 'A promise that settles at once reads more clearly as `Promise.resolve(value)` or `Promise.reject(error)`.',
             fix: 'Replace the constructor with `Promise.resolve(value)` or `Promise.reject(error)`.',
             example: '`new Promise((resolve) => resolve(value))` reports `shorthand`. Write `Promise.resolve(value)`.',

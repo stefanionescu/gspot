@@ -13,7 +13,7 @@ export const unverifiedHostname = createRule<[], 'unverified'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `https.request`, `request.get`, and `tls.connect` calls that pass a `checkServerIdentity` function that returns nothing, `undefined`, `null`, or `false` on every path, so it accepts every server.',
+                'This rule checks `checkServerIdentity` callbacks in `https.request`, `request.get`, and `tls.connect`. It reports callbacks that return nothing, `undefined`, `null`, or `false` on every path.',
             why: 'A connection that does not check the server name accepts a valid certificate of any other server, so an attacker on the network can read and change its traffic.',
             fix: 'Let `checkServerIdentity` return an error for a name that does not match, or remove the option.',
             example:

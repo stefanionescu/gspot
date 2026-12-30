@@ -21,7 +21,7 @@ export const noUnsafeFileUploads = createRule<[], 'folder' | 'extension' | 'exte
         docs: {
             level: 'recommended',
             description:
-                'Finds `formidable` forms without an `uploadDir` or with `keepExtensions: true`, and `multer.diskStorage` storages without a `destination`.',
+                'This rule flags `formidable` forms that omit `uploadDir` or set `keepExtensions: true`. It also reports `multer.diskStorage` without a `destination`.',
             why: 'An uploaded file that lands in a shared folder, or that keeps an extension such as `.html` or `.js`, can be served or run by the server.',
             fix: 'Set an upload folder that the server never serves, and give stored files a name and extension that the server chooses.',
             example:

@@ -12,7 +12,7 @@ export const noInMisuse = createRule<[], 'misuse'>({
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Reports `in` with an array on its right side, when the left side is not a number and not a quoted array method name.',
+                'This rule flags `in` with an array on the right unless the left operand is a number or a quoted array method name.',
             why: '`in` tests indexes and property names, not values, so `"b" in ["a", "b"]` is false.',
             fix: 'Use `includes` to test for a value: `items.includes(value)`.',
             example: '`if (name in names)` reports `misuse`. Write `if (names.includes(name))`.',

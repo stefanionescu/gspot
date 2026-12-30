@@ -9,7 +9,7 @@ export const noNegatedComparison = createRule<[], 'comparison'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports negation around equality and ordering comparisons.',
+            description: 'This rule flags negated equality and ordering comparisons.',
             why: 'A reader must interpret the comparison and then reverse its meaning.',
             fix: 'Use the opposite operator when equivalent. Preserve explicit NaN handling for numeric ordering comparisons.',
             example: '`!(first === second)` reports a finding. Use `first !== second`.',

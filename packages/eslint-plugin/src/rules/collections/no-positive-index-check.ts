@@ -26,7 +26,8 @@ export const noPositiveIndexCheck = createRule<[], 'positive'>({
         docs: {
             level: 'recommended',
             requiresTypeChecking: true,
-            description: 'Reports `array.indexOf(value) > 0` on an array.',
+            description:
+                'The expression `array.indexOf(value) > 0` misses a match at index zero. This rule reports that comparison on arrays.',
             why: '`indexOf` returns 0 for the first element, so `> 0` misses a value at the start of the array.',
             fix: 'Use `array.includes(value)`, or compare with `>= 0` or `!== -1`.',
             example: '`if (roles.indexOf(role) > 0)` reports `positive`. Write `if (roles.includes(role))`.',

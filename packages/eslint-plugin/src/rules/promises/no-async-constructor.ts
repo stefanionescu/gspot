@@ -56,7 +56,7 @@ export const noAsyncConstructor = createRule<[], 'async'>({
         docs: {
             level: 'recommended',
             requiresTypeChecking: true,
-            description: 'Reports a statement of a class constructor that calls something that returns a promise.',
+            description: 'This rule flags statements in class constructors that call a function returning a promise.',
             why: 'A constructor cannot await, so the object is returned before the work finishes, and a rejection goes unhandled.',
             fix: 'Move the asynchronous work into an async factory function or an `init` method that callers await.',
             example: '`constructor() { this.load(); }` reports `async` when `load` returns a promise.',

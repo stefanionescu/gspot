@@ -10,7 +10,7 @@ export const awsSnsUnencryptedTopics = createRule<[], 'omitted'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `new sns.Topic` constructions without a `masterKey` and `new sns.CfnTopic` constructions without a `kmsMasterKeyId`.',
+                'This rule flags an `sns.Topic` without a `masterKey` or an `sns.CfnTopic` without a `kmsMasterKeyId`.',
             why: 'Without a key, the messages of the topic are not encrypted at rest with a key that you control.',
             fix: 'Set `masterKey` or `kmsMasterKeyId` to a KMS key.',
             example:

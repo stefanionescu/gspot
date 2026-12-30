@@ -73,7 +73,7 @@ export const noStatefulRegex = createRule<[], 'loop' | 'subjects'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports `exec` on a new global regular expression in the condition of a loop, and a global regular expression variable whose `test` or `exec` runs on different subjects without a reset of `lastIndex`.',
+                'This rule flags `exec` on a new global regular expression in a loop condition. It also flags `test` or `exec` on different strings without resetting `lastIndex` on the same global expression.',
             why: 'A global regular expression remembers where its last match ended, so the next call on another input starts in the middle and can miss the match.',
             fix: 'Remove the `g` flag when the expression only tests, reset `lastIndex` before each new input, or create the expression once outside the loop.',
             example: '`const word = /a/g; word.test(first); word.test(second);` reports `subjects`.',

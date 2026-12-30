@@ -47,7 +47,7 @@ export const weakSsl = createRule<[], 'oldVersion' | 'oldProtocols' | 'omittedPo
         docs: {
             level: 'recommended',
             description:
-                'Finds TLS options of `https.request`, `request.get`, `tls.connect`, and `tls.createSecureContext` that allow TLS 1.1 or older: a `minVersion` or `maxVersion` of `TLSv1` or `TLSv1.1`, an old `secureProtocol`, or `secureOptions` flags that do not turn off TLS 1.0 and 1.1.',
+                'This rule flags TLS settings that allow TLS 1.1 or older in `https.request`, `request.get`, `tls.connect`, and `tls.createSecureContext`. It checks `minVersion`, `maxVersion`, `secureProtocol`, and the flags in `secureOptions`.',
             why: 'TLS 1.0 and 1.1 have known weaknesses, so an attacker on the network can read or change the traffic.',
             fix: 'Set `minVersion: "TLSv1.2"`, or use a `secureProtocol` of TLS 1.2 or newer.',
             example:

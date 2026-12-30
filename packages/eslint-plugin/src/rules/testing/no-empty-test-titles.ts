@@ -10,8 +10,8 @@ export const noEmptyTestTitles = createRule<[], 'empty'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Reports a test or suite with a callback whose title is an empty or blank string.',
-            why: 'The title is what a failure report shows. An empty title gives the reader nothing to find the failing test by.',
+            description: 'Tests and suites with callbacks need a title that contains more than whitespace.',
+            why: 'A failure report uses the test title to identify the case. A blank title makes that case hard to find.',
             fix: 'Name the behavior that the test checks.',
             example: '`it("", run)` reports `empty`. Write `it("adds the tax to the total", run)`.',
         },

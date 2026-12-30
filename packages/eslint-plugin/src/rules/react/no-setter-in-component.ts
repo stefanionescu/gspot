@@ -26,7 +26,7 @@ export const noSetterInComponent = createRule<[], 'setter'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a call of a React `useState` setter in the body of the outermost component that declares the state, outside any `if` and any nested function. A component is a function whose name does not start with a lowercase letter.',
+                'This rule flags a React `useState` setter called directly in the outermost component that declares that state. It skips calls in `if` statements and nested functions. It treats functions whose names do not start with a lowercase letter as components.',
             why: 'Each state change renders the component again, and the body sets the state again on that render, so the component loops until React stops it.',
             fix: 'Set the state in an event handler, an effect, or an attribute callback, or compute the value during the render without state.',
             example:

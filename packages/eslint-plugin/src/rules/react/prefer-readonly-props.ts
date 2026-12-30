@@ -44,8 +44,7 @@ export const preferReadonlyProps = createRule<[], 'mutable' | 'mark'>({
         docs: {
             level: 'all',
             requiresTypeChecking: true,
-            description:
-                'Reports the typed props of a React function component whose properties are not all read-only.',
+            description: "Each property of a React function component's typed props must be read-only.",
             why: 'React treats props as immutable. A read-only type lets the compiler reject a write to them.',
             fix: 'Wrap the type in `Readonly`, or mark each property `readonly`.',
             example:

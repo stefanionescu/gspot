@@ -57,7 +57,7 @@ export const noBooleanParameters = createRule<[], 'positional'>({
         docs: {
             level: 'all',
             description:
-                'Reports a positional parameter typed `boolean`, by its annotation or by a `true` or `false` default.',
+                'This rule flags positional parameters with a `boolean` annotation or a default of `true` or `false`.',
             why: 'A `true` or `false` at the call site says nothing about what it turns on.',
             fix: 'Take an options object with a named boolean, or split the function into one function for each case.',
             example:

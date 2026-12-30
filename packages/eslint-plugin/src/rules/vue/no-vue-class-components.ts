@@ -39,7 +39,7 @@ export const noVueClassComponents = createRule<[], 'classComponent'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a class that extends `Vue` from vue-class-component, or carries its `@Component` or `@Options` decorator or a decorator of vue-property-decorator on the class or a member, in projects whose package.json allows Vue 3.',
+                'If `package.json` allows Vue 3, this rule flags classes that extend `Vue` from `vue-class-component` or use its `@Component` or `@Options` decorators. It also checks classes and members for `vue-property-decorator` decorators.',
             why: 'vue-class-component and vue-property-decorator are no longer maintained for Vue 3, and their decorators hide the component options that the Composition API writes out.',
             fix: 'Rewrite the component with `defineComponent` or `<script setup>` and the Composition API.',
             example:

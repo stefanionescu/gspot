@@ -27,7 +27,7 @@ export const noBitwiseInCondition = createRule<[], 'bitwise'>({
         docs: {
             level: 'all',
             description:
-                'Reports the only `&` or `|` of a file when it joins operands that are not numbers in the test of an `if`, a loop, or a conditional expression.',
+                "This rule flags a file's only `&` or `|` when it joins nonnumeric operands in an `if`, loop, or conditional expression test.",
             why: 'A lone `&` or `|` in a condition is usually a mistyped `&&` or `||`, which also skips short-circuit evaluation.',
             fix: 'Write `&&` or `||`. If the bitwise operation is intended, compare its result with a number.',
             example: '`if (isReady & hasData)` reports `bitwise`. Write `if (isReady && hasData)`.',

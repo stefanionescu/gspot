@@ -42,7 +42,7 @@ export const hardcodedSecretSignatures = createRule<[], 'hardcoded'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds a string written in the code that a call passes as a secret, such as the key of `crypto.createHmac` or `jsonwebtoken.sign`, the secret of `express-session`, or a database password, except short values and placeholders.',
+                'This rule flags hardcoded secrets passed to functions such as `crypto.createHmac`, `jsonwebtoken.sign`, and `express-session`. It also checks database passwords and skips short values and placeholders.',
             why: 'A secret in the code reaches everyone who can read the repository or the built files, so it protects nothing.',
             fix: 'Revoke the secret, and read its replacement from the environment or a secret store at run time.',
             example:

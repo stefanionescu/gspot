@@ -71,7 +71,7 @@ export const noElementOverwrite = createRule<[], 'overwrite'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a statement that writes the same index or key of a collection as an earlier statement of an unbroken run of writes, such as `items[key] = value` or `map.set(key, value)`.',
+                'Two consecutive writes to a collection can overwrite the same key or index. The rule checks uninterrupted sequences of writes such as `items[key] = value` and `map.set(key, value)`.',
             why: 'The second write replaces the first before anything reads it, which usually means one key is wrong.',
             fix: 'Correct the key that should differ, or delete the write whose value is lost.',
             example: '`labels[0] = "first"; labels[0] = "second";` reports `overwrite` at the second write.',

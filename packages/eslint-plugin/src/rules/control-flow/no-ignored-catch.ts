@@ -24,7 +24,7 @@ export const noIgnoredCatch = createRule<[], 'exception'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports catch clauses that drop the exception of a try body with several statements, a block, a loop, or a switch.',
+                'This rule reports a `catch` clause that discards the exception when the `try` body contains several statements, a block, a loop, or a `switch`.',
             why: 'Discarding exceptions from a larger operation can hide which step failed and leave incomplete work.',
             fix: 'Handle or rethrow the exception, narrow the try body, or document why an empty catch intentionally ignores it.',
             example: '`try { load(); save(); } catch { cleanup(); }` reports `exception`.',

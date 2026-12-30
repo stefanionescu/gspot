@@ -10,7 +10,7 @@ export const unverifiedCertificate = createRule<[], 'unverified'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `https.request`, `request.get`, and `tls.connect` calls whose options set `rejectUnauthorized` to `false`.',
+                'This rule flags `https.request`, `request.get`, and `tls.connect` calls that set `rejectUnauthorized` to `false`.',
             why: 'A connection that accepts any certificate lets an attacker on the network read and change its traffic.',
             fix: 'Remove `rejectUnauthorized: false`. To trust a private certificate authority, pass its certificate in the `ca` option.',
             example:

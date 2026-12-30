@@ -71,7 +71,7 @@ export const awsUnblockedPublicBuckets = createRule<[], 'aclsOnly' | 'public'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `new s3.Bucket` constructions whose `blockPublicAccess` is `BlockPublicAccess.BLOCK_ACLS_ONLY` or a `new BlockPublicAccess` with `blockPublicAcls`, `blockPublicPolicy`, `ignorePublicAcls`, or `restrictPublicBuckets` set to `false`.',
+                'This rule flags `s3.Bucket` instances that use `BlockPublicAccess.BLOCK_ACLS_ONLY`. It also checks for `false` values of `blockPublicAcls`, `blockPublicPolicy`, `ignorePublicAcls`, or `restrictPublicBuckets` in a `BlockPublicAccess` object.',
             why: 'Without these blocks, an access list or a bucket policy can make the objects of the bucket public.',
             fix: 'Use `blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL`, or leave the option at its default.',
             example:

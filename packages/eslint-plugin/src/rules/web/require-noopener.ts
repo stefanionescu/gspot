@@ -12,7 +12,7 @@ export const requireNoopener = createRule<[], 'opener'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `window.open` and `this.window.open` calls that open an `http` or `https` URL without `noopener` in the window features.',
+                'This rule flags calls to `window.open` and `this.window.open` that open an `http` or `https` URL without `noopener` in the window features.',
             why: 'The opened page gets a reference to the page that opened it, so it can send that page to another address, such as a phishing copy.',
             fix: 'Pass `noopener` in the window features: `window.open(url, "_blank", "noopener")`.',
             example:

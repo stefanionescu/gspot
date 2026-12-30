@@ -12,7 +12,7 @@ export const preferNativeAxios = createRule<[], 'helper' | 'cancelToken'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports the deprecated Axios helpers `axios.all()` and `axios.spread()`, each use of `axios.CancelToken`, and a `cancelToken` option in the config argument of an Axios request.',
+                'This rule flags the deprecated Axios helpers `axios.all()` and `axios.spread()`, uses of `axios.CancelToken`, and the `cancelToken` option in request settings.',
             why: 'Axios deprecated these helpers and CancelToken. The language and the platform give the same behavior without them.',
             fix: 'Use `Promise.all()` for `axios.all()`, array destructuring for `axios.spread()`, and an `AbortController` signal for cancellation.',
             example: '`axios.all([first, second])` reports `helper`. Write `Promise.all([first, second])`.',

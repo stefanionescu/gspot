@@ -74,7 +74,7 @@ export const noIncompleteAssertions = createRule<[], 'complete' | 'call'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a statement that starts an assertion and stops before it asserts, such as `expect(value)` alone, or a chain of `expect`, `assert`, or `should` that ends on `to`, `be`, or an uncalled matcher.',
+                'An assertion must reach a matcher. This rule flags `expect(value)` by itself and `expect`, `assert`, or `should` chains that stop at `to`, `be`, or an uncalled matcher.',
             why: 'An assertion that is never called checks nothing, and the test passes whatever the value is.',
             fix: 'Finish the assertion with the matcher that checks the value, and call it.',
             example: '`expect(total).to.equal;` reports `call`. Write `expect(total).to.equal(3);`.',

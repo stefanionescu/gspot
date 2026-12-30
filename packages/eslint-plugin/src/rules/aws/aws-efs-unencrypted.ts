@@ -10,7 +10,7 @@ export const awsEfsUnencrypted = createRule<[], 'omitted' | 'invalid'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `new efs.FileSystem` constructions with `encrypted: false`, and `new efs.CfnFileSystem` constructions that leave out `encrypted` or do not set it to `true`.',
+                'This rule flags an `efs.FileSystem` with `encrypted: false`. An `efs.CfnFileSystem` must set `encrypted` to `true`.',
             why: 'An unencrypted file system exposes its files to anyone who gets a copy of its storage or backups.',
             fix: 'Set `encrypted: true`, or leave it out of `efs.FileSystem`, whose default encrypts.',
             example:

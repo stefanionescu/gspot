@@ -40,7 +40,7 @@ export const disabledAutoEscaping = createRule<[], 'unescaped'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds template and Markdown options that turn off HTML escaping: `noEscape: true` in `handlebars.compile`, `sanitize: false` in `marked.setOptions` and `kramed.Renderer`, `html: true` in `markdown-it`, `autoescape: false` in `swig.setDefaults`, and a `Mustache.escape` that returns its input unchanged.',
+                'This rule flags settings that disable HTML escaping or filtering. It checks `noEscape: true` in `handlebars.compile`, `sanitize: false` in `marked.setOptions` and `kramed.Renderer`, `html: true` in `markdown-it`, and `autoescape: false` in `swig.setDefaults`. It also flags a `Mustache.escape` function that returns its input unchanged.',
             why: 'Without escaping, a value that holds HTML runs as markup in the page, so an attacker can inject scripts.',
             fix: 'Keep the escaping on. Mark only reviewed markup as safe, one value at a time.',
             example:

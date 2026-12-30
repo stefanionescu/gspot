@@ -22,7 +22,7 @@ export const reviewBlockchainMnemonic = createRule<[], 'mnemonic'>({
         docs: {
             level: 'recommended',
             description:
-                'In a file that imports `ethers`, `viem/accounts`, or `tronweb`, finds `fromPhrase`, `mnemonicToAccount`, and `fromMnemonic` calls whose seed phrase is a string written in the code.',
+                'In files that import `ethers`, `viem/accounts`, or `tronweb`, this rule flags hardcoded seed phrases passed to `fromPhrase`, `mnemonicToAccount`, or `fromMnemonic`.',
             why: 'A seed phrase gives full control of a wallet, so everyone who reads the code can take its funds.',
             fix: 'Move the funds to a new wallet, and read the new seed phrase from a secret store at run time.',
             example:

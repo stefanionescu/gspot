@@ -48,7 +48,7 @@ export const noMisplacedAssertions = createRule<[], 'misplaced'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an assertion statement that runs in the callback of a suite such as `describe`, or at the top of a file that declares tests, instead of inside a test.',
+                'Assertions belong inside test cases. This rule flags assertions that run directly in a suite callback such as `describe` or at the top of a file that declares tests.',
             why: 'A suite callback runs while the runner collects the tests, and the top of a file runs when the runner loads it, so a failure there aborts the whole file instead of failing one test, or runs before the setup that the tests need.',
             fix: 'Move the assertion into a test, or into a hook such as `beforeEach`.',
             example:

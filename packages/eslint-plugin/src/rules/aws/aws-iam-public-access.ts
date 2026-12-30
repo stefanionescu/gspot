@@ -37,7 +37,7 @@ export const awsIamPublicAccess = createRule<[], 'publicPrincipal'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds IAM policy statements that allow any principal: `new iam.StarPrincipal()`, `new iam.AnyPrincipal()`, `new iam.ArnPrincipal("*")`, or a JSON `Principal` of `*` or `{ AWS: "*" }`.',
+                'This rule flags IAM statements that allow any principal. It recognizes `iam.StarPrincipal()`, `iam.AnyPrincipal()`, `iam.ArnPrincipal("*")`, and JSON `Principal` values of `*` or `{ AWS: "*" }`.',
             why: 'A policy that allows any principal lets every AWS account, and often anyone on the internet, use the resource.',
             fix: 'Name the accounts, roles, or services that need access as principals.',
             example:

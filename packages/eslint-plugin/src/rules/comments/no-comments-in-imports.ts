@@ -182,7 +182,7 @@ export const noCommentsInImports = createRule<[], 'comment'>({
             example:
                 'A file header after an import reports `comment`. A comment between imports does too. Move the comment above the first import or beside the code it explains. A comment that leads the next declaration remains in place, and so does a run of comments, such as a section label above a JSDoc block, separated by at most one blank line and ending directly above the declaration. Tool directives, such as `// @ts-expect-error` above the import it targets, are allowed anywhere in the block. CommonJS require declarations follow the same rule when ESLint selects the commonjs source type.',
             description:
-                'Reports each comment within or immediately after an import block, including TypeScript import-equals declarations. Exempts tool directives and each run of comments that leads the next declaration with at most one blank line between its parts.',
+                'This rule flags comments inside or immediately after an import block, including TypeScript import assignments. It allows tool directives and comments introducing the next declaration when no more than one blank line separates the parts.',
             why: 'An import block lists dependencies. A file header belongs before it, and a behavior comment belongs with the code it explains.',
             fix: 'Move the comment above the first import or beside its declaration. eslint --fix moves a comment inside the block above it. A comment after the block gets no fix, because only you know which code it explains.',
         },

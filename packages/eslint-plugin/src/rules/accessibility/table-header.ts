@@ -30,7 +30,7 @@ export const tableHeader = createRule<[], 'missingHeader'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds a JSX `<table>` without a full row or a full column of `<th>` cells, unless it is a layout table or hidden with `aria-hidden`.',
+                'A JSX data table needs a full row or column of `<th>` cells. The rule skips layout tables and tables hidden with `aria-hidden`.',
             why: 'Screen readers use header cells to tell users which row and column a data cell belongs to.',
             fix: 'Mark the cells of the first row or the first column as `<th>`.',
             example:

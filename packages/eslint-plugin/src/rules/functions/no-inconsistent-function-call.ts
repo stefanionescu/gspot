@@ -16,7 +16,7 @@ export const noInconsistentFunctionCall = createRule<[], 'inconsistent'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a call of a function declared in the file when an earlier call of the same function used `new` and this one does not, or the reverse. Each function is reported once.',
+                'This rule flags a local function called both with and without `new` in the same file. It reports each function once.',
             why: 'A function meant for `new` sets up `this`, and a plain function does not, so one of the two calls behaves differently than intended.',
             fix: 'Call the function the same way everywhere: always with `new` for a constructor, never for a plain function.',
             example:

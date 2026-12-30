@@ -146,7 +146,7 @@ export const noClearTextProtocols = createRule<[], 'clearText' | 'transitEncrypt
         docs: {
             level: 'recommended',
             description:
-                'Finds clear-text network protocols, such as `http`, `ftp`, and `ws` URLs to public hosts, `nodemailer` and `ftp` connections without TLS, `telnet-client`, and AWS CDK resources without encryption in transit.',
+                'This rule flags unencrypted network traffic in public `http`, `ftp`, and `ws` URLs, `nodemailer` and `ftp` connections without TLS, and `telnet-client`. It also checks AWS CDK resources for missing encryption in transit.',
             why: 'A clear-text protocol sends data and credentials that anyone on the network path can read and change.',
             fix: 'Use the secure protocol, such as `https`, `sftp`, or `wss`, and turn on TLS for mail, FTP, and AWS resources.',
             example:

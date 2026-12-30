@@ -140,7 +140,7 @@ export const awsOpenAdminPorts = createRule<[], 'openRange' | 'anyAddress'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds AWS CDK security group rules that open the SSH port 22 or the RDP port 3389 to every IPv4 or IPv6 address: `allowFrom`, `allowFromAnyIpv4`, `allowDefaultPortFrom`, `allowDefaultPortFromAnyIpv4`, `addIngressRule`, `CfnSecurityGroup`, and `CfnSecurityGroupIngress`.',
+                'This rule flags AWS CDK security groups that open SSH port 22 or RDP port 3389 to every IPv4 or IPv6 address. It checks `allowFrom`, `allowFromAnyIpv4`, `allowDefaultPortFrom`, `allowDefaultPortFromAnyIpv4`, `addIngressRule`, `CfnSecurityGroup`, and `CfnSecurityGroupIngress`.',
             why: 'An administration port open to the internet invites password guessing and attacks on the service behind it.',
             fix: 'Allow the port only from the addresses of trusted networks, or reach the hosts through a bastion or AWS Systems Manager.',
             example:

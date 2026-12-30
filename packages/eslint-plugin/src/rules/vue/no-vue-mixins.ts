@@ -11,7 +11,7 @@ export const noVueMixins = createRule<[], 'mixin'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a `mixins` property whose value is an array, written in place or held by a variable, in an object of a project whose package.json allows Vue 3.',
+                'If `package.json` allows Vue 3, this rule flags an array assigned to a `mixins` property, directly or through a variable.',
             why: 'A mixin merges its options into the component without a name, so a reader cannot tell where a property comes from, and two mixins can overwrite each other.',
             fix: 'Move the shared logic into a composable function, and call it from `setup`.',
             example: '`defineComponent({ mixins: [tracking] })` reports `mixin`. Write `setup() { useTracking(); }`.',

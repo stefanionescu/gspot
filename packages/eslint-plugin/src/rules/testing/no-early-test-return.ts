@@ -30,7 +30,7 @@ export const noEarlyTestReturn = createRule<[], EarlyReturnFramework>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a test whose body starts with `if (condition) return;` and goes on with more statements, in Mocha, Vitest, Playwright, node:test, and Bun files.',
+                'This rule flags tests that start with `if (condition) return;` and continue with more statements. It checks Mocha, Vitest, Playwright, `node:test`, and Bun files.',
             why: 'A test that returns early passes without checking anything, and the report counts it as passed instead of skipped.',
             fix: "Skip the test through the framework, so the report shows it as skipped: `this.skip()` in Mocha, the context's `skip()` in Vitest and node:test, `test.skip(condition)` in Playwright, and `test.skipIf(condition)` in Bun.",
             example:

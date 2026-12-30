@@ -35,7 +35,7 @@ export const noTryPromise = createRule<[], 'open' | 'caught'>({
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Reports a `try` statement whose body only starts promises that it does not await, because the `catch` clause never sees their rejections.',
+                'A `catch` clause cannot handle rejections from promises that the `try` block starts without awaiting. This rule flags a `try` block that contains only those calls.',
             why: 'A catch clause sees only errors thrown while the try body runs, not a promise that rejects later.',
             fix: 'Await the promise inside the try, or handle its rejection with `.catch` and remove the try.',
             example:

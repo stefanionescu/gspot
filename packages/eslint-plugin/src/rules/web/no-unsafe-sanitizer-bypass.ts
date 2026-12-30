@@ -37,7 +37,7 @@ export const noUnsafeSanitizerBypass = createRule<[], 'bypass'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports Angular sanitizer bypass calls whose value is not a known literal.',
+            description: 'This rule flags Angular sanitizer bypass calls when the value is not a known literal.',
             why: 'Bypassing sanitization lets untrusted HTML, scripts, styles, or URLs reach the browser.',
             fix: 'Keep Angular sanitization enabled for dynamic values. Bypass it only for a reviewed literal.',
             example:

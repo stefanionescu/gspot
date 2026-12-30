@@ -47,7 +47,7 @@ export const noUnusedCollection = createRule<[], 'unused'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a local array, map, or set that the code only writes, such as through `push`, `set`, or `add`, and never reads.',
+                'This rule flags a local array, map, or set that the code writes to but never reads. It recognizes operations such as `push`, `set`, and `add`.',
             why: 'Filling a collection that nothing reads costs time and memory and often means that the code forgot to use the result.',
             fix: 'Read the collection where its contents matter, or remove it and the writes to it.',
             example: '`const names = []; names.push(name);` with no other use reports `unused` at `names`.',

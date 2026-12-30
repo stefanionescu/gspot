@@ -15,7 +15,8 @@ export const noAdjacentMultilineIf = createRule<[], 'line'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports a multiline if statement whose closing line also starts the next independent if.',
+            description:
+                'This rule flags a multiline `if` that ends on the same line where the next independent `if` begins.',
             why: 'Two adjacent conditions can look like an if/else chain when the second starts beside the first closing brace.',
             fix: 'Start the next if on its own line. Add else only when the second condition must be mutually exclusive.',
             example: 'Put a line break between `}` and the following independent `if`.',

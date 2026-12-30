@@ -19,7 +19,7 @@ export const noCodeEval = createRule<[], 'dynamicCode' | 'scriptUrl'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds code that runs a string as code: `eval`, `Function`, and the `vm` module functions called with an argument that is not a literal, and `javascript:` URLs built from a template literal or a concatenation with a computed part.',
+                'This rule flags nonliteral arguments to `eval`, `Function`, and functions in the `vm` module. It also reports `javascript:` URLs built with interpolation or concatenation of computed values.',
             why: 'Code built at run time can run whatever an attacker puts into its input.',
             fix: 'Call the code directly, or select it from a fixed table of functions. Pass data as data, such as through `JSON.parse`.',
             example:

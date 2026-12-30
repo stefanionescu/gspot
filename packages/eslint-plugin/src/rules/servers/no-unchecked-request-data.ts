@@ -176,7 +176,7 @@ export const noUncheckedRequestData = createRule<[], RequestDataTarget>({
         docs: {
             level: 'recommended',
             description:
-                'Follows a field of `req` or `request`, such as `req.query`, through the variables of one function, and reports it where it reaches a redirect, an HTML response, a view name, a file path, an outbound request, SQL text, a regular expression, a shell, or a property name.',
+                'This rule follows fields such as `req.query` through local variables in one function. It flags unchecked request data in redirects, HTML responses, view names, file paths, outbound requests, SQL, regular expressions, shell commands, and property names.',
             why: 'Request data comes from the client, so in these places it opens a redirect, reflected XSS, a path traversal, a request forgery, SQL injection, a slow regular expression, command injection, or prototype pollution.',
             fix: 'Check the value against a fixed list, escape it for the place it goes, or pass it as a parameter, such as a query parameter in SQL.',
             example:

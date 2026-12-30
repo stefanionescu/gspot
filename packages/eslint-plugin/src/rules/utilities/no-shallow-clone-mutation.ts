@@ -104,7 +104,7 @@ export const noShallowCloneMutation = createRule<[], 'shared'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a write or a mutating call, such as `push`, on a nested property two or more members deep of a variable whose value comes from the shallow `clone` of lodash, lodash-es, or underscore.',
+                'This rule detects changes to nested properties of a shallow `clone` from lodash, lodash-es, or Underscore.js. It checks assignments and calls such as `push` at least two properties deep.',
             why: 'A shallow clone shares its nested objects with the original, so a change to a nested property changes the original value too.',
             fix: 'Copy with `structuredClone()` or `_.cloneDeep()` when the copy needs its own nested values, or replace the parent object before the write.',
             example: '`const copy = _.clone(settings); copy.theme.color = "red";` reports `shared`.',

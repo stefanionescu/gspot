@@ -19,7 +19,8 @@ export const noCompoundCase = createRule<[], 'cases'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports comma expressions and combined OR values used as one switch case.',
+            description:
+                'This rule flags a `switch` case that uses a comma expression or combines values with an OR operator.',
             why: 'A case matches one expression result. Commas and OR operators do not list alternative matches.',
             fix: 'Write separate case labels for each intended match. Keep intentional boolean cases in switch (true).',
             example: 'Use `case "open": case "ready":` instead of `case "open" || "ready":`.',

@@ -31,7 +31,7 @@ export const awsIamPrivilegeEscalation = createRule<[], 'escalation'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds IAM policy statements without principals or conditions that allow an action that can raise privileges, such as `iam:PassRole` or `iam:AttachUserPolicy`, on every resource or on every role, user, or group.',
+                'This rule flags IAM statements without principals or conditions that grant actions such as `iam:PassRole` or `iam:AttachUserPolicy` across all resources, roles, users, or groups.',
             why: 'These actions on every resource let the holder of the policy give itself more permissions, up to full control of the account.',
             fix: 'Remove the action, or limit `resources` to the specific roles, users, or groups that the task needs.',
             example:

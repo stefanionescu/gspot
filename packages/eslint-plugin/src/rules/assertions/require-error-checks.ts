@@ -13,7 +13,7 @@ export const requireErrorChecks = createRule<[], 'errorType' | 'ignoredError'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports, inside a Mocha `describe`, `it`, or hook: a chai `expect(...).to.throw()` or `should.throw()` that names no error or only `Error`, and a `catch` parameter that nothing reads in a block that calls `done`.',
+                'In Mocha suites, tests, and hooks, Chai `expect(...).to.throw()` and `should.throw()` assertions must identify an error more specific than `Error`. The rule also flags an unused `catch` parameter in a block that calls `done`.',
             why: 'Any error passes an assertion that expects just an error, so a test written for one failure also passes on a typo or a crash.',
             fix: 'Name the error type or its message in the assertion, and pass the caught error to `done(error)` or check it.',
             example:

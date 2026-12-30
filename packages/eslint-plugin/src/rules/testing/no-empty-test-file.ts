@@ -24,7 +24,7 @@ export const noEmptyTestFile = createRule<[], 'empty'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Reports a file named `*.test.*`, `*.spec.*`, or `*.cy.*` that declares no test.',
+            description: 'A file named `*.test.*`, `*.spec.*`, or `*.cy.*` must declare at least one test.',
             why: 'A test file without tests passes and checks nothing, so it hides that the tests it should hold are gone.',
             fix: 'Add the tests that the file is named for, or delete the file.',
             example:

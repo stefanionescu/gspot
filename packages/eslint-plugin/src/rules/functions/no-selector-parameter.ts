@@ -40,7 +40,7 @@ export const noSelectorParameter = createRule<[], 'selector'>({
             level: 'all',
             requiresTypeChecking: true,
             description:
-                'Reports a boolean parameter that the only statement of a function tests to choose between two actions.',
+                'This rule flags a function whose only statement tests a boolean parameter to choose between two actions.',
             why: 'A boolean that selects the behavior makes one function do two jobs, and each call site reads as an unexplained `true` or `false`.',
             fix: 'Split the function into one function for each action, and call the one that fits.',
             example:

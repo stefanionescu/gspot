@@ -27,7 +27,7 @@ export const noNestedFunctions = createRule<[{ threshold: number }], 'nested'>({
         docs: {
             level: 'all',
             description:
-                'Reports a function nested deeper than `threshold` functions, five by default. Declarations, expressions, and arrow functions count. The callbacks of test structure calls, such as `describe`, `it`, and `beforeEach`, do not count.',
+                'The `threshold` option limits function nesting to five levels by default. Declarations, expressions, and arrow functions count. The rule skips test callbacks such as those passed to `describe`, `it`, or `beforeEach`.',
             why: 'Deeply nested functions are hard to follow, because each level adds its own scope and captured values.',
             fix: 'Move the inner functions to module level or into named functions, and pass them the values they need.',
             example: 'With the default threshold, the sixth function nested inside five others reports `nested`.',

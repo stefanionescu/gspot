@@ -9,7 +9,7 @@ export const awsUnencryptedNotebooks = createRule<[], 'omitted'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Finds `new sagemaker.CfnNotebookInstance` constructions without a `kmsKeyId`.',
+            description: 'This rule flags a `sagemaker.CfnNotebookInstance` without a `kmsKeyId`.',
             why: 'Without a KMS key, the storage volume of the notebook instance is not encrypted with a key that you control.',
             fix: 'Set `kmsKeyId` to a KMS key.',
             example:

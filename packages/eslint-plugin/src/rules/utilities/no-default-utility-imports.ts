@@ -12,7 +12,7 @@ export const noDefaultUtilityImports = createRule<[], 'named' | 'method'>({
         docs: {
             level: 'all',
             description:
-                'Reports a default import of lodash, lodash-es, rxjs, rambda, or validator when the version range in package.json allows named or per-method imports.',
+                'This rule checks default imports of lodash, lodash-es, rxjs, rambda, and validator. It reports them when the version range in `package.json` supports named imports or imports of individual methods.',
             why: 'A default import pulls the whole library into the bundle, even when the code uses one function.',
             fix: 'Import the functions you use by name, or import each lodash or validator method from its own path.',
             example: '`import _ from "lodash";` reports `method`. Write `import map from "lodash/map";`.',

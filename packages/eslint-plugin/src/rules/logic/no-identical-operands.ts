@@ -21,7 +21,7 @@ export const noIdenticalOperands = createRule<[], 'operands'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports identical operands in comparisons, logical expressions, subtraction, division and shifts.',
+                'This rule reports identical operands in comparisons, logical expressions, subtraction, division, and shifts.',
             why: 'Repeating the same operand often means one side refers to the wrong value.',
             fix: 'Check both operands and replace the unintended repetition with the correct value.',
             example: '`total - total` reports a finding. Check whether one operand should be the previous total.',

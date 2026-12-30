@@ -57,7 +57,7 @@ export const awsPublicBucketGrants = createRule<[], 'accessLevel' | 'unrestricte
         docs: {
             level: 'recommended',
             description:
-                'Finds S3 buckets and bucket deployments with a public `accessControl` (`PUBLIC_READ`, `PUBLIC_READ_WRITE`, or `AUTHENTICATED_READ`), buckets with `publicReadAccess: true`, and `grantPublicAccess` calls on buckets.',
+                'This rule flags S3 buckets and deployments with `PUBLIC_READ`, `PUBLIC_READ_WRITE`, or `AUTHENTICATED_READ` as their `accessControl` value. It also checks `publicReadAccess: true` and calls to `grantPublicAccess` on buckets.',
             why: 'Public access lets anyone on the internet, or any AWS user, read or change the objects of the bucket.',
             fix: 'Keep the default private access, and grant access to the roles that need it.',
             example:

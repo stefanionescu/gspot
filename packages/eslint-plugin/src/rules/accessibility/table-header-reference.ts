@@ -52,9 +52,9 @@ export const tableHeaderReference = createRule<[], 'otherHeader' | 'unknownHeade
         docs: {
             level: 'recommended',
             description:
-                'Finds `headers` attributes of JSX table cells that name an id that is not the id of a `<th>` in the same row or column of the cell.',
+                "Each ID in a JSX table cell's `headers` attribute must identify a `<th>` in the same row or column.",
             why: 'Screen readers read the headers that the `headers` attribute names, so a wrong id announces the wrong header or none.',
-            fix: 'List in `headers` only the ids of the `<th>` cells of the row and the column of the cell.',
+            fix: 'In `headers`, list only IDs of `<th>` cells in the same row or column.',
             example:
                 'In a table whose header row has `<th id="name">` and `<th id="age">`, the cell `<td headers="email">` reports `unknownHeader`. Use `headers="age"` for the age column.',
         },

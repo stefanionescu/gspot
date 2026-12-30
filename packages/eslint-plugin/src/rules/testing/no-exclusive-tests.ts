@@ -23,7 +23,7 @@ export const noExclusiveTests = createRule<[], 'exclusive' | 'removeOnly'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports `.only` on `describe`, `context`, `it`, `specify`, and `test`, and on Playwright `test.describe` with its `parallel` and `serial` modifiers.',
+                "This rule flags `.only` on `describe`, `context`, `it`, `specify`, and `test`. It also covers Playwright's `test.describe` and its `parallel` and `serial` modifiers.",
             why: 'An exclusive test makes the runner skip every other test of the file or the run, so the suite passes while most of it never runs.',
             fix: 'Remove `.only` before you commit.',
             example: '`it.only("adds", run)` reports `exclusive`. Write `it("adds", run)`.',

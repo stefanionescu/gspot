@@ -71,7 +71,7 @@ export const noEqualLoopCondition = createRule<[], 'equality'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a `for` loop that steps its counter with `++`, `--`, `+=`, or `-=` and stops on an equality test of that counter.',
+                'This rule flags `for` loops that update a counter with `++`, `--`, `+=`, or `-=` and stop when the counter equals a specific value.',
             why: 'A counter that steps past its end value never equals it, so the loop does not stop.',
             fix: 'Compare the counter with `<`, `<=`, `>`, or `>=`.',
             example:

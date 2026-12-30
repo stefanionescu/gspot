@@ -133,7 +133,7 @@ export const noTrivialFiles = createRule<TrivialFilesOptions, 'trivial' | 'reexp
                 'A file containing only `import { value } from "./owner"; export { value };` reports `trivial`. Change consumers to import directly from `owner`, then delete the forwarding file. `export { value } from "./owner";` reports `reexport` once, in any file. With `reexports: "index-only"`, a file named index may re-export, and reports `barrel` when it exports more names than it declares and more than `indexExports`. A file that the nearest package.json names in `exports`, `main`, or `bin` passes, because other packages import it by that path.',
             level: 'all',
             description:
-                'Reports each `export … from`, and a file whose other top-level statements are only imports and aliases. With `reexports: "index-only"`, an index file may re-export up to `indexExports` names.',
+                'This rule reports each `export … from` and files whose other top-level statements are only imports and aliases. With `reexports: "index-only"`, an index file can re-export up to `indexExports` names.',
             why: 'A file that only forwards to another module adds a step to every import and hides where the code lives.',
             fix: 'Import re-exported values from the modules that define them, and use the original name of each alias. Then delete the forwarding file or the re-export. Split an index file that exports too many names.',
         },

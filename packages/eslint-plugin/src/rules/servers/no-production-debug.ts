@@ -12,7 +12,7 @@ export const noProductionDebug = createRule<[], 'debugMiddleware'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `use` calls that add the `errorhandler` middleware outside an `if` statement, so that it runs in every environment.',
+                'This rule flags `use` calls that add the `errorhandler` middleware outside an `if` statement.',
             why: 'The `errorhandler` middleware sends stack traces and other details of the server to the client, which helps attackers.',
             fix: 'Add the middleware only in development, inside a check such as `if (process.env.NODE_ENV === "development")`.',
             example:

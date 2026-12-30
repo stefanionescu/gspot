@@ -67,7 +67,7 @@ export const staticBeforeSession = createRule<[], 'staticAfterSession'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `app.use(express.static(…))` calls that come after the `express-session` or `cookie-session` middleware on the same Express app.',
+                'This rule flags `app.use(express.static(…))` after the `express-session` or `cookie-session` middleware on the same Express app.',
             why: 'Static files then pass through the session middleware, which sets session cookies on responses that caches and other users can receive.',
             fix: 'Add the static middleware before the session middleware.',
             example:

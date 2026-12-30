@@ -89,7 +89,7 @@ export const noMixedReturnTypes = createRule<[], 'mixed'>({
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Reports a function whose `return` statements return values of different kinds, such as a string in one branch and a number in another.',
+                'This rule reports functions whose `return` statements produce different kinds of values, such as a string in one branch and a number in another.',
             why: 'A caller of a function that returns different kinds of values has to test the kind of each result before it can use it.',
             fix: 'Return one kind of value from every branch, or split the function so that each part returns one kind.',
             example: '`function read(raw: boolean) { if (raw) return "1"; return 1; }` reports `mixed`.',

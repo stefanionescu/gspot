@@ -23,7 +23,8 @@ export const noKeywordDeclarations = createRule<[], 'keyword'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports declared bindings that use JavaScript reserved or future reserved words.',
+            description:
+                'This rule reports bindings that use JavaScript reserved words or words reserved for future use.',
             why: 'Reserved binding names can stop parsing when code changes language mode or moves between tools.',
             fix: 'Rename the declared binding and its references. Property names can keep their external API spelling.',
             example: 'Use `packageName` instead of declaring a variable named `package`.',

@@ -53,8 +53,8 @@ export const noUncertainChaiAssertions = createRule<[], 'uncertain'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a chai `expect` or `should` chain that can pass for more than one reason, in files that import chai: `.not.throw()` with an argument, `.not.include({...})`, `.not.property()` and `.not.ownPropertyDescriptor()` with a value, `.not.members()`, `.not.increase()`, `.not.decrease()`, `.not.by()`, `.not.finite`, and `.change().by()`.',
-            why: 'A negated assertion with an argument also passes when the thing it names is missing for another reason. `.not.throw(TypeError)` passes when the code throws a different error.',
+                'In files that import Chai, this rule flags assertions that can pass for more than one reason. These include `.not.throw()` with an argument, `.not.include({...})`, and `.not.property()` or `.not.ownPropertyDescriptor()` with a value. It also checks `.not.members()`, `.not.increase()`, `.not.decrease()`, `.not.by()`, `.not.finite`, and `.change().by()`.',
+            why: 'A negated assertion can pass for the wrong reason. For example, `.not.throw(TypeError)` passes if the code throws a different error.',
             fix: 'Assert the one result that the code must produce, such as `.not.throw()` without an argument or the exact value of a property.',
             example: '`expect(run).to.not.throw(TypeError);` reports `uncertain`. Write `expect(run).to.not.throw();`.',
         },

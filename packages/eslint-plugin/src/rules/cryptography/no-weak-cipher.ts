@@ -10,7 +10,7 @@ export const noWeakCipher = createRule<[], 'weak'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `crypto.createCipheriv` calls whose algorithm is Blowfish, DES, RC2, or RC4, also when a constant holds the algorithm.',
+                'This rule flags Blowfish, DES, RC2, and RC4 in `crypto.createCipheriv` calls. It also checks algorithm names stored in constants.',
             why: 'Attackers can break these ciphers, so the data that they encrypt is not protected.',
             fix: 'Use AES with a mode that authenticates the data, such as `aes-256-gcm`.',
             example:

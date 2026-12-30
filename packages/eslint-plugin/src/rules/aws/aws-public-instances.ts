@@ -77,7 +77,7 @@ export const awsPublicInstances = createRule<[], 'publicNetwork'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds EC2 instances, RDS database instances, and DMS replication instances that a public subnet or a public IP address makes reachable from the internet.',
+                'This rule flags EC2 instances, RDS database instances, and DMS replication instances configured with a public subnet or a public IP address.',
             why: 'A public network address exposes the instance to attacks from the whole internet.',
             fix: 'Place the instance in a private subnet, and set `publiclyAccessible` or `associatePublicIpAddress` to `false`.',
             example:

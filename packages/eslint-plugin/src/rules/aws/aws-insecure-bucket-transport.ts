@@ -9,7 +9,8 @@ export const awsInsecureBucketTransport = createRule<[], 'omitted' | 'authorized
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Finds `new s3.Bucket` constructions that leave out `enforceSSL` or set it to `false`.',
+            description:
+                'An `s3.Bucket` must set `enforceSSL`. The rule flags a missing setting or a value of `false`.',
             why: 'A bucket that accepts plain HTTP requests sends its objects and credentials in clear text over the network.',
             fix: 'Set `enforceSSL: true`, so that the bucket policy denies requests without TLS.',
             example:

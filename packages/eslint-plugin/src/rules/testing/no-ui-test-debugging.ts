@@ -62,7 +62,7 @@ export const noUiTestDebugging = createRule<[], 'debug'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports debug commands in test-related files: `cy.pause()`, `cy.debug()`, and `.pause()` and `.debug()` on a Cypress chain, Playwright `page.pause()`, and the Testing Library `screen.debug()`, `screen.logTestingPlaygroundURL()`, `debug()` from `render()`, `prettyDOM()`, and `logRoles()`. The fix removes standalone commands and simple links in a Cypress chain when it can keep the surrounding code and comments.',
+                'This rule flags `.pause()` and `.debug()` on `cy` or Cypress chains, and `page.pause()` in Playwright. It also checks Testing Library calls to `screen.debug()`, `screen.logTestingPlaygroundURL()`, `debug()` from `render()`, `prettyDOM()`, and `logRoles()`. The fix removes standalone commands and simple Cypress chain links when it can preserve surrounding code and comments.',
             why: 'A debug command stops a run to wait for a person or floods the log. Left in a test, it blocks CI or hides the output that matters.',
             fix: 'Delete the command before you commit.',
             example: '`cy.get("button").debug().click();` reports `debug`. The fix writes `cy.get("button").click();`.',

@@ -73,7 +73,7 @@ export const awsRdsUnencryptedDatabases = createRule<[], 'omitted' | 'unencrypte
         docs: {
             level: 'recommended',
             description:
-                'Finds RDS database and cluster constructions that leave out `storageEncrypted` or set it to `false`, unless a KMS key or alias passed as `storageEncryptionKey` turns the encryption on.',
+                'This rule flags RDS databases and clusters that omit `storageEncrypted` or set it to `false`. It recognizes encryption enabled through a KMS key or alias in `storageEncryptionKey`.',
             why: 'An unencrypted database exposes its data to anyone who gets a copy of its storage, snapshots, or backups.',
             fix: 'Set `storageEncrypted: true`, or pass a KMS key as `storageEncryptionKey`.',
             example:

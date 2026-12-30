@@ -46,7 +46,8 @@ export const noForcedUiActions = createRule<[], 'force'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Reports `{ force: true }` on a Cypress or Playwright action, such as `click` or `type`.',
+            description:
+                'This rule flags `{ force: true }` on Cypress and Playwright actions such as `click` or `type`.',
             why: 'A forced action skips the checks that the element is visible, enabled, and not covered, so the test passes where a user could not act.',
             fix: 'Remove the option, and wait for the element to be ready, or fix what covers it.',
             example:

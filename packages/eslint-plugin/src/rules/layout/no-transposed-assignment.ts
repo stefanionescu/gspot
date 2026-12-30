@@ -15,7 +15,8 @@ export const noTransposedAssignment = createRule<[], 'operator'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports =+, =- and =! when spacing suggests the operator was transposed.',
+            description:
+                'This rule flags `=+`, `=-`, and `=!` when the spacing suggests that the operator characters are in the wrong order.',
             why: 'A unary operator after assignment can replace a value when the author intended an update or comparison.',
             fix: 'Write the intended operator, or put a space after = and keep the unary operator beside its operand.',
             example: '`count =+ increment;` reports a finding. Use `count += increment;` when adding the increment.',

@@ -8,7 +8,8 @@ export const noNestedSwitch = createRule<[], 'nested'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports a switch inside another switch, including nested function declarations.',
+            description:
+                'This rule flags a `switch` inside another `switch`, including one in a nested function declaration.',
             why: 'Nested switch statements make a reader follow two sets of cases at once.',
             fix: 'Move the inner decision into a separate function declared outside the outer switch.',
             example:

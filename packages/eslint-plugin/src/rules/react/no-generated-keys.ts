@@ -11,7 +11,7 @@ export const noGeneratedKeys = createRule<[], 'generated'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a JSX `key` whose value calls `Math.random()`, `Date.now()`, or `performance.now()`, alone or inside a template, a sum, `String()`, or `.toString()`.',
+                'A JSX `key` must stay stable across renders. This rule flags `Math.random()`, `Date.now()`, and `performance.now()` in keys, including inside templates, sums, `String()`, or `.toString()`.',
             why: 'A key that changes on each render makes React drop and rebuild the element, which loses its state and focus and slows every render.',
             fix: 'Use a stable value that identifies the element, such as the id of the record it shows.',
             example: '`<Row key={Math.random()} />` reports `generated`. Write `<Row key={row.id} />`.',

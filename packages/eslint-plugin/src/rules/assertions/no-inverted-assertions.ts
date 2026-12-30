@@ -38,7 +38,7 @@ export const noInvertedAssertions = createRule<[], 'swap' | 'swapArguments'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an assertion inside an `it`, `specify`, or `test` case whose actual value is a literal while its expected value is not: `assert.equal`, `strictEqual`, `deepEqual`, `closeTo`, and their negations, `expect(actual).to.equal`, `eql`, and `closeTo`, and `fail` on `assert`, `expect`, and `should`.',
+                'Inside `it`, `specify`, or `test`, this rule flags a literal actual value paired with a nonliteral expected value. It checks `assert.equal`, `strictEqual`, `deepEqual`, `closeTo`, and their negations. It also covers `expect` chains using `equal`, `eql`, or `closeTo`, and `fail` on `assert`, `expect`, or `should`.',
             why: 'A failure message names the expected and the actual value. With the arguments swapped, it shows the code result as the expected value and misleads the reader.',
             fix: 'Pass the value that the code computes first and the literal it should equal second.',
             example: '`assert.equal(3, total)` reports `swap`. Write `assert.equal(total, 3)`.',

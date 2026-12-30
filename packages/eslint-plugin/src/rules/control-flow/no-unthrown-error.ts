@@ -9,7 +9,8 @@ export const noUnthrownError = createRule<[], 'error'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports discarded constructor calls whose names end with Error or Exception.',
+            description:
+                'This rule reports discarded constructor calls when the constructor name ends in `Error` or `Exception`.',
             why: 'Constructing an error without throwing or retaining it does not stop the failing operation.',
             fix: 'Throw the error, return it, or store it for the caller that handles the failure.',
             example:

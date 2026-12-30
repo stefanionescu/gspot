@@ -102,7 +102,7 @@ export const noComponentDebounce = createRule<[], 'function' | 'class'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a call of `debounce` or `throttle` from lodash, lodash-es, or Underscore.js in the body of a React function component, a hook, or a `render` method, outside `useMemo`, `useCallback`, and a ref.',
+                'This rule flags `debounce` or `throttle` from lodash, lodash-es, or Underscore.js inside a React function component, hook, or `render` method. It skips calls inside `useMemo`, `useCallback`, and refs.',
             why: 'The component calls the function again on each render, so each render creates a new timer, and the debounced or throttled function never waits as intended.',
             fix: 'Move the call out of the component, or keep one function across renders with `useMemo`, `useRef`, or an instance property.',
             example:

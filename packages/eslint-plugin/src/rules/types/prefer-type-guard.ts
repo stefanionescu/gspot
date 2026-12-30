@@ -56,7 +56,7 @@ export const preferTypeGuard = createRule<[], 'guard'>({
         docs: {
             level: 'all',
             description:
-                'Reports a function of one parameter without a type predicate whose only statement returns a check that a member of a cast value exists, such as `(value as Fish).swim !== undefined`.',
+                'This rule flags a function with one parameter and no type predicate when its only statement checks whether a property exists on a cast value. An example is `(value as Fish).swim !== undefined`.',
             why: 'The check narrows nothing for the caller, who has to cast the value again after a true result.',
             fix: 'Declare the result as a type predicate, such as `function isFish(value: Pet): value is Fish`.',
             example:

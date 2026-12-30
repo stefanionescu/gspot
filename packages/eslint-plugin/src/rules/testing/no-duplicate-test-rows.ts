@@ -53,7 +53,7 @@ export const noDuplicateTestRows = createRule<[], 'duplicate'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a literal row of a parameterized Bun, Jest, or Vitest test or suite that repeats an earlier row of the same array literal, token for token. The fix deletes copies when the surrounding separators and comments can stay intact.',
+                'This rule compares literal rows in the same parameter array of a Bun, Jest, or Vitest test or suite. It flags repeated token sequences and removes duplicates when the surrounding separators and comments can stay intact.',
             why: 'A repeated row runs the same case twice. It costs time and suggests a case that someone meant to write and did not.',
             fix: 'Delete the copy, or change it to the case it was meant to test.',
             example: '`test.each([1, 2, 1])("adds %d", run)` reports `duplicate` on the second `1`.',

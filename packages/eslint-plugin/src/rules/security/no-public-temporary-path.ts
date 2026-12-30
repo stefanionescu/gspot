@@ -25,7 +25,8 @@ export const noPublicTemporaryPath = createRule<[], 'directory'>({
         type: 'problem',
         docs: {
             level: 'all',
-            description: 'Reports public temporary directory literals and process.env temporary-directory values.',
+            description:
+                'This rule flags public temporary directory paths written in code and temporary directory values read from `process.env`.',
             why: 'Other users can create or replace files in shared writable directories.',
             fix: 'Create a private temporary directory with restrictive permissions and use its returned path.',
             example: '`mkdtemp(join(tmpdir(), "job-"))` creates a unique private directory for the job.',

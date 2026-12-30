@@ -90,7 +90,7 @@ export const noWeakHashing = createRule<[], 'weak'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `crypto.createHash` calls with MD5, SHA-1, RIPEMD, or another weak algorithm, and `crypto.subtle.digest` calls with SHA-1. A digest that the code only shortens with `slice` or `substring` passes, because a short digest serves as an identifier, not as a protection.',
+                'This rule flags weak algorithms such as MD5, SHA-1, and RIPEMD in `crypto.createHash`, and SHA-1 in `crypto.subtle.digest`. It skips a digest when its only use is to create a short identifier with `slice` or `substring`.',
             why: 'Attackers can find two inputs with the same weak hash, so the hash does not protect passwords, signatures, or file integrity.',
             fix: 'Use SHA-256 or a stronger hash. Store passwords with a password hash such as scrypt or Argon2.',
             example:

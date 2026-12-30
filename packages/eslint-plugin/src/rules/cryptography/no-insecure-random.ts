@@ -9,7 +9,8 @@ export const noInsecureRandom = createRule<[], 'random'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports Math.random calls, including aliases and destructured references.',
+            description:
+                'This rule reports calls to `Math.random`, including calls through aliases and destructured references.',
             why: 'Predictable random values cannot protect tokens, identifiers, or other security decisions.',
             fix: 'Use crypto.getRandomValues, crypto.randomUUID, or the cryptographic random API of the runtime.',
             example: '`const token = crypto.randomUUID();` uses cryptographic randomness for an identifier.',

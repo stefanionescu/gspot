@@ -54,7 +54,8 @@ export const noEmptyCollection = createRule<[], 'empty'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports a read of a local array, map, or set that every write leaves empty.',
+            description:
+                'This rule reports reads from a local array, map, or set that remains empty after every write.',
             why: 'A collection that nothing fills stays empty, so each read of it returns nothing and the code around it does no work.',
             fix: 'Fill the collection before the reads, or remove the collection and the code that reads it.',
             example:

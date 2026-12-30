@@ -13,7 +13,7 @@ export const noDetachedDocComments = createRule<[], 'detached'>({
             example:
                 'A `/** Doubles a number. */` comment, an empty line, and then `function twice` reports `detached`, and the fix removes the empty line. The fix of an unused `// eslint-disable-next-line` comment leaves such a line between a doc comment and its function. A comment with `@file` or `@typedef`, a comment above an import, and a `//` comment pass.',
             description:
-                'Reports a blank line between a `/** */` comment and the declaration or member below it. Exempts a comment with a tag that documents the file or a type of its own, such as `@file`, `@module`, `@typedef`, and `@callback`.',
+                'A `/** */` comment belongs directly above its declaration or member. The rule allows a blank line after a comment that documents a file or defines a type, such as `@file`, `@module`, `@typedef`, or `@callback`.',
             why: 'A doc comment documents the declaration directly below it. After a blank line, editors and documentation tools read the declaration as undocumented.',
             fix: 'Remove the blank line. eslint --fix removes it. For a comment about the whole file, add the `@file` tag or write a `//` comment.',
         },

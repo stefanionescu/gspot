@@ -18,7 +18,7 @@ export const preferImmediateReturn = createRule<[], 'immediate'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports a variable created only to return or throw its value on the next statement.',
+            description: 'This rule flags a variable created only to return or throw its value in the next statement.',
             why: 'An intermediate variable adds a name without adding a step to the computation.',
             fix: 'Return or throw the initializer directly. Keep variables that enforce a type or have another use.',
             example: '`const result = read(); return result;` becomes `return read();`.',

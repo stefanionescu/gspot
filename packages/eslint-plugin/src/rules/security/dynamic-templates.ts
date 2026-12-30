@@ -29,7 +29,7 @@ export const dynamicTemplates = createRule<[], 'builtTemplate'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `compile` and `render` calls of `pug` and `ejs` whose template text is not a literal: a template literal with an expression, a concatenation with a computed part, or any other value that is not written in the code.',
+                'This rule flags calls to `pug` and `ejs` that pass computed template text to `compile` or `render`. It covers interpolated templates, concatenations with a computed part, and other nonliteral values.',
             why: 'A template engine runs the code inside a template, so a template built from input lets an attacker run code on the server.',
             fix: 'Keep templates in fixed files or constants, and pass the values as template data.',
             example:

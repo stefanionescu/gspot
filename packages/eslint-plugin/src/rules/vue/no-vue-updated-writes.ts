@@ -84,7 +84,7 @@ export const noVueUpdatedWrites = createRule<[], 'loop'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an unguarded write to a Vue `ref` or `reactive` value in an `onUpdated` callback or an `updated` option when each run changes the value, such as an increment.',
+                'This rule flags unguarded writes to a Vue `ref` or `reactive` value in `onUpdated` or `updated` when every run changes the value. An increment is one example.',
             why: 'Vue runs the hook after each update, and the write schedules the next update, so the component loops until Vue stops it.',
             fix: 'Guard the write with a condition that stops changing the value, or move it to a watcher or an event callback.',
             example:

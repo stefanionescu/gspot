@@ -30,7 +30,7 @@ export const requireMemoizeKey = createRule<[], 'keyFunction'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a `memoize` call of lodash, lodash-es, or underscore without a key function, when the memoized function takes two or more parameters or a rest parameter.',
+                'A `memoize` call from lodash, lodash-es, or Underscore.js needs a key function when the memoized function accepts multiple parameters or a rest parameter.',
             why: 'Without a key function, memoize caches by the first argument alone, so calls that differ only in a later argument return the first cached result.',
             fix: 'Pass a second argument that builds the cache key from every argument that changes the result.',
             example: `\`memoize((price, rate) => price * rate)\` reports \`keyFunction\`. Write \`\`memoize((price, rate) => price * rate, (price, rate) => \`\${price}:\${rate}\`)\`\`.`,

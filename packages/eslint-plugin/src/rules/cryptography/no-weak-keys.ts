@@ -11,7 +11,7 @@ export const noWeakKeys = createRule<[], 'shortKey' | 'weakCurve'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `generateKeyPair` and `generateKeyPairSync` calls that make an RSA or DSA key with a modulus shorter than 2048 bits or a divisor shorter than 224 bits, or an elliptic curve key on a weak curve.',
+                'This rule checks `generateKeyPair` and `generateKeyPairSync` for RSA and DSA keys with a modulus below 2048 bits or a divisor below 224 bits. It also flags weak elliptic curves.',
             why: 'Attackers can break short keys and weak curves, so the signatures and the encryption that use them protect nothing.',
             fix: 'Use a modulus of at least 2048 bits, a divisor of at least 224 bits, and a curve such as `prime256v1` or `secp384r1`.',
             example:

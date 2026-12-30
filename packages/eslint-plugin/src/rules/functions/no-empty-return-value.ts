@@ -43,7 +43,8 @@ export const noEmptyReturnValue = createRule<[], 'return'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports using the result of a local function that has no value-returning statement.',
+            description:
+                'This rule flags code that uses the result of a local function with no statement that returns a value.',
             why: 'Using a missing return value passes undefined into code that expects a result.',
             fix: 'Return the intended value from the function, or call it without using its result.',
             example: "`function write() { save(); } const value = write();` reports the use of write's result.",

@@ -54,7 +54,7 @@ export const noPoweredByHeader = createRule<[], 'header'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Requires an Express application to disable its X-Powered-By header.',
+            description: 'Express applications must disable the `X-Powered-By` header.',
             why: 'The default response header tells clients which server framework handles their requests.',
             fix: "Call app.disable('x-powered-by') after creating the application, or install middleware that removes the header.",
             example: "`const app = express(); app.disable('x-powered-by');` disables the framework header.",

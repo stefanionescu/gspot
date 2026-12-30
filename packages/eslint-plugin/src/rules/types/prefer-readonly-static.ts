@@ -8,7 +8,7 @@ export const preferReadonlyStatic = createRule<[], 'readonly'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Requires public static TypeScript properties to be readonly.',
+            description: 'Public static TypeScript properties must be `readonly`.',
             why: 'A writable public static property lets any caller change state shared by every class instance.',
             fix: 'Add readonly to the static property, or make mutable state private.',
             example: '`class Clock { static readonly interval = 1000; }` protects the public shared value.',

@@ -10,7 +10,7 @@ export const encryptionSecureMode = createRule<[], 'insecure'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `crypto.createCipheriv` calls whose algorithm uses the CBC or ECB mode, or names a block cipher without a mode, also when a constant holds the algorithm.',
+                'This rule flags `crypto.createCipheriv` calls that specify CBC, ECB, or a block cipher without a mode. It also checks algorithm names stored in constants.',
             why: 'ECB shows the patterns of the data. CBC without a message check lets attackers change or decrypt the data through padding errors.',
             fix: 'Use a mode that authenticates the data, such as GCM: `aes-256-gcm`.',
             example:

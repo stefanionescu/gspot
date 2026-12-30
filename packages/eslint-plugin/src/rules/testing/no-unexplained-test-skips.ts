@@ -59,8 +59,8 @@ export const noUnexplainedTestSkips = createRule<[], 'skipped'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a skipped test or suite, such as `it.skip` or `xdescribe`, with no comment that gives a reason on the line above, on its line, or on the line below.',
-            why: 'A skipped test stops checking its code. Without a reason, nobody knows when to turn it back on or whether to delete it.',
+                'A skipped test or suite such as `it.skip` or `xdescribe` needs a comment explaining why. The comment can appear on the same line or immediately above or below it.',
+            why: 'A comment tells the next developer why the test is off and when to enable it again.',
             fix: 'Delete the test, fix it so it runs, or write the reason in a comment next to it.',
             example:
                 '`it.skip("adds", run)` reports `skipped`. Add `// Waits for the new tax table.` on the line above, or delete the test.',

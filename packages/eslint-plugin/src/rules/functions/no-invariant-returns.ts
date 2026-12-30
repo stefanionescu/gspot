@@ -95,7 +95,7 @@ export const noInvariantReturns = createRule<[], 'invariant'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a function with two or more return statements that all return the same literal value, or the same variable that nothing changes.',
+                'This rule flags functions with two or more `return` statements that all return the same literal or the same unchanged variable.',
             why: 'A function that always returns the same value tells its caller nothing, so its return value or its branches are probably wrong.',
             fix: 'Return the value that each branch should give, or remove the return value and the code that checks it.',
             example: '`function isValid(value) { if (value) return true; return true; }` reports `invariant`.',

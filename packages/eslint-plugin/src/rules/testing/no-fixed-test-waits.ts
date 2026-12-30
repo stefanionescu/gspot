@@ -37,7 +37,7 @@ export const noFixedTestWaits = createRule<[], 'wait'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports fixed Cypress and Playwright waits in test-related files.',
+            description: 'This rule flags waits of a fixed duration in Cypress and Playwright test files.',
             why: 'A fixed delay can be too short on a busy machine and wastes time when the page is already ready.',
             fix: 'Wait for the request, element, or condition that the next assertion depends on.',
             example: '`cy.wait(1000)` reports a finding. Wait for an aliased request or a visible element instead.',

@@ -26,7 +26,7 @@ export const awsOpensearchserviceDomain = createRule<[], 'omitted' | 'unencrypte
         docs: {
             level: 'recommended',
             description:
-                'Finds OpenSearch and Elasticsearch domain constructions whose encryption at rest is missing or has `enabled: false`.',
+                'This rule flags OpenSearch and Elasticsearch domains that omit encryption at rest or set `enabled: false`.',
             why: 'An unencrypted search domain exposes its indexed data to anyone who gets a copy of its storage or snapshots.',
             fix: 'Set `encryptionAtRest: { enabled: true }`, or `encryptionAtRestOptions: { enabled: true }` for a `CfnDomain`.',
             example:

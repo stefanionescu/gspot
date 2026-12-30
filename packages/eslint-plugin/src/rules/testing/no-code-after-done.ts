@@ -40,7 +40,7 @@ export const noCodeAfterDone = createRule<[], 'afterDone'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports the first statement that runs after the `done` callback of an `it`, `specify`, or `test` case: in the same block, or after the block that holds the call.',
+                'This rule reports the first statement that runs after a test calls `done`, in the same block or after it. It checks `it`, `specify`, and `test` callbacks.',
             why: 'The runner ends the test when `done` runs. A statement after it runs while the next test starts, so its assertions and errors land in the wrong test or nowhere.',
             fix: 'Move the code above the call of `done`, or return a promise instead of taking `done`.',
             example: '`it("saves", (done) => { save(); done(); check(); })` reports `afterDone` on `check();`.',

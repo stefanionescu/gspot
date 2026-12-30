@@ -11,7 +11,7 @@ export const awsIamAllPrivileges = createRule<[], 'allActions'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds IAM policy statements that allow every action with `*`: `new iam.PolicyStatement`, `iam.PolicyStatement.fromJson`, and the statements of `iam.PolicyDocument.fromJson`.',
+                'This rule flags IAM statements that allow every action with `*`. It checks `new iam.PolicyStatement`, `iam.PolicyStatement.fromJson`, and statements in `iam.PolicyDocument.fromJson`.',
             why: 'A policy that allows every action gives far more power than any task needs, so a stolen credential can do anything.',
             fix: 'List only the actions that the task needs, such as `s3:GetObject`.',
             example:

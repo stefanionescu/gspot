@@ -18,7 +18,7 @@ export const noTestRetries = createRule<[], 'retry'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports `jest.retryTimes()` in files that use Jest, and `this.retries()` inside a Mocha `describe` or `context` suite.',
+                'This rule reports `jest.retryTimes()` in Jest files and `this.retries()` inside a Mocha `describe` or `context` suite.',
             why: 'A retry turns a flaky test green without fixing why it fails, so a real race or leak stays in the code.',
             fix: 'Find why the test fails on the first try and fix the test or the code. Delete a test that cannot be made stable.',
             example: '`jest.retryTimes(3);` reports `retry`. Make the test pass on its first run, and delete the call.',

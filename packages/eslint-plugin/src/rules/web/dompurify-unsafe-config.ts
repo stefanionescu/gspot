@@ -63,7 +63,7 @@ export const dompurifyUnsafeConfig = createRule<[], 'unsafe'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `DOMPurify.sanitize` configurations that let dangerous markup through, such as `script` in `ADD_TAGS`, an event handler attribute in `ADD_ATTR`, or `ALLOW_UNKNOWN_PROTOCOLS` set to `true`.',
+                'This rule checks `DOMPurify.sanitize` settings that allow dangerous markup. Examples include `script` in `ADD_TAGS`, event handler attributes in `ADD_ATTR`, and `ALLOW_UNKNOWN_PROTOCOLS` set to `true`.',
             why: 'These options let script and event handler markup through the sanitizer, so an attacker can inject code into the page.',
             fix: 'Keep the default configuration, or allow only harmless tags and attributes.',
             example:

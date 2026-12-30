@@ -92,7 +92,7 @@ export const noUnsafeSecurityHeaders = createRule<[], 'header'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports disabled Helmet security headers and unsafe referrer or HSTS settings in Express middleware.',
+                'This rule reports disabled Helmet security headers and unsafe referrer or HSTS settings in Express middleware.',
             why: 'These headers restrict browser access, prevent MIME guessing, and require encrypted connections.',
             fix: 'Keep the Helmet defaults. Use a restrictive referrer policy and HSTS for at least six months with subdomains included.',
             example: '`app.use(helmet());` keeps the default security headers enabled.',

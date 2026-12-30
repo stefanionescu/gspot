@@ -91,7 +91,7 @@ export const noGlobalsShadowing = createRule<[], 'declaration' | 'assignment'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a variable, function, parameter, or catch binding named after a built-in global of JavaScript, such as `Object` or `parseInt`, and an assignment or update of one of these names.',
+                'This rule flags variables, functions, parameters, and `catch` bindings named after JavaScript globals such as `Object` or `parseInt`. It also flags assignments and updates to those names.',
             why: 'A local name that hides a built-in makes the built-in unreachable in that scope, and readers expect the standard behavior.',
             fix: 'Rename the binding, or stop assigning to the built-in.',
             example:

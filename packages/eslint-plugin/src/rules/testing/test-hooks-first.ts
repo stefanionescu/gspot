@@ -51,7 +51,7 @@ export const testHooksFirst = createRule<[], 'before' | 'after' | 'group'>({
         docs: {
             level: 'all',
             description:
-                'Reports a lifecycle hook of a `describe` or `context` body that sits among or below its test cases and suites. An after hook may sit above or below them, but the after hooks of one suite stay in one group.',
+                'Lifecycle hooks in a `describe` or `context` block belong above the tests and nested suites. After hooks can appear above or below the cases, but all after hooks in one suite must stay together.',
             why: 'A reader expects the setup of a suite before its tests. A hook between tests runs for all of them, which its place hides.',
             fix: 'Move the before hooks above the first test of the suite, and keep the after hooks together above or below the tests.',
             example:

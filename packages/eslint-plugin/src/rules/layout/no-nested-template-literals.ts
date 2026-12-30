@@ -8,7 +8,8 @@ export const noNestedTemplateLiterals = createRule<[], 'template'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports nested templates sharing the opening or closing line of their enclosing template.',
+            description:
+                'This rule flags nested templates that share the opening or closing line of the outer template.',
             why: 'Several template delimiters on one line make interpolation boundaries difficult to follow.',
             fix: 'Name the inner text before interpolating it, or place multiline templates on separate lines.',
             example: `\`\`const text = \`outer \${\`inner \${value}\`}\`;\`\` reports the inner template.`,

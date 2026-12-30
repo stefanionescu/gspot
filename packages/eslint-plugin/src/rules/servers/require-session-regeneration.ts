@@ -38,7 +38,7 @@ export const requireSessionRegeneration = createRule<[], 'keptSession'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds route callbacks that come after `passport.authenticate` in the same route and never call `regenerate`, unless the authentication passes `session: false`.',
+                'Route callbacks after `passport.authenticate` in the same route must call `regenerate` unless authentication uses `session: false`.',
             why: 'A session that keeps its identifier after login lets an attacker who planted that identifier take over the signed-in session.',
             fix: 'Call `req.session.regenerate` in the callback that runs after authentication, and copy the data you keep into the new session.',
             example:

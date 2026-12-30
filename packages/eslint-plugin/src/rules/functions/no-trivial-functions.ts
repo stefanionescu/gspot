@@ -142,7 +142,7 @@ export const noTrivialFunctions = createRule<TrivialFunctionsOptions, 'trivial'>
                 'An exported `function one() { return 1; }` that two calls use reports `trivial`, and each call `one()` becomes `1`.',
             level: 'all',
             description:
-                'Finds named functions with at most `trivialFunctionStatements` statements, including nested ones. Skips recognized contracts, route handlers and decisions called twice in the same file.',
+                'This rule flags named functions with at most `trivialFunctionStatements` statements, counting nested statements too. It skips recognized contracts, route handlers, and decisions called twice in the same file.',
             why: 'An unnecessary function adds another name and another place to read.',
             fix: 'Inline wrappers at their call sites. Keep shared decisions and required entry points.',
         },

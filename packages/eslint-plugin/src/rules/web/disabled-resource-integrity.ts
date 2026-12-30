@@ -54,7 +54,7 @@ export const disabledResourceIntegrity = createRule<[], 'missingBoth' | 'missing
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Finds `<script>` elements that `document.createElement` makes and that load a versioned file from another host without an `integrity` hash and `crossOrigin = "anonymous"`.',
+                'A `<script>` created with `document.createElement` that loads a versioned file from another host needs an `integrity` hash and `crossOrigin = "anonymous"`.',
             why: 'Without a subresource integrity check, the page runs whatever script the other host serves, also after an attacker changes it.',
             fix: 'Set `integrity` to the hash of the expected file and `crossOrigin` to `"anonymous"`.',
             example:

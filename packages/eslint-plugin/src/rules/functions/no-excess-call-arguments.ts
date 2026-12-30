@@ -17,7 +17,7 @@ export const noExcessCallArguments = createRule<[], 'arguments'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports more call arguments than a local function declares, unless it accepts variadic arguments.',
+                'This rule reports calls with more arguments than the local function declares. It skips functions that accept a variable number of arguments.',
             why: 'An extra argument can hide a mistaken function call or an outdated parameter list.',
             fix: 'Remove the extra arguments, or declare the parameters the function uses.',
             example: '`function read(value) { return value; } read(first, second);` reports the extra argument.',

@@ -10,7 +10,7 @@ export const awsSqsUnencryptedQueue = createRule<[], 'omitted' | 'invalid'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `new sqs.Queue` constructions that leave out `encryption` or set it to `QueueEncryption.UNENCRYPTED`, and `new sqs.CfnQueue` constructions without a `kmsMasterKeyId`.',
+                'This rule flags an `sqs.Queue` that omits `encryption` or uses `QueueEncryption.UNENCRYPTED`. It also checks for an `sqs.CfnQueue` without a `kmsMasterKeyId`.',
             why: 'An unencrypted queue stores its messages in clear text at rest.',
             fix: 'Set `encryption` to an encrypted mode, such as `QueueEncryption.KMS_MANAGED`, or set `kmsMasterKeyId`.',
             example:

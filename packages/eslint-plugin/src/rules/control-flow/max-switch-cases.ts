@@ -9,7 +9,8 @@ export const maxSwitchCases = createRule<SwitchCasesOptions, 'cases'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Limits nonempty switch cases, excluding the default clause and empty fallthrough labels.',
+            description:
+                'This rule limits the number of nonempty `switch` cases. It excludes the `default` clause and empty fallthrough labels.',
             why: 'A large switch mixes many decisions in one place and makes changes harder to review.',
             fix: 'Split the cases by responsibility, or use a lookup when every case performs the same operation.',
             example: 'With a limit of 30, a switch with 31 nonempty case clauses reports one finding.',

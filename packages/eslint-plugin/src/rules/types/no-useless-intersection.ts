@@ -69,8 +69,8 @@ export const noUselessIntersection = createRule<[], 'empty' | 'absorbing'>({
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Reports an intersection with `any` or `never`, and an intersection member that has no members, such as `null`, `undefined`, `void`, or `{}`.',
-            why: 'Such an intersection is always `any` or `never`, or one of its members adds nothing, so it does not say what the reader expects.',
+                'This rule flags intersections with `any` or `never`. It also flags members such as `null`, `undefined`, `void`, and `{}` that provide no properties.',
+            why: 'The result can collapse to `any` or `never`. An empty member can also leave the other types unchanged.',
             fix: 'Remove the member that adds nothing, or write the type that the intersection should have.',
             example: '`type User = Person & {};` reports `empty`. Write `type User = Person;`.',
         },

@@ -22,7 +22,7 @@ export const noRenamedImports = createRule<[], 'renamed'>({
         docs: {
             level: 'all',
             description:
-                'Reports an import that renames a value of a module of the repository, such as `import { a as b }` from a relative path, a `#` subpath import, or a workspace package, when nothing else in the file is named `a`.',
+                'This rule flags an import such as `import { a as b }` when no other binding in the file uses the name `a`. It covers relative paths, `#` subpath imports, and workspace packages.',
             why: 'Two names for one value split every search and every reader in two.',
             fix: 'Rename the export to the name that the file needs, or use the exported name in the file.',
             example:

@@ -40,7 +40,7 @@ export const insecureJwtToken = createRule<[], 'unsignedSign' | 'unsignedVerify'
         docs: {
             level: 'recommended',
             description:
-                'Finds `jsonwebtoken` calls that sign a token with the `none` algorithm, verify a token with `none` among the `algorithms`, or verify a token with a `null` key and no `algorithms` option.',
+                'This rule flags `jsonwebtoken` calls that sign with `none` or allow `none` in the verification algorithms. It also checks verification calls that pass a `null` key without specifying `algorithms`.',
             why: 'A token without a signature proves nothing, so anyone can forge it.',
             fix: 'Sign with a strong algorithm such as `RS256` or `HS256`, and list only strong algorithms in the `algorithms` option of `verify`.',
             example:

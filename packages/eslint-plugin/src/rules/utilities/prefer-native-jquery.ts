@@ -19,7 +19,7 @@ export const preferNativeJquery = createRule<[], 'deprecated' | 'dependency'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports `isArray`, `parseJSON`, `now`, `trim`, and `inArray` called on jQuery: the `$` or `jQuery` global, or a binding imported or required from jquery.',
+                'This rule flags calls to `isArray`, `parseJSON`, `now`, `trim`, and `inArray` on jQuery. It recognizes the `$` and `jQuery` globals and bindings imported from `jquery` or loaded with `require`.',
             why: 'The language now has each of these functions, so the jQuery copies only keep the dependency alive, and jQuery has deprecated four of them.',
             fix: 'Call the native function: `Array.isArray()`, `JSON.parse()`, `Date.now()`, `String.prototype.trim()`, or `Array.prototype.indexOf()`.',
             example: '`$.isArray(rows)` reports `deprecated`. Write `Array.isArray(rows)`.',

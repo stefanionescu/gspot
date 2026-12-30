@@ -20,7 +20,7 @@ export const noIdenticalFunctions = createRule<[{ minLines: number }], 'identica
         docs: {
             level: 'all',
             description:
-                'Reports a function declaration, method, or function assigned to a variable whose body has the same tokens as an earlier one of the file, when the body spans `minLines` lines or more, three by default.',
+                'This rule compares the tokens in function declarations, methods, and functions assigned to variables. It reports duplicate bodies within a file when they span at least `minLines` lines. The default is three.',
             why: 'Two copies of one implementation drift apart when only one of them gets a fix.',
             fix: 'Keep one function and call it from both places, or make the second one differ for a reason.',
             example: 'Two functions whose three-line bodies are the same report `identical` at the second.',

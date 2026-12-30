@@ -12,7 +12,7 @@ export const xmlParserXxe = createRule<[], 'entities'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `parseXml` and `parseXmlString` calls of `libxmljs` and `libxmljs2` whose options set `noent` to `true`.',
+                'This rule flags `parseXml` and `parseXmlString` calls in `libxmljs` and `libxmljs2` that set `noent` to `true`.',
             why: 'The `noent` option replaces external entities with the content that they point to, so a crafted document can read files from the server or make it send requests.',
             fix: 'Remove `noent: true`, so that the parser keeps external entities unresolved.',
             example:

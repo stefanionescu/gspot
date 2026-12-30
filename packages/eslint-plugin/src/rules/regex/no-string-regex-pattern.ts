@@ -11,7 +11,8 @@ export const noStringRegexPattern = createRule<[], 'pattern'>({
         docs: {
             level: 'recommended',
             requiresTypeChecking: true,
-            description: 'Reports a string passed as the pattern of `match`, `matchAll`, or `search` on a string.',
+            description:
+                'This rule flags string patterns passed to the string methods `match`, `matchAll`, or `search`.',
             why: 'These methods compile a string argument as a regular expression, so `.` or `?` in it change the match, and the regular expression rules cannot check a pattern hidden in a string.',
             fix: 'Pass a regular expression literal, or `new RegExp(pattern)` when the pattern is built at run time.',
             example: '`title.match("v1.2")` reports `pattern`. Write `title.match(/v1\\.2/u)`.',

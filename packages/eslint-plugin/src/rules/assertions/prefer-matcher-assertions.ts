@@ -224,7 +224,7 @@ export const preferMatcherAssertions = createRule<[], 'matcher' | 'length' | 're
         docs: {
             level: 'all',
             description:
-                'Reports an equality assertion that a dedicated matcher expresses, such as a comparison with `null`, `NaN`, or a `length`, a boolean expression compared with `true`, or an awaited Playwright locator state such as `isVisible()`.',
+                'This rule flags equality assertions that have a dedicated matcher. Examples include comparisons with `null`, `NaN`, a `length`, or `true`, and checks of an awaited Playwright locator state such as `isVisible()`.',
             why: 'A dedicated matcher reads like the intent, and its failure message shows the value it received instead of `expected true, received false`.',
             fix: 'Apply the suggestion, or write the matcher that the message names.',
             example: '`expect(items.length).toBe(2)` reports `length`. Write `expect(items).toHaveLength(2)`.',

@@ -9,7 +9,7 @@ export const awsUnencryptedVolumes = createRule<[], 'omitted' | 'invalid'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Finds `new ec2.Volume` constructions that leave out `encrypted` or set it to `false`.',
+            description: 'This rule flags an `ec2.Volume` that omits `encrypted` or sets it to `false`.',
             why: 'An unencrypted volume exposes its data to anyone who gets a copy of the disk or of its snapshots.',
             fix: 'Set `encrypted: true` on the volume.',
             example:

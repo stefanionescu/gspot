@@ -42,7 +42,7 @@ export const noSmallSwitch = createRule<[], 'small'>({
         docs: {
             level: 'all',
             description:
-                'Reports a switch with fewer than two cases, or with one case and a default. A default that only proves the switch exhaustive, with a `never` variable or a call that takes `never`, does not count.',
+                'This rule flags a `switch` with fewer than two cases or with one case and a `default`. It excludes a `default` that only proves exhaustiveness using a `never` variable or a call that accepts `never`.',
             why: 'A switch of one decision reads as a list of choices that does not exist.',
             fix: 'Replace the switch with an if statement, or with if and else.',
             example:

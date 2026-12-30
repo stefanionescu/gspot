@@ -13,8 +13,8 @@ export const noOverflowingTestTimeout = createRule<[], 'overflow'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports `this.timeout(value)` inside a Mocha suite, test, or hook when the value is a number above 2147483647, in files that import chai.',
-            why: 'Timers take at most 2147483647 milliseconds. A larger timeout overflows, so the test fails at once instead of waiting longer.',
+                'In files that import Chai, this rule flags numeric `this.timeout(value)` arguments above 2147483647 inside a Mocha suite, test, or hook.',
+            why: 'A timeout above 2147483647 milliseconds can overflow and cause the test to fail immediately.',
             fix: 'Pass 0 to turn the timeout off, or pass a value of 2147483647 or less.',
             example: '`this.timeout(3000000000)` reports `overflow`. Write `this.timeout(0)` to turn the timeout off.',
         },

@@ -115,7 +115,7 @@ export const maxRequestSize = createRule<[], 'unlimited'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds request size limits above 8 MB for file uploads with `formidable` and `multer`, and above 2 MB for other requests with `body-parser`, also when the limit stays at a larger default or is missing.',
+                'This rule limits `formidable` and `multer` uploads to 8 MB and other `body-parser` requests to 2 MB. It flags missing limits and defaults that exceed those values.',
             why: 'A server that accepts very large requests lets a client fill its memory or disk and stop it from serving other users.',
             fix: 'Set a limit that fits the largest request the route needs: `maxFileSize` for `formidable`, `limits.fileSize` for `multer`, and `limit` for `body-parser`.',
             example:

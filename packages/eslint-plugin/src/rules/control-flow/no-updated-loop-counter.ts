@@ -61,7 +61,7 @@ export const noUpdatedLoopCounter = createRule<[], 'counter'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a plain assignment to a `for` loop counter inside the loop body, and an update of the counter in the update clause of a nested loop.',
+                "This rule flags assignments to a `for` loop counter inside the loop body. It also detects updates to that counter in a nested loop's update clause.",
             why: 'Setting the counter inside the body hides how the loop advances, and often makes it skip items or never stop.',
             fix: 'Change the counter only in the update clause, or use a while loop when the body decides how far to move.',
             example: '`for (let index = 0; index < size; index++) { index = next(index); }` reports `counter`.',

@@ -64,7 +64,7 @@ export const noDuplicateTestTitles = createRule<[], 'duplicate'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a test whose static title repeats the title of an earlier test of the same suite, including the tests that a local function declares when the suite calls it.',
+                'Static test titles must be unique within a suite. This rule also checks tests that a local function declares when the suite calls it.',
             why: 'Two tests with one title look like one test in a report, so a failure points to the wrong test.',
             fix: 'Give each test of a suite its own title, or delete the copy.',
             example: '`it("adds", a); it("adds", b);` reports `duplicate` on the second title.',

@@ -10,7 +10,8 @@ export const noPathCommand = createRule<[], 'path'>({
         type: 'problem',
         docs: {
             level: 'all',
-            description: 'Reports child_process commands whose literal executable depends on PATH lookup.',
+            description:
+                'This rule reports `child_process` commands that depend on `PATH` to find an executable named by a literal.',
             why: 'A writable directory in PATH can replace the intended program with an attacker-controlled executable.',
             fix: 'Use an explicit executable path and ensure its directory cannot be changed by untrusted users.',
             example: '`spawn("/usr/bin/git", ["status"])` names the executable explicitly.',

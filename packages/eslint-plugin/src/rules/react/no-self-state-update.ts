@@ -10,7 +10,7 @@ export const noSelfStateUpdate = createRule<[], 'useless'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a call of a React `useState` setter whose only argument is the state variable of the same `useState` call.',
+                'This rule flags a React `useState` setter that receives only the current value of its own state variable.',
             why: 'Setting the state to the value it already holds changes nothing. The call usually stands where another value was meant.',
             fix: 'Pass the new value, or delete the call.',
             example:

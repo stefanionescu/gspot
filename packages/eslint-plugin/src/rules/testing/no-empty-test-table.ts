@@ -57,7 +57,7 @@ export const noEmptyTestTable = createRule<[], 'empty'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an empty table of a parameterized Bun, Jest, or Vitest test or suite: an empty array literal, or a variable whose one value is an empty array that nothing changes before the call.',
+                'A parameterized Bun, Jest, or Vitest test or suite needs at least one row. This rule detects an empty array literal or a variable that still holds its original empty array when the test runs.',
             why: 'A parameterized test runs its body once per row. With no rows the body never runs, and the run still passes.',
             fix: 'Add the cases to the table, or delete the test.',
             example: '`test.each([])("adds %d", run)` reports `empty`. Write `test.each([1, 2])("adds %d", run)`.',

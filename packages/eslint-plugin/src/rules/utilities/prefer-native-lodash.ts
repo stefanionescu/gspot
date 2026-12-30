@@ -118,7 +118,7 @@ export const preferNativeLodash = createRule<[], NativeMessageId>({
         docs: {
             level: 'all',
             description:
-                'Reports a call of a lodash, lodash-es, or Underscore.js method that the configured ECMAScript version provides, such as `isArray` or `uniq`, and of `map` or `filter` on a value that the source or its types show is an array.',
+                'This rule flags lodash, lodash-es, or Underscore.js methods with native equivalents in the configured ECMAScript version, such as `isArray` and `uniq`. It also checks `map` and `filter` when the code or its types identify an array.',
             why: 'A native method needs no dependency, and every reader knows it.',
             fix: 'Call the native method. Check nullish values first, because the library accepts them.',
             example: '`_.isArray(value)` reports `direct`. Write `Array.isArray(value)`.',

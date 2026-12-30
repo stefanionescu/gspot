@@ -76,7 +76,7 @@ export const noConstantAssertions = createRule<[], 'constant' | 'fresh' | 'ident
         docs: {
             level: 'recommended',
             description:
-                'Reports an assertion whose result does not depend on the code under test, such as an equality of two constants or an identity check against an object created in place.',
+                'This rule flags assertions whose result is independent of the code under test. Examples include comparing two constants and checking identity against an object created inside the assertion.',
             why: 'An assertion that always passes, or always fails for a reason the test cannot change, checks nothing about the code.',
             fix: 'Assert the value that the code under test returns. Compare a new object or array with a deep equality matcher.',
             example: '`expect(true).toBe(true)` reports `constant`. Write `expect(isReady()).toBe(true)`.',

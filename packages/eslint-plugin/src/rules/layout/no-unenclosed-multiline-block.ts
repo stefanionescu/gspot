@@ -53,7 +53,7 @@ export const noUnenclosedMultilineBlock = createRule<[], 'unenclosed'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a statement after an `if`, `for`, or `while` without braces whose layout makes it look like part of that body.',
+                'This rule reports a statement whose indentation makes it look like part of a preceding `if`, `for`, or `while` body without braces.',
             why: 'Without braces, only the first statement belongs to the body, so the next statement runs every time even though it looks conditional.',
             fix: 'Add braces around every statement that belongs to the body, or move the next statement to its own line at the outer indent.',
             example:

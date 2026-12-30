@@ -66,7 +66,7 @@ export const awsApigatewayPublicApi = createRule<[], 'omitted' | 'invalid'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds API Gateway methods and routes without authorization, such as a `CfnMethod` or `CfnRoute` without an `authorizationType`, or an `addMethod` call with `AuthorizationType.NONE`.',
+                'This rule flags API Gateway methods and routes without authorization. Examples include a `CfnMethod` or `CfnRoute` without `authorizationType` and an `addMethod` call with `AuthorizationType.NONE`.',
             why: 'A method without authorization lets anyone on the internet call the API.',
             fix: 'Set `authorizationType` to an authorizer, such as `AuthorizationType.IAM` or `AuthorizationType.COGNITO`, on the method or in `defaultMethodOptions`.',
             example:

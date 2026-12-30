@@ -32,7 +32,7 @@ export const noEmptyRepetition = createRule<[], 'empty'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a quantifier in a regular expression whose element can match the empty string, such as `(a*)*`, `(?:a|)+`, or `(\\b)*`, in a literal or a `RegExp` call with a known pattern.',
+                'This rule flags quantified patterns that can match an empty string, such as `(a*)*`, `(?:a|)+`, and `(\\b)*`. It checks regex literals and `RegExp` calls with known patterns.',
             why: 'Repeating something that can match nothing gains nothing, and can make the engine backtrack for a long time.',
             fix: 'Make the repeated element match at least one character, or remove the outer quantifier.',
             example: '`/(a*)*b/` reports `empty`. Write `/a*b/`.',

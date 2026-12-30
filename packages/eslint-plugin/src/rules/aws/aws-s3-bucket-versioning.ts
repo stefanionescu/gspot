@@ -9,7 +9,7 @@ export const awsS3BucketVersioning = createRule<[], 'omitted' | 'unversioned'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Finds `new s3.Bucket` constructions that leave out `versioned` or set it to `false`.',
+            description: 'This rule flags an `s3.Bucket` that omits `versioned` or sets it to `false`.',
             why: 'Without versioning, a deleted or overwritten object is lost for good, by mistake or by an attacker.',
             fix: 'Set `versioned: true`.',
             example:

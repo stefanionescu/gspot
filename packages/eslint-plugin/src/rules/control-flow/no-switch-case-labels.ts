@@ -9,7 +9,8 @@ export const noSwitchCaseLabels = createRule<[], 'label'>({
         type: 'problem',
         docs: {
             level: 'recommended',
-            description: 'Reports statement labels inside switch cases, up to an ordinary function boundary.',
+            description:
+                'This rule flags statement labels inside `switch` cases. It stops at an ordinary function boundary.',
             why: 'A statement label can look like another case and hide which statements the switch executes.',
             fix: 'Remove the label, or write a separate case clause when it represents another switch value.',
             example: '`switch (value) { case 1: retry: while (ready) run(); }` reports the retry label.',

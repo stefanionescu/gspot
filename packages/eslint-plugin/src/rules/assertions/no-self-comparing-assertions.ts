@@ -42,7 +42,7 @@ export const noSelfComparingAssertions = createRule<[], 'duplicate'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an argument of a chai `expect`, `should`, or `assert` statement that repeats another argument of the same assertion token for token, in files that import chai. Literals are not reported.',
+                'In files that import Chai, this rule flags identical arguments in an `expect`, `should`, or `assert` statement. It compares tokens and skips literals.',
             why: 'An assertion that compares a value with itself always passes, so it checks nothing about the code.',
             fix: 'Compare the value with the expected result, written out or computed another way.',
             example: '`expect(total).to.equal(total);` reports `duplicate`. Write `expect(total).to.equal(3);`.',

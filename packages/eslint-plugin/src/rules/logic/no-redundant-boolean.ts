@@ -37,7 +37,8 @@ export const noRedundantBoolean = createRule<[], 'boolean'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Reports redundant boolean literals in loose comparisons, negations, and logical expressions.',
+            description:
+                'This rule reports redundant boolean literals in loose comparisons, negations, and logical expressions.',
             why: 'Boolean literals can hide the intended test or make a branch independent of its condition.',
             fix: 'Express the intended condition directly. Preserve value coercion and calls with side effects.',
             example: '`if (ready || false)` can use `if (ready)`.',

@@ -90,7 +90,8 @@ export const noCommentedCode = createRule<[], 'code'>({
         type: 'suggestion',
         docs: {
             level: 'all',
-            description: 'Reports executable code left in comments. Documentation and tool directives stay valid.',
+            description:
+                'This rule reports executable code left in comments. It allows documentation and tool directives.',
             why: 'Disabled code goes stale and makes the active implementation harder to find. Git keeps its history.',
             fix: 'Delete disabled code. Explain the active behavior in prose, and put examples in documentation comments.',
             example: '`// const user = readUser();` reports disabled code. Delete it or restore it as active code.',

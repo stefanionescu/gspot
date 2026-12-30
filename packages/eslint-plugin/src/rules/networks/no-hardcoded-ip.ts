@@ -41,7 +41,7 @@ export const noHardcodedIp = createRule<[], 'hardcoded'>({
         docs: {
             level: 'all',
             description:
-                'Finds string literals that hold an IPv4 or IPv6 address, with or without a netmask, also written in octal or hexadecimal octets. Loopback, unspecified, broadcast, and documentation addresses pass.',
+                'This rule detects IPv4 and IPv6 addresses in string literals, including netmasks and octal or hexadecimal octets. It skips loopback, unspecified, broadcast, and documentation addresses.',
             why: 'An address written in the code ties the program to one network, and changing it needs a new release. It can also expose an internal host.',
             fix: 'Read the address from configuration, or use a host name that DNS resolves.',
             example:

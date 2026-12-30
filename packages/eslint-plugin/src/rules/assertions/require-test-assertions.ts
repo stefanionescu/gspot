@@ -199,7 +199,7 @@ export const requireTestAssertions = createRule<[], 'missing'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an `it`, `specify`, or `test` callback with no visible assertion. It follows local calls and common callbacks, skips constant false branches, and uses type information to inspect direct assertion calls in imported helpers. It cannot prove what runs at runtime.',
+                'Each `it`, `specify`, or `test` callback needs an assertion the rule can find. The rule follows local calls and common callbacks and skips branches that are always false. Type information lets it inspect direct assertion calls in imported helpers. It cannot prove which assertions run at runtime.',
             why: 'A test without an assertion passes whatever the code does, so it checks only that the code does not throw.',
             fix: 'Assert the result of the code under test.',
             example:

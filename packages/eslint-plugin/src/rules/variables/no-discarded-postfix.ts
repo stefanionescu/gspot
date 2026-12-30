@@ -20,7 +20,7 @@ export const noDiscardedPostfix = createRule<[], 'update'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports postfix updates assigned back to the same variable or returned from the declaring scope.',
+                'This rule reports postfix updates assigned back to the same variable or returned from the scope that declares it.',
             why: 'A postfix expression returns the old value, so an assignment or return can discard the intended update.',
             fix: 'Check which value must be assigned or returned. Preserve mutations that another closure observes.',
             example: '`count = count++` keeps the old value. Use `count += 1` when an increment is intended.',

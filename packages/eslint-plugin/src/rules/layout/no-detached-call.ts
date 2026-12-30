@@ -23,7 +23,7 @@ export const noDetachedCall = createRule<[], 'call' | 'template'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a single-argument call delimiter or tagged template detached from its callee by a line break.',
+                'This rule flags a line break between a function and the opening parenthesis of a single-argument call, or between a tag and its template.',
             why: 'A detached call or template can look like a separate statement even though it still invokes the preceding value.',
             fix: 'Keep the opening call delimiter or template on the same line as its callee. Move intervening comments above the call.',
             example: 'Use `read(value)` instead of placing `(value)` on a new line after `read`.',

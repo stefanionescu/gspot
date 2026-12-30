@@ -195,7 +195,7 @@ export const noRedundantAssignment = createRule<[], 'redundant'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports an assignment of a literal to a variable that already holds that same literal on every code path that reaches the assignment.',
+                'This rule flags a literal assignment when the variable already holds that literal on every path to the assignment.',
             why: 'An assignment that cannot change the value suggests that the code meant to assign something else, and it hides which value the code relies on.',
             fix: 'Remove the assignment, or assign the value that the code meant to store.',
             example: '`let mode = "fast"; if (ready) mode = "fast";` reports `redundant` at the second `"fast"`.',

@@ -24,7 +24,7 @@ export const noUndefinedArgument = createRule<[], 'undefined'>({
             level: 'all',
             requiresTypeChecking: true,
             description:
-                'Reports `undefined` passed as the last argument for a parameter that is optional or has a default value.',
+                'This rule flags a final `undefined` argument when the corresponding parameter is optional or has a default.',
             why: 'An optional parameter is already `undefined` when the argument is left out, so the explicit value only adds noise.',
             fix: 'Remove the last argument.',
             example:

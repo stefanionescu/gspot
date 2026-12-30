@@ -8,7 +8,7 @@ export const noTableAsLayout = createRule<[], 'layoutTable'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Finds JSX `<table>` elements with `role="presentation"` or `role="none"`.',
+            description: 'This rule flags JSX tables with `role="presentation"` or `role="none"`.',
             why: 'A table used for layout confuses screen readers and breaks on small screens, and the role only hides the confusion.',
             fix: 'Lay the content out with CSS, such as a grid or a flexbox, and keep tables for tabular data.',
             example:

@@ -9,7 +9,7 @@ export const redundantTypeAliases = createRule<[], 'redundant'>({
         type: 'suggestion',
         docs: {
             level: 'recommended',
-            description: 'Reports aliases that only rename a primitive or another type.',
+            description: 'This rule flags aliases that only rename a primitive or another type.',
             why: 'A second name hides the original type without adding a constraint.',
             fix: 'Use the original type. Keep aliases that define a union, a shape, or concrete generic arguments.',
             example: '`type Label = string;` adds no constraint. Use `string` at its call sites.',

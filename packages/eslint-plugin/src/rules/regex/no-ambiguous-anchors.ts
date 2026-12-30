@@ -39,7 +39,7 @@ export const noAmbiguousAnchors = createRule<[], 'anchors'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a regular expression whose top-level alternatives start with `^` only in the first alternative or end with `$` only in the last, such as `/^a|b|c$/`. The pair `/^\\s+|\\s+$/` for trimming passes.',
+                'This rule flags top-level alternatives that put `^` only on the first branch or `$` only on the last, as in `/^a|b|c$/`. It allows the trimming pattern `/^\\s+|\\s+$/`.',
             why: 'An anchor binds only to its own alternative, so `/^a|b$/` means `^a` or `b$`, not `^(a|b)$`.',
             fix: 'Group the alternatives, such as `/^(?:a|b)$/`, or anchor each alternative on purpose.',
             example: '`/^error|warning$/` reports `anchors`. Write `/^(?:error|warning)$/`.',

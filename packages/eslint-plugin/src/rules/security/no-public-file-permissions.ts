@@ -50,7 +50,7 @@ export const noPublicFilePermissions = createRule<[], 'permissive'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds `chmod`, `fchmod`, and `lchmod` calls, and their `Sync` forms, that give other users any permission, and `process.umask` calls that do not remove every permission of other users.',
+                'This rule flags `chmod`, `fchmod`, `lchmod`, and their `Sync` variants when they grant permissions to other users. It also checks that `process.umask` masks all permissions for other users.',
             why: 'A file that every user of the machine can read or change leaks its data or lets another process change it.',
             fix: 'Give no permission to other users: end the mode in 0, such as `0o750`, and the umask in 7, such as `0o027`.',
             example:

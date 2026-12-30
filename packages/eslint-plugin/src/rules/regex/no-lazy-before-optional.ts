@@ -10,7 +10,7 @@ export const noLazyBeforeOptional = createRule<[], 'lazy'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a lazy quantifier that only a quantifier able to match nothing follows at the end of a top-level alternative, such as `a*?` in `/a*?b*/`. `regexp/no-lazy-ends` reports a lazy quantifier that ends the pattern itself.',
+                'This rule flags a lazy quantifier followed only by a quantifier that can match nothing at the end of a top-level alternative. An example is `a*?` in `/a*?b*/`. The `regexp/no-lazy-ends` rule covers a lazy quantifier at the end of the pattern itself.',
             why: 'Nothing after the lazy quantifier forces it to match more, so it always matches its minimum.',
             fix: 'Make the quantifier greedy, or make the part after it match at least one character.',
             example: '`/a*?b*/` reports `lazy`, because `a*?` always matches nothing.',

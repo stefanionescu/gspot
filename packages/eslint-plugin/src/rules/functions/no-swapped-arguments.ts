@@ -142,7 +142,7 @@ export const noSwappedArguments = createRule<[], 'swapped'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports a call that passes two variables named like two parameters of the called function, each at the position of the other. Without type information, it reads local functions only.',
+                'This rule flags calls that pass two variables in reverse order when their names match the parameter names. Without type information, it checks only local functions.',
             why: 'Arguments with the names of the parameters in another order usually mean that the caller swapped them by mistake.',
             fix: 'Pass the arguments in the order of the parameters, or rename the variables when the swap is deliberate.',
             example: '`function divide(dividend, divisor) {} divide(divisor, dividend);` reports `swapped`.',

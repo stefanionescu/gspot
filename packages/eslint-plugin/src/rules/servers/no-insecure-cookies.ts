@@ -36,7 +36,7 @@ export const noInsecureCookies = createRule<[], 'flag'>({
         docs: {
             level: 'recommended',
             description:
-                'Reports explicitly disabled secure and HttpOnly cookie flags in session, CSRF, and cookie APIs.',
+                'This rule flags session, CSRF, and cookie settings that explicitly disable the `Secure` or `HttpOnly` flag.',
             why: 'Secure cookies stay on encrypted connections, and HttpOnly keeps browser scripts from reading them.',
             fix: 'Set secure and httpOnly to true. For csurf, configure cookie options explicitly instead of cookie: true.',
             example: '`session({ cookie: { secure: true, httpOnly: true } })` keeps both cookie protections enabled.',

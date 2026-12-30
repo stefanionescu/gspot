@@ -44,7 +44,7 @@ export const embedAlternativeText = createRule<[], 'missingContent'>({
         docs: {
             level: 'recommended',
             description:
-                'Finds JSX `<object>` elements without visible content between their tags: text, an element that is not hidden, or an expression.',
+                'A JSX `<object>` needs visible fallback content between its tags. The rule accepts text, a visible element, or an expression.',
             why: 'Screen readers and browsers that cannot show the embedded object fall back to the content of the element.',
             fix: 'Write a text alternative between the tags, such as `<object data="chart.svg">Sales grew by 12 percent in 2025.</object>`.',
             example:

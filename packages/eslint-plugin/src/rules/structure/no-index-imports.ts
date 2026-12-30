@@ -14,7 +14,7 @@ export const noIndexImports = createRule<[], 'index'>({
             example:
                 'The import `import { a } from "./index.js";` reports `index`. If `a.js` declares the value, use `import { a } from "./a.js";`.',
             description:
-                'Finds an import, re-export, `require`, or test mock path that names an index file instead of the module that declares the value.',
+                'This rule flags imports, re-exports, `require` calls, and test mocks that point to an index file instead of the module that declares the value.',
             why: 'An import that names an index file hides the module that declares the value.',
             fix: 'Import from the leaf module directly.',
         },

@@ -59,7 +59,7 @@ export const noMismatchedAssertionTypes = createRule<[], 'incompatible'>({
             level: 'recommended',
             requiresTypeChecking: true,
             description:
-                'Reports a strict or deep equality assertion whose two values have primitive types that never match, such as a string and a number.',
+                'This rule flags strict or deep equality assertions between incompatible primitive types, such as a string and a number.',
             why: 'Values of different primitive types never compare equal, so the assertion always fails, or always passes when negated, whatever the code under test does.',
             fix: 'Compare values of the same type: convert one side, such as `String(count)`, or assert the value that the code returns.',
             example:
