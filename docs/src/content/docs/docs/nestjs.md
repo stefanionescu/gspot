@@ -32,5 +32,5 @@ A Nest module can have an empty class body. The decorator registers its provider
 
 To let interceptors handle a response, return the value from the controller method.
 If the method also needs the response object, pass `{ passthrough: true }` to `@Res`.
-See the [NestJS checks](/docs/reference/configurations/nestjs/#eslint-syntax-checks).
+See the rules for [NestJS](/docs/reference/configurations/nestjs/#eslint-syntax-checks).
 Swagger rules run when the project depends on `@nestjs/swagger`.

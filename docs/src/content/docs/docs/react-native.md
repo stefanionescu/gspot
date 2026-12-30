@@ -29,5 +29,5 @@ export function OrderList({ orders }) {
 Use `useWindowDimensions` in the component. A call to `Dimensions.get` at module load keeps the old
 size when the user rotates the device.
 
-The [React Native checks](/docs/reference/configurations/react-native/#eslint-syntax-checks) also cover
+The rules for [React Native](/docs/reference/configurations/react-native/#eslint-syntax-checks) also cover
 credential storage and touch controls. See [React](/docs/react/) for component and hook rules.

@@ -29,7 +29,7 @@ For each bucket in `config.toml`, `supabase/storage-policies` looks for a policy
 `storage.objects` that names the bucket. Buckets created only in SQL fall outside this check.
 Test reads and writes with the roles your app uses to confirm who can access each bucket.
 
-## Function checks
+## Functions
 
 Run these checks for your Edge Functions from the repository root.
 
@@ -51,6 +51,6 @@ When you set [`supabase.types_file`](/docs/reference/gspot-toml/#supabase.types_
 Apply the migrations locally, regenerate the file with `supabase gen types typescript --local`,
 and review the diff before committing it.
 
-## Supabase checks
+## When checks run
 
 <ChecksTable />

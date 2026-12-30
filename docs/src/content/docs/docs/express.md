@@ -24,7 +24,7 @@ If the client expects a page, render a template that escapes the value.
 ## Check database calls and errors
 
 Pass request values as query parameters. Keep stack traces in the server logs and send a stable error
-message to the client. See the [Express checks](/docs/reference/configurations/express/#eslint-syntax-checks)
-and [server rules](/docs/reference/eslint-plugin/servers/#no-unchecked-request-data).
+message to the client. See the rules for [Express](/docs/reference/configurations/express/#eslint-syntax-checks)
+and [server code](/docs/reference/eslint-plugin/servers/#no-unchecked-request-data).
 
 For an API description, add the [OpenAPI configuration](/docs/reference/configurations/openapi/).
