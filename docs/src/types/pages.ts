@@ -101,6 +101,7 @@ type PageRule =
     | 'contents'
     | 'copy'
     | 'console-error'
+    | 'hero-actions'
     | 'icon'
     | 'link'
     | 'markdown'

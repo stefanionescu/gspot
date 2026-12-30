@@ -18,6 +18,7 @@ const INTEGRATION_TARGETS = [
     { heading: 'Infrastructure', label: 'Docker', site: '/docker/', guide: '/docs/docker/' },
     { heading: 'Infrastructure', label: 'GitHub Actions', site: '/github-actions/', guide: '/docs/github-actions/' },
 ];
+const NARROW_PHONE_WIDTH = 320;
 const SITE = new URL(cliPackage.homepage);
 
 // Links in code examples are text. Only links and definitions in the Markdown tree are destinations.
@@ -104,6 +105,32 @@ async function checkIntegrationTargets(page: Page, selector: string, route: stri
     return failures;
 }
 
+async function checkHeroActions(page: Page, route: string): Promise<PageFailure[]> {
+    if (route !== '/') return [];
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('The site audit needs a viewport.');
+    await page.setViewportSize({ ...viewport, width: NARROW_PHONE_WIDTH });
+    const selector = '.hero-actions';
+    const isAligned = await page.locator(selector).evaluate((row) => {
+        const bounds = row.getBoundingClientRect();
+        const link = row.querySelector('.primary');
+        const button = row.querySelector('.copy-button');
+        if (link?.checkVisibility() !== true || button?.checkVisibility() !== true) return false;
+        const quickstart = link.getBoundingClientRect();
+        const copy = button.getBoundingClientRect();
+        return (
+            quickstart.left >= Math.max(0, bounds.left) &&
+            quickstart.top === copy.top &&
+            quickstart.right < copy.left &&
+            copy.right <= Math.min(bounds.right, globalThis.document.documentElement.clientWidth)
+        );
+    });
+    await page.setViewportSize(viewport);
+    if (isAligned) return [];
+    const measure = `Both buttons must fit on one row at ${String(NARROW_PHONE_WIDTH)} px.`;
+    return [{ rule: 'hero-actions', selector, text: 'Quickstart and the agent prompt', measure }];
+}
+
 function checkTitles(route: string, title: string, socialTitles: string[]) {
     const name = title.replace(/ \| gspot$/u, '');
     const expected = route.startsWith(DOCS_HOME_URL) ? name : title;
@@ -140,6 +167,7 @@ export async function checkContent(page: Page, route: string, index: PageIndex):
     index.set(route, { title: data.title, description: data.description[0] ?? '', ids, links });
     const canonical = new URL(route, SITE).href;
     const failures = await auditMarkdown(page, route, links);
+    failures.push(...(await checkHeroActions(page, route)));
     const fields = [
         ['canonical', data.canonical, canonical],
         ['socialUrl', data.socialUrl, canonical],

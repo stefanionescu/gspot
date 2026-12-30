@@ -81,11 +81,23 @@ import SetupPromptButton from '#docs/components/SetupPromptButton.astro';
     }
 
     .hero-actions {
+        container-type: inline-size;
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
         align-items: center;
         margin-block-start: 40px;
+    }
+
+    @container (width < 22rem) {
+        .hero-actions :global(.button) {
+            padding-inline: 12px;
+            font-size: var(--font-size-small);
+        }
+
+        .hero-actions :global(.copy-button) {
+            padding-inline: 0;
+        }
     }
 
     .hero-visual {

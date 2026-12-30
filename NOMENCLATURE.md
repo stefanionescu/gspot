@@ -4259,9 +4259,10 @@ scripts/audit.ts
     waitForServer(origin, server, output)  watchPage(page)
 scripts/content.ts
     type MarkdownNode  PageIndex
-    value INTEGRATION_TARGETS  SITE
+    value INTEGRATION_TARGETS  NARROW_PHONE_WIDTH  SITE
     auditMarkdown(page, route, links)  checkContent(page, route, index)  checkContent.data.read(selector, attribute)
-    checkIntegrationLinks(page, route)  checkIntegrationTargets(page, selector, route)  checkLinks(index, routes)
+    checkHeroActions(page, route)  checkIntegrationLinks(page, route)
+    checkIntegrationTargets(page, selector, route)  checkLinks(index, routes)
     checkTitles(route, title, socialTitles)  listLinkFailures(index, routes, links, route)
     readMarkdown(text, links)  readMarkdown.visit(node)
 scripts/examples.ts
