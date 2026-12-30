@@ -20,7 +20,7 @@
         "css-select": "7.0.0",
         "css-what": "8.1.0",
         "katex": "0.18.11",
-        "minimatch": "11.0.19"
+        "minimatch": "11.0.25"
     },
     "description": "gspot development workspace",
     "type": "module"
