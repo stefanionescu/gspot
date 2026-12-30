@@ -4374,7 +4374,7 @@ src/components/home/Section.astro
     value labelledby
 src/components/mocks/AgentSession.astro
     type Props
-    value app  prompt  request  result  steps
+    value app  request  result  steps
 src/components/mocks/Annotation.astro
     type Props
     value after  before  file  finding  line  lines  start

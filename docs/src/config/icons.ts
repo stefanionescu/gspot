@@ -1,7 +1,6 @@
 // line icons
 // Each icon is the path data of a 1.5 px stroke on a 24 px grid, drawn for this site.
 export const ICONS = {
-    arrowUp: ['M12 19V5M6 11l6-6 6 6'],
     blocked: ['M8.6 3.5h6.8l5.1 5.1v6.8l-5.1 5.1H8.6l-5.1-5.1V8.6z', 'M9.5 9.5l5 5M14.5 9.5l-5 5'],
     bot: [
         'M7.5 8h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3z',

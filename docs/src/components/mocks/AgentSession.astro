@@ -1,6 +1,5 @@
 ---
 import Chip from '#docs/components/Chip.astro';
-import Icon from '#docs/components/Icon.astro';
 import Pill from '#docs/components/Pill.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import type { AgentStep, PillState } from '#docs/types/mocks.ts';
@@ -19,12 +18,8 @@ type Props = {
     The result of the last step, such as `passed` and `41 checks`.
     */
     result: { state: PillState; text: string };
-    /**
-    The placeholder of the empty prompt box.
-    */
-    prompt: string;
 };
-const { app, request, steps, result, prompt } = Astro.props;
+const { app, request, steps, result } = Astro.props;
 ---
 
 <Window title={app}>
@@ -51,17 +46,10 @@ const { app, request, steps, result, prompt } = Astro.props;
                 {result.text}
             </li>
         </ol>
-        <p class="session-prompt">
-            {prompt}
-            <span class="session-send" aria-hidden="true">
-                <Icon name="arrowUp" size={16} />
-            </span>
-        </p>
     </div>
 </Window>
 
 <style>
-    /* In a window that a grid stretches, the session fills the window and its prompt box keeps to the bottom. */
     .session {
         display: flex;
         flex: 1;
@@ -80,9 +68,9 @@ const { app, request, steps, result, prompt } = Astro.props;
     }
 
     .session-steps {
-        margin: 0 0 24px;
-        padding: 0;
-        list-style: none;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
     }
 
     .session-step {
@@ -92,6 +80,7 @@ const { app, request, steps, result, prompt } = Astro.props;
         gap: 4px 10px;
         align-items: center;
         min-block-size: 36px;
+        margin-block: auto;
         padding-inline-start: 16px;
         color: var(--color-text-secondary);
     }
@@ -151,31 +140,6 @@ const { app, request, steps, result, prompt } = Astro.props;
         border-inline-start: 1px solid var(--color-hairline-strong);
         border-end-start-radius: 4px;
         content: '';
-    }
-
-    .session-prompt {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        justify-content: space-between;
-        min-block-size: 52px;
-        margin: auto -4px 0;
-        padding-inline: 16px 8px;
-        border: 1px solid var(--color-hairline);
-        border-radius: 14px;
-        background: var(--color-raised);
-        color: var(--color-text-muted);
-        font: 400 var(--font-size-small) / 1 var(--font-mono);
-    }
-
-    .session-send {
-        display: grid;
-        place-items: center;
-        inline-size: 34px;
-        block-size: 34px;
-        border-radius: var(--radius-control);
-        background: var(--color-fill-strong);
-        color: var(--color-text-secondary);
     }
 
     @container window (width < 24rem) {

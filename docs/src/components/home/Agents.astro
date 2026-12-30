@@ -33,10 +33,7 @@ const agentsText = buildReferenceRuleIndex(AGENTS_FILE.rules.map((target) => ({ 
         margin-block-start: 32px;
     }
 
-    /*
-    The two windows share one height, and the session keeps its prompt box at the bottom. On a small desktop AGENTS.md
-    keeps the width that its lines need.
-    */
+    /* The AGENTS.md example needs room for its longest line on small desktops. */
     .agents-windows {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(560px, 1fr);

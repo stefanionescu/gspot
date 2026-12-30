@@ -30,13 +30,11 @@ export const AGENT_SESSION = {
         { verb: 'Run', target: 'gspot check --staged --only commit', command: true },
     ],
     result: { state: 'passed', text: '41 checks' },
-    prompt: 'Ask Claude Code',
 } as const satisfies {
     app: string;
     request: string;
     steps: readonly AgentStep[];
     result: { state: 'passed'; text: string };
-    prompt: string;
 };
 
 // checks mocks
