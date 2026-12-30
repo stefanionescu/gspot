@@ -128,9 +128,10 @@ const siteFiles = {
 };
 const SITE_CHECK_ARGUMENTS = ['check', '--only', 'site/build', '--verbose', '--json'];
 
-test.each(['', 'child/'])('site/build explains and runs for an HTML change under %s', async (prefix) => {
-    const page = `${prefix}src/index.html`;
-    const scope = prefix.slice(0, -1);
+test.each([
+    { name: 'the root', scope: '', page: 'src/index.html', files: 2 },
+    { name: 'a child scope', scope: 'child', page: 'child/src/index.html', files: 1 },
+])('site/build explains and runs for an HTML change in $name', async ({ scope, page, files }) => {
     await using sandbox = await createGitSandbox(siteFiles, { commit: true });
 
     const output = await spawnGspot(sandbox.path, ['explain', page, '--json']);
@@ -144,17 +145,21 @@ test.each(['', 'child/'])('site/build explains and runs for an HTML change under
     const marker = `marked ${page}`;
     await writeFile(join(sandbox.path, page), marker);
     runGitStep(sandbox.path, ['add', page]);
-    for (const paths of [[page], ['--staged'], []]) {
+    for (const { paths, count } of [
+        { paths: [page], count: 1 },
+        { paths: ['--staged'], count: 1 },
+        { paths: [], count: files },
+    ]) {
         const result = await spawnGspot(sandbox.path, [...SITE_CHECK_ARGUMENTS, ...paths]);
         expect(result.code, result.stdout + result.stderr).toBe(1);
         const { checks } = parseRunResult(result).report;
         const row = checks.find((each) => each.scope === scope);
         expect(row).toMatchObject({
+            check: 'site/build',
             status: 'failed',
+            fileCount: count,
             findings: [{ message: expect.stringContaining(marker) as string }],
         });
-        expect(row?.fileCount).toBeGreaterThan(0);
-        if (paths.length > 0) expect(row?.fileCount).toBe(1);
     }
 });
 

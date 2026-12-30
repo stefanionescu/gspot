@@ -207,8 +207,9 @@ test.skipIf(!hasSwiftlintBuild).each([...SWIFTLINT_FILE_LENGTH_CASE.limits])(
         await writeSandboxFiles(sandbox.path);
         const result = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'swift/swiftlint', '--json']));
         expect(result.code, result.stdout + result.stderr).toBe(code);
-        if (code === 0)
-            expect(parsePassingReport(result).checks).toMatchObject([{ check: 'swift/swiftlint', scope: '' }]);
+        expect(result.report.checks).toMatchObject([
+            { check: 'swift/swiftlint', scope: '', status: code === 0 ? 'passed' : 'failed' },
+        ]);
         expect(listFindingRows(result.report)).toStrictEqual([...findings]);
     },
 );

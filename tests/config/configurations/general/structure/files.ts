@@ -16,6 +16,7 @@ def bound():
 from unrelated import getenv as other
 fifth = other("KEY")
 `;
+export const PYTHON_READER_SETTINGS = '[structure]\nenvironment_readers = ["environment.py"]\n';
 
 // import rules
 export const CATCH_ALL_RULE_TABLES = `[[import_rule]]

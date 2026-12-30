@@ -43,7 +43,12 @@ test("a child scope's test_files and script_files get the test and script rule b
         ...NESTED_ESLINT_FILES,
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
-            tables: '[[scope]]\npath = "app"\ntest_files = ["spec/**"]\n[scope.javascript]\nscript_files = ["scripts/**"]\n',
+            tables: `[[scope]]
+path = "app"
+test_files = ["spec/**"]
+[scope.javascript]
+script_files = ["scripts/**"]
+`,
         }),
     });
     const eslint = await prepareEslint(sandbox.path);
@@ -60,7 +65,10 @@ test('a child scope wildcard exempts its tests and scripts without exempting sib
             level: 'all',
             rules: true,
             scopes: [{ path: 'app' }],
-            tables: 'test_files = ["**/read.js"]\n[scope.javascript]\nscript_files = { value = ["**/build.js"], reason = "Nested build entrypoints are scripts in this scope." }\n',
+            tables: `test_files = ["**/read.js"]
+[scope.javascript]
+script_files = { value = ["**/build.js"], reason = "Nested build entrypoints are scripts in this scope." }
+`,
         }),
     });
     const eslint = await prepareEslint(sandbox.path);

@@ -6,10 +6,9 @@ import { commitAll } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/setup/configurations.ts';
 
 import {
-    APP_RULE_FILES,
-    IMPORT_RULE_TABLE,
     DOT_FOLDER_RULE_FILES,
     DOT_FOLDER_RULE_TABLES,
     SHADOWED_IMPORT_RULE_TABLES,
@@ -195,7 +194,11 @@ test('gspot/weakenings reports a scope that goes while its folder stays', async 
 
 test('a scope limit raised without a reason is reported with its scope', async () => {
     const base = buildSandboxSettings([], {
-        tables: '[[scope]]\npath = "app"\n[scope.limits]\nmax_file_lines = 100\n',
+        tables: `[[scope]]
+path = "app"
+[scope.limits]
+max_file_lines = 100
+`,
     });
     await using sandbox = await createGitSandbox({ 'gspot.toml': base, 'app/a.md': '# A\n' }, { commit: true });
     await writeFile(join(sandbox.path, 'gspot.toml'), base.replace('= 100', '= 200'));

@@ -1,3 +1,23 @@
+import { MERGE_CONFLICT } from '#tests/config/setup/sandboxes.ts';
+
+// conflict markers
+const HEADING_UNDERLINE = '='.repeat(7);
+export const CONFLICT_MARKER_FILES = {
+    'notes.txt': `intro\n${MERGE_CONFLICT}`,
+    'heading.md': '=== Three signs\n<<<<<<<< eight signs\n',
+    'support.rst': `Support
+${HEADING_UNDERLINE}
+
+Ask on the forum.
+`,
+    'license.md': `License
+${HEADING_UNDERLINE}
+
+${'>'.repeat(7)} branch
+`,
+} as const;
+
+// local files
 export const LOCAL_FILE_CASES = [
     {
         name: 'an example environment file belongs outside ignored folders',

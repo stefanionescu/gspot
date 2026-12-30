@@ -8,6 +8,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { BANNED_FS_IMPORT } from '#tests/config/configurations/language/javascript/blocks.ts';
 import { ESCAPED_SCOPE_CONFIGURATIONS } from '#tests/config/configurations/language/javascript/overrides.ts';
 
 async function parseScopeShape(scopePath: string): Promise<string> {
@@ -55,7 +56,7 @@ test('a scope named with glob characters keeps its rules in its own folder', asy
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
             scopes: [{ path: 'app1' }, { path: 'app[1]' }],
-            tables: '[scope.javascript]\nbanned_imports = [{ name = "node:fs", message = "Use the storage service." }]\n',
+            tables: BANNED_FS_IMPORT,
         }),
     });
     const eslint = await prepareEslint(sandbox.path);

@@ -13,6 +13,8 @@ import {
     LOGO_IMAGE_SET,
     ASSET_SETTING_CASES,
     SINGLE_FILE_PBXPROJ,
+    ALLOWED_ENTITLEMENTS,
+    XCODE_PROJECT_RESOURCES,
     ENTITLEMENT_SCOPE_RESULTS,
     PARTLY_TRANSLATED_STRINGS,
     INVALID_RESOURCE_DOCUMENTS,
@@ -192,7 +194,7 @@ test('xcode/entitlements checks the deepest scope only', async () => {
     const check = 'xcode/entitlements';
     const rootContent = corrected.replace('nested-capability', 'root-capability');
     const settings = buildSandboxSettings(['xcode'], {
-        tables: '[xcode]\nallowed_entitlements = ["root-capability"]\n[[scope]]\npath = "app"\n[scope.xcode]\nallowed_entitlements = ["nested-capability"]\n[[scope]]\npath = "app/child"\n[[scope]]\npath = "sibling"\n',
+        tables: ALLOWED_ENTITLEMENTS,
         level: 'all',
     });
     await using sandbox = await createGitSandbox({
@@ -210,48 +212,41 @@ test('xcode/entitlements checks the deepest scope only', async () => {
 test('xcode/app-transport-security reports arbitrary loads at its line and passes when disabled', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['xcode']),
-        'App/Info.plist': '<plist><dict>\n<key>NSAllowsArbitraryLoads</key><true/>\n</dict></plist>\n',
+        'App/Info.plist': `<plist><dict>
+<key>NSAllowsArbitraryLoads</key><true/>
+</dict></plist>
+`,
     });
     expect(await runSandboxCheck(sandbox.path, 'xcode/app-transport-security')).toStrictEqual([
         expect.objectContaining({ file: 'App/Info.plist', line: 2, rule: 'arbitrary-loads' }),
     ]);
     await writeFile(
         join(sandbox.path, 'App/Info.plist'),
-        '<plist><dict>\n<key>NSAllowsArbitraryLoads</key><false/>\n</dict></plist>\n',
+        `<plist><dict>
+<key>NSAllowsArbitraryLoads</key><false/>
+</dict></plist>
+`,
     );
     expect(await runSandboxCheck(sandbox.path, 'xcode/app-transport-security')).toStrictEqual([]);
 });
 
 test('xcode/build-settings reports each target and run-script finding, and passes a strict project', async () => {
-    const project = `// !$*UTF8*$!
-{
-    objects = {
-        P = { isa = PBXProject; mainGroup = G; targets = (T,); buildConfigurationList = PL; };
-        G = { isa = PBXGroup; children = (); sourceTree = "<group>"; };
-        PL = { isa = XCConfigurationList; buildConfigurations = (PD,); };
-        PD = { isa = XCBuildConfiguration; name = Debug; buildSettings = { }; };
-        T = { isa = PBXNativeTarget; name = App; buildPhases = (S,); buildConfigurationList = TL; };
-        TL = { isa = XCConfigurationList; buildConfigurations = (TD,); };
-        TD = { isa = XCBuildConfiguration; name = Debug; buildSettings = { SETTINGS }; };
-        S = { isa = PBXShellScriptBuildPhase; name = Lint; PHASE };
-    };
-    rootObject = P;
-}
-`;
     const path = 'App.xcodeproj/project.pbxproj';
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['xcode']),
-        [path]: project
-            .replace('SETTINGS', 'SWIFT_VERSION = 5.10;')
-            .replace('PHASE', 'shellScript = "swiftlint lint";'),
+        [path]: XCODE_PROJECT_RESOURCES.replace('SETTINGS', 'SWIFT_VERSION = 5.10;').replace(
+            'PHASE',
+            'shellScript = "swiftlint lint";',
+        ),
     });
     const findings = await runSandboxCheck(sandbox.path, 'xcode/build-settings');
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['strict-concurrency', 'undeclared-script', 'lint-script']);
     await writeFile(
         join(sandbox.path, path),
-        project
-            .replace('SETTINGS', 'SWIFT_VERSION = 6.0;')
-            .replace('PHASE', 'shellScript = "./gen.sh"; outputPaths = (out.swift,);'),
+        XCODE_PROJECT_RESOURCES.replace('SETTINGS', 'SWIFT_VERSION = 6.0;').replace(
+            'PHASE',
+            'shellScript = "./gen.sh"; outputPaths = (out.swift,);',
+        ),
     );
     expect(await runSandboxCheck(sandbox.path, 'xcode/build-settings')).toStrictEqual([]);
 });

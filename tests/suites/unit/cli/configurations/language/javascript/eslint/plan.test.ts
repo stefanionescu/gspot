@@ -5,6 +5,7 @@ import { unlink, writeFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { BANNED_FS_IMPORT } from '#tests/config/configurations/language/javascript/blocks.ts';
 
 import {
     IGNORE_CASES,
@@ -23,7 +24,12 @@ test.each(IGNORE_CASES)('an ignore of an ESLint rule applies after your rule opt
         'gspot.toml':
             settings +
             (ignored
-                ? '\n[[ignore]]\ncheck = "javascript/eslint"\nrule = "no-console"\nreason = "This sandbox accepts the native console finding."\n'
+                ? `
+[[ignore]]
+check = "javascript/eslint"
+rule = "no-console"
+reason = "This sandbox accepts the native console finding."
+`
                 : ''),
         'package.json': '{"private":true,"type":"module"}\n',
         'source.js': 'console.log("example");\n',
@@ -43,7 +49,13 @@ test.each(IGNORE_CASES)(
             'gspot.toml':
                 ESLINT_OVERRIDES_SETTINGS +
                 (ignored
-                    ? '\n[[ignore]]\ncheck = "javascript/eslint"\nrule = "eqeqeq"\npaths = ["tests"]\nreason = "These authored tests intentionally exercise native equality."\n'
+                    ? `
+[[ignore]]
+check = "javascript/eslint"
+rule = "eqeqeq"
+paths = ["tests"]
+reason = "These authored tests intentionally exercise native equality."
+`
                     : ''),
             'package.json': '{"private":true,"type":"module"}\n',
             'source.js': source,
@@ -100,7 +112,7 @@ test('a JavaScript child applies its import restrictions under a Python root', a
         'app/source.js': SCOPE_IMPORT_FILES['app/source.js'],
         'gspot.toml': buildSandboxSettings(['python'], {
             scopes: [{ path: 'app', configurations: ['javascript'] }],
-            tables: '[scope.javascript]\nbanned_imports = [{ name = "node:fs", message = "Use the storage service." }]\n',
+            tables: BANNED_FS_IMPORT,
         }),
     });
     const eslint = await prepareEslint(sandbox.path);
@@ -114,7 +126,12 @@ test('an ignore of a package-json rule for one file keeps the finding in other f
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['typescript'], {
             level: 'all',
-            tables: '[[ignore]]\ncheck = "javascript/eslint"\nrule = "package-json/require-exports"\npaths = ["cli/package.json"]\nreason = "The command package exposes no module API."\n',
+            tables: `[[ignore]]
+check = "javascript/eslint"
+rule = "package-json/require-exports"
+paths = ["cli/package.json"]
+reason = "The command package exposes no module API."
+`,
         }),
         'package.json': JSON.stringify({ ...packageJson, private: true }),
         'cli/package.json': JSON.stringify(packageJson),
@@ -134,7 +151,10 @@ test('an ignore of a package-json rule for one file keeps the finding in other f
 test('a scope with rule options whose folder is missing still builds', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
-            tables: '[[scope]]\npath = "missing"\ntools.eslint.rules = { eqeqeq = ["always"] }\n',
+            tables: `[[scope]]
+path = "missing"
+tools.eslint.rules = { eqeqeq = ["always"] }
+`,
         }),
         'source.js': 'export const ready = true;\n',
     });

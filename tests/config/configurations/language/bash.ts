@@ -96,6 +96,16 @@ export const COMMAND_SAFETY_CASES = [
     { source: "(IFS=,; printf '%s' x)", rule: undefined },
     { source: 'join() { local IFS=,; printf \'%s\' "$*"; }', rule: undefined },
 ] as const;
+export const TIMEOUT_FUNCTION = `#!/usr/bin/env bash
+set -euo pipefail
+timeout() {
+    echo "$1"
+}
+work=$(mktemp -d)
+rm -rf "$work"
+timeout 30
+rm -rf "$work/other"
+`;
 
 // script layout
 export const ENVIRONMENT_READER_SCOPE_TABLES = `[[scope]]
@@ -167,6 +177,16 @@ main "$@"
         executable: false,
     },
 ] as const;
+export const MULTILINE_ASSIGNMENTS = `#!/usr/bin/env bash
+values=(
+  first
+  second
+)
+text=$(cat <<EOF
+message
+EOF
+)
+`;
 export const SCRIPT_LAYOUT_SAMPLE = {
     check: 'bash/script-layout',
     files: {

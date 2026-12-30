@@ -1,46 +1,24 @@
+import { LINUX_PIPELINE } from '#tests/config/setup/configurations.ts';
+
 // ci jobs
-export const LINUX_PIPELINE = {
-    version: '1.2.3',
-    node: 'node@22.0.0',
-    packageManager: { name: 'npm' as const, version: '11.10.1' },
-    operatingSystems: ['linux' as const],
-    projectInstall: [],
-    testChecks: [],
-};
-export const SETUP_CASES = [
-    ['github', 0],
-    ['github', 29],
-    ['gitlab', 0],
-    ['gitlab', 29],
-] as const;
 export const TESTS_PIPELINE = { ...LINUX_PIPELINE, testChecks: ['jest/tests', 'pytest/tests'] };
 
 // git hooks
-const BIN_FOLDER_START = { program: 'node', launcher: 'node_modules/.bin/gspot', prefix: [] } as const;
 export const HOOK_CASES = [
     ['pre-commit', []],
     ['pre-push', ['origin', 'https://example.com/repository.git']],
     ['commit-msg', ['message']],
 ] as const;
-export const START_COMMANDS = [
-    { manager: 'npm', packageManager: 'npm@11.10.1', ...BIN_FOLDER_START },
-    {
-        manager: 'yarn',
-        packageManager: 'yarn@4.13.0',
-        program: 'yarn',
-        launcher: 'bin/yarn',
-        prefix: ['exec', '--', 'gspot'],
-    },
-    {
-        manager: 'mise',
-        packageManager: undefined,
-        program: 'mise',
-        launcher: 'bin/mise',
-        prefix: ['exec', '--', 'gspot'],
-    },
-] as const;
 
 // rule files
+export const AUTHORED_AGENT_NOTES = `# Shop
+
+How agents work here.
+
+\`\`\`bash
+# not a heading
+\`\`\`
+`;
 export const CI_RULE_CASES = [
     {
         name: 'a GitHub workflow selects CI.md',
@@ -58,6 +36,46 @@ export const CI_RULE_CASES = [
         rules: [],
     },
 ] as const;
+export const GUIDE_AFTER_SECTION = `## Safety
+
+Keep this requirement.
+`;
+export const GUIDE_BEFORE_SECTION = `# Guide
+
+## Required
+
+\`\`\`md
+## Example
+<!-- level: all -->
+\`\`\`
+
+`;
+export const GUIDE_WITHOUT_MARKER = `# Guide
+
+## Convention
+
+Content.
+`;
+export const LEVEL_ALL_GUIDE = `# Guide
+
+## Convention
+<!-- level: all -->
+
+Content.
+`;
+export const LEVEL_ALL_SECTION = `## Convention
+<!-- level: all -->
+
+Content.
+
+### Detail
+<!-- level: all -->
+
+\`\`\`md
+## Not a boundary
+\`\`\`
+
+`;
 export const PLAYWRIGHT_RULE_CASES = [
     {
         name: 'a scope that depends on playwright without the test runner gets no PLAYWRIGHT.md',
@@ -90,6 +108,13 @@ export const RUNTIME_RULE_CASES = [
     { name: 'a Deno script', runtime: 'deno', rules: ['DENO.md'] },
     { name: 'a Node.js script', runtime: 'node', rules: [] },
 ] as const;
+export const SAFETY_RULE = `# Bash Safety
+
+Read this rule when a shell script deletes files, or parses JSON or
+YAML.
+
+## Calling
+`;
 export const TAILWIND_PARENT_RULE = {
     files: {
         'package.json': '{"devDependencies":{"tailwindcss":"4.1.0"}}',

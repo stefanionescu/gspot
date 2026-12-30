@@ -1,18 +1,18 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { GITHUB_WORKFLOW } from '#cli/config/generation/builders.ts';
-import { NPM_CHECK_IGNORES } from '#tests/config/setup/configurations.ts';
-
-// config parsers
-export const CONFIG_FORMATS = [
-    { paths: ['coveragerc', 'sample.cfg', 'sample.ini'], valid: '[project]\na=1', broken: '[project' },
-    { paths: ['sample.json', 'site.webmanifest'], valid: '{"key":0}', broken: '{"key":0,}' },
-    { paths: ['sample.jsonc', 'pyrightconfig.json'], valid: '{"key":0,}', broken: '{"key":}' },
-    { paths: ['sample.toml'], valid: 'a=1', broken: 'a=' },
-    { paths: ['sample.yml', 'sample.yaml'], valid: 'a: 1', broken: 'a: [1' },
-    { paths: ['sample.cjs', 'sample.js', 'sample.mjs', 'sample.ts'], valid: 'const a = 1;', broken: 'const a = ;' },
-] as const;
+import { EXAMPLE_PYPROJECT } from '#tests/config/setup/languages.ts';
+import { NPM_CHECK_IGNORES, STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
 
 // generated configs
+export const GENERATED_FILE_SETTINGS = `[hooks]
+enabled = true
+
+[ci]
+enabled = true
+
+[openapi]
+document = "openapi.yaml"
+`;
 export const PROJECT_FILES = {
     'package.json': '{"private":true,"type":"module","dependencies":{"next":"1.0.0","react":"1.0.0","zod":"1.0.0"}}',
     'source.js': 'export const value = 1;\n',
@@ -28,10 +28,7 @@ export const PROJECT_FILES = {
     'README.md': '# Example\n',
     'source.py': 'value = 1\n',
     'test_source.py': 'def test_value():\n    assert 1 == 1\n',
-    'pyproject.toml': `[project]
-name = "example"
-version = "1.0.0"
-`,
+    'pyproject.toml': EXAMPLE_PYPROJECT,
     'Source.swift': 'let value = 1\n',
     'query.sql': 'SELECT 1;\n',
     'script.sh': '#!/usr/bin/env bash\necho example\n',
@@ -72,6 +69,10 @@ export const IGNORE_LIST_SETTINGS = {
         { path: 'services/api', configurations: ['python'] },
     ],
 } as const;
+export const IGNORED_PYTHON_PROJECT = `[project]
+name = "api"
+version = "0.1.0"
+`;
 export const LANGUAGE_IGNORES = [
     {
         name: 'Swift without JavaScript',
@@ -88,6 +89,10 @@ export const LANGUAGE_IGNORES = [
         kept: ['.build/', 'Package.resolved'],
     },
 ] as const;
+export const NEGATED_IGNORE = `[[ignore]]
+paths = ["!src/keep.ts", "src/**"]
+reason = "Keep one authored file among generated sources."
+`;
 export const PATH_IGNORE_CASES = [
     {
         configuration: 'spelling',
@@ -252,11 +257,22 @@ export const SWITCH_CASES = [
 ] as const;
 
 // written files
-export const EDITED_STYLELINT_PACKAGE = `{
-  "name": "edited-project",
+export const EDITED_STYLELINT_PACKAGE = STYLELINT_PACKAGE_JSON.replace('native-project', 'edited-project');
+export const NATIVE_PACKAGE_JSON = `{
+  "name": "native-project",
   "private": true,
-  "type": "module",
-  "stylelint": {"rules":{"property-no-unknown":null}}
+  "type": "module"
 }
 `;
 export const PRESERVED_MISE_LOCKFILE = 'version = 1\n';
+export const STYLELINT_PROJECT_FILES = {
+    'package.json': STYLELINT_PACKAGE_JSON,
+    'source.css': 'a { opacity: 1; }\n',
+    'app/package.json': STYLELINT_PACKAGE_JSON,
+    'app/source.css': 'a { opacity: 1; }\n',
+    'app/child/package.json': STYLELINT_PACKAGE_JSON,
+    'app/child/source.css': 'a { opacity: 1; }\n',
+    'other/package.json': STYLELINT_PACKAGE_JSON,
+    'other/source.css': 'a { opacity: 1; }\n',
+    'plain/package.json': '{"private":true}\n',
+} as const;

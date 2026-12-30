@@ -1,3 +1,4 @@
+// accessors
 export const ACCESSOR_DECLARATIONS = `class A {
     init() {}
     var value: Int {
@@ -16,57 +17,20 @@ export const ACCESSOR_FINDINGS = [
     { line: 5, message: `setter of value has 1 statement. ${TWO_STATEMENT_ADVICE}` },
     { line: 7, message: `method has 1 statement. ${TWO_STATEMENT_ADVICE}` },
 ] as const;
+const SWIFT_ACCESSORS = `struct A {
+    var x: Int { 1 }
+    var y = 0 {
+        willSet { save(newValue) }
+        didSet { save(oldValue) }
+    }
+    subscript(i: Int) -> Int {
+        get { 1 }
+        set { save(newValue) }
+    }
+}`;
 const TOTAL_MESSAGE = `total has 1 statement. ${TWO_STATEMENT_ADVICE}`;
-export const BASH_MAIN_CASES = [
-    [
-        'a main of two statements beside a helper of two',
-        'greet() { echo hello; echo world; }\nmain() { greet; greet; }\n',
-    ],
-    ['a main of two statements as the only function', 'main() { echo hello; echo world; }\n'],
-] as const;
-export const CALLER_CASES = [
-    {
-        language: 'python',
-        definition: 'shared.py',
-        source: 'def total():\n    return 1\n',
-        callers: {
-            'first.py': `from shared import total
 
-VALUE = total()
-`,
-            'second.py': `from shared import total
-
-OTHER = total() + 1
-`,
-        },
-        message: TOTAL_MESSAGE,
-    },
-    {
-        language: 'swift',
-        definition: 'Shared.swift',
-        source: `func total() -> Int {
-    return 1
-}
-`,
-        callers: { 'First.swift': 'let value = total()\n', 'Second.swift': 'let other = total() + 1\n' },
-        message: TOTAL_MESSAGE,
-    },
-    {
-        language: 'bash',
-        definition: 'shared.sh',
-        source: `total() {
-  echo 1
-}
-`,
-        callers: {
-            'run.sh': `. ./shared.sh
-total
-trap total EXIT
-`,
-        },
-        message: TOTAL_MESSAGE,
-    },
-] as const;
+// python functions
 export const NESTED_PYTHON_FUNCTIONS = `class A:
     @decorator
     def method(self):
@@ -144,6 +108,58 @@ def _load(value):
 left = is_allowed(1)
 right = is_allowed(_load(2))
 `;
+
+// trivial functions
+export const BASH_MAIN_CASES = [
+    [
+        'a main of two statements beside a helper of two',
+        'greet() { echo hello; echo world; }\nmain() { greet; greet; }\n',
+    ],
+    ['a main of two statements as the only function', 'main() { echo hello; echo world; }\n'],
+] as const;
+export const CALLER_CASES = [
+    {
+        language: 'python',
+        definition: 'shared.py',
+        source: 'def total():\n    return 1\n',
+        callers: {
+            'first.py': `from shared import total
+
+VALUE = total()
+`,
+            'second.py': `from shared import total
+
+OTHER = total() + 1
+`,
+        },
+        message: TOTAL_MESSAGE,
+    },
+    {
+        language: 'swift',
+        definition: 'Shared.swift',
+        source: `func total() -> Int {
+    return 1
+}
+`,
+        callers: { 'First.swift': 'let value = total()\n', 'Second.swift': 'let other = total() + 1\n' },
+        message: TOTAL_MESSAGE,
+    },
+    {
+        language: 'bash',
+        definition: 'shared.sh',
+        source: `total() {
+  echo 1
+}
+`,
+        callers: {
+            'run.sh': `. ./shared.sh
+total
+trap total EXIT
+`,
+        },
+        message: TOTAL_MESSAGE,
+    },
+] as const;
 export const STATEMENT_COUNT_CASES = [
     [
         'python',
@@ -161,17 +177,6 @@ echo value; echo value
 }`,
     ],
 ] as const;
-const SWIFT_ACCESSORS = `struct A {
-    var x: Int { 1 }
-    var y = 0 {
-        willSet { save(newValue) }
-        didSet { save(oldValue) }
-    }
-    subscript(i: Int) -> Int {
-        get { 1 }
-        set { save(newValue) }
-    }
-}`;
 export const TRIVIAL_FILES = [
     {
         name: 'a Python file of imports and aliases',

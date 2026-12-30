@@ -59,6 +59,10 @@ export const ESLINT_SANDBOX = {
 } as const;
 
 // jest
+export const MATH_TEST_SOURCE = `const { total, triple } = require("./math.cjs");
+test("adds positive values", () => { expect(total([2, -1, 3])).toBe(5); });
+`;
+export const CORRECTED_MATH_TEST_SOURCE = `${MATH_TEST_SOURCE}test("triples an integer", () => { expect(triple(2)).toBe(6); });\n`;
 export const COVERAGE_THRESHOLD_MESSAGE = 'coverage threshold for lines (80%) not met: ';
 // A Watchman query can wait a minute for a temporary project that disappears after one run.
 export const JEST_CONFIG = 'module.exports = { watchman: false };\n';
@@ -79,10 +83,6 @@ export const JEST_PROJECT_FILES = {
     'authored.txt': 'preserved source\n',
     'coverage/authored.txt': 'preserved report\n',
 } as const;
-export const MATH_TEST_SOURCE = `const { total, triple } = require("./math.cjs");
-test("adds positive values", () => { expect(total([2, -1, 3])).toBe(5); });
-`;
-export const CORRECTED_MATH_TEST_SOURCE = `${MATH_TEST_SOURCE}test("triples an integer", () => { expect(triple(2)).toBe(6); });\n`;
 
 // tsc
 export const COMPILER_SOURCE = 'export const value = missing;\n';

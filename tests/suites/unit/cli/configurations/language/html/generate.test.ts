@@ -1,4 +1,3 @@
-import { parse } from 'jsonc-parser';
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { HtmlValidate, type ConfigData } from 'html-validate';
@@ -6,71 +5,69 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SITE_CONFIGURATION } from '#cli/config/settings/detected.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BUILT_PAGE_ERRORS } from '#tests/config/configurations/language/html.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
-test.each(['html/html-validate', 'site/html-validate'])(
-    'an ignore for %s turns valid-id off only in its own html-validate file',
-    async (check) => {
-        await using sandbox = await createGitSandbox({
-            'gspot.toml': buildSandboxSettings(['html', 'site'], {
-                level: 'all',
-                tables: `[[ignore]]\ncheck = "${check}"\nrule = "valid-id"\nreason = "The external validator checks identifier syntax."\n`,
-            }),
-            'index.html': '<!doctype html><title>Root</title>',
-        });
+import {
+    HTML_LAYOUT,
+    TRUSTED_SCRIPT,
+    INVALID_HTML_ID,
+    EXTERNAL_SCRIPT,
+    BUILT_PAGE_ERRORS,
+} from '#tests/config/configurations/language/html.ts';
 
-        const output = buildGeneratedFiles(await openSession(sandbox.path));
-        for (const [name, selected] of [
-            ['html', 'html/html-validate'],
-            ['site', 'site/html-validate'],
-        ] as const) {
-            const file = output.files.find(({ path }) => path.endsWith(`/${name}/html-validate.json`))!;
-            if (selected === check) expect(parse(file.content)).toHaveProperty('rules.valid-id', 'off');
-            else expect(parse(file.content)).not.toHaveProperty('rules.valid-id', 'off');
-        }
-    },
-);
-
-test('source HTML leaves layout to Prettier while built pages keep their existing validation', async () => {
+test.each([
+    { ignored: 'html/html-validate', active: 'site' },
+    { ignored: 'site/html-validate', active: 'html' },
+])('ignoring valid-id for $ignored keeps it active for $active', async ({ ignored, active }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['html', 'site']),
-        'index.html':
-            '<!doctype html><html lang="en"><head><title>Example</title></head><body><DIV CLASS=sample>Example</DIV></body></html>',
+        'gspot.toml': buildSandboxSettings(['html', 'site'], {
+            level: 'all',
+            tables: `[[ignore]]\ncheck = "${ignored}"\nrule = "valid-id"\nreason = "The external validator checks identifier syntax."\n`,
+        }),
+        'index.html': INVALID_HTML_ID,
     });
-    const outputs = buildGeneratedFiles(await openSession(sandbox.path)).files;
-    const source =
-        '<!doctype html><html lang="en"><head><title>Example</title></head><body><DIV CLASS=sample>Example</DIV></body></html>';
-    for (const configuration of ['html', 'site']) {
-        const file = outputs.find(({ path }) => path.endsWith(`/${configuration}/html-validate.json`))!;
-        const report = await new HtmlValidate(JSON.parse(file.content) as ConfigData).validateString(source);
+    using session = await openSession(sandbox.path);
+    const { files } = buildGeneratedFiles(session);
+    const reported: string[] = [];
+    for (const name of ['html', 'site']) {
+        const path = getManifestTarget(name, 'html-validate.json');
+        const config = files.find((file) => file.path === path)!;
+        const validator = new HtmlValidate(JSON.parse(config.content) as ConfigData);
+        const report = await validator.validateString(INVALID_HTML_ID);
         const rules = report.results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
-        if (configuration === 'html') expect(rules).toStrictEqual([]);
-        else for (const rule of ['attr-case', 'attr-quotes', 'element-case']) expect(rules).toContain(rule);
+        if (rules.includes('valid-id')) reported.push(name);
     }
+    expect(reported).toStrictEqual([active]);
 });
 
-test('source HTML needs integrity on a script or stylesheet from another origin, and not on its own files', async () => {
+test.each([
+    { configuration: 'html', rules: [] },
+    { configuration: 'site', rules: ['attr-case', 'attr-quotes', 'element-case'] },
+])('$configuration reports $rules for uppercase HTML with an unquoted attribute', async ({ configuration, rules }) => {
+    const content = await readGeneratedFile(
+        buildSandboxSettings(['html', 'site']),
+        getManifestTarget(configuration, 'html-validate.json'),
+        { 'index.html': HTML_LAYOUT },
+    );
+    const validator = new HtmlValidate(JSON.parse(content) as ConfigData);
+    const report = await validator.validateString(HTML_LAYOUT);
+    expect(report.results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId)).toSorted()).toStrictEqual([
+        ...rules,
+    ]);
+});
+
+test('a script from another origin needs integrity and a local script does not', async () => {
     const content = await readGeneratedFile(
         buildSandboxSettings(['html']),
         getManifestTarget('html', 'html-validate.json'),
-        { 'index.html': '<!doctype html><title>Root</title>' },
+        { 'index.html': EXTERNAL_SCRIPT },
     );
     const validator = new HtmlValidate(JSON.parse(content) as ConfigData);
-    const listRules = async (source: string): Promise<string[]> => {
-        const report = await validator.validateString(source);
-        return report.results.flatMap(({ messages }) => messages.map(({ ruleId }) => ruleId));
-    };
-    expect(
-        await listRules(
-            '<!doctype html><html lang="en"><head><title>Example</title><script src="https://cdn.example.com/library.js"></script><script src="/app.js"></script></head><body></body></html>',
-        ),
-    ).toStrictEqual(['require-sri']);
-    expect(
-        await listRules(
-            '<!doctype html><html lang="en"><head><title>Example</title><script src="https://cdn.example.com/library.js" integrity="sha384-example" crossorigin="anonymous"></script><script src="/app.js"></script></head><body></body></html>',
-        ),
-    ).toStrictEqual([]);
+    const missing = await validator.validateString(EXTERNAL_SCRIPT);
+    expect(missing.results.flatMap(({ messages }) => messages)).toMatchObject([{ ruleId: 'require-sri', line: 3 }]);
+    const trusted = await validator.validateString(TRUSTED_SCRIPT);
+    expect(trusted.valid).toBe(true);
+    expect(trusted.results).toStrictEqual([]);
 });
 
 test.each(['@astrojs/starlight', 'astro-expressive-code', 'expressive-code'])(

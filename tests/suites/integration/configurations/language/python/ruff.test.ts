@@ -24,11 +24,15 @@ import {
     RUFF_SANDBOX,
     PYTEST_SAMPLE,
     VERSION_SOURCE,
+    PYTHON_ASSERTION,
     RUFF_FORMAT_CASES,
     RUFF_SUPPRESSIONS,
     RUFF_VERSION_CASES,
+    TEST_FILE_ASSERTION,
     RUFF_FORMAT_SETTINGS,
+    HARDCODED_PYTHON_SECRET,
     RUFF_PARAMETER_LIMIT_CASE,
+    SUPPRESSED_SIDE_EFFECT_IMPORT,
 } from '#tests/config/integration/python.ts';
 
 const installedSandbox = createSharedSandbox(RUFF_SANDBOX);
@@ -48,7 +52,7 @@ test.each(['basic', 'all'] as const)('Ruff reports a hardcoded secret only at le
     const { root, run } = installedSandbox();
     const sourceFiles = {
         'gspot.toml': buildSandboxSettings(['python'], { level }),
-        'settings.py': '"""Application settings."""\n\nSECRET_KEY = "development"\n',
+        'settings.py': HARDCODED_PYTHON_SECRET,
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
@@ -93,7 +97,7 @@ test('Ruff selects the pytest lint rules only in the scope that selects pytest, 
     const corrected = await run(root, ['check', 'app/tests/test_example.py', ...commandArguments]);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'python/ruff', scope: 'app' }]);
     for (const path of ['app/__init__.py', 'app/tests/test_example.py'])
-        await writeFile(join(root, path), '"""An assertion example."""\n\nassert True\n');
+        await writeFile(join(root, path), PYTHON_ASSERTION);
     const rootAssertion = await run(root, ['check', 'app/__init__.py', ...commandArguments]);
     expect(rootAssertion.code, rootAssertion.stderr).toBe(1);
     const rootAssertionRows = listFindingRows(parseRunResult(rootAssertion).report);
@@ -253,31 +257,29 @@ test('suppression detection agrees with Ruff on every noqa comment form and plac
 
 test('--fix keeps a side-effect import, and a suppression at level basic', async () => {
     const { root, run } = installedSandbox();
-    const source = 'import readline\n\nVALUE = 1  # noqa: E501\n';
     const sourceFiles = {
         'gspot.toml': buildSandboxSettings(['python'], { level: 'basic' }),
-        'sample.py': source,
+        'sample.py': SUPPRESSED_SIDE_EFFECT_IMPORT,
     };
     await using _sourceChange = await writeSandboxChanges(installedSandbox(), {
         files: sourceFiles,
     });
     const fixed = await run(root, ['check', 'sample.py', '--only', 'python/ruff', '--fix', '--json']);
-    expect(await readFile(join(root, 'sample.py'), 'utf8')).toBe(source);
+    expect(await readFile(join(root, 'sample.py'), 'utf8')).toBe(SUPPRESSED_SIDE_EFFECT_IMPORT);
     const fixedChecks = parseRunResult(fixed).report.checks;
     expect(fixedChecks.flatMap(({ findings }) => findings.map(({ rule }) => rule))).toStrictEqual(['F401']);
 });
 
 test('Ruff accepts assert in custom test files and reports it on paths that test_files drops', async () => {
     const { root, run } = installedSandbox();
-    const text = '"""Check a value."""\n\nassert 1 + 1 == 2\n';
     const sourceFiles = {
         'gspot.toml': buildSandboxSettings(['python'], {
             level: 'all',
             tables: 'test_files = ["spec/**", "!spec/app/**"]\n',
         }),
-        'spec/check.py': text,
-        'spec/app/check.py': text,
-        'tests/test_default.py': text,
+        'spec/check.py': TEST_FILE_ASSERTION,
+        'spec/app/check.py': TEST_FILE_ASSERTION,
+        'tests/test_default.py': TEST_FILE_ASSERTION,
     };
     await using changes = await writeSandboxChanges(installedSandbox(), { files: sourceFiles });
     const check = 'python/ruff';

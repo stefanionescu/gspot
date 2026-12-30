@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
+import { MERGE_CONFLICT } from '#tests/config/setup/sandboxes.ts';
 import { parseBashScript } from '#cli/parsers/code/bash/script.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
@@ -65,7 +66,7 @@ test('a fixable finding prints the fix command of its check, and that command ch
 test('a fixable finding in a file with merge-conflict markers prints no fix command', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: FIXABLE_CHECK }),
-        'broken.txt': 'one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n',
+        'broken.txt': MERGE_CONFLICT,
     });
     const checked = parseRunResult(await runGspot(sandbox.path, ['check', '--only', 'project/fixable', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);

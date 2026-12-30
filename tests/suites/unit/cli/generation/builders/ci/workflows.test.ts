@@ -7,11 +7,12 @@ import type { Pipeline } from '#cli/types/generation.ts';
 import { TOOL_NODE } from '#cli/config/tools/installers.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { buildGithubWorkflow } from '#cli/generation/builders/ci/github.ts';
 import { buildGitlabWorkflow } from '#cli/generation/builders/ci/gitlab.ts';
 import type { GithubWorkflow, GitlabPipeline } from '#tests/types/setup.ts';
-import { LINUX_PIPELINE, TESTS_PIPELINE } from '#tests/config/generation/builders.ts';
+import { LINUX_PIPELINE, GITHUB_CI_SETTINGS } from '#tests/config/setup/configurations.ts';
 
 import {
     CI_PINS,
@@ -82,7 +83,10 @@ test('a selected testing configuration gets a tests job on GitHub and one job on
     await using gitlab = await createGitSandbox({
         ...files,
         'gspot.toml': buildSandboxSettings(['javascript', 'jest'], {
-            tables: '[ci]\nenabled = true\nprovider = "gitlab"\n',
+            tables: `[ci]
+enabled = true
+provider = "gitlab"
+`,
         }),
     });
     const pipeline = parse(
@@ -115,7 +119,7 @@ test('a scope with the swift configuration runs the CI jobs on Linux and macOS, 
 
 test('the GitHub workflow pins each action to a full commit and names its version in a comment', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: '[ci]\nenabled = true\nprovider = "github"\n' }),
+        'gspot.toml': buildSandboxSettings([], { tables: GITHUB_CI_SETTINGS }),
     });
     const content = buildGeneratedFiles(await openSession(sandbox.path)).files.find(
         ({ path }) => path === '.github/workflows/gspot.yml',

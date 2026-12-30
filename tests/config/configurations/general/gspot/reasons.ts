@@ -1,3 +1,68 @@
+export const SUPPRESSION_REASON_CASES = [
+    {
+        name: 'an ESLint reason directly above the suppression counts',
+        path: 'source.ts',
+        source: `// reason: The external interface requires this call.
+// eslint-disable-next-line no-console
+console.log(1);
+`,
+        findings: [],
+    },
+    {
+        name: 'a ShellCheck suppression without a reason is reported',
+        path: 'source.sh',
+        source: '# shellcheck disable=SC2086\necho $name\n',
+        findings: [
+            {
+                line: 1,
+                rule: 'shellcheck-no-reason',
+            },
+        ],
+    },
+    {
+        name: 'a reason above a blank line does not count',
+        path: 'source.ts',
+        source: `// reason: The external interface requires this call.
+
+// eslint-disable-next-line no-console
+console.log(1);
+`,
+        findings: [
+            {
+                line: 3,
+                rule: 'eslint-no-reason',
+            },
+        ],
+    },
+    {
+        name: 'a reason in a string does not count',
+        path: 'source.ts',
+        source: `const text = "// reason: The external interface requires this call.";
+// eslint-disable-next-line no-console
+console.log(1);
+`,
+        findings: [
+            {
+                line: 2,
+                rule: 'eslint-no-reason',
+            },
+        ],
+    },
+    {
+        name: 'a refused inline reason takes precedence over the preceding reason',
+        path: 'source.ts',
+        source: `// reason: The external interface requires this call.
+// eslint-disable-next-line no-console -- N/A
+console.log(1);
+`,
+        findings: [
+            {
+                line: 2,
+                rule: 'eslint-no-reason',
+            },
+        ],
+    },
+] as const;
 export const SUPPRESSION_REASONS = [
     {
         configuration: 'sql',
@@ -82,70 +147,5 @@ export const SUPPRESSION_REASONS = [
         bare: '<!-- svelte-ignore a11y_autofocus -->',
         explained: '<!-- svelte-ignore a11y_autofocus - reason: the dialog opens with the search field in focus -->',
         rule: 'svelte-check-no-reason',
-    },
-] as const;
-export const SUPPRESSION_REASON_CASES = [
-    {
-        name: 'an ESLint reason directly above the suppression counts',
-        path: 'source.ts',
-        source: `// reason: The external interface requires this call.
-// eslint-disable-next-line no-console
-console.log(1);
-`,
-        findings: [],
-    },
-    {
-        name: 'a ShellCheck suppression without a reason is reported',
-        path: 'source.sh',
-        source: '# shellcheck disable=SC2086\necho $name\n',
-        findings: [
-            {
-                line: 1,
-                rule: 'shellcheck-no-reason',
-            },
-        ],
-    },
-    {
-        name: 'a reason above a blank line does not count',
-        path: 'source.ts',
-        source: `// reason: The external interface requires this call.
-
-// eslint-disable-next-line no-console
-console.log(1);
-`,
-        findings: [
-            {
-                line: 3,
-                rule: 'eslint-no-reason',
-            },
-        ],
-    },
-    {
-        name: 'a reason in a string does not count',
-        path: 'source.ts',
-        source: `const text = "// reason: The external interface requires this call.";
-// eslint-disable-next-line no-console
-console.log(1);
-`,
-        findings: [
-            {
-                line: 2,
-                rule: 'eslint-no-reason',
-            },
-        ],
-    },
-    {
-        name: 'a refused inline reason takes precedence over the preceding reason',
-        path: 'source.ts',
-        source: `// reason: The external interface requires this call.
-// eslint-disable-next-line no-console -- N/A
-console.log(1);
-`,
-        findings: [
-            {
-                line: 2,
-                rule: 'eslint-no-reason',
-            },
-        ],
     },
 ] as const;

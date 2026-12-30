@@ -13,12 +13,12 @@ import {
     PYTEST_PYPROJECT,
     ARITHMETIC_TESTS,
     BRACKET_SCOPE_FILES,
-    COVERAGE_LIMIT_CASES,
+    PYTEST_COVERAGE_LIMIT_CASES,
 } from '#tests/config/integration/python.ts';
 
 const installedSandbox = createSharedSandbox({ install: false, ...PYTEST_SANDBOX, commands: [['uv', 'sync']] });
 
-test.each([...COVERAGE_LIMIT_CASES])(
+test.each([...PYTEST_COVERAGE_LIMIT_CASES])(
     "pytest/tests with a $limit limit uses the project's Python and needs pytest-cov only above 0",
     async ({ coverage, code, result }) => {
         const { root } = installedSandbox();
@@ -64,7 +64,13 @@ test('pytest/tests with pytest-cov and a limit of 100 reports an untested functi
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'tests/test_math.py': ARITHMETIC_TESTS.replace('    assert triple(2) == 6\n', ''),
-            'app/pricing.py': 'def net(price):\n    return price\n\n\ndef gross(price):\n    return price * 2\n',
+            'app/pricing.py': `def net(price):
+    return price
+
+
+def gross(price):
+    return price * 2
+`,
             'app/test_pricing.py': PRICING_TESTS,
             'gspot.toml': buildSandboxSettings(['python', 'pytest'], {
                 level: 'all',

@@ -17,8 +17,8 @@ import { listCheckedFiles, buildCheckedFileMatcher } from '#cli/engine/plan/file
 import {
     TSC_PUSH_OPTIONS,
     PROJECT_PATH_IGNORES,
-    OPENAPI_SCOPE_SETTINGS,
     COVERED_PUT_BACK_SAMPLE,
+    OPENAPI_GENERATOR_SETTINGS,
     TYPESCRIPT_SCOPES_SETTINGS,
 } from '#tests/config/engine/plan.ts';
 
@@ -141,7 +141,10 @@ test('a root vitest that runs the tests of a nested scope counts the files of th
 test('deleting a file starts a check that any edit starts, with the deleted path as its trigger', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docs']),
-        'README.md': '# Example\n\nRead `src/removed.ts`.\n',
+        'README.md': `# Example
+
+Read \`src/removed.ts\`.
+`,
         'src/removed.ts': 'export const value = 1;\n',
     });
     commitAll(sandbox.path);
@@ -221,7 +224,7 @@ test('oversized and invalid UTF-8 files stay out of the planned files of a tool'
 
 test('a check with no files table that runs in scope api leaves out the root README.md', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': OPENAPI_SCOPE_SETTINGS,
+        'gspot.toml': OPENAPI_GENERATOR_SETTINGS,
         'README.md': '# Root\n',
         'api/generate.ts': '',
     });

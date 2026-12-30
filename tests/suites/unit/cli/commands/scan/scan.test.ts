@@ -3,24 +3,25 @@ import { join } from 'node:path';
 import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
 import { parse } from '@decimalturn/toml-patch';
-import { mkdir, writeFile } from 'node:fs/promises';
 import { MISE_PROGRAM } from '#cli/config/system.ts';
+import type { TomlTable } from '#cli/types/settings.ts';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import type { ScanReport } from '#cli/types/commands.ts';
 import { scanOutputSchema } from '#tests/schemas/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { readConfigurations } from '#cli/manifests/read.ts';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import * as installers from '#cli/tools/installers/install.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
-import { SWIFT_UI_FILES } from '#tests/config/setup/languages.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { SCAN_SETTINGS_MESSAGE } from '#cli/config/commands/setup.ts';
 import { CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools/installers.ts';
+import { CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/setup/programs.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
+import { SWIFT_UI_FILES, EXAMPLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { GSPOT_SCAN, GSPOT_PATHS, GSPOT_INSTALL, MISE_LOCKFILE } from '#cli/config/manifests.ts';
 
 async function runScan(root: string): Promise<ScanReport> {
@@ -140,7 +141,7 @@ test('scan leaves the pin out of its copy, so the lockfile of the repository sta
 test('scan links the Python environment of the repository into its copy', async () => {
     await using sandbox = await createGitSandbox({
         '.gitignore': '.venv/\n',
-        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\n',
+        'pyproject.toml': EXAMPLE_PYPROJECT,
         'main.py': 'VALUE = 1\n',
     });
     commitAll(sandbox.path);
@@ -200,7 +201,12 @@ test.each([
     await using sandbox = await createGitSandbox({ 'one.sql': 'SELECT 1;\n' }, { commit: true });
     await writeFile(
         join(sandbox.path, 'team.toml'),
-        'configurations = ["sql"]\n[sql]\ndialect = "postgres"\n[limits]\nmax_file_lines = 90\n',
+        `configurations = ["sql"]
+[sql]
+dialect = "postgres"
+[limits]
+max_file_lines = 90
+`,
     );
     const before = await readTree(sandbox.path);
     const result = await runGspot(sandbox.path, ['scan', ...flags, '--json']);
@@ -213,11 +219,9 @@ test.each([
     const initialized = await runGspot(sandbox.path, ['init', ...flags, '--json']);
     expect(initialized.code, initialized.stdout + initialized.stderr).toBe(0);
     expect(JSON.parse(initialized.stdout)).toMatchObject({ plan: { level, configurations: scan.plan.configurations } });
-    const preview: unknown = parse(scan.settingsText);
+    const preview = parse(scan.settingsText) as TomlTable;
     expect(preview).not.toHaveProperty('sql.dialect');
-    if (maximum === undefined) {
-        expect(preview).not.toHaveProperty('limits.max_file_lines');
-    } else {
-        expect(preview).toHaveProperty('limits.max_file_lines', maximum);
-    }
+    const written: unknown = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8'));
+    expect(written).toStrictEqual(preview);
+    expect(preview['limits']).toStrictEqual(maximum === undefined ? undefined : { max_file_lines: maximum });
 });

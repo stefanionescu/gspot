@@ -196,7 +196,11 @@ test('a scope without javascript reads no eslint suppression', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
-            tables: '[[scope]]\npath = "py"\nconfigurations = ["python"]\nremoved_configurations = { javascript = "Python owns this folder." }\n',
+            tables: `[[scope]]
+path = "py"
+configurations = ["python"]
+removed_configurations = { javascript = "Python owns this folder." }
+`,
         }),
         'a.js': source,
         'py/a.js': source,

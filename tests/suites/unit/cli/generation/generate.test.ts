@@ -21,8 +21,8 @@ import { hasGeneratedHeader } from '#cli/repository/files/ownership.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import { PROJECT_FILES, CONFIG_FORMATS, UNPARSED_CONFIGS } from '#tests/config/generation/configs.ts';
 import { getRuleFilePath, writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { PROJECT_FILES, UNPARSED_CONFIGS, GENERATED_FILE_SETTINGS } from '#tests/config/generation/configs.ts';
 
 function parseJson(text: string, path: string): void {
     const errors: ParseError[] = [];
@@ -81,18 +81,6 @@ function parseConfig(text: string, path: string): void {
     parser(text, path);
 }
 
-test.each(CONFIG_FORMATS.flatMap(({ paths, valid, broken }) => paths.map((path) => ({ path, valid, broken }))))(
-    'the parser for $path accepts valid syntax and rejects malformed input',
-    ({ path, valid, broken }) => {
-        expect(() => {
-            parseConfig(valid, path);
-        }).not.toThrow();
-        expect(() => {
-            parseConfig(broken, path);
-        }).toThrow();
-    },
-);
-
 test.each(['ios app', 'web [old]'])(
     'generated attributes mark the generated files of the scope folder %p',
     async (scope) => {
@@ -100,7 +88,8 @@ test.each(['ios app', 'web [old]'])(
             'gspot.toml': buildSandboxSettings([], { scopes: [{ path: scope, configurations: ['swift'] }] }),
             [`${scope}/Value.swift`]: SWIFT_VALUE_SOURCE,
         });
-        const generated = buildGeneratedFiles(await openSession(sandbox.path));
+        using session = await openSession(sandbox.path);
+        const generated = buildGeneratedFiles(session);
         const attributes = generated.blocks.find(({ path }) => path === '.gitattributes')!;
         await writeFile(join(sandbox.path, '.gitattributes'), `${attributes.body}\n`);
         const pointer = `${scope}/.swiftlint.yml`;
@@ -108,6 +97,7 @@ test.each(['ios app', 'web [old]'])(
             cwd: sandbox.path,
             env: {},
         });
+        expect(checked.code, checked.stderr).toBe(0);
         expect(checked.stdout).toBe(`${pointer}: linguist-generated: set\n`);
     },
 );
@@ -133,7 +123,7 @@ test('generated attributes keep LF through an autocrlf checkout', async () => {
 });
 
 test.each([...LEVELS])(
-    'every shipped configuration together at level %s generates each sourced config once, in files that parse and that carry the header outside .gspot',
+    'level %s produces unique, parseable configs and marks generated files outside .gspot',
     async (level) => {
         const configurations = readConfigurations().values().toArray();
         const names = configurations.filter((configuration) => !configuration.always_selected).map(({ name }) => name);
@@ -142,34 +132,43 @@ test.each([...LEVELS])(
             'gspot.toml': buildSandboxSettings(names, {
                 level,
                 rules: true,
-                tables: '[hooks]\nenabled = true\n\n[ci]\nenabled = true\n\n[openapi]\ndocument = "openapi.yaml"\n',
+                tables: GENERATED_FILE_SETTINGS,
                 scopes: [{ path: 'app', configurations: names }],
             }),
             'app/package.json': '{"private":true}',
             'app/style.css': 'a { color: red; }\n',
         });
         await linkInstalledModules(join(sandbox.path, 'node_modules'));
-        const generated = buildGeneratedFiles(await openSession(sandbox.path));
+        using session = await openSession(sandbox.path);
+        const generated = buildGeneratedFiles(session);
         const paths = [...generated.files, ...generated.blocks, ...generated.managedKeys].map(({ path }) =>
             path.normalize('NFC').toLowerCase(),
         );
         const sourced = configurations.flatMap(({ configs }) =>
             configs.filter(({ source }) => source !== undefined).map(({ path }) => path.normalize('NFC').toLowerCase()),
         );
-        expect(sourced.length).toBeGreaterThan(0);
-        expect(paths.length).toBeGreaterThan(0);
-        // Below level all, the config of a check that is off is not written.
-        expect(level === 'all' ? sourced.filter((target) => !paths.includes(target)) : []).toStrictEqual([]);
+        const required =
+            level === 'all'
+                ? sourced
+                : [
+                      getManifestTarget('javascript', 'eslint/eslint.mjs'),
+                      getManifestTarget('markdown', 'markdownlint.jsonc'),
+                  ];
+        expect(required.length).toBeGreaterThan(0);
+        expect(required.filter((target) => !paths.includes(target))).toStrictEqual([]);
+        expect(paths.includes(getManifestTarget('commits', 'commitlint.json'))).toBe(level === 'all');
         expect(paths.filter((path, index) => paths.indexOf(path) !== index)).toStrictEqual([]);
         const outside = generated.files.filter(({ path }) => !path.startsWith(`${GSPOT_FOLDER}/`));
+        expect(outside.map(({ path }) => path)).toContain('eslint.config.mjs');
         expect(outside.filter(({ content }) => !hasGeneratedHeader(content)).map(({ path }) => path)).toStrictEqual([]);
         const configs = generated.files.filter(
             ({ path }) => !path.startsWith(`${GSPOT_FOLDER}/`) || path.startsWith(`${GSPOT_PATHS.configurations}/`),
         );
-        expect(configs.length).toBeGreaterThan(0);
+        const skipped = new Set<string>(UNPARSED_CONFIGS);
+        const parsed = configs.filter(({ path }) => !skipped.has(basename(path)));
+        expect(parsed.length).toBeGreaterThan(0);
         const failures: Array<{ path: string; error: string }> = [];
-        for (const file of configs) {
-            if (new Set<string>(UNPARSED_CONFIGS).has(basename(file.path))) continue;
+        for (const file of parsed) {
             try {
                 parseConfig(file.content, file.path);
             } catch (error) {

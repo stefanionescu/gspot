@@ -143,29 +143,13 @@ export const COMPOSITE_INDEX_CASES = [
         expected: ['foreign-key-index'],
     },
 ] as const;
-export const ORDER_KEYS = {
-    sql: 'CREATE TABLE orders.orders (id bigint PRIMARY KEY, currency_code text REFERENCES orders.currencies (code), customer_id bigint, CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES orders.customers (id));\n',
-    findings: [
-        {
-            line: 1,
-            fingerprint: 'orders.orders(currency_code)',
-            message:
-                'orders.orders(currency_code) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
-        },
-        {
-            line: 1,
-            fingerprint: 'orders.orders(customer_id)',
-            message:
-                'orders.orders(customer_id) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
-        },
-    ],
-} as const;
 export const RENAMED_ORDER_KEYS = {
     sql: 'ALTER TABLE orders.orders RENAME CONSTRAINT orders_customer_fk TO orders_buyer_fk;\nALTER TABLE orders.orders RENAME TO purchases;\n',
     fingerprints: ['orders.purchases(currency_code)', 'orders.purchases(customer_id)'],
 } as const;
 
 // migrations
+export const CHANGE_MIGRATION_PATH = 'migrations/1_change.sql';
 export const FROZEN_MIGRATION_PATHS = ['db/V20240101__init.sql', 'db/V20240202__users.sql'] as const;
 export const FROZEN_MIGRATION_CASES = [
     { through: '20240101', frozen: [FROZEN_MIGRATION_PATHS[0]] },
@@ -173,6 +157,10 @@ export const FROZEN_MIGRATION_CASES = [
     { through: 'none', frozen: [] },
     { through: 'all', frozen: FROZEN_MIGRATION_PATHS },
 ] as const;
+export const FROZEN_MIGRATIONS = `[postgres]
+frozen_through = "all"
+client_schemas = ["public"]
+`;
 export const MIGRATION_FOLDERS = {
     'supabase/migrations/1_first.sql': 'CREATE TABLE first_table(id int);',
     'db/migrations/2_second.sql': 'CREATE TABLE second_table(id int);',
@@ -181,6 +169,12 @@ export const MIGRATION_FOLDERS = {
     'custom/5_custom.sql': 'CREATE TABLE custom_table(id int);',
     'custom_extra/6_ignored.sql': 'invalid SQL;',
 } as const;
+export const QUOTED_DOWN_MARKER = `CREATE FUNCTION sample() RETURNS text LANGUAGE sql AS $$
+-- migrate:down
+SELECT 'value';
+$$;
+-- migrate:down
+DROP TABLE entries;`;
 
 // postgres generator
 export const CHILD_MIGRATIONS = {

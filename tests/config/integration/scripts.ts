@@ -5,23 +5,8 @@ import plugin from '#eslint-plugin-package' with { type: 'json' };
 export const CLI_REF = `refs/tags/v${cli.version}`;
 export const CLI_TAG = `v${cli.version}`;
 export const PLUGIN_REF = `refs/tags/eslint-plugin-v${plugin.version}`;
-export const TEST_COMMIT = '1'.repeat(40);
 export const PREVIOUS_COMMIT = '2'.repeat(40);
-export const PUBLISH_REQUEST = { name: 'publish', tag: CLI_TAG } as const;
-export const STAGE_REQUEST = { name: 'stage', tag: CLI_TAG } as const;
-export const RELEASE_REQUEST = {
-    name: 'release',
-    changelog: `# Changelog
-
-## ${cli.version}
-
-New checks.
-
-## 0.0.1
-
-Old changes.
-`,
-} as const;
+export const TEST_COMMIT = '1'.repeat(40);
 export const RELEASE_COMMANDS = {
     branch: 'git branch --show-current',
     status: 'git status --porcelain',
@@ -68,15 +53,34 @@ export const RELEASE_READS = {
     [RELEASE_COMMANDS.releases]: '[[]]',
     [RELEASE_COMMANDS.build]: '',
 };
-export const UNTAGGED = {
-    [RELEASE_COMMANDS.pluginRef]: '',
-    [RELEASE_COMMANDS.cliRef]: '',
-    [RELEASE_COMMANDS.pluginRemote]: '',
-    [RELEASE_COMMANDS.cliRemote]: '',
-};
+
+// release requests
+export const PUBLISH_REQUEST = { name: 'publish', tag: CLI_TAG } as const;
+export const RELEASE_REQUEST = {
+    name: 'release',
+    changelog: `# Changelog
+
+## ${cli.version}
+
+New checks.
+
+## 0.0.1
+
+Old changes.
+`,
+} as const;
+export const STAGE_REQUEST = { name: 'stage', tag: CLI_TAG } as const;
+
+// release state
 export const PUBLISHED_PLUGIN = {
     [RELEASE_COMMANDS.plugin]: JSON.stringify([plugin.version]),
     [RELEASE_COMMANDS.pluginTarget]: PREVIOUS_COMMIT,
     [RELEASE_COMMANDS.pluginRemote]: `${TEST_COMMIT}\t${PLUGIN_REF}\n${PREVIOUS_COMMIT}\t${PLUGIN_REF}^{}`,
     [RELEASE_COMMANDS.pluginDiff]: '',
+};
+export const UNTAGGED = {
+    [RELEASE_COMMANDS.pluginRef]: '',
+    [RELEASE_COMMANDS.cliRef]: '',
+    [RELEASE_COMMANDS.pluginRemote]: '',
+    [RELEASE_COMMANDS.cliRemote]: '',
 };

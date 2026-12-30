@@ -2,19 +2,21 @@ import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { ROOT_PARAMETERS } from '#tests/config/configurations/language/javascript/plugins.ts';
+
+import {
+    TYPED_JSDOC,
+    UNTYPED_JSDOC,
+    ROOT_PARAMETERS,
+    JSDOC_PARAMETERS,
+} from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a JavaScript doc comment needs its types, and a TypeScript one may not repeat them', async () => {
-    const typed =
-        '/**\n * Measure the input.\n * @param {string} value The input text.\n * @returns {number} The input length.\n */\n';
-    const untyped =
-        '/**\n * Measure the input.\n * @param value The input text.\n * @returns {number} The input length.\n */\n';
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}\n',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true},"include":["client.ts"]}\n',
-        'client.ts': `${typed}export function measure(value: string): number { return value.length; }\n`,
-        'client.js': `${untyped}export function measure(value) { return value.length; }\n`,
+        'client.ts': `${TYPED_JSDOC}export function measure(value: string): number { return value.length; }\n`,
+        'client.js': `${UNTYPED_JSDOC}export function measure(value) { return value.length; }\n`,
     });
     const eslint = await prepareEslint(sandbox.path);
     const rules = ['jsdoc/no-types', 'jsdoc/require-param-type'];
@@ -30,16 +32,7 @@ test('a doc comment leaves out the parameters that say enough, and a @param line
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}\n',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true},"include":["*.ts"]}\n',
-        'measure.ts': [
-            '/**\nCount the characters of the input text.\n*/',
-            'export function measure(value: string): number {\n    return value.length;\n}\n',
-            '/**\nCount the words of the input text.\n\n@param text the input, split at each space.\n*/',
-            "export function count(value: string): number {\n    return value.split(' ').length;\n}\n",
-            '/**\nWait for the host.\n\n@param timeout the limit, in seconds.\n*/',
-            'export function wait(host: string, timeout: number): string {\n    return `${host}:${timeout}`;\n}\n',
-            '/**\nFetch a page.\n\n@param options what to fetch.\n@param options.timeout the limit, in seconds.\n*/',
-            'export function fetchPage({ url, timeout }: { url: string; timeout: number }): string {\n    return `${url}:${timeout}`;\n}\n',
-        ].join('\n'),
+        'measure.ts': JSDOC_PARAMETERS,
     });
     const eslint = await prepareEslint(sandbox.path);
     const rules = ['jsdoc/require-param', 'jsdoc/require-param-description', 'jsdoc/check-param-names'];

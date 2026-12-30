@@ -10,6 +10,7 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { FIX_CANCELED_MESSAGE } from '#cli/config/engine.ts';
 import { unlink, readFile, writeFile } from 'node:fs/promises';
+import { MERGE_CONFLICT } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { CheckSession, PlannedCheck } from '#cli/types/engine.ts';
 import { FIXER_CHECK, FIXER_RESULTS } from '#tests/config/engine/run.ts';
@@ -235,14 +236,13 @@ test('a fixer that breaks a file with an unstaged edit puts the file back and ex
 });
 
 test('a file with merge-conflict markers stays out of every fixer and is listed as conflicted', async () => {
-    const conflict = 'one\n<<<<<<< HEAD\ntwo\n=======\nthree\n>>>>>>> branch\n';
     await using sandbox = await createGitSandbox({
         'gspot.toml': stringify({ configurations: [], command_check: [{ ...FIXER, paths: ['*.txt'] }] }),
-        'conflict.txt': conflict,
+        'conflict.txt': MERGE_CONFLICT,
     });
     const { session, planned } = await planFixer(sandbox.path, ['--write', 'conflict.txt=lost\n']);
     const fixed = await runFixers(session, [planned], new Map());
-    expect(await readFile(join(sandbox.path, 'conflict.txt'), 'utf8')).toBe(conflict);
+    expect(await readFile(join(sandbox.path, 'conflict.txt'), 'utf8')).toBe(MERGE_CONFLICT);
     expect(fixed.conflicted).toStrictEqual(['conflict.txt']);
 });
 

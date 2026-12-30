@@ -6,13 +6,14 @@ import { chmod, realpath, writeFile } from 'node:fs/promises';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
 import { environment } from '#tests/setup/system/environment.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
+import { HOOK_CASES } from '#tests/config/generation/builders.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { buildHookFiles } from '#cli/generation/builders/hooks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { selectStartRunner } from '#cli/repository/projects/runner.ts';
+import { START_COMMANDS } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { HOOK_CASES, START_COMMANDS } from '#tests/config/generation/builders.ts';
 
 test('gspot writes check hooks without unused Git LFS hooks', async () => {
     await using sandbox = await createGitSandbox({

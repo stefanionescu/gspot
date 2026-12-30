@@ -90,6 +90,19 @@ export const REGISTRY_SCOPE_RESULTS = [
         files: ['sibling/package-lock.json', 'sibling/package-lock.json', 'sibling/package-lock.json'],
     },
 ];
+export const STALE_PNPM_LOCKFILE = `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      zod:
+        specifier: ^4.0.0
+        version: 4.0.5
+`;
+export const UNTRUSTED_PNPM_TARBALL = `lockfileVersion: '9.0'
+packages:
+  a@1.0.0:
+    resolution: {tarball: http://untrusted.invalid/a.tgz}
+`;
 
 // package manager pin
 export const BUN_PIN_SETTINGS = '[tools]\nbun = "0.0.0-test.2"\n';

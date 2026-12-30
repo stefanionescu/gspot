@@ -2,7 +2,13 @@ import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, readEslintRules, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { COMMENTED_MODULE_CASE } from '#tests/config/configurations/language/javascript/blocks.ts';
+import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
+
+import {
+    COMMENTED_MODULE_CASE,
+    PARAMETER_LIMIT_CASES,
+    PARAMETER_LIMIT_FILES,
+} from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test('a JavaScript file takes the JavaScript limits, and a TypeScript file the TypeScript ones', async () => {
     await using sandbox = await testdir();
@@ -12,7 +18,7 @@ test('a JavaScript file takes the JavaScript limits, and a TypeScript file the T
             tables: '[limits.javascript]\nmax_cyclomatic_complexity = 2\n',
             level: 'all',
         }),
-        'package.json': '{"private":true,"type":"module"}',
+        'package.json': MODULE_PACKAGE,
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
         'example.js': `export function choose${body}\n`,
         'example.ts': `export function choose${body.replace('(value)', '(value: number)')}\n`,
@@ -33,7 +39,7 @@ test('a switch counts once against the cyclomatic limit, however many cases it h
             tables: '[limits.javascript]\nmax_cyclomatic_complexity = 3\n',
             level: 'all',
         }),
-        'package.json': '{"private":true,"type":"module"}',
+        'package.json': MODULE_PACKAGE,
         'example.js': [
             `export function name(color) { switch (color) { ${cases} default: return -1; } }`,
             'export function choose(value) { if (value > 2) return 2; if (value > 1) return 1; if (value > 0) return 0; return -1; }',
@@ -45,50 +51,22 @@ test('a switch counts once against the cyclomatic limit, however many cases it h
     ]);
 });
 
-test('a scope that lowers only its TypeScript limit keeps the JavaScript limit in its JavaScript files', async () => {
-    await using sandbox = await testdir();
-    const source = 'export function add(first, second, third) { return first + second + third; }\n';
-    const typedSource = source.replace('(first, second, third)', '(first: number, second: number, third: number)');
-    await createFileTree(sandbox.path, {
-        'gspot.toml': buildSandboxSettings(['javascript', 'typescript'], {
-            tables: '[[scope]]\npath = "child"\n[scope.limits.typescript]\nmax_function_parameters = 2\n',
-            level: 'all',
-        }),
-        'package.json': '{"private":true,"type":"module"}',
-        'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["**/*.ts"]}',
-        'child/example.js': source,
-        'child/example.ts': typedSource,
-    });
-    const eslint = await prepareEslint(sandbox.path);
-    const files = ['child/example.js', 'child/example.ts'];
-    expect(await listLintFindings(eslint, sandbox.path, files, ['max-params'])).toStrictEqual([
-        { file: 'child/example.ts', rule: 'max-params', line: 1 },
-    ]);
-});
-
-test('a scope that lowers a limit gets it in its own files, and the root keeps its own limit', async () => {
-    await using sandbox = await testdir();
-    const source = 'export function add(first, second, third) { return first + second + third; }\n';
-    const typedSource = source.replace('(first, second, third)', '(first: number, second: number, third: number)');
-    await createFileTree(sandbox.path, {
-        'gspot.toml': buildSandboxSettings(['javascript', 'typescript'], {
-            tables: '[[scope]]\npath = "child"\nlimits.max_function_parameters = 2\n',
-            level: 'all',
-        }),
-        'package.json': '{"private":true,"type":"module"}',
-        'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["**/*.ts"]}',
-        'example.js': source,
-        'example.ts': typedSource,
-        'child/example.js': source,
-        'child/example.ts': typedSource,
-    });
-    const eslint = await prepareEslint(sandbox.path);
-    const files = ['example.js', 'example.ts', 'child/example.js', 'child/example.ts'];
-    expect(await listLintFindings(eslint, sandbox.path, files, ['max-params'])).toStrictEqual([
-        { file: 'child/example.js', rule: 'max-params', line: 1 },
-        { file: 'child/example.ts', rule: 'max-params', line: 1 },
-    ]);
-});
+test.each([...PARAMETER_LIMIT_CASES])(
+    'the parameter limit for $languages applies only in the child scope',
+    async ({ settings, reported }) => {
+        await using sandbox = await testdir({
+            'gspot.toml': buildSandboxSettings(['javascript', 'typescript'], { tables: settings, level: 'all' }),
+            'package.json': MODULE_PACKAGE,
+            'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["**/*.ts"]}',
+            ...PARAMETER_LIMIT_FILES,
+        });
+        const eslint = await prepareEslint(sandbox.path);
+        const files = Object.keys(PARAMETER_LIMIT_FILES);
+        expect(await listLintFindings(eslint, sandbox.path, files, ['max-params'])).toStrictEqual(
+            reported.map((file) => ({ file, rule: 'max-params', line: 1 })),
+        );
+    },
+);
 
 test('max-lines counts no blank line and no comment-only line of a JavaScript or TypeScript file', async () => {
     await using sandbox = await testdir({
@@ -96,7 +74,7 @@ test('max-lines counts no blank line and no comment-only line of a JavaScript or
             tables: COMMENTED_MODULE_CASE.settings,
             level: 'all',
         }),
-        'package.json': '{"private":true,"type":"module"}',
+        'package.json': MODULE_PACKAGE,
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
         ...COMMENTED_MODULE_CASE.files,
     });
@@ -110,7 +88,7 @@ test('max-lines counts no blank line and no comment-only line of a JavaScript or
 test('max-lines stays off in a component and in the scripts that Astro splits out of one', async () => {
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['typescript', 'vue', 'astro'], { level: 'all' }),
-        'package.json': '{"private":true,"type":"module"}',
+        'package.json': MODULE_PACKAGE,
         'App.vue': '<template><p>Hello</p></template>\n',
         'Page.astro': '<p>Hello</p>\n',
         'main.ts': 'export const value = 1;\n',
@@ -128,7 +106,7 @@ test('max-lines stays off in a component and in the scripts that Astro splits ou
 test('max-lines stays on in a folder named like an Astro file when the repository lints no Astro file', async () => {
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['typescript', 'vue'], { level: 'all' }),
-        'package.json': '{"private":true,"type":"module"}',
+        'package.json': MODULE_PACKAGE,
         'App.vue': '<template><p>Hello</p></template>\n',
         'pages.astro/main.ts': 'export const value = 1;\n',
     });

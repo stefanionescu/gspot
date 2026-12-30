@@ -30,7 +30,10 @@ test.each([...XCTEST_LINK_FILE_CASES])(
                     ...(scope === '' ? [] : [{ path: scope, configurations: ['swift'] }]),
                     { path: child, configurations: ['swift'] },
                 ],
-                tables: '[[scope]]\npath = "omitted"\nremoved_configurations = { swift = "This scope does not use Swift or its generated pointer files." }\n',
+                tables: `[[scope]]
+path = "omitted"
+removed_configurations = { swift = "This scope does not use Swift or its generated pointer files." }
+`,
             }),
             [`${folder}/Value.swift`]: XCTEST_SOURCE,
             [`${folder}/Deep/Value.swift`]: XCTEST_SOURCE,

@@ -6,7 +6,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { PLUGIN_SOURCE_REFUSAL } from '#cli/config/settings/tables.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { parseSettings, safeParseSettings, parseAcceptedSettings } from '#cli/settings/parse.ts';
-import { UNKNOWN_TABLE_FIELDS, CONFIGURATION_CONFLICTS } from '#tests/config/settings/parse/text.ts';
+import { RAISED_FILE_LIMIT, UNKNOWN_TABLE_FIELDS, CONFIGURATION_CONFLICTS } from '#tests/config/settings/parse/text.ts';
 
 function captureSettingsError(text: string, root: string): string {
     try {
@@ -19,7 +19,7 @@ function captureSettingsError(text: string, root: string): string {
 
 test.each([
     { name: 'a value that is not valid', text: 'level = "x"\n', named: ['level'] },
-    { name: 'a weaker value', text: 'configurations = ["bash"]\n[limits]\nmax_file_lines = 1000\n', named: ['limits'] },
+    { name: 'a weaker value', text: RAISED_FILE_LIMIT, named: ['limits'] },
     { name: 'an unknown key', text: 'nope = 1\n', named: ['nope'] },
     { name: 'an unknown tools table', text: '[tools.nope]\nrules = []\n', named: ['tools.nope'] },
     { name: 'two bad keys', text: 'level = "x"\nnope = 1\n', named: ['level', 'nope'] },
@@ -34,7 +34,13 @@ test.each([
 test('a generator command must declare at least one output', () => {
     using sandbox = createTemporaryFolder();
     const text = buildSandboxSettings([], {
-        tables: '[[command_check]]\nid = "project/generated"\ncommand = ["bun", "generate.ts"]\noutputs = []\npaths = ["**/*.ts"]\nstage = "commit"\n',
+        tables: `[[command_check]]
+id = "project/generated"
+command = ["bun", "generate.ts"]
+outputs = []
+paths = ["**/*.ts"]
+stage = "commit"
+`,
     });
     expect(safeParseSettings(text, sandbox.path)).toStrictEqual({
         syntax: expect.anything() as TomlSyntax,
@@ -120,7 +126,11 @@ test.each(CONFIGURATION_CONFLICTS)(
 
 test('an empty ignore path list is refused while an omitted list means every path', () => {
     using sandbox = createTemporaryFolder();
-    const text = '[[ignore]]\ncheck = "bash/shellcheck"\npaths = []\nreason = "External tooling checks Bash."\n';
+    const text = `[[ignore]]
+check = "bash/shellcheck"
+paths = []
+reason = "External tooling checks Bash."
+`;
     expect(safeParseSettings(text, sandbox.path)).toStrictEqual({
         syntax: expect.anything() as TomlSyntax,
         errors: [
@@ -168,13 +178,17 @@ test('removed_configurations refuses a configuration that a selected one require
 test('settings for a configuration that a selected one requires are accepted while it is being added', () => {
     using sandbox = createTemporaryFolder();
     const result = safeParseSettings('[javascript]\nentry_files = ["src/a.ts"]\n', sandbox.path, ['typescript']);
-    expect(result).not.toHaveProperty('errors');
+    expect(result).toMatchObject({ javascript: { entry_files: ['src/a.ts'] } });
 });
 
 test('a plugin record with a package and no version is refused at the record', () => {
     using sandbox = createTemporaryFolder();
     const text = buildSandboxSettings(['javascript'], {
-        tables: '[[tools.eslint.plugins]]\nname = "acme"\npackage = "eslint-plugin-acme"\nrules = {}\n',
+        tables: `[[tools.eslint.plugins]]
+name = "acme"
+package = "eslint-plugin-acme"
+rules = {}
+`,
     });
     expect(safeParseSettings(text, sandbox.path)).toStrictEqual({
         syntax: expect.anything() as TomlSyntax,

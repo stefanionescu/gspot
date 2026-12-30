@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CHANGE_MIGRATION_PATH } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 import {
     DECLARATION_PASSES,
@@ -13,17 +14,17 @@ import {
 const SETTINGS = buildSandboxSettings(['postgres'], { level: 'all' });
 
 test.each([...DECLARATION_REPORTS])('function-declarations reports $name', async ({ sql, rules }) => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, 'migrations/1_change.sql': sql });
+    await using sandbox = await createGitSandbox({ 'gspot.toml': SETTINGS, [CHANGE_MIGRATION_PATH]: sql });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-declarations');
     expect(findings.map(({ file, line, rule }) => ({ file, line, rule }))).toStrictEqual(
-        rules.map((rule) => ({ file: 'migrations/1_change.sql', line: 1, rule })),
+        rules.map((rule) => ({ file: CHANGE_MIGRATION_PATH, line: 1, rule })),
     );
 });
 
 test('function-declarations names the schemas of a search_path that holds more than pg_catalog and pg_temp', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': SETTINGS,
-        'migrations/1_change.sql': SCHEMA_PATH_REPORT.sql,
+        [CHANGE_MIGRATION_PATH]: SCHEMA_PATH_REPORT.sql,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-declarations');
     expect(findings.map(({ rule, fingerprint, message }) => ({ rule, fingerprint, message }))).toStrictEqual([
@@ -34,7 +35,7 @@ test('function-declarations names the schemas of a search_path that holds more t
 test('function-declarations starts each message with the key of the function, which it gives as the fingerprint', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': SETTINGS,
-        'migrations/1_change.sql': DECLARATION_REPORTS[0].sql,
+        [CHANGE_MIGRATION_PATH]: DECLARATION_REPORTS[0].sql,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/function-declarations');
     expect(findings.map(({ rule, fingerprint, message }) => ({ rule, fingerprint, message }))).toStrictEqual([

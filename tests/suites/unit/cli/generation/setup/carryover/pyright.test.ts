@@ -5,7 +5,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 test.each([
     {
         file: 'pyproject.toml',
-        text: '[project]\nname = "app"\nversion = "1.0.0"\n[tool.pyright]\ninclude = ["src/app"]\nexclude = ["src/app/legacy"]\n',
+        text: `[project]
+name = "app"
+version = "1.0.0"
+[tool.pyright]
+include = ["src/app"]
+exclude = ["src/app/legacy"]
+`,
     },
     { file: 'pyrightconfig.json', text: '{"include": ["src/app"], "exclude": ["src/app/legacy"]}\n' },
 ])('init carries the include and exclude of $file as paths that basedpyright leaves out', async ({ file, text }) => {

@@ -69,7 +69,7 @@ test.skipIf(process.platform === 'win32')(
             }),
             'a.txt': '',
         });
-        const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+        using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
         limitProcess.concurrency = 12;
         const planned = planChecks(session, { stage: 'all', only: ['sandbox/processes'] })[0]!;
         // Each argument takes its bytes and one separator. With one character after --processes, these twelve files

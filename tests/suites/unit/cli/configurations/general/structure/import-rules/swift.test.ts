@@ -3,35 +3,28 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GROUPED_PBXPROJ } from '#tests/config/setup/configurations.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SWIFT_LAYER_RULES } from '#tests/config/configurations/general/structure/code.ts';
 import { NAMED_TARGET_SOURCE, NATIVE_TARGET_SOURCE } from '#tests/config/setup/languages.ts';
+
+import {
+    IOS_IMPORT_RULES,
+    SWIFT_LAYER_RULES,
+    SWIFT_TARGET_RULES,
+    TOOLS_IMPORT_RULES,
+    SWIFT_PACKAGE_TARGETS,
+} from '#tests/config/configurations/general/structure/code.ts';
 
 test('Swift imports follow the import rules through the SwiftPM targets, and a file outside every rule is reported', async () => {
     await using sandbox = await createGitSandbox({
-        'Package.swift': `// swift-tools-version:5.9
-import PackageDescription
-let package = Package(
-    name: "App",
-    targets: [
-        .target(name: "Core"),
-        .target(name: "Feature", dependencies: ["Core"], path: "Sources/FeatureKit"),
-        .testTarget(name: "CoreTests", dependencies: ["Core"]),
-    ]
-)
+        'Package.swift': SWIFT_PACKAGE_TARGETS,
+        'Sources/Core/Model.swift': `import Foundation
+import Feature
+public struct Model {}
 `,
-        'Sources/Core/Model.swift': 'import Foundation\nimport Feature\npublic struct Model {}\n',
         'Sources/FeatureKit/View.swift': 'import Core\npublic struct View {}\n',
         'Sources/Loose/Helper.swift': 'public struct Helper {}\n',
         'Tests/CoreTests/ModelTests.swift': 'import Core\n',
         'gspot.toml': buildSandboxSettings(['swift'], {
-            tables: `[[import_rule]]
-name = "core"
-paths = ["Sources/Core/**"]
-
-[[import_rule]]
-name = "feature"
-paths = ["Sources/FeatureKit/**"]
-`,
+            tables: SWIFT_TARGET_RULES,
         }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules');
@@ -58,7 +51,7 @@ test('an Xcode native target is a Swift module named after the target', async ()
         'Root.swift': 'public struct Root {}\n',
         'Tools/Script.swift': 'import App_Kit\n',
         'gspot.toml': buildSandboxSettings(['swift'], {
-            tables: '[[import_rule]]\nname = "tools"\npaths = ["Tools/**"]\n\n[[import_rule]]\nname = "app"\npaths = ["First Group/**", "Root.swift"]\n',
+            tables: TOOLS_IMPORT_RULES,
         }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules');
@@ -206,7 +199,7 @@ test("a Swift rule's types come from its paths, so a type outside the scope of t
         'ios/Core/Model.swift': 'public struct Model { let thing: Thing }\n',
         'gspot.toml': buildSandboxSettings([], {
             scopes: [{ path: 'ios', configurations: ['swift'] }],
-            tables: '[[import_rule]]\nname = "core"\npaths = ["ios/Core/**"]\n\n[[import_rule]]\nname = "shared"\npaths = ["Shared/**"]\ncan_import = []\n',
+            tables: IOS_IMPORT_RULES,
         }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules', { scope: 'ios' });

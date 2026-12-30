@@ -105,7 +105,10 @@ function listMissingChecksums({ name, builds, installers: { mise } }: Tool): str
 }
 
 test('a manifest without [detect] takes the matchers of [files]', () => {
-    const tables = '[files]\nfilenames = ["native.project"]\npaths = ["source/**"]\n';
+    const tables = `[files]
+filenames = ["native.project"]
+paths = ["source/**"]
+`;
     const inherited = buildConfiguration('native', { tables });
     expect(inherited.detect.filenames).toStrictEqual(['native.project']);
     expect(inherited.detect.paths).toStrictEqual(['source/**']);

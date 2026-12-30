@@ -38,8 +38,10 @@ test(`a tool's crash pattern marks a crash for a check without its own pattern`,
 });
 
 test('a tool that runs out of memory gets a cause instead of the garbage collector dump', () => {
-    const dump =
-        '<--- Last few GCs --->\n[4242:0x1] 9000 ms: Mark-Compact 4047.9 (4130.5) -> 4033.4 (4131.2) MB\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n';
+    const dump = `<--- Last few GCs --->
+[4242:0x1] 9000 ms: Mark-Compact 4047.9 (4130.5) -> 4033.4 (4131.2) MB
+FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+`;
     expect(formatToolOutput({ stdout: '', stderr: dump })).toBe(OUT_OF_MEMORY_MESSAGE);
 });
 

@@ -13,14 +13,13 @@ import * as installers from '#cli/tools/installers/install.ts';
 import type { CommandFailureJson } from '#cli/types/system.ts';
 import { EMPTY_TOOL_INSTALL } from '#tests/config/setup/sandboxes.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
-import { GENERATED_WRITE_MESSAGE } from '#tests/config/commands/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { AUTHORED_TYPOS_CONFIG, GENERATED_WRITE_MESSAGE } from '#tests/config/commands/setup.ts';
 
 test('init keeps the old config file when the generated one cannot be written', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using sandbox = await createGitSandbox({});
-    const authored = '[default.extend-words]\nAuthored = "Authored"\n';
-    await createFileTree(sandbox.path, { 'typos.toml': authored });
+    await createFileTree(sandbox.path, { 'typos.toml': AUTHORED_TYPOS_CONFIG });
     commitAll(sandbox.path);
     const rename = fs.renameSync;
     using _publication = spyOn(fs, 'renameSync').mockImplementation((source, target) => {
@@ -36,7 +35,7 @@ test('init keeps the old config file when the generated one cannot be written', 
     expect(message).toContain(getManifestTarget('spelling', 'typos.toml'));
     expect(message).toContain(GENERATED_WRITE_MESSAGE);
     expect(message).toContain('gspot install');
-    expect(await readFile(join(sandbox.path, 'typos.toml'), 'utf8')).toBe(authored);
+    expect(await readFile(join(sandbox.path, 'typos.toml'), 'utf8')).toBe(AUTHORED_TYPOS_CONFIG);
 });
 
 test.each([
@@ -73,7 +72,7 @@ test('init writes the generated files, then installs the tools of the plan', asy
 
 test('init keeps a replaced config that changes after the plan reads it', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
-    await using sandbox = await createGitSandbox({ 'typos.toml': '[default.extend-words]\nAuthored = "Authored"\n' });
+    await using sandbox = await createGitSandbox({ 'typos.toml': AUTHORED_TYPOS_CONFIG });
     commitAll(sandbox.path);
     const edited = '[default.extend-words]\nChanged = "Changed"\n';
     const rename = fs.renameSync;

@@ -52,6 +52,12 @@ async function captureProcess(
     return { ...result, stdout: Buffer.concat(chunks) };
 }
 
+async function waitForChildExits(marker: string): Promise<void> {
+    const pids = await readFile(marker, 'utf8');
+    const [child, descendant] = pids.split('\n', 2);
+    await Promise.all([waitForExit(Number(child)), waitForExit(Number(descendant))]);
+}
+
 test('a failed byte stream read stops the child and rejects with the stream error', async () => {
     await using sandbox = await testdir();
     using children = spyOn(childProcess, 'spawn');
@@ -70,38 +76,34 @@ test('a failed byte stream read stops the child and rejects with the stream erro
 });
 
 test.each([...STOPPED_CAPTURES])(
-    '%s capture stops the descendants of a child stopped by %s',
+    '%s capture stops the child and its descendant on %s',
     async (capture, termination) => {
         await using sandbox = await testdir();
-        const marker = join(sandbox.path, 'descendant-survived');
+        const marker = join(sandbox.path, 'processes.pid');
         const parent = [
             process.execPath,
             join(REPOSITORY_ROOT, 'tests/setup/programs/processes/descendant.ts'),
-            '--marker',
             marker,
-            '--line',
             'descendant-ready',
         ];
         const controller = new AbortController();
         const running = captureProcess(capture, parent, {
             cwd: sandbox.path,
             ...(termination === 'timeout' && { timeoutSeconds: 1 }),
-            ...(termination === 'canceled' && { cancelSignal: controller.signal }),
+            ...(termination === 'cancellation' && { cancelSignal: controller.signal }),
         });
-        if (termination === 'canceled') {
-            expect(await waitForFile(marker)).toBe(true);
-            controller.abort();
-        }
-        if (capture === 'bytes') {
-            const abortError = await captureRejection(running);
-            expect(abortError.name).toBe('AbortError');
-        } else {
-            const result = await running;
-            expect(Buffer.from(result.stdout).toString('utf8')).toBe('descendant-ready\n');
-            expect(result.end).toBe(termination === 'timeout' ? 'timed-out' : 'canceled');
-        }
-        const pid = Number(await readFile(marker, 'utf8'));
-        await waitForExit(pid);
+        const isReady = await waitForFile(marker);
+        if (termination === 'cancellation') controller.abort();
+        const [result] = await Promise.allSettled([running]);
+        expect(isReady).toBe(true);
+        await waitForChildExits(marker);
+        const line = 'descendant-ready\n';
+        const end = termination === 'timeout' ? 'timed-out' : 'canceled';
+        expect(result).toMatchObject(
+            capture === 'bytes' && termination === 'cancellation'
+                ? { status: 'rejected', reason: { name: 'AbortError' } }
+                : { status: 'fulfilled', value: { end, stdout: capture === 'text' ? line : Buffer.from(line) } },
+        );
     },
 );
 
@@ -122,25 +124,21 @@ test.each(['text', 'bytes'] as const)(
     '%s capture stops child processes that hold the output after the parent exits',
     async (capture) => {
         await using sandbox = await testdir();
-        const marker = join(sandbox.path, 'orphan-survived');
+        const marker = join(sandbox.path, 'processes.pid');
         const parent = [
             process.execPath,
             join(REPOSITORY_ROOT, 'tests/setup/programs/processes/descendant.ts'),
-            '--marker',
             marker,
-            '--line',
             'ready',
-            '--forward',
             '7',
         ];
         const result = await captureProcess(capture, parent, {
             cwd: sandbox.path,
         });
+        await waitForChildExits(marker);
         expect(result.code).toBe(7);
         expect(Buffer.from(result.stdout).toString('utf8')).toBe('ready\n');
         expect(result.end).toBe('exited');
-        const pid = Number(await readFile(marker, 'utf8'));
-        await waitForExit(pid);
     },
 );
 
@@ -164,11 +162,13 @@ test.skipIf(!isMacos)('the stop after a normal exit accepts the macOS refusal to
 
 test.skipIf(isWindows)('a stopped tool gets SIGTERM, so it can clean up before it exits', async () => {
     await using sandbox = await testdir();
-    await stopTool(sandbox.path);
+    const result = await stopTool(sandbox.path);
+    expect(result.code).toBe(3);
     expect(await readFile(join(sandbox.path, 'cleaned'), 'utf8')).toBe('cleaned\n');
 });
 
 test.skipIf(isWindows)('a tool that ignores SIGTERM stops with SIGKILL', async () => {
     await using sandbox = await testdir();
-    await stopTool(sandbox.path, 'ignore');
+    const result = await stopTool(sandbox.path, 'ignore');
+    expect(result.signal).toBe('SIGKILL');
 });

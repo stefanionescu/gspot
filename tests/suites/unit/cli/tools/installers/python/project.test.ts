@@ -6,6 +6,7 @@ import { listPackagePins } from '#cli/tools/pins.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { rm, readFile, writeFile } from 'node:fs/promises';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
+import { API_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
@@ -15,6 +16,7 @@ import { PYTHON_TOOL_PROJECT, UV_LOCKFILE_CREDENTIAL_MESSAGE } from '#cli/config
 import { installPythonTools, planPythonLockfile, installPythonProjects } from '#cli/tools/installers/python/project.ts';
 
 import {
+    ROOT_PYPROJECT,
     PYTHON_INSTALL_FILES,
     PYTHON_TOOL_LOCKFILE,
     PYTHON_TOOL_PROJECT_TEXT,
@@ -65,9 +67,9 @@ test('install syncs each project that has a uv lockfile, and only those', async 
     await using sandbox = await createGitSandbox({
         ...PYTHON_INSTALL_FILES,
         'gspot.toml': buildSandboxSettings([], { scopes: [{ path: 'api' }] }),
-        'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
+        'pyproject.toml': ROOT_PYPROJECT,
         'uv.lock': 'version = 1\n',
-        'api/pyproject.toml': '[project]\nname = "api"\nversion = "1.0.0"\n',
+        'api/pyproject.toml': API_PYPROJECT,
     });
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
     using _boundary = fakeCommands('project-uv', () =>
@@ -88,7 +90,7 @@ test.each([
 ])('install syncs no project whose uv lockfile $name', async ({ staged, deleted }) => {
     await using sandbox = await createGitSandbox({
         ...PYTHON_INSTALL_FILES,
-        'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
+        'pyproject.toml': ROOT_PYPROJECT,
         'uv.lock': 'version = 1\n',
     });
     runGitStep(sandbox.path, ['add', ...staged]);
@@ -117,7 +119,7 @@ test.each([
 ])('$name ends the install error with the advice: $advice', async ({ stderr, advice }) => {
     await using sandbox = await createGitSandbox({
         ...PYTHON_INSTALL_FILES,
-        'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
+        'pyproject.toml': ROOT_PYPROJECT,
         'uv.lock': 'version = 1\n',
     });
     using _lookup = fakeExecutableLookup((name) => (name === 'mise' ? null : undefined));
@@ -137,7 +139,7 @@ test.each([
 ])('install builds a new project environment on the Python that $name: $flags', async ({ source, flags }) => {
     await using sandbox = await createGitSandbox({
         ...PYTHON_INSTALL_FILES,
-        'pyproject.toml': '[project]\nname = "root"\nversion = "1.0.0"\n',
+        'pyproject.toml': ROOT_PYPROJECT,
         'uv.lock': 'version = 1\n',
     });
     using session = await openSession(sandbox.path);

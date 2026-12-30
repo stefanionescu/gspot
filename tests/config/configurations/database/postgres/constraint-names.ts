@@ -1,3 +1,4 @@
+// constraint suggestions
 // A table name of 60 bytes leaves two bytes after `<table>_` in a name, so PostgreSQL cuts each name that the templates
 // give it.
 const LONG_TABLE = 'subscription_renewal_reminder_notification_preferences_queue';

@@ -7,8 +7,8 @@ import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { HOLD_ADVICE, ESLINT_RELEASE } from '#tests/config/tools/installers.ts';
 import { listPythonReleases, readReleaseAgeHold } from '#cli/tools/installers/network/releases.ts';
+import { HOLD_ADVICE, ESLINT_RELEASE, MISSING_ESLINT_RELEASE } from '#tests/config/tools/installers.ts';
 
 test.each([
     { name: 'a release inside the hold', status: 200, published: { '99.0.0': new Date() }, expected: HOLD_ADVICE },
@@ -30,7 +30,7 @@ test.each([
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
+    using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.resolve(Response.json({ time: published }, { status })), {
             preconnect: fetch.preconnect,
         }),
@@ -38,35 +38,24 @@ test.each([
     const output = 'npm error notarget No matching version found for eslint@99.0.0 with a date before 10/23/2026.';
     const prettier = { ...ESLINT_RELEASE, label: 'prettier@3.8.1' };
     expect(await readReleaseAgeHold(install, output, [ESLINT_RELEASE, prettier])).toBe(expected);
+    expect(registry.mock.calls.map(([url]) => url)).toStrictEqual([ESLINT_RELEASE.url]);
 });
 
 test.each([
-    { name: 'an unreachable registry', failure: new TypeError('Fetch failed.') },
-    { name: 'a registry that does not answer in time', failure: new DOMException('Timed out.', 'TimeoutError') },
-])('$name adds no explanation', async ({ failure }) => {
+    { name: 'an unreachable registry', respond: () => Promise.reject(new TypeError('Fetch failed.')) },
+    { name: 'a timeout', respond: () => Promise.reject(new DOMException('Timed out.', 'TimeoutError')) },
+    { name: 'a proxy page that is not JSON', respond: () => Promise.resolve(new Response('<html>')) },
+    { name: 'a registry body without a time field', respond: () => Promise.resolve(Response.json({})) },
+    { name: 'an answer without a body', respond: () => Promise.resolve(new Response(null)) },
+])('the release lookup adds no explanation for $name', async ({ respond }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
     using session = await openSession(sandbox.path);
     const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
-        Object.assign(() => Promise.reject(failure), { preconnect: fetch.preconnect }),
+    using registry = spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(respond, { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
-    expect(await readReleaseAgeHold(install, output, [ESLINT_RELEASE])).toBe('');
-});
-
-test.each([
-    { name: 'a proxy page that is not JSON', respond: () => new Response('<html>') },
-    { name: 'a registry body without a time field', respond: () => Response.json({}) },
-    { name: 'an answer without a body', respond: () => new Response(null) },
-])('a release lookup that gets $name adds no explanation', async ({ respond }) => {
-    await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    using session = await openSession(sandbox.path);
-    const install = await buildToolInstall(session, { rerun: GSPOT_INSTALL });
-    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
-        Object.assign(() => Promise.resolve(respond()), { preconnect: fetch.preconnect }),
-    );
-    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
-    expect(await readReleaseAgeHold(install, output, [ESLINT_RELEASE])).toBe('');
+    expect(await readReleaseAgeHold(install, MISSING_ESLINT_RELEASE, [ESLINT_RELEASE])).toBe('');
+    expect(registry.mock.calls.map(([url]) => url)).toStrictEqual([ESLINT_RELEASE.url]);
 });
 
 test('the release lookup turns on the proxy that the environment names', async () => {
@@ -76,11 +65,11 @@ test('the release lookup turns on the proxy that the environment names', async (
     using _environment = overrideEnvironment({ HTTPS_PROXY: 'https://proxy.example.com:8080' });
     // The real call sets a proxy for every test that shares this process.
     using setProxy = spyOn(http, 'setGlobalProxyFromEnv').mockReturnValue(() => {});
-    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
+    using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Fetch failed.')), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
-    await readReleaseAgeHold(install, output, [ESLINT_RELEASE]);
+    expect(await readReleaseAgeHold(install, MISSING_ESLINT_RELEASE, [ESLINT_RELEASE])).toBe('');
+    expect(registry.mock.calls.map(([url]) => url)).toStrictEqual([ESLINT_RELEASE.url]);
     expect(setProxy).toHaveBeenCalledTimes(1);
 });
 
@@ -91,8 +80,9 @@ test('a release age of zero makes no registry lookup', async () => {
     using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(() => Promise.reject(new TypeError('Unexpected lookup.')), { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
-    expect(await readReleaseAgeHold({ ...install, releaseAgeDays: 0 }, output, [ESLINT_RELEASE])).toBe('');
+    expect(await readReleaseAgeHold({ ...install, releaseAgeDays: 0 }, MISSING_ESLINT_RELEASE, [ESLINT_RELEASE])).toBe(
+        '',
+    );
     expect(registry).not.toHaveBeenCalled();
 });
 
@@ -110,11 +100,11 @@ test('a canceled install ends a release lookup that waits for the registry', asy
         controller.abort(cancel);
         return answer.promise;
     };
-    using _registry = spyOn(globalThis, 'fetch').mockImplementation(
+    using registry = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(cancelWhileWaiting, { preconnect: fetch.preconnect }),
     );
-    const output = 'npm error notarget No matching version found for eslint@99.0.0.';
-    expect(await captureRejection(readReleaseAgeHold(install, output, [ESLINT_RELEASE]))).toBe(cancel);
+    expect(await captureRejection(readReleaseAgeHold(install, MISSING_ESLINT_RELEASE, [ESLINT_RELEASE]))).toBe(cancel);
+    expect(registry.mock.calls.map(([url]) => url)).toStrictEqual([ESLINT_RELEASE.url]);
 });
 
 test('a recent PyPI release is held while a binary outside the registry makes no age request', async () => {
@@ -133,5 +123,5 @@ test('a recent PyPI release is held while a binary outside the registry makes no
     expect(await readReleaseAgeHold(install, 'No release matches ruff==99.0.0', releases)).toContain(
         'ruff==99.0.0 came out less than',
     );
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls.map(([url]) => url)).toStrictEqual(['https://pypi.org/pypi/ruff/99.0.0/json']);
 });

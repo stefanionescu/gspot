@@ -4,6 +4,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { mkdir, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
@@ -79,7 +80,7 @@ test('licenses/allowed reports an ignore whose paths cover no lockfile, and acce
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['licenses'], { tables: `${LICENSE_TABLES}${ignores}` }),
         'package-lock.json': '{}\n',
-        'pyproject.toml': '[project]\nname = "app"\nversion = "1.0.0"\n',
+        'pyproject.toml': APP_PYPROJECT,
         'tools/uv.lock': 'version = 1\n',
     });
     const settings = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');

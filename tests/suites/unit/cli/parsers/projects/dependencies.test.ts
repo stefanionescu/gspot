@@ -20,7 +20,10 @@ test('Swift dependencies include package calls and exclude comments, strings, lo
 });
 
 test('Python dependency groups with includes keep every dependency', async () => {
-    const text = '[dependency-groups]\ntest = ["pytest>=8"]\ndev = [{include-group = "test"}, "ruff>=1"]\n';
+    const text = `[dependency-groups]
+test = ["pytest>=8"]
+dev = [{include-group = "test"}, "ruff>=1"]
+`;
     const parsed = await DEPENDENCY_FILE_PARSERS.get('pyproject.toml')!(
         'pyproject.toml',
         text,

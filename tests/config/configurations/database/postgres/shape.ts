@@ -1,3 +1,6 @@
+import { LABEL_FUNCTION_SQL } from '#tests/config/configurations/database/postgres/declarations.ts';
+
+// function shape
 export const IMMEDIATE_RETURN_FINDING = {
     fingerprint: 'app.is_valid(text)',
     message: 'app.is_valid(text): Return the expression directly instead of assigning it to v_valid first.',
@@ -113,7 +116,7 @@ END $$;
         rule: 'quoted-body',
         line: 1,
         sql: "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT p::text';\n",
-        fixed: 'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n',
+        fixed: LABEL_FUNCTION_SQL,
     },
 ] as const;
 export const SHAPE_PASSES = [
@@ -153,13 +156,6 @@ END $$;
 ] as const;
 
 // intentional unused parameters
-export const UNUSED_ARGUMENTS = [
-    { name: 'p_keep', unused: true, badCase: false },
-    { name: '_p_keep', unused: false, badCase: false },
-    { name: '_', unused: true, badCase: true },
-    { name: '__p_keep', unused: true, badCase: true },
-    { name: '"_pKeep"', unused: false, badCase: true },
-] as const;
 export const PARAMETER_CONTROLS = `CREATE TABLE _bad_table (id INT);
 CREATE FUNCTION app.add_value(p_value INT) RETURNS INT LANGUAGE plpgsql AS $$
 BEGIN
@@ -169,3 +165,10 @@ $$;
 CREATE FUNCTION app.value(_p_extra INT) RETURNS INT LANGUAGE sql RETURN 1;
 CREATE FUNCTION app.items(p_item INT) RETURNS TABLE (_item INT) LANGUAGE sql RETURN p_item;
 `;
+export const UNUSED_ARGUMENTS = [
+    { name: 'p_keep', unused: true, badCase: false },
+    { name: '_p_keep', unused: false, badCase: false },
+    { name: '_', unused: true, badCase: true },
+    { name: '__p_keep', unused: true, badCase: true },
+    { name: '"_pKeep"', unused: false, badCase: true },
+] as const;

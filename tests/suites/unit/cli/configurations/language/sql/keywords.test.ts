@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { readFile } from 'node:fs/promises';
+import { SQL_MIGRATION } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
-import { SQL_MIGRATION } from '#tests/config/configurations/language/sql/sqlfluff.ts';
 import { KEYWORD_CASES, KEYWORD_PASSES } from '#tests/config/configurations/language/sql/keywords.ts';
 
 test.each([...KEYWORD_CASES])('sql/keywords reports and fixes $name', async ({ sql, rules, fixed }) => {

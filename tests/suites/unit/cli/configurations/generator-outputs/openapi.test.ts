@@ -4,11 +4,12 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { OPENAPI_DOCUMENT_SETTINGS } from '#tests/config/setup/configurations.ts';
 
 test('a missing OpenAPI document is reported before generation', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['openapi'], {
-            tables: '[openapi]\ndocument = "openapi.json"\ngenerate_command = ["bun", "generate.ts"]\n',
+            tables: OPENAPI_DOCUMENT_SETTINGS,
         }),
         'generate.ts': '',
     });

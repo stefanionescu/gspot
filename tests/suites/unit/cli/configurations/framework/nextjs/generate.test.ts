@@ -80,8 +80,10 @@ test('react-refresh knows the catchError wrapper of next/error in a Next.js scop
         }),
         'package.json': '{"private":true,"type":"module"}\n',
         'web/app/layout.jsx': 'export const fontClass = "sans";\nexport default function Layout() { return null; }\n',
-        'web/components/panel.jsx':
-            "import { catchError } from 'next/error';\nfunction Panel() { return null; }\nexport default catchError(Panel, { fallback: () => null });\n",
+        'web/components/panel.jsx': `import { catchError } from 'next/error';
+function Panel() { return null; }
+export default catchError(Panel, { fallback: () => null });
+`,
         'web/components/mixed.jsx': 'export const count = 2;\nexport function Mixed() { return null; }\n',
     });
 

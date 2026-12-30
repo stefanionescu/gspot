@@ -1,5 +1,7 @@
 export const DEFINER_FUNCTION_SQL =
     '-- The invite form grants access to teams that the caller cannot read.\nCREATE FUNCTION grant_access() RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n';
+export const DEFINER_MEMBERS_SQL =
+    "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n";
 export const DEFINER_PATH_MESSAGES = [
     {
         clause: 'SET search_path = app, "$user"',
@@ -12,6 +14,10 @@ export const DEFINER_PATH_MESSAGES = [
             "public.grant_access(): This SECURITY DEFINER function takes its search_path FROM CURRENT, so the session that runs the migration chooses it. Set search_path = '' and qualify every name inside it.",
     },
 ] as const;
+const DOCUMENTED_DEFINER_SQL =
+    "-- The invite form lists the members of teams that the caller cannot read.\nCREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n";
+const INVOKER_MEMBERS_SQL =
+    "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SET search_path = '' AS $$ SELECT 1 $$;\n";
 export const DEFINER_REASON_CASES = [
     {
         name: 'only comments on the line directly above the CREATE',
@@ -39,8 +45,7 @@ CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SE
         name: 'a comment directly above the CREATE, and a later ALTER FUNCTION without one',
         tables: '',
         files: {
-            'migrations/1_create.sql':
-                "-- The invite form lists the members of teams that the caller cannot read.\nCREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/1_create.sql': DOCUMENTED_DEFINER_SQL,
             'migrations/2_alter.sql': 'ALTER FUNCTION app.list_members() SECURITY DEFINER;\n',
         },
         findings: [],
@@ -110,8 +115,7 @@ COMMIT;
         name: 'a commented CREATE, then a CREATE OR REPLACE without a comment',
         tables: '',
         files: {
-            'migrations/1_create.sql':
-                "-- The invite form lists the members of teams that the caller cannot read.\nCREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/1_create.sql': DOCUMENTED_DEFINER_SQL,
             'migrations/2_replace.sql':
                 "CREATE OR REPLACE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 2 $$;\n",
         },
@@ -121,8 +125,7 @@ COMMIT;
         name: 'a CREATE without a comment that a later ALTER FUNCTION makes SECURITY DEFINER',
         tables: '',
         files: {
-            'migrations/1_create.sql':
-                "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/1_create.sql': INVOKER_MEMBERS_SQL,
             'migrations/2_alter.sql': 'ALTER FUNCTION app.list_members() SECURITY DEFINER;\n',
         },
         findings: [{ file: 'migrations/1_create.sql', line: 1, fingerprint: 'app.list_members()' }],
@@ -131,8 +134,7 @@ COMMIT;
         name: 'a CREATE without a comment in a frozen migration that a later ALTER FUNCTION makes SECURITY DEFINER',
         tables: '[postgres]\nfrozen_through = "1"\n',
         files: {
-            'migrations/1_create.sql':
-                "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/1_create.sql': INVOKER_MEMBERS_SQL,
             'migrations/2_alter.sql': 'ALTER FUNCTION app.list_members() SECURITY DEFINER;\n',
         },
         findings: [],
@@ -150,8 +152,7 @@ COMMIT;
         name: 'a CREATE without a comment in a frozen migration, and another in a later one',
         tables: '[postgres]\nfrozen_through = "1"\n',
         files: {
-            'migrations/1_create.sql':
-                "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+            'migrations/1_create.sql': DEFINER_MEMBERS_SQL,
             'migrations/2_create.sql':
                 "CREATE FUNCTION app.list_teams() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
         },

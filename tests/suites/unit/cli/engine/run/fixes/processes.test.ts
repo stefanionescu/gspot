@@ -1,4 +1,3 @@
-import { tmpdir } from 'node:os';
 import { readdirSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
 import { test, expect, afterEach } from 'bun:test';
@@ -36,11 +35,11 @@ test('a fixer finds the secondary tool of its check on PATH', async () => {
         fix: [...FAKE_TOOL, '--environment', 'PATH', '--record', trace],
     };
     for (const tool of planned.secondaryTools) if (tool !== 'node') await fakeNpmTool(sandbox.path, tool);
-    using _tools = fakeToolExecutables(['node']);
+    using tools = fakeToolExecutables(['node']);
     const fixed = await runFixers({ ...session, generation: CHECK_GENERATION }, [planned], new Map());
     expect(fixed.results).toMatchObject([{ check: 'javascript/eslint', status: 'unchanged' }]);
     const [call] = await readCallRecords(trace);
-    expect(call?.environment['PATH']?.split(delimiter)).toContain(join(tmpdir(), 'test-tools'));
+    expect(call?.environment['PATH']?.split(delimiter)).toContain(tools.folder);
 });
 
 test('one fixer in 40 scopes limits both active copies and processes', async () => {
@@ -49,7 +48,7 @@ test('one fixer in 40 scopes limits both active copies and processes', async () 
         'gspot.toml': buildSandboxSettings(['bash'], { scopes: scopes.map((path) => ({ path })) }),
         ...Object.fromEntries(scopes.map((scope) => [`${scope}/run.sh`, 'echo ready\n'])),
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     limitProcess.concurrency = 2;
     const plannedChecks = planChecks(session, { stage: 'all', only: ['bash/shfmt'] }).map((planned) => ({
         ...planned,

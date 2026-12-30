@@ -8,6 +8,7 @@ import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { writeSandboxFiles, getManifestTarget } from '#tests/setup/cli/generated-files.ts';
+import { EXTENSIONLESS_IMPORTS } from '#tests/config/configurations/language/javascript/checks.ts';
 
 test.each([
     ['checks JavaScript', '"allowJs":true,"checkJs":true', ['lib/command.js']],
@@ -31,7 +32,10 @@ test('a scoped jsconfig anchors recursive excludes in its scope and other exclud
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             scopes: [{ path: 'tests' }],
-            tables: '[[ignore]]\npaths = ["docs/**", "tests/fixtures/**", "**/cache/**"]\nreason = "These folders hold reference files."\n',
+            tables: `[[ignore]]
+paths = ["docs/**", "tests/fixtures/**", "**/cache/**"]
+reason = "These folders hold reference files."
+`,
         }),
         'tests/source.js': 'export const value = 1;\n',
     });
@@ -64,7 +68,7 @@ test('the extensionless import options reach only the scope that holds JavaScrip
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             scopes: [{ path: 'web' }],
-            tables: '[javascript]\nimport_extension = "extensionless"\n',
+            tables: EXTENSIONLESS_IMPORTS,
         }),
         'web/source.js': 'export const value = 1;\n',
     });
@@ -82,7 +86,10 @@ test('an ignore whose reason equals a built-in section title keeps its paths in 
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
             rules: true,
-            tables: '[[ignore]]\npaths = ["legacy/**"]\nreason = "Build output"\n',
+            tables: `[[ignore]]
+paths = ["legacy/**"]
+reason = "Build output"
+`,
         }),
         'source.js': 'export const value = 1;\n',
         'legacy/source.js': 'export const legacy = 1;\n',

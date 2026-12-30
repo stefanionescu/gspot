@@ -44,7 +44,11 @@ test('references reports each line that links to an AI session, and skips commen
 
 test('references passes a co-author trailer, links that name no session, build stages, versions, and standard names', async () => {
     const findings = await checkMessage(
-        'fix(docker): copy the binary in stage 2 of the build\n\nSee https://chatgpt.com/ and https://claude.ai/code.\nKeep UTF-8, ISO-8601, and CVE-2024-1234 as written, and require Node 24.15.\n',
+        `fix(docker): copy the binary in stage 2 of the build
+
+See https://chatgpt.com/ and https://claude.ai/code.
+Keep UTF-8, ISO-8601, and CVE-2024-1234 as written, and require Node 24.15.
+`,
     );
     expect(findings).toStrictEqual([]);
 });
@@ -72,7 +76,10 @@ test('references reports finding IDs, plan steps, and issue footers without a nu
 });
 
 test('a marker that stops CI is reported', async () => {
-    const findings = await checkMessage('fix(cli): retain the message\n\n[skip ci]\n');
+    const findings = await checkMessage(`fix(cli): retain the message
+
+[skip ci]
+`);
     expect(findings.map(({ rule }) => rule)).toStrictEqual(['ci-skip']);
 });
 

@@ -1,20 +1,12 @@
 import { test, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
-import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-const TYPESCRIPT_CHECK = {
-    command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
-    paths: ['*.ts'],
-    stage: 'commit',
-    output: { format: 'regex', pattern: '(?<message>.+)' },
-};
+import { REPORTING_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 test('--skip repeats, takes commas, and leaves the paths after it as paths', async () => {
     const ids = ['sandbox/one', 'sandbox/two', 'sandbox/three', 'sandbox/kept'];
-    const checks = ids.map((id) => ({ ...TYPESCRIPT_CHECK, id }));
+    const checks = ids.map((id) => ({ ...REPORTING_CHECK, paths: ['*.ts'], id }));
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true, tables: stringify({ command_check: checks }) }),
         'selected.ts': 'selected',
@@ -31,14 +23,13 @@ test('--skip repeats, takes commas, and leaves the paths after it as paths', asy
     ]);
     const report = parseRunResult(result).report;
     const kept = report.checks.filter(({ check }) => ids.includes(check));
-    expect(kept.map(({ check }) => check)).toStrictEqual(['sandbox/kept']);
-    expect(kept[0]?.findings.map(({ message }) => message)).toStrictEqual(['selected.ts']);
+    expect(kept).toMatchObject([{ check: 'sandbox/kept', status: 'failed', findings: [{ message: 'selected.ts' }] }]);
 });
 
 test('a selection that --skip empties exits 2', async () => {
     const checks = [
-        { ...TYPESCRIPT_CHECK, id: 'sandbox/commit' },
-        { ...TYPESCRIPT_CHECK, id: 'sandbox/push', stage: 'push' },
+        { ...REPORTING_CHECK, paths: ['*.ts'], id: 'sandbox/commit' },
+        { ...REPORTING_CHECK, paths: ['*.ts'], id: 'sandbox/push', stage: 'push' },
     ];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true, tables: stringify({ command_check: checks }) }),
@@ -51,6 +42,11 @@ test('a selection that --skip empties exits 2', async () => {
         stdout: '',
         stderr: '--skip leaves out every check that --only names: sandbox/commit. Change --only or --skip.\n',
     });
-    const partial = await runGspot(sandbox.path, ['check', ...flags, '--only', 'sandbox/push']);
-    expect(partial.code, partial.stdout + partial.stderr).toBe(1);
+    const partial = parseRunResult(
+        await runGspot(sandbox.path, ['check', ...flags, '--only', 'sandbox/push', '--json']),
+    );
+    expect(partial.code).toBe(1);
+    expect(partial.report.checks).toMatchObject([
+        { check: 'sandbox/push', status: 'failed', findings: [{ message: 'selected.ts' }] },
+    ]);
 });

@@ -1,12 +1,13 @@
+const MULTILINE_COMMENT_SQL = `-- This comment is long enough to pass
+-- the comment width of forty.
+SELECT 1;
+`;
 export const COMMENT_LAYOUT_CASES = [
     {
         name: 'a comment past the width',
         sql: '-- This comment is long enough to pass the comment width of forty.\nSELECT 1;\n',
         rules: ['comment-width'],
-        fixed: `-- This comment is long enough to pass
--- the comment width of forty.
-SELECT 1;
-`,
+        fixed: MULTILINE_COMMENT_SQL,
     },
     {
         name: 'a list item past the width, whose lines hang under its text',
@@ -57,10 +58,7 @@ SELECT 1;
         name: 'a comment past the width that starts right after its marker',
         sql: '--This comment is long enough to pass the comment width of forty.\nSELECT 1;\n',
         rules: ['comment-space', 'comment-width'],
-        fixed: `-- This comment is long enough to pass
--- the comment width of forty.
-SELECT 1;
-`,
+        fixed: MULTILINE_COMMENT_SQL,
     },
     {
         name: 'a bare comment line between two comment lines',
@@ -145,10 +143,7 @@ END $$;
         name: 'a comment past the width in a file with CRLF line ends',
         sql: '-- This comment is long enough to pass the comment width of forty.\r\nSELECT 1;\r\n',
         rules: ['comment-width'],
-        fixed: `-- This comment is long enough to pass
--- the comment width of forty.
-SELECT 1;
-`.replaceAll('\n', '\r\n'),
+        fixed: MULTILINE_COMMENT_SQL.replaceAll('\n', '\r\n'),
     },
 ] as const;
 export const COMMENT_LAYOUT_PASSES = [

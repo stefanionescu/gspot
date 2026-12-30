@@ -1,23 +1,3 @@
-// The second migration creates app.purge again, which keeps its fingerprint.
-export const PURGE_FUNCTIONS = {
-    files: {
-        'migrations/1_purge.sql': `CREATE FUNCTION app.purge(p_table text) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    EXECUTE 'DELETE FROM ' || p_table;
-END $$;
-CREATE FUNCTION app.empty(p_table text) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    EXECUTE 'TRUNCATE ' || p_table;
-END $$;
-`,
-        'migrations/2_purge.sql': `CREATE OR REPLACE FUNCTION app.purge(p_table text) RETURNS void LANGUAGE plpgsql AS $$
-BEGIN
-    EXECUTE 'DELETE FROM app.' || p_table;
-END $$;
-`,
-    },
-    fingerprints: ['app.empty(text)', 'app.purge(text)'],
-} as const;
 export const PURGE_IGNORE = `[[ignore]]
 check = "postgres/dynamic-sql"
 rule = "app.purge(text)"

@@ -65,6 +65,8 @@ const NEXT_CONFIG_FILES = {
     'tsconfig.json': '{"include":["*.ts"]}\n',
     'settings.ts': 'export const settings = { env: { API_TOKEN: "text" } };\n',
 } as const;
+export const WILDCARD_CORS_HEADERS =
+    'export const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Credentials": "true" };\n';
 export const CONFIGURATION_SELECTOR_SAMPLES = [
     {
         name: 'store, form and procedure selectors report whole-store reads and calls without a schema, and accept schema options and unrelated queries',
@@ -247,8 +249,7 @@ export default {
             'functions/headers.js': 'response.headers.set("Access-Control-Allow-Origin", "*");\n',
             'functions/named.js': 'response.headers.set("Access-Control-Allow-Origin", "https://example.com");\n',
             'supabase/functions/_shared/cors.ts': 'export const headers = { "Access-Control-Allow-Origin": "*" };\n',
-            'supabase/functions/cors/index.ts':
-                'export const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Credentials": "true" };\n',
+            'supabase/functions/cors/index.ts': WILDCARD_CORS_HEADERS,
             'src/select.js': 'client.from("users").select(`id,${column}`);\n',
             'src/equal.js': 'client.from("users").filter("name", "eq", `${name}`);\n',
             'src/filter.js': 'client.from("users").or(`id.eq.${input}`);\n',

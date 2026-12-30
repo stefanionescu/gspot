@@ -5,6 +5,7 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
+import { VALUE_TYPE_SOURCE } from '#tests/config/configurations/language/javascript/plugins.ts';
 import { prepareEslint, listLintMessages, listLintFindings } from '#tests/setup/eslint/lint.ts';
 
 import {
@@ -83,8 +84,8 @@ test('a file outside test_files may not import a test file, in root and child sc
         ...Object.fromEntries(
             ['', 'app/'].flatMap((prefix) =>
                 Object.entries({
-                    'src/value.ts': 'export const value = 1;\nexport type Value = number;\n',
-                    'tests/value.ts': 'export const value = 1;\nexport type Value = number;\n',
+                    'src/value.ts': VALUE_TYPE_SOURCE,
+                    'tests/value.ts': VALUE_TYPE_SOURCE,
                     'other/value.test.ts': 'export const value = 1;\n',
                 } as const).map(([path, source]) => [prefix + path, source]),
             ),

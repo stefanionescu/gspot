@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TARGET_SQL, DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 import { getBuiltInCheck, planSandboxCheck, runSandboxChecks, runMigrationCheck } from '#tests/setup/cli/checks.ts';
 
 import {
@@ -17,7 +18,6 @@ import {
     CALL_CASES,
     NESTED_SQL,
     SAVEPOINTS,
-    TARGET_SQL,
     DYNAMIC_SQL,
     FORWARD_SQL,
     VISIBLE_SQL,
@@ -26,7 +26,6 @@ import {
     OPERATOR_SQL,
     EXTENSION_SQL,
     JOB_LIFETIMES,
-    DEPENDENCY_SQL,
     REQUEST_HOOK_SQL,
     OPERATOR_SIGNATURES,
     UNRESOLVED_COLUMN_TYPES,

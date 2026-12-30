@@ -18,6 +18,7 @@ import {
     TEAM_TEMPLATE,
     COMMENTED_TEMPLATE,
     TEMPLATE_SCOPE_FILES,
+    MARKDOWN_PROJECT_TEMPLATE,
     UNSELECTED_IGNORE_TEMPLATE,
 } from '#tests/config/commands/setup.ts';
 
@@ -103,17 +104,7 @@ test.each([
 test('init --from lists each setting that no selected configuration reads, and writes the rest', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using team = await testdir({
-        'gspot.toml': `configurations = ["markdown"]
-
-[limits]
-max_file_lines = 250
-
-[licenses]
-allowed = ["MIT"]
-
-[tools.ruff]
-rules = ["ANN"]
-`,
+        'gspot.toml': MARKDOWN_PROJECT_TEMPLATE,
     });
     await using sandbox = await createGitSandbox({});
     const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml'), '--json']);
@@ -150,7 +141,10 @@ test('init --from lists an ignore of a check that no scope selects, and writes t
 test('init --from keeps a setting of a configuration that the new repository selects by its files', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using team = await testdir({
-        'gspot.toml': 'configurations = ["markdown"]\n[tools.ruff]\nrules = ["ANN"]\n',
+        'gspot.toml': `configurations = ["markdown"]
+[tools.ruff]
+rules = ["ANN"]
+`,
     });
     await using sandbox = await createGitSandbox({ 'main.py': 'PORT = 8080\n' });
     const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml'), '--json']);
@@ -193,10 +187,18 @@ test('in a monorepo, a framework of the file goes to the scope that detects it',
 test('init --from copies the level of the file, and the .editorconfig of this repository wins over its format', async () => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using team = await testdir({
-        'gspot.toml': 'configurations = ["typescript"]\nlevel = "all"\n[format]\nindent_width = 8\n',
+        'gspot.toml': `configurations = ["typescript"]
+level = "all"
+[format]
+indent_width = 8
+`,
     });
     await using sandbox = await createGitSandbox({
-        '.editorconfig': 'root = true\n[*]\nindent_size = 2\nindent_style = space\n',
+        '.editorconfig': `root = true
+[*]
+indent_size = 2
+indent_style = space
+`,
     });
     commitAll(sandbox.path);
     const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml')]);
@@ -224,31 +226,31 @@ test('init --from a CRLF template writes gspot.toml with LF lines alone', async 
     const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml')]);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     const written = await readFile(join(sandbox.path, 'gspot.toml'), 'utf8');
-    expect(written).toContain('# Keep modules short.\n[limits]\nmax_file_lines = 100\n');
+    expect(written).toContain(`# Keep modules short.
+[limits]
+max_file_lines = 100
+`);
     expect(written).not.toContain('\r');
 });
 
 test.each([
-    { name: 'a project setting', width: 160, format: '[format]\nprint_width = 160\n' },
+    { name: 'a project setting', width: 160, leftOut: [], format: '[format]\nprint_width = 160\n' },
     {
         name: 'a local override excluded from the template',
         width: 120,
-        format: '[[format.override]]\npaths = ["**/*.sql"]\nprint_width = 160\n',
+        leftOut: [{ key: 'format.override' }],
+        format: `[[format.override]]
+paths = ["**/*.sql"]
+print_width = 160
+`,
     },
-])('init --from and install resolve SQL width for $name', async ({ format, width }) => {
+])('init --from and install resolve SQL width for $name', async ({ format, width, leftOut }) => {
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using team = await testdir({ 'gspot.toml': `configurations = ["format", "sql"]\n${format}` });
     await using sandbox = await createGitSandbox({ 'q.sql': 'SELECT 1;\n' });
     const result = await runGspot(sandbox.path, ['init', '--from', join(team.path, 'gspot.toml'), '--json']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
-    if (width === 120)
-        expect(JSON.parse(result.stdout)).toMatchObject({
-            plan: {
-                from: {
-                    leftOutSettings: [{ key: 'format.override' }],
-                },
-            },
-        });
+    expect(JSON.parse(result.stdout)).toMatchObject({ plan: { from: { leftOutSettings: leftOut } } });
     const settings = join(sandbox.path, 'gspot.toml');
     const config = join(sandbox.path, getManifestTarget('sql', 'sqlfluff.cfg'));
     const before = await readFile(settings, 'utf8');

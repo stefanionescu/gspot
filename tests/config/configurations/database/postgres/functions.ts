@@ -23,12 +23,6 @@ BEGIN
 END outer;
 $$;
 `;
-export const FUNCTION_SIZE_LIMITS = `[limits.sql]
-max_function_lines = 7
-max_function_statements = 4
-max_block_nesting = 1
-max_function_parameters = 2
-`;
 export const FUNCTION_SIZE_FINDINGS = [
     {
         line: 1,
@@ -58,6 +52,12 @@ export const FUNCTION_SIZE_FINDINGS = [
             'app.settle(int4,int4,int4) has 3 parameters, over the limit of 2 in limits.sql.max_function_parameters.',
     },
 ] as const;
+export const FUNCTION_SIZE_LIMITS = `[limits.sql]
+max_function_lines = 7
+max_function_statements = 4
+max_block_nesting = 1
+max_function_parameters = 2
+`;
 export const FUNCTION_SIZE_SQL = `CREATE FUNCTION app.settle(p_one int, p_two int, p_three int) RETURNS int LANGUAGE plpgsql AS $$
 DECLARE
     v_total int := 0;

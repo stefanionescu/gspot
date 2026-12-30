@@ -53,8 +53,9 @@ test.each(['requirements.txt', 'uv.lock'])('a staged deletion of %s reevaluates 
     const result = await runGspot(sandbox.path, ['check', '--only', check, '--staged', '--json', '--verbose']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
     const { checks } = parseRunResult(result).report;
-    const row = { check, scope: '', fileCount: 1, findings: [] };
-    if (path === 'uv.lock')
-        expect(checks).toMatchObject([{ ...row, status: 'skipped', note: expect.stringContaining('lock') as string }]);
-    else expect(checks).toMatchObject([{ ...row, status: 'passed' }]);
+    const status =
+        path === 'uv.lock'
+            ? { status: 'skipped', note: expect.stringContaining('lock') as string }
+            : { status: 'passed' };
+    expect(checks).toMatchObject([{ check, scope: '', fileCount: 1, findings: [], ...status }]);
 });

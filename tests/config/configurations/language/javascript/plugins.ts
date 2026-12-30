@@ -1,6 +1,7 @@
 import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
 // imports
+export const FORWARDED_VALUE_SOURCE = 'import { value } from "./value.js";\nexport { value };\n';
 export const HOST_MODULE = '../../scripts/app.js';
 export const IMPORT_CASES = [
     ['relative missing', 'import { value } from "./owner";\n', 'n/file-extension-in-import', 1],
@@ -52,8 +53,44 @@ export const IMPORT_STYLE_CASES = [
     },
 ] as const;
 export const SUFFIXED_NODE_SCRIPT = 'import { library } from "./library.mjs";\nexport { library };\n';
+export const VALUE_TYPE_SOURCE = 'export const value = 1;\nexport type Value = number;\n';
 
 // jsdoc
+export const JSDOC_PARAMETERS = `/**
+Count the characters of the input text.
+*/
+export function measure(value: string): number {
+    return value.length;
+}
+
+/**
+Count the words of the input text.
+
+@param text the input, split at each space.
+*/
+export function count(value: string): number {
+    return value.split(' ').length;
+}
+
+/**
+Wait for the host.
+
+@param timeout the limit, in seconds.
+*/
+export function wait(host: string, timeout: number): string {
+    return \`\${host}:\${timeout}\`;
+}
+
+/**
+Fetch a page.
+
+@param options what to fetch.
+@param options.timeout the limit, in seconds.
+*/
+export function fetchPage({ url, timeout }: { url: string; timeout: number }): string {
+    return \`\${url}:\${timeout}\`;
+}
+`;
 export const ROOT_PARAMETERS = `/**
  * Join a path to the folder.
  * @param root the folder to start from.
@@ -70,23 +107,20 @@ export function joinPath(root, path) { return \`\${root}/\${path}\`; }
  */
 export function readName({ name }) { return name; }
 `;
+export const TYPED_JSDOC = `/**
+ * Measure the input.
+ * @param {string} value The input text.
+ * @returns {number} The input length.
+ */
+`;
+export const UNTYPED_JSDOC = `/**
+ * Measure the input.
+ * @param value The input text.
+ * @returns {number} The input length.
+ */
+`;
 
 // local plugins
-export const CONFLICTING_LOCAL_PLUGIN_TABLES = `[[scope]]
-path = "first"
-configurations = ["javascript"]
-[[scope.tools.eslint.plugins]]
-name = "local"
-path = "tools/lint/first.mjs"
-rules = { "no-forbidden" = [] }
-[[scope]]
-path = "second"
-configurations = ["javascript"]
-[[scope.tools.eslint.plugins]]
-name = "local"
-path = "tools/lint/second.mjs"
-rules = { "no-forbidden" = [] }
-`;
 export const LOCAL_PLUGIN = `export default {
     rules: {
         'no-forbidden': {
@@ -109,6 +143,21 @@ export const CONFLICTING_LOCAL_PLUGIN_FILES = {
     'first/tools/lint/first.mjs': LOCAL_PLUGIN,
     'second/tools/lint/second.mjs': LOCAL_PLUGIN,
 };
+export const CONFLICTING_LOCAL_PLUGIN_TABLES = `[[scope]]
+path = "first"
+configurations = ["javascript"]
+[[scope.tools.eslint.plugins]]
+name = "local"
+path = "tools/lint/first.mjs"
+rules = { "no-forbidden" = [] }
+[[scope]]
+path = "second"
+configurations = ["javascript"]
+[[scope.tools.eslint.plugins]]
+name = "local"
+path = "tools/lint/second.mjs"
+rules = { "no-forbidden" = [] }
+`;
 export const SCOPE_PLUGIN_FILES = {
     '.gitignore': 'node_modules/\n',
     'package.json': MODULE_PACKAGE,

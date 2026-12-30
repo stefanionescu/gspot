@@ -12,7 +12,15 @@ import {
 } from '#tests/config/configurations/general/structure/files.ts';
 
 test.each(['.sh', ''])('Bash %s heredocs and multiline strings count as code lines', async (extension) => {
-    const source = '#!/bin/sh\n# comment\ncat <<\'EOF\'\n# literal\nEOF\nvalue="first\n# literal\nlast"\n';
+    const source = `#!/bin/sh
+# comment
+cat <<'EOF'
+# literal
+EOF
+value="first
+# literal
+last"
+`;
     const file = `run${extension}`;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all', tables: '[limits.bash]\nmax_file_lines = 5\n' }),

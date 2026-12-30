@@ -13,7 +13,14 @@ test.each([
     { text: 'value: 0o123\n', rule: 'octal-values', line: 1 },
     { text: 'value: -0123\n', rule: 'octal-values', line: 1 },
     { text: 'value: 1.10\n', rule: 'version-numbers', line: 1 },
-    { text: 'value: 1\n---\nvalue: 2\n', rule: 'documents', line: 2 },
+    {
+        text: `value: 1
+---
+value: 2
+`,
+        rule: 'documents',
+        line: 2,
+    },
     { text: 'defaults: &defaults { value: 1 }\nsettings: { <<: *defaults }\n', rule: 'merge-keys', line: 2 },
     { text: 'value: text # note\n', rule: 'comments', line: 1 },
     { text: 'value: [one, two] # note\n', rule: 'comments', line: 1 },
@@ -59,7 +66,11 @@ test('quoted values, safe booleans, semantic anchors, literal hashes, and pinned
 test('aliases cannot use a later declaration or an anchor from another document', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'settings.yml': 'before: *later\nvalue: &later yes\n---\nvalue: *later\n',
+        'settings.yml': `before: *later
+value: &later yes
+---
+value: *later
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'yaml/syntax', { paths: ['settings.yml'] });
     expect(findings.filter(({ rule }) => rule === 'anchors').map(({ line }) => line)).toStrictEqual([1, 2, 4]);
@@ -68,8 +79,10 @@ test('aliases cannot use a later declaration or an anchor from another document'
 test('a comment after an unpinned action or a comment without a version is reported', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'settings.yml':
-            'steps:\n  - uses: example/action@v1 # v1\n  - uses: example/action@0123456789abcdef0123456789abcdef01234567 # action\n',
+        'settings.yml': `steps:
+  - uses: example/action@v1 # v1
+  - uses: example/action@0123456789abcdef0123456789abcdef01234567 # action
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'yaml/syntax', { paths: ['settings.yml'] });
     expect(findings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([
@@ -117,7 +130,10 @@ test('recursive aliases are inspected without expanding their values', async () 
 test('a repeated anchor marks only the declaration resolved by the alias as used', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'settings.yml': 'first: &timeout 25\nsecond: &timeout 30\ncopy: *timeout\n',
+        'settings.yml': `first: &timeout 25
+second: &timeout 30
+copy: *timeout
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'yaml/syntax', { paths: ['settings.yml'] });
     expect(findings.map(({ rule, line, column }) => ({ rule, line, column }))).toStrictEqual([

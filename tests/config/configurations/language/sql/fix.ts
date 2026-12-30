@@ -1,4 +1,22 @@
-export const PROTECTED_SQL = {
+export const COMMITTED_SQL = `select 1 = ANY($2);
+-- migrate:down
+select 2;
+`;
+export const CORRECTED_SQL = 'SELECT 1 = ANY ($2);\n';
+export const PROTECTED_MIGRATIONS = [
+    { cutoff: 'all', writable: ['migrations/3_example.down.sql', 'queries/example.sql'] },
+    { cutoff: '2', writable: ['migrations/3_example.down.sql', 'migrations/3_example.sql', 'queries/example.sql'] },
+    {
+        cutoff: 'none',
+        writable: [
+            'migrations/2_example.sql',
+            'migrations/3_example.down.sql',
+            'migrations/3_example.sql',
+            'queries/example.sql',
+        ],
+    },
+] as const;
+export const SQLFLUFF_PLACEHOLDERS = {
     original: `-- OPERATOR (extensions.&&)
 SELECT 'OPERATOR (extensions.&&)', a OPERATOR (extensions.&&) b;
 SAVEPOINT
@@ -15,25 +33,6 @@ SELECT 00000000000000004;
 select 1;
 `,
 } as const;
-export const PROTECTED_MIGRATIONS = [
-    { cutoff: 'all', writable: ['migrations/3_example.down.sql', 'queries/example.sql'] },
-    { cutoff: '2', writable: ['migrations/3_example.down.sql', 'migrations/3_example.sql', 'queries/example.sql'] },
-    {
-        cutoff: 'none',
-        writable: [
-            'migrations/2_example.sql',
-            'migrations/3_example.down.sql',
-            'migrations/3_example.sql',
-            'queries/example.sql',
-        ],
-    },
-] as const;
-export const UNSPACED_ANY = 'select 1 = ANY($2);\n';
-export const COMMITTED_SQL = `select 1 = ANY($2);
--- migrate:down
-select 2;
-`;
-export const CORRECTED_SQL = 'SELECT 1 = ANY ($2);\n';
 export const UNSAFE_SQL_FIXES = [
     {
         name: 'a parameter moved to another expression',
@@ -71,3 +70,4 @@ export const UNSAFE_SQL_FIXES = [
     { name: 'a renamed psql string variable', sql: "SELECT :'first';\n", written: "SELECT :'last';\n" },
     { name: 'a new SQLFluff finding', sql: 'select * FROM app.orders;\n', written: 'SELECT * FROM app.orders;\n' },
 ] as const;
+export const UNSPACED_ANY = 'select 1 = ANY($2);\n';

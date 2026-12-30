@@ -19,7 +19,14 @@ test('a path outside the repository is not ignored, and a path that .gitignore n
 
 test('the tracked .gitignore patterns are anchored at their folders, without negations or tracked matches', async () => {
     await using sandbox = await testdir({
-        '.gitignore': 'other/\n# A comment\n\n!keep.log\n*.log\n.env*\n/out\n',
+        '.gitignore': `other/
+# A comment
+
+!keep.log
+*.log
+.env*
+/out
+`,
         'app/.gitignore': 'cache/\n/generated/types\n',
         '.gspot/.gitignore': 'node_modules/\n',
     });

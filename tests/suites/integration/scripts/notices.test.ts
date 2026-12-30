@@ -70,8 +70,17 @@ test('notices preserve scoped license text, sort files and packages and combine 
     expect(result.code, result.stderr).toBe(0);
     const text = await readFile(join(sandbox.path, 'out.md'), 'utf8');
     expect(text.match(/## @pkg\/cli 1\.0\.0/gu)).toHaveLength(1);
-    expect(text).toContain('License: MIT\n\nPermission granted.\n\n  Author notice\nKeep this indentation.');
-    expect(text).toContain('License: ISC\n\nAuthor: Bob\n\nRepository: https://example.org/z');
+    expect(text).toContain(`License: MIT
+
+Permission granted.
+
+  Author notice
+Keep this indentation.`);
+    expect(text).toContain(`License: ISC
+
+Author: Bob
+
+Repository: https://example.org/z`);
     expect(text.indexOf('## @pkg/cli')).toBeLessThan(text.indexOf('## z 1.0.0'));
 });
 

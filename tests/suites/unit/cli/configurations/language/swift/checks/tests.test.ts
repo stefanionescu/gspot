@@ -16,7 +16,8 @@ import { runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setu
 
 import {
     XCTEST_TABLES,
-    COVERAGE_LIMIT_CASES,
+    SWIFT_COVERAGE_TARGETS,
+    SWIFT_COVERAGE_LIMIT_CASES,
     SWIFT_PACKAGE_COVERAGE_FILES,
     SWIFT_PACKAGE_COVERAGE_TARGETS,
 } from '#tests/config/configurations/language/swift.ts';
@@ -118,7 +119,7 @@ test.skipIf(isWindows)(
         const reportPath = join(sandbox.path, 'coverage-input.json');
         await createFileTree(sandbox.path, {
             'gspot.toml': buildSandboxSettings(['swift'], {
-                tables: '[coverage]\nmin_line_percent = 0\n[[coverage.swift_target]]\nname = "Core"\nmin_line_percent = 51\n[[coverage.swift_target]]\nname = "API"\nmin_line_percent = 67\n',
+                tables: SWIFT_COVERAGE_TARGETS,
             }),
             'Package.swift': SWIFT_PACKAGE_HEADER,
             'Custom/Core/First.swift': 'func first() -> Int { 1 }\n',
@@ -153,7 +154,7 @@ test.skipIf(isWindows)(
     },
 );
 
-test.skipIf(!isMacos).each([...COVERAGE_LIMIT_CASES])(
+test.skipIf(!isMacos).each([...SWIFT_COVERAGE_LIMIT_CASES])(
     'swift/tests compares each target with the shared and per-target limits: $name',
     async ({ report, tables, expected }) => {
         await using _cache = await redirectCacheFolder();

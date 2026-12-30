@@ -106,8 +106,10 @@ test('declaration merging is accepted only in declaration files at level all', a
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}\n',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true},"include":["*.ts"]}\n',
-        'global.d.ts':
-            'export {};\ndeclare global { interface RequestContext { accountId: string; } }\ndeclare global { interface RequestContext { requestId: string; } }\n',
+        'global.d.ts': `export {};
+declare global { interface RequestContext { accountId: string; } }
+declare global { interface RequestContext { requestId: string; } }
+`,
         'context.ts': 'export interface RequestContext { accountId: string; }\n',
         'aliases.ts': 'export type RequestContext = { accountId: string; };\n',
     });

@@ -54,13 +54,13 @@ test.skipIf(isWindows).each(CANCELLATION_REPORT_CASES)(
         child.kill(signal);
         const exitCode = signal === 'SIGINT' ? 130 : 143;
         expect(await child.exited, await capture.stderr).toBe(exitCode);
-        if (format === 'json') {
-            const report = runReportSchema.parse(JSON.parse(await capture.stdout));
-            expect(report.exitCode).toBe(exitCode);
-            expect(report.checks).toMatchObject([{ check: 'project/slow', status: 'canceled' }]);
-        } else {
-            expect(await capture.stdout).toMatch(/^canceled +project\/slow\b/mu);
-        }
+        const output = await capture.stdout;
+        const report = format === 'json' ? runReportSchema.parse(JSON.parse(output)) : { text: output };
+        expect(report).toMatchObject(
+            format === 'json'
+                ? { exitCode, checks: [{ check: 'project/slow', status: 'canceled' }] }
+                : { text: expect.stringMatching(/^canceled +project\/slow\b/mu) as string },
+        );
         await waitForExit(toolPid);
     },
 );

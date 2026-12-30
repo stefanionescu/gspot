@@ -2,6 +2,8 @@ import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
 // configuration blocks
+export const BANNED_FS_IMPORT =
+    '[scope.javascript]\nbanned_imports = [{ name = "node:fs", message = "Use the storage service." }]\n';
 export const COMPONENT_FILES = {
     'Card.vue': '<template><p>{{ count }}</p></template>\n<script setup lang="ts">const count: number = 1;</script>\n',
     'Card.svelte': '<script lang="ts">const count: number = 1;</script>\n<p>{count}</p>\n',
@@ -21,6 +23,19 @@ configurations = []
 path = "different"
 configurations = []
 test_files = ["custom/**"]
+`;
+export const TEST_FILE_SCOPES = `test_files = [ "**/qa/**" ]
+
+[[scope]]
+path = "app"
+test_files = [ "verification/**" ]
+
+[[scope]]
+path = "app/deep"
+
+[[scope]]
+path = "sibling"
+removed_configurations = { translations = "This scope does not translate its UI text." }
 `;
 
 // drizzle
@@ -100,6 +115,36 @@ export const COMMENTED_MODULE_CASE = {
         { file: 'example.ts', rule: 'max-lines', line: 14 },
     ],
 };
+const JAVASCRIPT_SUM = 'export function add(first, second, third) { return first + second + third; }\n';
+export const PARAMETER_LIMIT_CASES = [
+    {
+        languages: 'TypeScript',
+        settings: `[[scope]]
+path = "child"
+[scope.limits.typescript]
+max_function_parameters = 2
+`,
+        reported: ['child/example.ts'],
+    },
+    {
+        languages: 'JavaScript and TypeScript',
+        settings: `[[scope]]
+path = "child"
+limits.max_function_parameters = 2
+`,
+        reported: ['child/example.js', 'child/example.ts'],
+    },
+] as const;
+const TYPESCRIPT_SUM =
+    'export function add(first: number, second: number, third: number) { return first + second + third; }\n';
+export const PARAMETER_LIMIT_FILES = {
+    'example.js': JAVASCRIPT_SUM,
+    'example.ts': TYPESCRIPT_SUM,
+    'child/example.js': JAVASCRIPT_SUM,
+    'child/example.ts': TYPESCRIPT_SUM,
+    'child/pair.js': 'export function add(first, second) { return first + second; }\n',
+    'child/pair.ts': 'export function add(first: number, second: number) { return first + second; }\n',
+};
 
 // rule tables
 export const DUPLICATE_RULE_CASES = [
@@ -130,6 +175,8 @@ export const DUPLICATE_RULE_FILES = {
     'tsconfig.json':
         '{"compilerOptions":{"target":"ESNext","module":"NodeNext","moduleResolution":"NodeNext","types":[]},"include":["*.ts"]}\n',
 } as const;
+export const ESNEXT_TSCONFIG =
+    '{"compilerOptions":{"strict":true,"target":"esnext","lib":["esnext"]},"include":["*.ts"]}';
 
 // typed rules
 const PORT_SOURCE = `// The port the service listens on.

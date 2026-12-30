@@ -71,6 +71,16 @@ export const CORRECTED_STYLESHEETS = {
 }
 `,
 } as const;
+export const STYLELINT_COLOR_PLUGIN = `const ruleName = 'acme/no-red';
+const rule = () => (root, result) => {
+    root.walkDecls('color', (node) => {
+        if (node.value === 'red') result.warn(\`Do not use red. (\${ruleName})\`, { node, rule: ruleName });
+    });
+};
+rule.ruleName = ruleName;
+rule.messages = {};
+export default { ruleName, rule };
+`;
 export const STYLESHEETS = {
     'build/site.css': `a {
     color: #ff0000;

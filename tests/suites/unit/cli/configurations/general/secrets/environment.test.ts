@@ -7,6 +7,7 @@ import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import {
     ENV_ACCESSOR_EXAMPLE,
     ENVIRONMENT_SCOPE_RESULTS,
+    ENVIRONMENT_READER_SCOPES,
     ENVIRONMENT_FUNCTION_EXAMPLE,
     ENVIRONMENT_FUNCTION_FINDINGS,
     COMPONENT_ENVIRONMENT_FINDINGS,
@@ -52,20 +53,7 @@ test('each scope checks its own example env files and environment functions', as
         'sibling/.env.example': 'KNOWN=example\n',
         'sibling/source.ts': 'Bun.env.SIBLING_MISSING;\n',
         'gspot.toml': buildSandboxSettings([], {
-            tables: `[secrets]
-environment_functions = ["root_env"]
-[[scope]]
-path = "app"
-
-[scope.secrets]
-environment_examples = ["project.env"]
-environment_functions = ["config.$env", "$readEnv"]
-[[scope]]
-path = "sibling"
-
-[scope.secrets]
-environment_examples = [".env.example"]
-`,
+            tables: ENVIRONMENT_READER_SCOPES,
         }),
     });
 
@@ -115,7 +103,11 @@ test('import.meta.env and Deno.env reads in component and module files need exam
     await using sandbox = await createGitSandbox({
         'gspot.toml': settings,
         '.env.example': 'KNOWN=example\n',
-        'app.astro': '---\nconst endpoint = import.meta.env.VITE_API;\n---\n<main>{endpoint}</main>\n',
+        'app.astro': `---
+const endpoint = import.meta.env.VITE_API;
+---
+<main>{endpoint}</main>
+`,
         'app.svelte': '<script>const endpoint = import.meta.env["SVELTE_API"];</script>\n<main>{endpoint}</main>\n',
         'app.vue': `<script setup>const endpoint = import.meta.env.VUE_API;</script>
 <template>{{ endpoint }}</template>

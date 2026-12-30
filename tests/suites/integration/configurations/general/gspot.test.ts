@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { test, expect } from 'bun:test';
 import { spawnCommand } from '#tests/setup/system/processes.ts';
+import { CONCRETE_RULE } from '#tests/config/integration/prose.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { readSuppressionResults } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -14,11 +15,7 @@ test('suppression detection finds Vale comments and skips documented examples', 
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['prose']),
         '.vale.ini': VALE_SUPPRESSION_SETTINGS,
-        'styles/Example/Concrete.yml': `extends: existence
-message: "Use inspect."
-level: error
-tokens: [delve]
-`,
+        'styles/Example/Concrete.yml': CONCRETE_RULE,
         ...Object.fromEntries(
             documents.map(({ source, path }) => [
                 path,

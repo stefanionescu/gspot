@@ -60,7 +60,12 @@ test('deptry excludes nested scopes and keeps your own exclude patterns', async 
             scopes.flatMap((scope) => [
                 [
                     join(scope, 'pyproject.toml'),
-                    '[project]\nname = "example"\nversion = "1.0.0"\n[tool.deptry]\nextend_exclude = ["authored"]\n',
+                    `[project]
+name = "example"
+version = "1.0.0"
+[tool.deptry]
+extend_exclude = ["authored"]
+`,
                 ],
                 [join(scope, 'main.py'), 'VALUE = 1\n'],
                 [join(scope, '.venv/pyvenv.cfg'), ''],
@@ -89,7 +94,12 @@ test('deptry counts python.externals as first party beside the known_first_party
         buildSandboxSettings(['python'], {
             tables: '[python]\nexternals = { value = ["folder_paths", "comfy"], reason = "The host application provides these modules at run time." }\n',
         }),
-        '[project]\nname = "example"\nversion = "1.0.0"\n[tool.deptry]\nknown_first_party = ["nodes"]\n',
+        `[project]
+name = "example"
+version = "1.0.0"
+[tool.deptry]
+known_first_party = ["nodes"]
+`,
         { 'main.py': 'import folder_paths\n' },
     );
     expect(firstParty).toStrictEqual(['example', 'nodes', 'folder_paths', 'comfy']);
@@ -98,7 +108,10 @@ test('deptry counts python.externals as first party beside the known_first_party
 test('deptry counts the project name and each package under src as first party', async () => {
     const firstParty = await readFirstPartyPackages(
         buildSandboxSettings(['python']),
-        '[project]\nname = "Shop-Core"\nversion = "1.0.0"\n',
+        `[project]
+name = "Shop-Core"
+version = "1.0.0"
+`,
         {
             'src/shop_core/__init__.py': '',
             'src/shop_tools/__init__.py': '',

@@ -137,12 +137,14 @@ test('install looks for mise once while installing Bun tools and reporting missi
 test('install stopped by SIGINT reports cancellation once and exits 130', async () => {
     await using sandbox = await createMarkdownSandbox();
     const before = await readTree(sandbox.path);
+    const cancellations: boolean[] = [];
     using _commands = fakeCommands(undefined, (_command, options) => {
         process.emit('SIGINT');
-        expect(options.cancelSignal?.aborted).toBe(true);
+        cancellations.push(options.cancelSignal?.aborted === true);
         return Promise.reject(new Error('Installation canceled.'));
     });
     const result = await runGspot(sandbox.path, ['install', '--json']);
+    expect(cancellations).toStrictEqual([true]);
     expect(result.code).toBe(130);
     expect(JSON.parse(result.stdout)).toMatchObject({ error: 'canceled' });
     expect(await readTree(sandbox.path)).toStrictEqual(before);

@@ -14,8 +14,11 @@ test('the Supabase configuration checks the JSON body of each edge function', as
     });
     const eslint = await prepareEslint(sandbox.path);
     const files = ['supabase/functions/order/index.js', 'scripts/order.js'];
-    const edgeFunction =
-        'export async function handle(req) {\n    const body = await req.json();\n    return body;\n}\n';
+    const edgeFunction = `export async function handle(req) {
+    const body = await req.json();
+    return body;
+}
+`;
     await createFileTree(sandbox.path, Object.fromEntries(files.map((file) => [file, edgeFunction])));
     expect(await listLintFindings(eslint, sandbox.path, files, ['gspot/no-unvalidated-json-body'])).toStrictEqual([
         { file: 'supabase/functions/order/index.js', rule: 'gspot/no-unvalidated-json-body', line: 2 },

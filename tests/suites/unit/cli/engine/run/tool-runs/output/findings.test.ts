@@ -13,6 +13,7 @@ import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
+import { JSON_FILE_OUTPUT } from '#tests/config/setup/programs.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runCommandCheck } from '#cli/engine/run/tool-runs/check.ts';
 import { SWIFT_VALUE_SOURCE } from '#tests/config/setup/languages.ts';
@@ -24,7 +25,6 @@ import {
     LOCATED_CHECK,
     BANNER_FINDING,
     LOCATED_FINDING,
-    JSON_FILE_OUTPUT,
     FILE_LINE_PATTERN,
     REGEX_OUTPUT_CASES,
 } from '#tests/config/engine/run.ts';
@@ -81,7 +81,7 @@ test('declared exit codes tell partial findings from a fatal {file} run', async 
         'gspot.toml': buildSandboxSettings([], { rules: true, tables }),
         [source]: 'input\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const plannedChecks = planChecks(session, { stage: 'all', only: ['project/exit-contract'] });
     const planned = plannedChecks[0]!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
@@ -120,7 +120,7 @@ test('a run that exits nonzero only on file links that leave the root passes, an
         'gspot.toml': buildSandboxSettings([], { rules: true, tables }),
         'guide.md': '# Guide\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['project/links'] })[0]!;
     planned.tool = { name: process.execPath, installers: {}, kind: 'program' };
     const passed = await runCommandCheck(session, planned);
@@ -142,7 +142,7 @@ test('per-file failures drop only the header lines the tool declares', async () 
         'source.txt': 'source\n',
     });
 
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['project/native'] })[0]!;
     const unfiltered = await runCommandCheck(session, planned);
     expect(unfiltered.status).toBe('failed');
@@ -161,7 +161,7 @@ test('a finding in a folder outside the scope keeps its repository path when the
         'app/src/a.swift': SWIFT_VALUE_SOURCE,
         'lib/x.ts': 'export const value = 1;\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] }).find(
         (planned) => planned.scope.path === 'app',
     )!;

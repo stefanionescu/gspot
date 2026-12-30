@@ -1,3 +1,79 @@
+import { MISSING_SQL_SCOPE_MESSAGE } from '#tests/config/setup/configurations.ts';
+
+// ignored checks
+export const UNSELECTED_IGNORE_CASES = [
+    {
+        name: 'an ignore of a check that no scope selects gets no unmatched-path for its paths',
+        files: { 'source.sh': 'echo example\n' },
+        tables: `[[ignore]]
+check = "sql/sqlfluff"
+paths = ["db/**"]
+reason = "The dumps keep their spacing."
+`,
+        findings: [
+            {
+                rule: 'unselected-check',
+                message:
+                    'sql/sqlfluff under [[ignore]] belongs to sql, which no scope selects. Run gspot unignore sql/sqlfluff, or gspot add sql.',
+            },
+        ],
+    },
+    {
+        name: 'an ignore without paths of a check that only a [[scope]] with no folder selects gets unselected-check',
+        files: { 'source.sh': 'echo example\n' },
+        tables: `[[ignore]]
+check = "sql/sqlfluff"
+reason = "The dumps keep their spacing."
+
+[[scope]]
+path = "db"
+configurations = ["sql"]
+`,
+        findings: [
+            { rule: 'unmatched-path', message: 'db under scope.0.path matches no tracked file or folder.' },
+            {
+                rule: 'unselected-check',
+                message: MISSING_SQL_SCOPE_MESSAGE,
+            },
+        ],
+    },
+] as const;
+export const UNSELECTED_IGNORE_SAMPLE = {
+    files: { 'src/kept.txt': 'kept\n', 'scripts/build.sh': 'echo build\n' },
+    tables: `[[command_check]]
+id = "reports/count"
+command = ["true"]
+paths = ["src/**"]
+stage = "manual"
+
+[[ignore]]
+check = "reports/count"
+paths = ["src/**"]
+reason = "The counter reads only its own output."
+
+[[ignore]]
+check = "gspot/suppressions"
+paths = ["src/**"]
+reason = "The vendored sources keep their own comments."
+
+[[ignore]]
+check = "bash/shellcheck"
+paths = ["scripts/**"]
+reason = "The vendored scripts keep their upstream style."
+
+[[ignore]]
+check = "python/ruff"
+reason = "The Python tools moved to another repository."
+
+[[scope]]
+path = "scripts"
+configurations = ["bash"]
+`,
+    message:
+        'python/ruff under [[ignore]] belongs to python, which no scope selects. Run gspot unignore python/ruff, or gspot add python.',
+} as const;
+
+// import rules
 export const CHILD_SCOPE_RULE_SAMPLE = {
     files: { 'apps/web/main.ts': 'export const web = 1;\n', 'apps/api/main.ts': 'export const api = 1;\n' },
     scopes: [{ path: 'apps/web' }, { path: 'apps/api' }],
@@ -110,10 +186,6 @@ paths = ["src/**"]
         findings: [{ rule: 'unmatched-path', message: 'src/** under [[import_rule]] matches no tracked file.' }],
     },
 ] as const;
-export const EXTGLOB_SCOPE_TABLES = `[[scope.format.override]]
-paths = ["!(generated)/**"]
-quotes = "single"
-`;
 export const FOLDERS_ONLY_RULE_SAMPLE = {
     files: { 'src/lib/value.ts': 'export const value = 1;\n' },
     tables: `[[import_rule]]
@@ -122,6 +194,12 @@ paths = ["src/*"]
 `,
     message: 'src/* under [[import_rule]] matches no tracked file.',
 } as const;
+
+// scope paths
+export const EXTGLOB_SCOPE_TABLES = `[[scope.format.override]]
+paths = ["!(generated)/**"]
+quotes = "single"
+`;
 export const UNMATCHED_PATH_CASES = [
     {
         name: 'primitive lists and nested record paths',
@@ -227,75 +305,3 @@ export const UNMATCHED_PATH_CASES = [
         unmatched: [['tools/**', '[[import_rule]]']],
     },
 ] as const;
-export const UNSELECTED_IGNORE_CASES = [
-    {
-        name: 'an ignore of a check that no scope selects gets no unmatched-path for its paths',
-        files: { 'source.sh': 'echo example\n' },
-        tables: `[[ignore]]
-check = "sql/sqlfluff"
-paths = ["db/**"]
-reason = "The dumps keep their spacing."
-`,
-        findings: [
-            {
-                rule: 'unselected-check',
-                message:
-                    'sql/sqlfluff under [[ignore]] belongs to sql, which no scope selects. Run gspot unignore sql/sqlfluff, or gspot add sql.',
-            },
-        ],
-    },
-    {
-        name: 'an ignore without paths of a check that only a [[scope]] with no folder selects gets unselected-check',
-        files: { 'source.sh': 'echo example\n' },
-        tables: `[[ignore]]
-check = "sql/sqlfluff"
-reason = "The dumps keep their spacing."
-
-[[scope]]
-path = "db"
-configurations = ["sql"]
-`,
-        findings: [
-            { rule: 'unmatched-path', message: 'db under scope.0.path matches no tracked file or folder.' },
-            {
-                rule: 'unselected-check',
-                message:
-                    'db selects sql for sql/sqlfluff. Restore the missing folder db or change its scope in gspot.toml.',
-            },
-        ],
-    },
-] as const;
-export const UNSELECTED_IGNORE_SAMPLE = {
-    files: { 'src/kept.txt': 'kept\n', 'scripts/build.sh': 'echo build\n' },
-    tables: `[[command_check]]
-id = "reports/count"
-command = ["true"]
-paths = ["src/**"]
-stage = "manual"
-
-[[ignore]]
-check = "reports/count"
-paths = ["src/**"]
-reason = "The counter reads only its own output."
-
-[[ignore]]
-check = "gspot/suppressions"
-paths = ["src/**"]
-reason = "The vendored sources keep their own comments."
-
-[[ignore]]
-check = "bash/shellcheck"
-paths = ["scripts/**"]
-reason = "The vendored scripts keep their upstream style."
-
-[[ignore]]
-check = "python/ruff"
-reason = "The Python tools moved to another repository."
-
-[[scope]]
-path = "scripts"
-configurations = ["bash"]
-`,
-    message:
-        'python/ruff under [[ignore]] belongs to python, which no scope selects. Run gspot unignore python/ruff, or gspot add python.',
-} as const;

@@ -114,7 +114,9 @@ test('scan names each other config of a tool, which the tool does not read besid
         'package.json': '{"private":true,"type":"module"}\n',
         'src/a.js': 'export const a = 1;\n',
     });
-    const reads = await readUserRules(await planInit(sandbox.path, {}, GSPOT_SCAN));
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    using _session = planned.session;
+    const reads = await readUserRules(planned);
     expect(reads).toMatchObject([
         { path: 'eslint.config.mjs', others: ['.eslintrc.yml', '.eslintrc.json'], user: undefined },
     ]);
@@ -130,7 +132,9 @@ test.each([...USER_RULE_READ_SAMPLES])(
     'scan reads the config that Stylelint reads for its sample from $name',
     async ({ files, path, others }) => {
         await using sandbox = await createGitSandbox({ ...files, 'site.css': 'a { color: red; }\n' });
-        const reads = await readUserRules(await planInit(sandbox.path, {}, GSPOT_SCAN));
+        const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+        using _session = planned.session;
+        const reads = await readUserRules(planned);
         expect(reads).toMatchObject([{ path, others }]);
     },
 );
@@ -144,6 +148,7 @@ test('scan points Stylelint at the config that gspot writes for the scope of the
         'site.css': 'a { color: red; }\n',
     });
     const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    using _session = planned.session;
     expect(await readUserRules(planned)).toMatchObject([
         {
             sample: 'app/main.css',

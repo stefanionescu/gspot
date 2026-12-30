@@ -18,9 +18,7 @@ import { rmSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, mkdir, unlink, readFile, writeFile } from 'node:fs/promises';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { NOTES_MARKDOWN, UPPERCASE_NOTES_MARKDOWN } from '#tests/config/commands/check.ts';
-
-const SCRIPT_SPACES = 'script with spaces.sh';
+import { NOTES_MARKDOWN, SPACED_SCRIPT_PATH, UPPERCASE_NOTES_MARKDOWN } from '#tests/config/commands/check.ts';
 
 async function createCaseClashingSandbox(): Promise<TestdirResult> {
     const sandbox = await createGitSandbox({});
@@ -160,7 +158,10 @@ test('a staged check with unstaged work reuses the locked dependencies and isola
 
 test('a staged check keeps each Python scope config and reports the installed dependency note for an unstaged pyproject.toml change', async () => {
     await using sandbox = await createGitSandbox({});
-    const project = '[project]\nname = "example"\nversion = "0.0.0"\n';
+    const project = `[project]
+name = "example"
+version = "0.0.0"
+`;
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings(['python'], {
             level: 'all',
@@ -212,10 +213,10 @@ test.skipIf(isCaseFolding())('staged paths that differ only by letter case keep 
 test('staged checks use index bytes and settings on an unborn branch while preserving unstaged edits', async () => {
     await using sandbox = await createGitSandbox({});
     const settings = buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_CHECK });
-    await createFileTree(sandbox.path, { 'gspot.toml': settings, [SCRIPT_SPACES]: BROKEN_IF_SCRIPT });
+    await createFileTree(sandbox.path, { 'gspot.toml': settings, [SPACED_SCRIPT_PATH]: BROKEN_IF_SCRIPT });
     runGitStep(sandbox.path, ['add', '-A']);
     const index = runGitStep(sandbox.path, ['ls-files', '--stage', '-z']);
-    await writeFile(join(sandbox.path, SCRIPT_SPACES), 'echo repaired only in the working tree\n');
+    await writeFile(join(sandbox.path, SPACED_SCRIPT_PATH), 'echo repaired only in the working tree\n');
     await writeFile(join(sandbox.path, 'gspot.toml'), 'invalid working settings');
     const commandArguments = ['check', '--staged', '--only', 'project/bash-syntax', '--json'];
     const failed = parseRunResult(await runGspot(sandbox.path, commandArguments));
@@ -224,13 +225,13 @@ test('staged checks use index bytes and settings on an unborn branch while prese
     expect(failed.report.checks).toMatchObject([
         {
             rerun: 'gspot check --only project/bash-syntax --staged',
-            findings: [{ file: SCRIPT_SPACES, line: 1 }],
+            findings: [{ file: SPACED_SCRIPT_PATH, line: 1 }],
         },
     ]);
     expect(runGitStep(sandbox.path, ['ls-files', '--stage', '-z'])).toBe(index);
     await writeFile(join(sandbox.path, 'gspot.toml'), settings);
-    runGitStep(sandbox.path, ['add', 'gspot.toml', SCRIPT_SPACES]);
-    await writeFile(join(sandbox.path, SCRIPT_SPACES), BROKEN_IF_SCRIPT);
+    runGitStep(sandbox.path, ['add', 'gspot.toml', SPACED_SCRIPT_PATH]);
+    await writeFile(join(sandbox.path, SPACED_SCRIPT_PATH), BROKEN_IF_SCRIPT);
     const corrected = parseRunResult(await runGspot(sandbox.path, commandArguments));
     expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
     expect(corrected.report.checks).toMatchObject([
@@ -241,12 +242,12 @@ test('staged checks use index bytes and settings on an unborn branch while prese
 test('staged checks read an indexed file when its working file is missing', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { tables: BASH_SYNTAX_CHECK }),
-        [SCRIPT_SPACES]: 'echo indexed\n',
+        [SPACED_SCRIPT_PATH]: 'echo indexed\n',
     });
 
     runGitStep(sandbox.path, ['add', '-A']);
     const commandArguments = ['check', '--staged', '--only', 'project/bash-syntax', '--json'];
-    await unlink(join(sandbox.path, SCRIPT_SPACES));
+    await unlink(join(sandbox.path, SPACED_SCRIPT_PATH));
     const ran = parseRunResult(await runGspot(sandbox.path, commandArguments));
     expect(ran.code, ran.stdout + ran.stderr).toBe(0);
     expect(ran.report.checks[0]).toMatchObject({ status: 'passed', fileCount: 1 });

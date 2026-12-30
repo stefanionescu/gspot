@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { LOCKFILE_REGISTRY } from '#tests/config/tools/npm.ts';
 import { parseToolLockfile } from '#cli/parsers/projects/tool-lockfiles.ts';
+import { LOCKFILE_REGISTRY, BUN_LOCKFILE_URLS } from '#tests/config/tools/npm.ts';
 
 import {
     selectLockfileName,
@@ -37,9 +37,7 @@ test('a Bun package alias that names another package is refused', () => {
 });
 
 test('Bun registry stripping preserves every byte outside the selected tarball address', () => {
-    const source =
-        '{\n  "workspaces": {},\n  "packages": {\n    "first": ["first@1.0.0", "https://registry.npmjs.org/first/-/first-1.0.0.tgz", {}, "sha512-YQ=="],\n    "other": ["other@1.0.0", "https://other.example/other/-/other-1.0.0.tgz", {}, "sha512-YQ=="]\n  }\n}\n';
-    expect(stripBunRegistryUrls(source, LOCKFILE_REGISTRY)).toBe(
-        source.replace('https://registry.npmjs.org/first/-/first-1.0.0.tgz', ''),
+    expect(stripBunRegistryUrls(BUN_LOCKFILE_URLS, LOCKFILE_REGISTRY)).toBe(
+        BUN_LOCKFILE_URLS.replace('https://registry.npmjs.org/first/-/first-1.0.0.tgz', ''),
     );
 });

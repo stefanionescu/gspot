@@ -1,3 +1,13 @@
+// function queries
+// The INTO target in the middle of the query leaves a gap in the copy, at column 16.
+export const INTO_GAP_FUNCTION = `CREATE FUNCTION app.find(p_id uuid) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE
+    v_id uuid;
+BEGIN
+    SELECT x.id INTO v_id FROM app.items AS x WHERE x.id = p_id;
+    RETURN v_id;
+END $$;
+`;
 // Lines 7 to 10 fill variables or the function result. Column 20 of line 9 sits inside a nested query.
 export const POSITIONAL_QUERIES_FUNCTION = `CREATE FUNCTION app.load(p_now timestamptz) RETURNS TABLE (a timestamptz, b timestamptz) LANGUAGE plpgsql AS $$
 DECLARE
@@ -11,15 +21,8 @@ BEGIN
     RETURN QUERY SELECT p_now, p_now;
 END $$;
 `;
-// The INTO target in the middle of the query leaves a gap in the copy, at column 16.
-export const INTO_GAP_FUNCTION = `CREATE FUNCTION app.find(p_id uuid) RETURNS uuid LANGUAGE plpgsql AS $$
-DECLARE
-    v_id uuid;
-BEGIN
-    SELECT x.id INTO v_id FROM app.items AS x WHERE x.id = p_id;
-    RETURN v_id;
-END $$;
-`;
+
+// function rules
 // At level basic, with RF04 ignored: the ignored rule, the rules that only level all runs, then the rules that a body
 // skips.
 export const BODY_EXCLUDED_RULES = 'RF04,AM05,AM09,CV11,ST05,ST07,ST09,LT02,LT12,LT13,LT15';
@@ -38,14 +41,13 @@ check = "sql/sqlfluff"
 rule = "RF04"
 reason = "The tables name their columns after keywords."
 `;
+
+// postgres syntax
 const ROWS_FROM_JOIN_SQL = `SELECT
     o.id,
     r.variant_id
 FROM app.orders AS o
 LEFT JOIN ROWS FROM (jsonb_to_recordset(o.variants) AS (variant_id UUID)) WITH ORDINALITY AS r (variant_id, n) ON TRUE;`;
-export const SQLFLUFF_CAST_SECTION =
-    '[sqlfluff:rules:convention.casting_style]\npreferred_type_casting_style = shorthand\n';
-// Each case holds the text that SQLFluff read and one finding on it.
 export const SQLFLUFF_MISREAD_CASES = [
     {
         name: 'no LT01 at the space between ANY and its bracket',
@@ -273,10 +275,13 @@ SELECT a, p_id, "Key" FROM app.things;
         { line: 5, columns: [8, 11, 17], keep: true },
     ],
 } as const;
+
+// sql style
+export const SQLFLUFF_CAST_SECTION =
+    '[sqlfluff:rules:convention.casting_style]\npreferred_type_casting_style = shorthand\n';
 export const SQLFLUFF_STYLE_SECTIONS = `[sqlfluff:rules:convention.not_equal]
 preferred_not_equal_style = ansi
 
 [sqlfluff:rules:ambiguous.column_references]
 group_by_and_order_by_style = explicit
 `;
-export const SQL_MIGRATION = 'migrations/1_touch.sql';

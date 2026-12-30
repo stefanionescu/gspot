@@ -40,7 +40,11 @@ test('an asset that a package import alias names counts as used', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], { level: 'all' }),
         'package.json': '{ "imports": { "#site/*": "./src/*" } }\n',
-        'src/components/Logo.astro': "---\nimport logo from '#site/assets/logo.svg';\n---\n<img src={logo.src} />\n",
+        'src/components/Logo.astro': `---
+import logo from '#site/assets/logo.svg';
+---
+<img src={logo.src} />
+`,
         'src/assets/logo.svg': '<svg/>',
         'src/assets/unused.svg': '<svg/>',
     });
@@ -53,7 +57,11 @@ test('a tsconfig that extends an uninstalled package stops the check', async () 
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['site'], { level: 'all' }),
         'tsconfig.json': '{"extends":"astro/tsconfigs/strict","compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
-        'src/components/Hero.astro': "---\nimport hero from '@/assets/hero.png';\n---\n<img src={hero.src} />\n",
+        'src/components/Hero.astro': `---
+import hero from '@/assets/hero.png';
+---
+<img src={hero.src} />
+`,
         'src/assets/hero.png': new Uint8Array([0, 1, 2, 3]),
     });
     expect(await captureRejection(runSandboxCheck(sandbox.path, 'site/unused-assets'))).toMatchObject({

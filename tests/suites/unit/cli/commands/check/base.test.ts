@@ -6,25 +6,22 @@ import { stringify } from '@decimalturn/toml-patch';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { compareText } from '#cli/system/text/order.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
-import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { testdir, createFileTree, type DirectoryJSON } from 'testdirs';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { SHALLOW_CLONE_HELP } from '#cli/config/repository/revisions.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { WEAKENING_UNCHANGED_NOTE } from '#cli/config/configurations/gspot.ts';
-import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/configurations/general/gspot/weakenings.ts';
+import { REPORTING_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/setup/configurations.ts';
 
 const SETTINGS = stringify({
     configurations: [],
     command_check: [
         {
+            ...REPORTING_CHECK,
             id: 'sandbox/paths',
-            command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
             paths: ['api/**', 'web/**'],
-            stage: 'commit',
-            output: { format: 'regex', pattern: '(?<message>.+)' },
         },
     ],
 });

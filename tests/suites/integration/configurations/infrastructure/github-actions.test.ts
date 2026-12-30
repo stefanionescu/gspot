@@ -112,7 +112,9 @@ test('zizmor at level basic checks workflows and composite actions in the root a
             join(sandbox.path, path),
             COMPOSITE_ACTION.replace(
                 '          run: echo "${{ inputs.message }}"',
-                '          env:\n              MESSAGE: ${{ inputs.message }}\n          run: echo "$MESSAGE"',
+                `          env:
+              MESSAGE: \${{ inputs.message }}
+          run: echo "$MESSAGE"`,
             ),
         );
     const correctedOutput = await spawnGspot(sandbox.path, ['check', '--only', 'github-actions/zizmor', '--json']);

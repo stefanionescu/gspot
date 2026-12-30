@@ -1,13 +1,9 @@
 import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { TWO_BUCKETS } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-
-import {
-    TWO_BUCKETS,
-    STORAGE_POLICIES,
-    AVATARS_BUCKET_CONFIG,
-} from '#tests/config/configurations/platform/supabase.ts';
+import { STORAGE_POLICIES, AVATARS_BUCKET_CONFIG } from '#tests/config/configurations/platform/supabase.ts';
 
 test('supabase/storage-policies reports a syntax finding for malformed TOML', async () => {
     await using sandbox = await createGitSandbox({

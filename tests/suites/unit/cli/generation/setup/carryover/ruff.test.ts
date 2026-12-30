@@ -4,8 +4,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('init adds the Ruff rules that gspot does not run, and carries each rule that the config turns off as an ignore', async () => {
     await using sandbox = await createGitSandbox({
-        'ruff.toml':
-            'extend-exclude = ["vendor"]\n[lint]\nselect = ["F", "AIR"]\nignore = ["F401"]\n[lint.per-file-ignores]\n"tests/*" = ["F811"]\n',
+        'ruff.toml': `extend-exclude = ["vendor"]
+[lint]
+select = ["F", "AIR"]
+ignore = ["F401"]
+[lint.per-file-ignores]
+"tests/*" = ["F811"]
+`,
         'main.py': 'VALUE = 1\n',
         'vendor/other.py': 'VALUE = 2\n',
     });
@@ -36,7 +41,10 @@ test('init lists Ruff I as dropped, because gspot sets the import order', async 
 
 test('init lists the Ruff format options it carries in the Ruff row', async () => {
     await using sandbox = await createGitSandbox({
-        'ruff.toml': 'line-length = 79\n[format]\nquote-style = "single"\n',
+        'ruff.toml': `line-length = 79
+[format]
+quote-style = "single"
+`,
         'main.py': 'VALUE = 1\n',
     });
     const { plan } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
@@ -48,7 +56,11 @@ test('init lists the Ruff format options it carries in the Ruff row', async () =
 
 test('init anchors a Ruff per-file key without a slash at every folder', async () => {
     await using sandbox = await createGitSandbox({
-        'ruff.toml': '[lint]\nselect = ["F"]\n[lint.per-file-ignores]\n"__init__.py" = ["F401"]\n',
+        'ruff.toml': `[lint]
+select = ["F"]
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+`,
         'pkg/__init__.py': 'VALUE = 1\n',
     });
     const { settings } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
@@ -59,7 +71,11 @@ test('init anchors a Ruff per-file key without a slash at every folder', async (
 
 test('init reads the Ruff extend-per-file-ignores table', async () => {
     await using sandbox = await createGitSandbox({
-        'ruff.toml': '[lint]\nselect = ["F"]\n[lint.extend-per-file-ignores]\n"tests/*" = ["F811"]\n',
+        'ruff.toml': `[lint]
+select = ["F"]
+[lint.extend-per-file-ignores]
+"tests/*" = ["F811"]
+`,
         'tests/main.py': 'VALUE = 1\n',
     });
     const { plan } = await planSandboxInit(sandbox.path, { configurations: ['python'] });
@@ -71,7 +87,10 @@ test('init reads the Ruff extend-per-file-ignores table', async () => {
 
 test('init names a Ruff rule name in lint.ignore, which it cannot compare', async () => {
     await using sandbox = await createGitSandbox({
-        'ruff.toml': '[lint]\nselect = ["F"]\nignore = ["line-too-long"]\n',
+        'ruff.toml': `[lint]
+select = ["F"]
+ignore = ["line-too-long"]
+`,
         'main.py': 'VALUE = 1\n',
     });
     const { plan } = await planSandboxInit(sandbox.path, { configurations: ['python'] });

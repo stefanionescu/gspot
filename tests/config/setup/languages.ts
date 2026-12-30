@@ -24,16 +24,23 @@ export const GREETING_SOURCE = 'const greeting="hello";';
 export const TERMS_SOURCE = 'export default function Terms() { return null; }\n';
 
 // python projects
+export const API_PYPROJECT = `[project]
+name = "api"
+version = "1.0.0"
+`;
 export const APP_PYPROJECT = `[project]
 name = "app"
 version = "1.0.0"
 `;
-const PYDOCLINT_GOOGLE = '[tool.pydoclint]\nstyle = "google"\n';
-const PYTHON_PROJECT_OPTIONS = 'requires-python = ">=3.12"\ndependencies = []\n';
-export const PYPROJECT = `[project]
+export const EXAMPLE_PYPROJECT = `[project]
 name = "example"
 version = "1.0.0"
-${PYTHON_PROJECT_OPTIONS}`;
+`;
+export const FASTAPI_PROJECT = `${EXAMPLE_PYPROJECT}dependencies = ["fastapi"]\n`;
+const PYDOCLINT_GOOGLE = '[tool.pydoclint]\nstyle = "google"\n';
+export const PYPROJECT = `${EXAMPLE_PYPROJECT}requires-python = ">=3.12"
+dependencies = []
+`;
 export const GOOGLE_PYPROJECT = `${PYPROJECT}
 ${PYDOCLINT_GOOGLE}`;
 
@@ -47,9 +54,34 @@ $$;
 `,
     line: 2,
 } as const;
+// The second migration creates app.purge again, which keeps its fingerprint.
+export const PURGE_FUNCTIONS = {
+    files: {
+        'migrations/1_purge.sql': `CREATE FUNCTION app.purge(p_table text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE 'DELETE FROM ' || p_table;
+END $$;
+CREATE FUNCTION app.empty(p_table text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE 'TRUNCATE ' || p_table;
+END $$;
+`,
+        'migrations/2_purge.sql': `CREATE OR REPLACE FUNCTION app.purge(p_table text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE 'DELETE FROM app.' || p_table;
+END $$;
+`,
+    },
+    fingerprints: ['app.empty(text)', 'app.purge(text)'],
+} as const;
+export const TABLE_COUNT_SQL =
+    'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;\n';
 
 // sql migrations
 export const BANNER_LINE = `-- ${'='.repeat(76)}`;
+export const DEPENDENCY_SQL = 'migrations/2_call.sql';
+export const SQL_MIGRATION = 'migrations/1_touch.sql';
+export const TARGET_SQL = 'migrations/10_define.sql';
 
 // swift sources
 export const CLEAN_SWIFT = String.raw`import Foundation

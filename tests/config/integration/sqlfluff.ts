@@ -1,38 +1,4 @@
 // postgres
-export const OFFSET_SQL = `SELECT id FROM app.things OFFSET 0;
-SELECT id FROM app.things LIMIT 1 OFFSET 0;
-SELECT id FROM app.things OFFSET 1;
-SELECT id FROM app.things OFFSET $1;
-SELECT id FROM (SELECT id FROM app.things OFFSET 0) AS t LIMIT 1;
-SELECT id FROM app.things OFFSET 0 FETCH FIRST 1 ROW ONLY;
-CREATE FUNCTION app.all_ids() RETURNS SETOF INT LANGUAGE sql AS $$
-    SELECT id FROM app.things OFFSET 0;
-$$;
-`;
-export const OFFSET_FORMS = `SELECT id FROM app.things OFFSET /* plan */ 0;
-SELECT id FROM app.things OFFSET (0);
-SELECT id FROM app.things OFFSET 00;
-SELECT id FROM app.things OFFSET 0 ROWS;
-SELECT id FROM app.things LIMIT ALL OFFSET 0;
-SELECT id FROM app.things OFFSET 0 LIMIT ALL;
-SELECT id FROM app.things OFFSET (1) ROWS;
-SELECT id FROM app.things OFFSET ($1);
-SELECT id FROM app.things LIMIT 1 OFFSET (0);
-SELECT id FROM app.things OFFSET 0 ROWS FETCH FIRST 2 ROWS ONLY;
-SELECT id FROM (SELECT id FROM app.things OFFSET /* plan */ 0) AS t LIMIT 1;
-SELECT id FROM app.things LIMIT ALL OFFSET 1;
-`;
-export const PARAMETER_COMPARISONS = `CREATE FUNCTION app.equals_three(a INT) RETURNS BOOLEAN LANGUAGE sql
-RETURN a = 3;
-
-CREATE FUNCTION app.is_pair(p_id INT, p_name TEXT) RETURNS BOOLEAN LANGUAGE sql
-RETURN EXISTS (SELECT 1 FROM (SELECT p_id, p_name) AS t (id, name));
-
-CREATE FUNCTION app.bad() RETURNS BOOLEAN LANGUAGE sql
-RETURN 1 = 3;
-
-SELECT id + 1, id + 2 FROM app.things;
-`;
 export const BODY_REFERENCES = `CREATE FUNCTION app.scores(p_id INT) RETURNS INT LANGUAGE plpgsql AS $$
 DECLARE
     v_result INT;
@@ -82,6 +48,70 @@ CREATE FUNCTION app.by_id(p_id INT) RETURNS SETOF app.t LANGUAGE sql AS $$
     SELECT * FROM app.t AS t WHERE t.id = p_id;
 $$;
 `;
+export const MULTILINE_FIX = `BEGIN;
+SAVEPOINT
+    "one";
+SELECT 1;
+ROLLBACK TO
+    SAVEPOINT "one";
+SELECT 2;
+RELEASE "one";
+COMMIT;
+
+SELECT a.id
+FROM app.areas AS a
+WHERE a.box OPERATOR (
+    "ext". /* keep */ &&
+) a.bounds;
+`;
+export const MULTILINE_SQL = `BEGIN;
+SAVEPOINT
+    "one";
+select 1;
+ROLLBACK TO
+    SAVEPOINT "one";
+select 2;
+RELEASE "one";
+COMMIT;
+SELECT "é" OPERATOR (
+    "ext". /* keep */ &&
+) 1 AS ok where TRUE;
+SELECT 'OPERATOR (fake.&&)' AS symbol; -- OPERATOR (fake.&&)
+`;
+export const OFFSET_FORMS = `SELECT id FROM app.things OFFSET /* plan */ 0;
+SELECT id FROM app.things OFFSET (0);
+SELECT id FROM app.things OFFSET 00;
+SELECT id FROM app.things OFFSET 0 ROWS;
+SELECT id FROM app.things LIMIT ALL OFFSET 0;
+SELECT id FROM app.things OFFSET 0 LIMIT ALL;
+SELECT id FROM app.things OFFSET (1) ROWS;
+SELECT id FROM app.things OFFSET ($1);
+SELECT id FROM app.things LIMIT 1 OFFSET (0);
+SELECT id FROM app.things OFFSET 0 ROWS FETCH FIRST 2 ROWS ONLY;
+SELECT id FROM (SELECT id FROM app.things OFFSET /* plan */ 0) AS t LIMIT 1;
+SELECT id FROM app.things LIMIT ALL OFFSET 1;
+`;
+export const OFFSET_SQL = `SELECT id FROM app.things OFFSET 0;
+SELECT id FROM app.things LIMIT 1 OFFSET 0;
+SELECT id FROM app.things OFFSET 1;
+SELECT id FROM app.things OFFSET $1;
+SELECT id FROM (SELECT id FROM app.things OFFSET 0) AS t LIMIT 1;
+SELECT id FROM app.things OFFSET 0 FETCH FIRST 1 ROW ONLY;
+CREATE FUNCTION app.all_ids() RETURNS SETOF INT LANGUAGE sql AS $$
+    SELECT id FROM app.things OFFSET 0;
+$$;
+`;
+export const PARAMETER_COMPARISONS = `CREATE FUNCTION app.equals_three(a INT) RETURNS BOOLEAN LANGUAGE sql
+RETURN a = 3;
+
+CREATE FUNCTION app.is_pair(p_id INT, p_name TEXT) RETURNS BOOLEAN LANGUAGE sql
+RETURN EXISTS (SELECT 1 FROM (SELECT p_id, p_name) AS t (id, name));
+
+CREATE FUNCTION app.bad() RETURNS BOOLEAN LANGUAGE sql
+RETURN 1 = 3;
+
+SELECT id + 1, id + 2 FROM app.things;
+`;
 export const PARAMETER_SCOPES = `CREATE FUNCTION app.find_ids(p_id INT, INOUT p_value INT, OUT p_out INT) LANGUAGE sql
 BEGIN ATOMIC
     SELECT t.id, p_id, p_value, p_out FROM app.things AS t INNER JOIN app.items AS u ON t.id = u.id;
@@ -113,37 +143,7 @@ BEGIN
 END
 $$;
 `;
-export const MULTILINE_FIX = `BEGIN;
-SAVEPOINT
-    "one";
-SELECT 1;
-ROLLBACK TO
-    SAVEPOINT "one";
-SELECT 2;
-RELEASE "one";
-COMMIT;
-
-SELECT a.id
-FROM app.areas AS a
-WHERE a.box OPERATOR (
-    "ext". /* keep */ &&
-) a.bounds;
-`;
-export const MULTILINE_SQL = `BEGIN;
-SAVEPOINT
-    "one";
-select 1;
-ROLLBACK TO
-    SAVEPOINT "one";
-select 2;
-RELEASE "one";
-COMMIT;
-SELECT "é" OPERATOR (
-    "ext". /* keep */ &&
-) 1 AS ok where TRUE;
-SELECT 'OPERATOR (fake.&&)' AS symbol; -- OPERATOR (fake.&&)
-`;
-export const PROTECTED_SQL = `CREATE FUNCTION app.same_id(p_left INT, p_right INT) RETURNS BOOLEAN LANGUAGE sql
+export const POSTGRES_SYNTAX_SQL = `CREATE FUNCTION app.same_id(p_left INT, p_right INT) RETURNS BOOLEAN LANGUAGE sql
 RETURN p_left = p_right;
 
 CREATE FUNCTION app.find_ids(p_id INT, p_ids INT[]) RETURNS INT LANGUAGE sql
@@ -167,6 +167,7 @@ BEGIN ATOMIC
 END;
 `;
 
+// savepoints
 export const SAVEPOINT_SQL = `BEGIN;
 SAVEPOINT "one";
 SELECT 1;

@@ -18,7 +18,10 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readCallRecords, writeProgramCommand } from '#tests/setup/system/programs.ts';
 
 import {
+    ROOT_ACTION,
+    SETUP_ACTION,
     WORKFLOW_SAMPLE,
+    ACTION_WORKFLOW,
     ACTIONLINT_EXITS,
     ACTIONLINT_TOOLS,
     WORKFLOW_TEXT_CASES,
@@ -26,18 +29,16 @@ import {
 } from '#tests/config/configurations/infrastructure/github-actions.ts';
 
 test('actionlint copies root actions and unchanged actions outside .github with workflow replacements', async () => {
-    const setupAction = 'name: Setup\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: echo safe\n';
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['github-actions']),
-        '.github/workflows/caller.yml':
-            'on: workflow_dispatch\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: $/actions/setup\n',
-        'action.yml': 'name: Root\nruns:\n  using: composite\n  steps:\n    - uses: $/actions/setup\n',
-        'actions/setup/action.yml': setupAction,
+        '.github/workflows/caller.yml': ACTION_WORKFLOW,
+        'action.yml': ROOT_ACTION,
+        'actions/setup/action.yml': SETUP_ACTION,
     });
     using _pins = fakeToolExecutables(ACTIONLINT_TOOLS);
     using boundary = fakeCommands().mockImplementation(async (_command, options) => {
         expect(await readFile(join(options.cwd, 'action.yml'), 'utf8')).toContain('uses: ./actions/setup');
-        expect(await readFile(join(options.cwd, 'actions/setup/action.yml'), 'utf8')).toBe(setupAction);
+        expect(await readFile(join(options.cwd, 'actions/setup/action.yml'), 'utf8')).toBe(SETUP_ACTION);
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     expect(await runSandboxCheck(sandbox.path, 'github-actions/actionlint')).toStrictEqual([]);
@@ -49,8 +50,11 @@ test.each([...WORKFLOW_TEXT_CASES])(
     async ({ path, before, expected }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['github-actions']),
-            '.github/workflows/caller.yml':
-                'on: workflow_dispatch\njobs:\n  caller:\n    uses: ./.github/actions/setup\n',
+            '.github/workflows/caller.yml': `on: workflow_dispatch
+jobs:
+  caller:
+    uses: ./.github/actions/setup
+`,
             [path]: before,
         });
         using _pins = fakeToolExecutables(ACTIONLINT_TOOLS);
@@ -139,8 +143,11 @@ test.each(WORKFLOW_SHAPE_CASES)(
 test('a job that calls a reusable workflow needs no timeout', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['github-actions']),
-        '.github/workflows/check.yml':
-            'on: workflow_dispatch\njobs:\n    call:\n        uses: ./.github/workflows/build.yml\n',
+        '.github/workflows/check.yml': `on: workflow_dispatch
+jobs:
+    call:
+        uses: ./.github/workflows/build.yml
+`,
     });
     expect(await runSandboxCheck(sandbox.path, 'github-actions/workflow-shape')).toStrictEqual([]);
 });

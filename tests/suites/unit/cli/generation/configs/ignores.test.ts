@@ -20,11 +20,13 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
+    NEGATED_IGNORE,
     LANGUAGE_IGNORES,
     PATH_IGNORE_CASES,
     IGNORE_LIST_SETTINGS,
     EXTGLOB_IGNORE_TABLES,
     PRETTIER_IGNORE_CASES,
+    IGNORED_PYTHON_PROJECT,
     PRETTIER_IGNORE_SETTINGS,
 } from '#tests/config/generation/configs.ts';
 
@@ -32,24 +34,23 @@ test('an ignore with a ! path stays out of every generated ignore list, so each 
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'typescript', 'format', 'spelling'], {
             level: 'all',
-            tables: '[[ignore]]\npaths = ["!src/keep.ts", "src/**"]\nreason = "Keep one authored file among generated sources."\n',
+            tables: NEGATED_IGNORE,
         }),
         'src/keep.ts': 'export const kept = 1;\n',
         'src/omit.ts': 'export const omitted = 1;\n',
     });
-    const output = buildGeneratedFiles(await openSession(sandbox.path));
+    using session = await openSession(sandbox.path);
+    const output = buildGeneratedFiles(session);
     const prettierIgnore = output.files.find(({ path }) => path === '.prettierignore')!.content;
-    await writeFile(join(sandbox.path, '.prettierignore'), prettierIgnore);
-    const ignored = await prettier.getFileInfo(join(sandbox.path, 'src/keep.ts'), {
-        ignorePath: join(sandbox.path, '.prettierignore'),
-        resolveConfig: false,
-    });
-    expect(ignored.ignored).toBe(false);
+    const ignorePath = join(sandbox.path, '.prettierignore');
+    await writeFile(ignorePath, prettierIgnore);
+    const keep = join(sandbox.path, 'src/keep.ts');
+    const { ignored } = await prettier.getFileInfo(keep, { ignorePath, resolveConfig: false });
+    expect(ignored).toBe(false);
     const eslint = await prepareEslint(sandbox.path);
     expect(await eslint.isPathIgnored('src/keep.ts')).toBe(false);
-    const eslintConfig = output.files.find(
-        ({ path }) => path === getManifestTarget('javascript', 'eslint/eslint.mjs'),
-    )!.content;
+    const eslintPath = getManifestTarget('javascript', 'eslint/eslint.mjs');
+    const eslintConfig = output.files.find(({ path }) => path === eslintPath)!.content;
     expect(eslintConfig).not.toContain('"src/**"');
     const typos: unknown = parse(output.files.find(({ path }) => path.endsWith('/typos.toml'))!.content);
     expect(findValueAt(typos, ['files', 'extend-exclude'])).not.toContain('src/**');
@@ -82,7 +83,8 @@ test.each([true, false])('generated file lists include the CI workflow only when
             tables: stringify({ ci: { enabled, provider: 'github' } }),
         }),
     });
-    const generated = buildGeneratedFiles(await openSession(sandbox.path));
+    using session = await openSession(sandbox.path);
+    const generated = buildGeneratedFiles(session);
     const prettierIgnore = generated.files.find(({ path }) => path === '.prettierignore')!.content;
     const typos = generated.files.find(({ path }) => path.endsWith('/typos.toml'))!.content;
     const attributes = generated.blocks.find(({ path }) => path === '.gitattributes')!.body;
@@ -131,9 +133,8 @@ test.each([...PRETTIER_IGNORE_CASES])(
             [file]: 'const value={enabled:true};\n',
         });
 
-        const generated = buildGeneratedFiles(await openSession(sandbox.path)).files.find(
-            ({ path }) => path === '.prettierignore',
-        )!;
+        using session = await openSession(sandbox.path);
+        const generated = buildGeneratedFiles(session).files.find(({ path }) => path === '.prettierignore')!;
         const ignorePath = join(sandbox.path, generated.path);
         await writeFile(ignorePath, generated.content);
         const result = await prettier.getFileInfo(join(sandbox.path, file), { ignorePath, resolveConfig: false });
@@ -206,7 +207,7 @@ test('the ignore lists name only the files that gspot writes, and Ruff gets only
         'apps/web/package.json': '{"name":"web","private":true}\n',
         'apps/web/source.js': 'export const value = 1;\n',
         'apps/web/style.css': 'a { color: red; }\n',
-        'services/api/pyproject.toml': '[project]\nname = "api"\nversion = "0.1.0"\n',
+        'services/api/pyproject.toml': IGNORED_PYTHON_PROJECT,
         'services/api/source.py': 'VALUE = 1\n',
         'README.md': '# Example\n',
         'source.js': 'export const other = 2;\n',
@@ -245,14 +246,16 @@ test('a second write of the generated files gives the same files when .prettieri
         'coverage/value.js': 'export const value = 1;\n',
     });
     const outputs: string[][] = [];
+    const unchanged = [];
+    const fileSystem = openFileSystem(sandbox.path);
     for (const _pass of [1, 2]) {
         using session = await openSession(sandbox.path);
         const output = buildGeneratedFiles(session);
-        const fileSystem = openFileSystem(sandbox.path);
         const report = await writeGeneratedFiles(session, output, fileSystem);
-        if (_pass === 2) expect(report.unchanged).toContain('.prettierignore');
+        unchanged.push(report.unchanged.includes('.prettierignore'));
         outputs.push(output.files.map(({ path, content }) => `${path}\n${content}`));
     }
+    expect(unchanged).toStrictEqual([false, true]);
     expect(outputs[1]).toStrictEqual(outputs[0]);
 });
 
@@ -262,19 +265,15 @@ test('root paths in the generated-files section are anchored, so an authored too
         'source.js': 'export const value = 1;\n',
         'tools/eslint.config.mjs': 'export default [];\n',
     });
-    const output = buildGeneratedFiles(await openSession(sandbox.path));
+    using session = await openSession(sandbox.path);
+    const output = buildGeneratedFiles(session);
     const ignoreFile = output.files.find(({ path }) => path === '.prettierignore')!;
     expect(ignoreFile.content.split('\n')).toContain('/eslint.config.mjs');
     const ignorePath = join(sandbox.path, ignoreFile.path);
     await writeFile(ignorePath, ignoreFile.content);
-    const root = await prettier.getFileInfo(join(sandbox.path, 'eslint.config.mjs'), {
-        ignorePath,
-        resolveConfig: false,
-    });
-    const authored = await prettier.getFileInfo(join(sandbox.path, 'tools/eslint.config.mjs'), {
-        ignorePath,
-        resolveConfig: false,
-    });
+    const options = { ignorePath, resolveConfig: false };
+    const root = await prettier.getFileInfo(join(sandbox.path, 'eslint.config.mjs'), options);
+    const authored = await prettier.getFileInfo(join(sandbox.path, 'tools/eslint.config.mjs'), options);
     expect({ root: root.ignored, authored: authored.ignored }).toStrictEqual({ root: true, authored: false });
     const jscpd = output.files.find(({ path }) => path.endsWith('/jscpd.json'))!;
     const ignored = findValueAt(JSON.parse(jscpd.content), ['ignore']);
@@ -289,7 +288,8 @@ test('the generated tool configs leave out what the tracked .gitignore files ign
         'main.py': 'VALUE = 1\n',
     });
     runGitStep(sandbox.path, ['add', '--', 'gspot.toml', '.gitignore', 'main.py']);
-    const { files } = buildGeneratedFiles(await openSession(sandbox.path));
+    using session = await openSession(sandbox.path);
+    const { files } = buildGeneratedFiles(session);
     const pyright = JSON.parse(files.find(({ path }) => path.endsWith('/basedpyright.json'))!.content) as {
         exclude: string[];
     };

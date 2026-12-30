@@ -2,9 +2,11 @@ import { test, expect } from 'bun:test';
 import { rejects } from 'node:assert/strict';
 import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SUPABASE_CONFIG_PATH } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { AUTH_HOOK } from '#tests/config/configurations/platform/supabase.ts';
+import { TARGET_SQL, DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 import { planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
-import { AUTH_HOOK, HOOK_FILE } from '#tests/config/configurations/platform/supabase.ts';
 import { readParsedMigrations } from '#cli/configurations/database/postgres/checks/migrations.ts';
 import { buildDatabaseSchema } from '#cli/configurations/database/postgres/checks/schema/build.ts';
 import { buildDependencyAnalysis } from '#cli/configurations/database/postgres/checks/dependencies/migrations.ts';
@@ -18,9 +20,7 @@ import {
 import {
     TALLY,
     TARGETS,
-    TARGET_SQL,
     FORWARD_SQL,
-    DEPENDENCY_SQL,
     INVALID_SAVEPOINT,
 } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
@@ -61,7 +61,7 @@ test.each([
                 [DEPENDENCY_SQL]: 'SELECT 1;',
                 [file]: sql,
                 [SETUP_PATH]: 'SELECT lost();',
-                [HOOK_FILE]: AUTH_HOOK,
+                [SUPABASE_CONFIG_PATH]: AUTH_HOOK,
             },
             { commit: true },
         );
@@ -80,15 +80,16 @@ test.each([
         for (const checks of [only, only.toReversed()]) {
             const { report } = await runSandboxChecks(sandbox.path, { only: checks });
             expect(report.exitCode).toBe(1);
-            expect(report.checks).toHaveLength(4);
-            for (const row of report.checks) {
-                if (row.check === 'postgres/migration-order')
-                    expect(row).toMatchObject({ scope: '', status: 'failed', findings: [{ file, rule, line }] });
-                else {
-                    expect(row).toMatchObject({ scope: '', status: 'skipped', findings: [] });
-                    expect(row.note).toContain('postgres/migration-order');
-                }
-            }
+            expect(report.checks).toMatchObject([
+                { check: 'postgres/migration-order', scope: '', status: 'failed', findings: [{ file, rule, line }] },
+                ...only.slice(1).map((check) => ({
+                    check,
+                    scope: '',
+                    status: 'skipped',
+                    findings: [],
+                    note: expect.stringContaining('postgres/migration-order') as string,
+                })),
+            ]);
         }
     },
 );
@@ -99,7 +100,7 @@ test('one selected check reports the invalid savepoint and migrations keep earli
             'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SETUP_ONLY }),
             [DEPENDENCY_SQL]: INVALID_SAVEPOINT,
             [SETUP_PATH]: 'SELECT lost();',
-            [HOOK_FILE]: AUTH_HOOK,
+            [SUPABASE_CONFIG_PATH]: AUTH_HOOK,
         },
         { commit: true },
     );
@@ -110,17 +111,23 @@ test('one selected check reports the invalid savepoint and migrations keep earli
     const earlier = { file: DEPENDENCY_SQL, rule: 'missing-object', line: 1 };
     for (const only of [[migrations], [tests], [hooks], [tests, hooks], [migrations, tests, hooks]]) {
         const { report } = await runSandboxChecks(sandbox.path, { only: only.toReversed() });
-        const reporter = only[0];
-        expect(report.checks).toHaveLength(only.length);
-        expect(report.checks.find((row) => row.check === reporter)).toMatchObject({
-            status: 'failed',
-            findings: reporter === migrations ? [earlier, boundary] : [boundary],
-        });
-        for (const check of only.slice(1)) {
-            const skipped = report.checks.find((row) => row.check === check);
-            expect(skipped).toMatchObject({ status: 'skipped', findings: [] });
-            expect(skipped?.note).toContain(reporter);
-        }
+        const reporter = only[0]!;
+        expect(report.exitCode).toBe(1);
+        expect(report.checks).toMatchObject([
+            {
+                check: reporter,
+                scope: '',
+                status: 'failed',
+                findings: reporter === migrations ? [earlier, boundary] : [boundary],
+            },
+            ...only.slice(1).map((check) => ({
+                check,
+                scope: '',
+                status: 'skipped',
+                findings: [],
+                note: expect.stringContaining(reporter) as string,
+            })),
+        ]);
     }
 });
 
@@ -129,7 +136,7 @@ test('test runs in a child scope leave an invalid savepoint at the root to the h
         {
             'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: CHILD_RUNS }),
             [DEPENDENCY_SQL]: INVALID_SAVEPOINT,
-            [HOOK_FILE]: AUTH_HOOK,
+            [SUPABASE_CONFIG_PATH]: AUTH_HOOK,
             'app/migrations/1_test.sql': TALLY,
             'app/setup.sql': 'SELECT tally();',
         },

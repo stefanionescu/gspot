@@ -71,7 +71,12 @@ test('check --staged formats with the staged Prettier config file after a later 
                 tables: '[format]\nindent_width = 2\n',
                 scopes: [{ path: 'app' }],
             }),
-            [STAGED_FORMAT_PATHS.source]: 'export const value = {\n  value: {\n    active: true,\n  },\n};\n',
+            [STAGED_FORMAT_PATHS.source]: `export const value = {
+  value: {
+    active: true,
+  },
+};
+`,
         },
     });
     const rootConfig = getManifestTarget('format', 'prettier.json');

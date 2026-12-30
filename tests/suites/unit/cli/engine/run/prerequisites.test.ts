@@ -94,16 +94,16 @@ test.each([
     await createDependencyEntry(kind, modules, sandbox.path);
     const folders = listDependencyFolders(sandbox.path, ['']);
     const missing = findMissingDependencies(session, planned);
-    if (installed) {
-        expect(folders).toStrictEqual(['.']);
-        expect(missing).toBeUndefined();
-        return;
-    }
-    expect(folders).toStrictEqual([]);
-    expect(missing).toMatchObject({ status: 'missing', missing: 'environment' });
-    using fake = fakeToolExecutables(['tsc']);
-    using spawn = fakeCommands('tsc');
+    expect(folders).toStrictEqual(installed ? ['.'] : []);
+    const failure = { status: 'missing', missing: 'environment' } as const;
+    const expected = installed ? { status: 'passed' } : failure;
+    const blocked = missing === undefined ? undefined : { status: missing.status, missing: missing.missing };
+    expect(blocked).toStrictEqual(installed ? undefined : failure);
+    using spawn = fakeCommands('tsc', () =>
+        Promise.resolve({ code: 0, end: 'exited', duration: 1, stdout: '', stderr: '' }),
+    );
+    using _tools = fakeToolExecutables(['tsc']);
     const { report } = await runSandboxChecks(session, { only: ['typescript/tsc'] });
-    expect(report.checks).toMatchObject([{ check: 'typescript/tsc', status: 'missing', missing: 'environment' }]);
-    expect(spawn).not.toHaveBeenCalled();
+    expect(report.checks).toMatchObject([{ check: 'typescript/tsc', findings: [], ...expected }]);
+    expect(spawn).toHaveBeenCalledTimes(installed ? 1 : 0);
 });

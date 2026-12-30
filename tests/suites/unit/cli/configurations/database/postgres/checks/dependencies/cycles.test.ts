@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { compareText } from '#cli/system/text/order.ts';
 import { runMigrationCheck } from '#tests/setup/cli/checks.ts';
-import { DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/dependencies.ts';
+import { DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 
 import {
     REFRESH,

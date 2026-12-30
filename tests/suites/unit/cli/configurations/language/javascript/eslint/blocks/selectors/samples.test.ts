@@ -1,31 +1,11 @@
-import type { ESLint } from 'eslint';
 import { test, expect } from 'bun:test';
-import { sep, relative } from 'node:path';
 import { testdir, createFileTree } from 'testdirs';
-import { prepareEslint } from '#tests/setup/eslint/lint.ts';
+import { compareText } from '#cli/system/text/order.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import type { SelectorSample } from '#tests/types/configurations.ts';
+import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
 import { BASE_SELECTOR_SAMPLES } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 import { CONFIGURATION_SELECTOR_SAMPLES } from '#tests/config/configurations/language/javascript/selectors.ts';
-
-async function listSelectorLines(
-    eslint: ESLint,
-    root: string,
-    sample: SelectorSample,
-): Promise<Record<string, readonly number[]>> {
-    const results = await eslint.lintFiles(Object.keys(sample.files).filter((path) => /\.[jt]sx?$/u.test(path)));
-    const lines: Record<string, readonly number[]> = {};
-    for (const { filePath, messages } of results) {
-        const reported = messages.filter(
-            ({ ruleId, message, fatal }) =>
-                fatal === true || (ruleId === 'gspot/restricted-syntax' && message.startsWith(sample.message ?? '')),
-        );
-        if (reported.length === 0) continue;
-        const relativePath = relative(root, filePath);
-        lines[sep === '/' ? relativePath : relativePath.split(sep).join('/')] = reported.map(({ line }) => line);
-    }
-    return lines;
-}
 
 test.each<SelectorSample>([...BASE_SELECTOR_SAMPLES, ...CONFIGURATION_SELECTOR_SAMPLES])('$name', async (sample) => {
     await using sandbox = await testdir({
@@ -36,8 +16,16 @@ test.each<SelectorSample>([...BASE_SELECTOR_SAMPLES, ...CONFIGURATION_SELECTOR_S
         ...sample.files,
     });
     const eslint = await prepareEslint(sandbox.path);
-    expect(await listSelectorLines(eslint, sandbox.path, sample)).toStrictEqual(sample.findings);
-    if (sample.corrected === undefined) return;
-    await createFileTree(sandbox.path, sample.corrected);
-    expect(await listSelectorLines(eslint, sandbox.path, sample)).toStrictEqual({});
+    const files = Object.keys(sample.files).filter((path) => /\.[jt]sx?$/u.test(path));
+    const rule = 'gspot/restricted-syntax';
+    const expected = Object.entries(sample.findings)
+        .toSorted(([left], [right]) => compareText(left, right))
+        .flatMap(([file, lines]) => lines.map((line) => ({ file, line, rule })));
+    const target = sample.message === undefined ? rule : { rule, messagePrefix: sample.message };
+    const results = [await listLintFindings(eslint, sandbox.path, files, [target])];
+    if (sample.corrected !== undefined) {
+        await createFileTree(sandbox.path, sample.corrected);
+        results.push(await listLintFindings(eslint, sandbox.path, files, [target]));
+    }
+    expect(results).toStrictEqual(sample.corrected === undefined ? [expected] : [expected, []]);
 });

@@ -67,7 +67,10 @@ test('a uv lockfile covers no Next.js scope, in the scope or above it', async ()
             ],
         }),
         'package.json': '{"packageManager":"pnpm@10.30.0"}',
-        'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - services/*\n',
+        'pnpm-workspace.yaml': `packages:
+  - apps/*
+  - services/*
+`,
         'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
         'apps/web/package.json': '{}',
         'apps/web/uv.lock': 'version = 1\n',

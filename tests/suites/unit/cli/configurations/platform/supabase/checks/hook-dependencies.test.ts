@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { SUPABASE_CONFIG_PATH } from '#tests/config/setup/sandboxes.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
@@ -7,7 +8,6 @@ import {
     HOOK_SQL,
     HOOK_VIEW,
     AUTH_HOOK,
-    HOOK_FILE,
     HOOK_TABLE,
     HOOK_GRANT,
     HOOK_OWNER,
@@ -26,14 +26,14 @@ async function checkHook(sql: string, project: string | null = AUTH_HOOK) {
     await using sandbox = await createGitSandbox({
         'gspot.toml': settings,
         [HOOK_MIGRATION]: sql,
-        ...(project !== null && { [HOOK_FILE]: project }),
+        ...(project !== null && { [SUPABASE_CONFIG_PATH]: project }),
     });
     return await runSandboxCheck(sandbox.path, 'supabase/hook-dependencies');
 }
 
 test.each(HOOK_SIGNATURES)('the hook requires the exact function signature instead of %s', async (sql) => {
     const findings = await checkHook(`CREATE SCHEMA accounts;\n${sql}`);
-    expect(findings).toMatchObject([{ rule: 'hook-target', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings).toMatchObject([{ rule: 'hook-target', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('accounts.set_token_role(jsonb) returning jsonb');
     expect(findings[0]!.message).toContain(`${HOOK_MIGRATION}:2:1`);
 });
@@ -42,7 +42,7 @@ test('a hook and its grant use the column type in the signature', async () => {
     expect(await checkHook(HOOK_COLUMN_TYPES)).toStrictEqual([]);
     const view = HOOK_COLUMN_TYPES.replace(HOOK_TABLE, () => HOOK_VIEW);
     const findings = await checkHook(view);
-    expect(findings).toMatchObject([{ rule: 'needs-evidence', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings).toMatchObject([{ rule: 'needs-evidence', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('accounts.set_token_role');
 });
 
@@ -54,7 +54,7 @@ test('a hook sees grants on its own overload and the final names, including a ro
     expect(await checkHook(`${HOOK_SQL}\n${replaced}`)).toStrictEqual([]);
     const other = `${HOOK_SQL}\n${HOOK_REVOKE}\n${HOOK_SIGNATURES[1]}\n${HOOK_GRANT.replace('jsonb', 'text')}`;
     const findings = await checkHook(other);
-    expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings).toMatchObject([{ rule: 'hook-access', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('EXECUTE');
     expect(findings[0]!.message).toContain('supabase_auth_admin');
     const renamed = `${HOOK_SQL}\nALTER SCHEMA accounts RENAME TO profiles;`;
@@ -82,7 +82,7 @@ test('a schema grant applies to existing routines of the selected kind and schem
         HOOK_SCHEMA_GRANT.replace('accounts', 'public'),
     ]) {
         const findings = await checkHook(`${sql}\n${grant}`);
-        expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+        expect(findings).toMatchObject([{ rule: 'hook-access', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
         expect(findings[0]!.message).toContain('EXECUTE');
     }
     const revoke = HOOK_SCHEMA_GRANT.replace('GRANT', 'REVOKE').replace(' TO ', ' FROM ');
@@ -113,7 +113,7 @@ test('a default grant applies only in the schema named by the creator', async ()
         'TO supabase_auth_admin',
     );
     const findings = await checkHook(grants);
-    expect(findings).toMatchObject([{ rule: 'hook-access', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings).toMatchObject([{ rule: 'hook-access', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('EXECUTE');
     expect(await checkHook(grants.replace('IN SCHEMA public', 'IN SCHEMA accounts'))).toStrictEqual([]);
 });
@@ -144,14 +144,16 @@ test('a malformed hook names the key without printing the address or a credentia
     const secret = 'do-not-print-this';
     const project = AUTH_HOOK.replace('postgres/', () => `user:${secret}@postgres/`);
     const findings = await checkHook(HOOK_SQL, project);
-    expect(findings).toMatchObject([{ rule: 'hook-target', file: HOOK_FILE, line: 3, column: 3 }]);
+    expect(findings).toMatchObject([{ rule: 'hook-target', file: SUPABASE_CONFIG_PATH, line: 3, column: 3 }]);
     expect(findings[0]!.message).toContain('auth.hook.custom_access_token.uri');
     expect(JSON.stringify(findings)).not.toContain(secret);
     expect(JSON.stringify(findings)).not.toContain('pg-functions://');
     expect(await checkHook(HOOK_SQL, AUTH_HOOK.replace('postgres/', 'external/'))).toMatchObject([
         { rule: 'needs-evidence' },
     ]);
-    expect(await checkHook(HOOK_SQL, '[broken')).toMatchObject([{ rule: 'syntax', file: HOOK_FILE, line: 1 }]);
+    expect(await checkHook(HOOK_SQL, '[broken')).toMatchObject([
+        { rule: 'syntax', file: SUPABASE_CONFIG_PATH, line: 1 },
+    ]);
 });
 
 test('a project-only change runs the hook check and a sibling grant cannot make the root pass', async () => {
@@ -164,27 +166,27 @@ test('a project-only change runs the hook check and a sibling grant cannot make 
                 scopes: [{ path: 'other', configurations }],
             }),
             [HOOK_MIGRATION]: HOOK_SQL.replace(HOOK_GRANT, ''),
-            [HOOK_FILE]: AUTH_HOOK,
+            [SUPABASE_CONFIG_PATH]: AUTH_HOOK,
             [`other/${HOOK_MIGRATION}`]: HOOK_SQL,
-            [`other/${HOOK_FILE}`]: AUTH_HOOK,
+            [`other/${SUPABASE_CONFIG_PATH}`]: AUTH_HOOK,
         },
         { commit: true },
     );
     const { report } = await runSandboxChecks(sandbox.path, { only: [check] });
     expect(report.checks).toMatchObject([
-        { check, scope: '', status: 'failed', findings: [{ file: HOOK_FILE, rule: 'hook-access' }] },
+        { check, scope: '', status: 'failed', findings: [{ file: SUPABASE_CONFIG_PATH, rule: 'hook-access' }] },
         { check, scope: 'other', status: 'passed', findings: [] },
     ]);
     const staged = await runSandboxChecks(sandbox.path, {
         only: [check],
         stage: 'commit',
-        selection: { content: 'index', paths: [HOOK_FILE] },
+        selection: { content: 'index', paths: [SUPABASE_CONFIG_PATH] },
     });
     expect(staged.report.exitCode).toBe(1);
     expect(staged.report.checks.find((row) => row.scope === '')).toMatchObject({
         check,
         scope: '',
         status: 'failed',
-        findings: [{ file: HOOK_FILE, rule: 'hook-access' }],
+        findings: [{ file: SUPABASE_CONFIG_PATH, rule: 'hook-access' }],
     });
 });

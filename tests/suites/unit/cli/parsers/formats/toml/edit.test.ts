@@ -6,22 +6,45 @@ import { openTomlFile } from '#cli/parsers/formats/toml/edit.ts';
 test('adding a root key keeps the leading comments on their table', () => {
     const document = openTomlFile(
         'tool.toml',
-        '# Authored tool table.\n# Exact dependency choices.\n[install]\nexact = true\n',
+        `# Authored tool table.
+# Exact dependency choices.
+[install]
+exact = true
+`,
     );
     document.set(['level'], 'all');
     expect(document.getText()).toBe(
-        'level = "all"\n\n# Authored tool table.\n# Exact dependency choices.\n[install]\nexact = true\n',
+        `level = "all"
+
+# Authored tool table.
+# Exact dependency choices.
+[install]
+exact = true
+`,
     );
 });
 
 test("deleting a root key keeps separate comments and the next table's comments", () => {
     const document = openTomlFile(
         'tool.toml',
-        '# A project note.\n\nlevel = "all"\n\n# Authored tool table.\n[install]\nexact = true # Exact version.\n',
+        `# A project note.
+
+level = "all"
+
+# Authored tool table.
+[install]
+exact = true # Exact version.
+`,
     );
     document.set(['level'], undefined);
     expect(document.getText()).toBe(
-        '# A project note.\n\n\n# Authored tool table.\n[install]\nexact = true # Exact version.\n',
+        `# A project note.
+
+
+# Authored tool table.
+[install]
+exact = true # Exact version.
+`,
     );
 });
 

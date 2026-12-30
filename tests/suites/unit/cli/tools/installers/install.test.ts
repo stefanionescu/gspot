@@ -6,6 +6,7 @@ import { createFileTree } from 'testdirs';
 import { readFile } from 'node:fs/promises';
 import { openSession } from '#cli/engine/session.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
+import { readGitSetting } from '#cli/repository/git/run.ts';
 import { installTools } from '#cli/tools/installers/install.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -124,11 +125,10 @@ test.each([
     const second = await installTools(fresh, input);
     expect(second.installed).toStrictEqual([]);
     expect(second.steps.some((command) => command.includes('install'))).toBe(false);
-    if (foreign) {
-        expect(second.notes.join(' ')).toContain('.husky');
-        expect(runGitStep(sandbox.path, ['config', 'core.hooksPath']).trim()).toBe('.husky');
-        expect(await readFile(join(sandbox.path, hook), 'utf8')).toBe(script);
-    }
+    expect(second.notes.some((note) => note.includes('.husky'))).toBe(foreign);
+    expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBe(foreign ? '.husky' : undefined);
+    const path = join(sandbox.path, hook);
+    expect(existsSync(path) ? await readFile(path, 'utf8') : undefined).toBe(foreign ? script : undefined);
     expect(installs).toHaveLength(1);
     expect(second.missing).toStrictEqual([]);
 });

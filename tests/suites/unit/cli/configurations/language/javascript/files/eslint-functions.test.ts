@@ -21,7 +21,10 @@ test('ESLint resolves imports over several projects without a warning', async ()
         'gspot.toml': buildSandboxSettings(['typescript'], {
             level: 'all',
             scopes: [{ path: 'app', configurations: ['typescript'] }],
-            tables: '[[import_rule]]\nname = "app"\npaths = ["app/**"]\n',
+            tables: `[[import_rule]]
+name = "app"
+paths = ["app/**"]
+`,
         }),
         'package.json': '{"private":true,"type":"module"}',
         'tsconfig.json': '{"compilerOptions":{"strict":true},"include":["*.ts"]}',
@@ -59,7 +62,10 @@ test('all applies your rule options except in script and test files', async () =
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
-            tables: '[tools.eslint.rules]\n"n/no-process-exit" = []\n"n/no-unpublished-import" = []\n',
+            tables: `[tools.eslint.rules]
+"n/no-process-exit" = []
+"n/no-unpublished-import" = []
+`,
         }),
         'package.json': '{"private":true,"type":"module"}',
         'source.js': '',
@@ -94,7 +100,10 @@ test.each(LEVELS)('ESLint refuses options for a rule that no block turns on at l
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level,
-            tables: '[tools.eslint.rules]\n"id-length" = []\n"acme/foo" = []\n',
+            tables: `[tools.eslint.rules]
+"id-length" = []
+"acme/foo" = []
+`,
         }),
         'package.json': '{"private":true,"type":"module"}',
         'source.js': '',

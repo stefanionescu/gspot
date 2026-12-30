@@ -8,6 +8,7 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import { commitAll } from '#tests/setup/system/git.ts';
 import { readTree } from '#tests/setup/system/files.ts';
 import { SETTINGS_FILE } from '#cli/config/repository/files.ts';
+import { API_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { INHERITED_CONFIGURATION_SETTINGS } from '#tests/config/commands/edits.ts';
@@ -68,7 +69,7 @@ test('add names a repeated configuration once and saves it once', async () => {
 test('add --scope on a project folder writes its scope record', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
-        'py/pyproject.toml': '[project]\nname = "api"\nversion = "1.0.0"\n',
+        'py/pyproject.toml': API_PYPROJECT,
         'py/main.py': 'PORT = 8080\n',
     });
     const result = await runGspot(sandbox.path, ['add', 'fastapi', '--scope', 'py']);

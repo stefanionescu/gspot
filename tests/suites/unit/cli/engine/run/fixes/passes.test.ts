@@ -84,7 +84,10 @@ test('a fixer that fails midway leaves the later fixers to run in order and keep
     const only = ['sandbox/first', 'sandbox/second', 'sandbox/third'];
     const result = await runSandboxChecks(sandbox.path, { fix: true, only });
     expect(result.fixes?.results.map(({ status }) => status)).toStrictEqual(['failed', 'changed', 'changed']);
-    expect(await readFile(trace, 'utf8')).toBe('first\nsecond\nthird\n');
+    expect(await readFile(trace, 'utf8')).toBe(`first
+second
+third
+`);
     expect(result.fixes?.changed).toStrictEqual(['second.txt', 'third.txt']);
     expect(await readFile(join(sandbox.path, 'first.txt'), 'utf8')).toBe('original\n');
     for (const name of ['second', 'third'])

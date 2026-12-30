@@ -5,16 +5,28 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('init leaves out an override that matches no tracked file', async () => {
     await using sandbox = await createGitSandbox({
-        '.editorconfig': '[*]\nindent_size = 2\n[*.py]\nindent_size = 4\n[Makefile]\nindent_style = tab\n',
+        '.editorconfig': `[*]
+indent_size = 2
+[*.py]
+indent_size = 4
+[Makefile]
+indent_style = tab
+`,
         'source.js': 'export const value = 1;\n',
     });
     const { settings } = await planSandboxInit(sandbox.path);
+    expect(settings['format']).toMatchObject({ indent_width: 2 });
     expect(settings['format']).not.toHaveProperty('override');
 });
 
 test('init leaves out an EditorConfig indent style of unset', async () => {
     await using sandbox = await createGitSandbox({
-        '.editorconfig': '[*]\nindent_style = space\n[vendor/**]\nindent_style = unset\nindent_size = 3\n',
+        '.editorconfig': `[*]
+indent_style = space
+[vendor/**]
+indent_style = unset
+indent_size = 3
+`,
         'vendor/a.js': 'export const a = 1;\n',
     });
     const { settings } = await planSandboxInit(sandbox.path);

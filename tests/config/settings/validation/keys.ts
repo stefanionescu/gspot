@@ -47,6 +47,18 @@ path = "web"
         errors: [],
     },
 ] as const;
+export const SQL_DIALECT_SCOPES = `
+[[scope]]
+path = "app"
+configurations = ["sql"]
+sql.dialect = "sqlite"
+[[scope]]
+path = "app/db"
+configurations = ["sql"]
+[[scope]]
+path = "other"
+configurations = ["sql"]
+`;
 
 // setting rules
 export const SETTING_RULE_OPTIONS = [

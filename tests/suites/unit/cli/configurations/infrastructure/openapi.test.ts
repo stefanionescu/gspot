@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import type { TomlTable } from '#cli/types/settings.ts';
 import { planSandboxInit } from '#tests/setup/cli/init.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
@@ -13,10 +14,10 @@ test.each([
         ...(second && { 'z/spec/swagger.json': '{}' }),
     });
     const { settings } = await planSandboxInit(sandbox.path);
-    expect(settings['scope']).toMatchObject([
-        { path: 'a', openapi: { document: 'openapi.yaml' } },
-        { path: 'z', ...(second && { openapi: { document: 'spec/swagger.json' } }) },
+    const scopes = settings['scope'] as TomlTable[];
+    expect(scopes.map((scope) => [scope['path'], scope['openapi']])).toStrictEqual([
+        ['a', { document: 'openapi.yaml' }],
+        ['z', second ? { document: 'spec/swagger.json' } : undefined],
     ]);
-    if (!second) expect(settings).not.toHaveProperty('scope.1.openapi');
     expect(settings['openapi']).toBeUndefined();
 });

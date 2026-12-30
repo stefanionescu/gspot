@@ -11,8 +11,10 @@ test('an import of a javascript.externals specifier that resolves to a file pass
         'package.json':
             '{"private":true,"type":"module","imports":{"#host/value":"./storage/value.ts","#own/value":"./storage/value.ts"}}\n',
         'gspot.toml': buildSandboxSettings(['typescript'], { tables }),
-        'app/source.ts':
-            "import { value } from '#host/value';\nimport { value as own } from '#own/value';\nexport const result = value + own;\n",
+        'app/source.ts': `import { value } from '#host/value';
+import { value as own } from '#own/value';
+export const result = value + own;
+`,
     });
     const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['app/source.ts'], ['boundaries/dependencies'])).toStrictEqual([

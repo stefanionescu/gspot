@@ -1,3 +1,31 @@
+export const BODY_EXPRESSIONS_COPY = [
+    '',
+    '',
+    '',
+    '',
+    '                 SELECT lower(p_id::text), upper(p_id::text);',
+    '             SELECT count(*) FROM app.items AS i;',
+    '    SELECT r.count IS NULL;',
+    '',
+    '',
+    '',
+    '',
+    '',
+].join('\n');
+// Line 5 holds two arguments, which the copy joins behind one SELECT. The loop of line 6 fills a generic record, which
+// reads the columns of its query by name.
+export const BODY_EXPRESSIONS_FUNCTION = `CREATE FUNCTION app.walk(p_id uuid) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+    r record;
+BEGIN
+    RAISE NOTICE '% %', lower(p_id::text), upper(p_id::text);
+    FOR r IN SELECT count(*) FROM app.items AS i LOOP
+        IF r.count IS NULL THEN
+            RETURN;
+        END IF;
+    END LOOP;
+END $$;
+`;
 export const KEYWORD_CASES = [
     {
         name: 'the PL/pgSQL keywords, types, and names of a body, which SQLFluff does not read',
@@ -76,31 +104,3 @@ $$;
     },
     { name: 'names in either case', sql: 'SELECT NEW.id, new.id, TG_OP, tg_op, ARRAY(SELECT 1), ARRAY[1];\n' },
 ] as const;
-// Line 5 holds two arguments, which the copy joins behind one SELECT. The loop of line 6 fills a generic record, which
-// reads the columns of its query by name.
-export const BODY_EXPRESSIONS_FUNCTION = `CREATE FUNCTION app.walk(p_id uuid) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE
-    r record;
-BEGIN
-    RAISE NOTICE '% %', lower(p_id::text), upper(p_id::text);
-    FOR r IN SELECT count(*) FROM app.items AS i LOOP
-        IF r.count IS NULL THEN
-            RETURN;
-        END IF;
-    END LOOP;
-END $$;
-`;
-export const BODY_EXPRESSIONS_COPY = [
-    '',
-    '',
-    '',
-    '',
-    '                 SELECT lower(p_id::text), upper(p_id::text);',
-    '             SELECT count(*) FROM app.items AS i;',
-    '    SELECT r.count IS NULL;',
-    '',
-    '',
-    '',
-    '',
-    '',
-].join('\n');

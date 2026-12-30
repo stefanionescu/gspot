@@ -6,7 +6,12 @@ import { SCAN_FIRST_MESSAGE, UNREAD_CONFIG_MESSAGE } from '#cli/config/generatio
 
 test('init turns the ignore files into ignore records, and keeps what matches a tracked file', async () => {
     await using sandbox = await createGitSandbox({
-        '.prettierignore': '# output\ndist/\n*.min.js\nnothing-here/\n!dist/keep.js\n',
+        '.prettierignore': `# output
+dist/
+*.min.js
+nothing-here/
+!dist/keep.js
+`,
         'dist/bundle.js': 'export const a = 1;\n',
         'src/a.min.js': 'export const b = 1;\n',
     });

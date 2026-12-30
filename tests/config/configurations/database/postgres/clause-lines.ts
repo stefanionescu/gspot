@@ -1,47 +1,19 @@
-export const STATEMENT_COMMENT_CASES = [
-    {
-        name: 'a trigger, at its line comment',
-        sql: `CREATE TRIGGER trg_items_touch
-BEFORE UPDATE ON app.items -- Keeps updated_at.
+const GRANT_LAYOUT = `GRANT INSERT (id, name, price),
+UPDATE (name, price),
+DELETE
+ON TABLE app.items TO editor;
+`;
+const TRIGGER_LAYOUT = `CREATE TRIGGER trg_items_touch
+BEFORE UPDATE ON app.items
 FOR EACH ROW
 EXECUTE FUNCTION app.touch();
-`,
-        comment: '-- Keeps updated_at.',
-    },
-    {
-        name: 'a grant, at its block comment',
-        sql: 'GRANT SELECT /* The catalog page. */ ON TABLE app.items TO reader;\n',
-        comment: '/* The catalog page. */',
-    },
-    {
-        // The header lacks SECURITY, and function-layout leaves it to the comment.
-        name: 'a function header, at its line comment',
-        sql: `CREATE FUNCTION app.count_items()
-RETURNS bigint -- Every item counts.
-LANGUAGE sql
-STABLE
-AS $$ SELECT count(*) FROM app.items $$;
-`,
-        comment: '-- Every item counts.',
-    },
-    {
-        name: 'a function header, at its line comment after the parameters',
-        sql: `CREATE FUNCTION app.count_items() -- Counts the items.
-RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;
-`,
-        comment: '-- Counts the items.',
-    },
-] as const;
+`;
 export const CLAUSE_LINE_CASES = [
     {
         name: 'a trigger on one line',
         sql: 'CREATE TRIGGER trg_items_touch BEFORE UPDATE ON app.items FOR EACH ROW EXECUTE FUNCTION app.touch();\n',
         rules: ['trigger-layout'],
-        fixed: `CREATE TRIGGER trg_items_touch
-BEFORE UPDATE ON app.items
-FOR EACH ROW
-EXECUTE FUNCTION app.touch();
-`,
+        fixed: TRIGGER_LAYOUT,
     },
     {
         name: 'a trigger with indented clause lines',
@@ -129,11 +101,7 @@ WITH CHECK (owner_id IS NOT NULL);
         name: 'a grant past the print width',
         sql: 'GRANT INSERT (id, name, price), UPDATE (name, price), DELETE ON TABLE app.items TO editor;\n',
         rules: ['grant-layout'],
-        fixed: `GRANT INSERT (id, name, price),
-UPDATE (name, price),
-DELETE
-ON TABLE app.items TO editor;
-`,
+        fixed: GRANT_LAYOUT,
     },
     {
         name: 'a grant whose comment after it passes the print width',
@@ -169,11 +137,7 @@ EXECUTE FUNCTION app.touch();
 export const CLAUSE_LINE_PASSES = [
     {
         name: 'a trigger with each clause on its own line',
-        sql: `CREATE TRIGGER trg_items_touch
-BEFORE UPDATE ON app.items
-FOR EACH ROW
-EXECUTE FUNCTION app.touch();
-`,
+        sql: TRIGGER_LAYOUT,
     },
     {
         name: 'a policy with TO and no FOR',
@@ -185,11 +149,7 @@ USING (true);
     { name: 'a grant on all the tables of a schema', sql: 'GRANT SELECT ON ALL TABLES IN SCHEMA app TO reader;\n' },
     {
         name: 'a long grant with each privilege on its own line',
-        sql: `GRANT INSERT (id, name, price),
-UPDATE (name, price),
-DELETE
-ON TABLE app.items TO editor;
-`,
+        sql: GRANT_LAYOUT,
     },
     {
         name: 'a trigger with a comment and a string that spans lines',
@@ -197,5 +157,39 @@ ON TABLE app.items TO editor;
 FOR EACH ROW EXECUTE FUNCTION app.touch('name
 price');
 `,
+    },
+] as const;
+export const STATEMENT_COMMENT_CASES = [
+    {
+        name: 'a trigger, at its line comment',
+        sql: `CREATE TRIGGER trg_items_touch
+BEFORE UPDATE ON app.items -- Keeps updated_at.
+FOR EACH ROW
+EXECUTE FUNCTION app.touch();
+`,
+        comment: '-- Keeps updated_at.',
+    },
+    {
+        name: 'a grant, at its block comment',
+        sql: 'GRANT SELECT /* The catalog page. */ ON TABLE app.items TO reader;\n',
+        comment: '/* The catalog page. */',
+    },
+    {
+        // The header lacks SECURITY, and function-layout leaves it to the comment.
+        name: 'a function header, at its line comment',
+        sql: `CREATE FUNCTION app.count_items()
+RETURNS bigint -- Every item counts.
+LANGUAGE sql
+STABLE
+AS $$ SELECT count(*) FROM app.items $$;
+`,
+        comment: '-- Every item counts.',
+    },
+    {
+        name: 'a function header, at its line comment after the parameters',
+        sql: `CREATE FUNCTION app.count_items() -- Counts the items.
+RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT count(*) FROM app.items $$;
+`,
+        comment: '-- Counts the items.',
     },
 ] as const;

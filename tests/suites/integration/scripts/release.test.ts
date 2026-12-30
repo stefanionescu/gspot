@@ -27,7 +27,13 @@ test('the first changelog includes every feature and independent breaking change
     await using sandbox = await createGitSandbox({ 'api.ts': 'hello' });
     commitAll(sandbox.path, 'feat(cli): add a report');
     await appendFile(join(sandbox.path, 'api.ts'), '!');
-    commitAll(sandbox.path, 'refactor!: remove the old output\n\nBREAKING CHANGE: Select JSON.\nRead the new fields.');
+    commitAll(
+        sandbox.path,
+        `refactor!: remove the old output
+
+BREAKING CHANGE: Select JSON.
+Read the new fields.`,
+    );
     const result = spawnBlockingCommand([...RELEASE_COMMAND, 'changelog', '1.0.0'], { cwd: sandbox.path });
     expect(result.code, result.stderr).toBe(0);
     expect(result.stdout).toContain('feat(cli): add a report');

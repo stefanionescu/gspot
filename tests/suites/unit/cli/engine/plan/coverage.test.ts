@@ -6,10 +6,8 @@ import { selectCheckCommand } from '#cli/engine/plan/coverage.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
-const TWO_WORDS = 'two words';
-
 test('coverage stripping leaves your own checks unchanged', async () => {
-    const command = [process.execPath, '--coverage', '', TWO_WORDS];
+    const command = [process.execPath, '--coverage', '', 'two words'];
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             rules: true,
@@ -27,7 +25,10 @@ test('coverage stripping leaves your own checks unchanged', async () => {
 test('a shared function coverage limit enables Jest coverage without enabling pytest coverage', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python', 'pytest', 'jest'], {
-            tables: '[coverage]\nmin_line_percent = 0\nmin_function_percent = 100\n',
+            tables: `[coverage]
+min_line_percent = 0
+min_function_percent = 100
+`,
         }),
         'test_math.py': 'def test_math():\n    assert 1 + 1 == 2\n',
         'math.test.js': 'test("sum", () => expect(1 + 1).toBe(2));\n',

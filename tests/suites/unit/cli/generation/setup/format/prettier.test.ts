@@ -92,8 +92,10 @@ test('init reads a Prettier config that prints without echoing its output', asyn
 
 test('init runs no Prettier config outside the root and the scopes', async () => {
     await using sandbox = await createGitSandbox({
-        'tests/samples/prettier.config.mjs':
-            "import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('ran', import.meta.url), '');\nexport default {};\n",
+        'tests/samples/prettier.config.mjs': `import { writeFileSync } from 'node:fs';
+writeFileSync(new URL('ran', import.meta.url), '');
+export default {};
+`,
         'source.js': 'export const count = 1;\n',
     });
     await planSandboxInit(sandbox.path);

@@ -66,31 +66,19 @@ test('osv-scanner reports a katex advisory, and passes after the override', asyn
     const { pulled, advisory, fixed } = KATEX_ADVISORY;
     writeKatexLockfile(root, pulled.version);
     await writeSandboxFiles(root);
-    const cases: Array<{ version: string; code: number; advisories: string[] }> = [
-        { version: pulled.version, code: 1, advisories: [advisory] },
-        { version: fixed.version, code: 0, advisories: [] },
-    ];
-    for (const expected of cases) {
-        writeKatexLockfile(root, expected.version);
-        runGitStep(root, ['add', '-A']);
-        const checked = await spawnGspot(root, ['check', '--only', 'dependencies/osv-scanner', '--json']);
-        expect(checked.code, checked.stdout + checked.stderr).toBe(expected.code);
-        const findings = parseRunResult(checked).report.checks.flatMap((check) => check.findings);
-        if (expected.code === 0) {
-            expect(parsePassingReport(checked).checks).toMatchObject([
-                { check: 'dependencies/osv-scanner', scope: '' },
-            ]);
-            continue;
-        }
-        const shown = findings.filter((finding) => expected.advisories.includes(finding.rule ?? ''));
-        expect(shown.map(({ file, rule }) => ({ file, rule }))).toStrictEqual(
-            expected.advisories.map((rule) => ({ file: 'package-lock.json', rule })),
-        );
-        for (const finding of shown) {
-            expect(finding.message).toStartWith(`${pulled.name}@${pulled.version}: `);
-            expect(finding.message).toMatch(/ Fixed in \S+(?:, \S+)*\.$/u);
-        }
-    }
+    runGitStep(root, ['add', '-A']);
+    const args = ['check', '--only', 'dependencies/osv-scanner', '--json'];
+    const failed = parseRunResult(await spawnGspot(root, args));
+    expect(failed.code, failed.stdout + failed.stderr).toBe(1);
+    expect(failed.report.checks).toMatchObject([{ check: 'dependencies/osv-scanner', scope: '', status: 'failed' }]);
+    const findings = failed.report.checks[0]!.findings.filter((finding) => finding.rule === advisory);
+    expect(findings).toMatchObject([{ file: 'package-lock.json', rule: advisory }]);
+    expect(findings[0]!.message).toStartWith(`${pulled.name}@${pulled.version}: `);
+    expect(findings[0]!.message).toMatch(/ Fixed in \S+(?:, \S+)*\.$/u);
+    writeKatexLockfile(root, fixed.version);
+    runGitStep(root, ['add', '-A']);
+    const passed = parsePassingReport(await spawnGspot(root, args));
+    expect(passed.checks).toMatchObject([{ check: 'dependencies/osv-scanner', scope: '' }]);
 });
 
 test('syncpack skips a project that selects JavaScript nowhere', async () => {

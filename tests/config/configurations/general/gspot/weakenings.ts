@@ -1,4 +1,12 @@
+import { IMPORT_RULE_TABLE } from '#tests/config/setup/configurations.ts';
 import { GENERATED_HEADER_TEXT } from '#cli/config/generation/builders.ts';
+
+// configuration conflicts
+export const ESLINT_SCRIPT_PACKAGE = `{
+  "private": true,
+  "scripts": { "lint": "eslint ." }
+}
+`;
 
 // detected configurations
 export const GENERATED_WORKFLOW_FILES = {
@@ -7,24 +15,11 @@ name: gspot
 on: push
 `,
 };
+export const REMOVED_BASH_SETTINGS =
+    'removed_configurations = { bash = "Bash is deliberately excluded from this selection." }\n';
 
 // import rule weakenings
-export const APP_RULE_FILES = { 'src/app/main.ts': 'export const main = 1;\n' } as const;
 export const DOT_FOLDER_RULE_FILES = { 'src/app/.hidden/tool.ts': 'export const tool = 1;\n' } as const;
-export const IMPORT_RULE_TABLE = `[[import_rule]]
-name = "core"
-paths = ["src/core/**"]
-
-[[import_rule]]
-name = "store"
-paths = ["src/store/**"]
-can_import = []
-
-[[import_rule]]
-name = "app"
-paths = ["src/app/**"]
-can_import = ["core"]
-`;
 export const DOT_FOLDER_RULE_TABLES = `${IMPORT_RULE_TABLE}
 [[import_rule]]
 name = "hidden"

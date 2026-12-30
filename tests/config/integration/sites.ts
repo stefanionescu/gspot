@@ -241,6 +241,7 @@ configurations = ["site"]
 site.build_folder = "dist"
 `;
 
+// site triggers
 export const SITE_TRIGGER_BUILD = `import { existsSync,readFileSync,mkdirSync } from 'node:fs';
 const page = 'src/index.html';
 if (!existsSync(page)) throw new Error('Page deleted');

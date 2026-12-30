@@ -4,7 +4,17 @@ import { assertCheckSample } from '#tests/setup/cli/samples.ts';
 import { createSandbox } from '#tests/setup/sandboxes/create.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { FUNCTION_ORDER_CASES, UPPERCASE_PYTHON_FILE } from '#tests/config/configurations/general/structure/code.ts';
+
+import {
+    LOCAL_DESCRIBE_TS,
+    FUNCTION_ORDER_TSX,
+    TEST_FUNCTION_ORDER,
+    FUNCTION_ORDER_CASES,
+    FUNCTION_ORDER_SWIFT,
+    UPPERCASE_PYTHON_FILE,
+    FUNCTION_ORDER_PYTHON,
+    FUNCTION_ORDER_TYPESCRIPT,
+} from '#tests/config/configurations/general/structure/code.ts';
 
 test.each([...FUNCTION_ORDER_CASES])('$name', async ({ path, line, message, source, corrected }) => {
     await using sandbox = await createSandbox({
@@ -26,22 +36,8 @@ test.each([...FUNCTION_ORDER_CASES])('$name', async ({ path, line, message, sour
 
 test('a helper above the first test passes, and so does one below a test call in a source file', async () => {
     await using sandbox = await createGitSandbox({
-        'tests/rows.test.ts': `import { describe, expect, it } from 'bun:test';
-
-const splitRow = (line: string): string[] => line.split(',');
-
-describe.skip('rows', () => {
-    it('splits at each comma', () => {
-        expect(splitRow('a,b')).toHaveLength(2);
-    });
-});
-`,
-        'src/report.ts': `describe('report');
-
-function describe(title: string): void {
-    console.log(title);
-}
-`,
+        'tests/rows.test.ts': TEST_FUNCTION_ORDER,
+        'src/report.ts': LOCAL_DESCRIBE_TS,
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
     });
     expect(await runSandboxCheck(sandbox.path, 'structure/function-order')).toStrictEqual([]);
@@ -49,30 +45,7 @@ function describe(title: string): void {
 
 test('a private Python function below a public one is reported, and one above it and a dunder function are not', async () => {
     await using sandbox = await createGitSandbox({
-        'rows.py': `def _strip(value):
-    return value.strip()
-
-
-def load_rows(text):
-    return [_split_row(line) for line in text.splitlines()]
-
-
-def _split_row(line):
-    return _strip(line).split(",")
-
-
-@cache
-def _parse_row(line):
-    return _strip(line).split(",")
-
-
-def parse_rows(text):
-    return [_parse_row(line) for line in text.splitlines()]
-
-
-def __getattr__(name):
-    raise AttributeError(name)
-`,
+        'rows.py': FUNCTION_ORDER_PYTHON,
         'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/function-order');
@@ -103,32 +76,7 @@ test('a private Python function below a public one is reported in a file with an
 
 test('a private or fileprivate Swift function below an internal one is reported, and methods are not', async () => {
     await using sandbox = await createGitSandbox({
-        'Sources/Report.swift': String.raw`private func trim(_ value: String) -> String {
-    value.trimmingCharacters(in: .whitespaces)
-}
-
-func render(_ value: String) -> String {
-    format(trim(value))
-}
-
-fileprivate func format(_ value: String) -> String {
-    "[\(value)]"
-}
-
-fileprivate func quote(_ value: String) -> String {
-    "\"\(value)\""
-}
-
-public func print(_ value: String) {
-    Swift.print(render(quote(value)))
-}
-
-struct Report {
-    func title() -> String { "Report" }
-
-    private func subtitle() -> String { "Summary" }
-}
-`,
+        'Sources/Report.swift': FUNCTION_ORDER_SWIFT,
         'gspot.toml': buildSandboxSettings(['swift'], { level: 'all' }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/function-order');
@@ -140,31 +88,8 @@ struct Report {
 
 test('a private JavaScript or TypeScript function or function constant below an exported one is reported', async () => {
     await using sandbox = await createGitSandbox({
-        'src/rows.ts': `function first(): number {
-    return 1;
-}
-export const run = () => first();
-const late = () => 2;
-export default function main(): void {}
-function* walk(): Generator<number> {}
-export function listed(): void {}
-function shared(): void {}
-export { shared };
-let helper = function (): void {};
-export function over(value: string): string;
-export function over(value: unknown): unknown {
-    return value;
-}
-class Box {}
-const value = 1;
-`,
-        'src/view.tsx': `export function View() {
-    return <p>{label()}</p>;
-}
-function label(): string {
-    return 'Rows';
-}
-`,
+        'src/rows.ts': FUNCTION_ORDER_TYPESCRIPT,
+        'src/view.tsx': FUNCTION_ORDER_TSX,
         'src/tool.mjs': `export default () => run();
 async function run() {}
 `,

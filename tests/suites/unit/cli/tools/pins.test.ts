@@ -12,8 +12,8 @@ import { readConfigurations } from '#cli/manifests/read.ts';
 import { packageJsonSchema } from '#cli/schemas/parsers.ts';
 import { buildToolProjects } from '#cli/tools/project-files.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { TOOL_PROJECT_PACKAGES } from '#tests/config/tools/installers.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TOOL_PROJECT_PACKAGES, CONFIGURED_TOOL_PLUGINS } from '#tests/config/tools/installers.ts';
 
 function readToolDependencies(session: Session): Record<string, string> | undefined {
     const project = buildToolProjects(session).find(({ path }) => path === GSPOT_PATHS.npmProject)!;
@@ -42,7 +42,7 @@ test('a plugin package joins the tool project at its pin, and a tracked plugin m
     await using sandbox = await createGitSandbox({
         ...files,
         'gspot.toml': buildSandboxSettings(['css', 'javascript'], {
-            tables: '[[tools.eslint.plugins]]\nname = "acme"\npackage = "eslint-plugin-acme"\nversion = "1.2.3"\nrules = { no-legacy = [] }\n[[tools.eslint.plugins]]\nname = "local"\npath = "plugin.mjs"\nrules = {}\n[[tools.stylelint.plugins]]\npackage = "stylelint-acme"\nversion = "4.5.6"\nrules = { "acme/no-red" = true }\n',
+            tables: CONFIGURED_TOOL_PLUGINS,
         }),
     });
     expect(readToolDependencies(await openSession(sandbox.path))).toStrictEqual({

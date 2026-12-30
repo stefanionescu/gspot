@@ -149,8 +149,8 @@ test.each(['basic', 'all'] as const)('set and explain report whether a limit run
     ]);
     expect(changed.code, changed.stdout + changed.stderr).toBe(0);
     const note = 'note     No selected check reads limits.bash.max_function_lines at level basic.';
-    if (level === 'basic') expect(changed.stdout.split('\n')).toContain(note);
-    else expect(changed.stdout).not.toContain('No selected check reads');
+    const notes = changed.stdout.split('\n').filter((line) => line.includes('No selected check reads'));
+    expect(notes).toStrictEqual(level === 'basic' ? [note] : []);
     const machine = await runGspot(sandbox.path, ['explain', 'limits.bash.max_function_lines', '--json']);
     expect(machine.code, machine.stdout + machine.stderr).toBe(0);
     expect(JSON.parse(machine.stdout)).toMatchObject({

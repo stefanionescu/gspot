@@ -67,22 +67,6 @@ REVOKE ALL ON FUNCTION app.a() FROM public;
         findings: [{ rule: 'length-order', text: 'app.a()' }],
     },
 ] as const;
-export const GRANT_RUNS_SORTED_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;
-REVOKE ALL ON FUNCTION app.longer_name() FROM public;
--- The readers call these.
-REVOKE ALL ON FUNCTION app.b() FROM public;
-REVOKE ALL ON FUNCTION app.middle(
-    integer
-) FROM public;
-`;
-export const GRANT_RUNS_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;
-REVOKE ALL ON FUNCTION app.a() FROM public;
--- The readers call these.
-REVOKE ALL ON FUNCTION app.middle(
-    integer
-) FROM public;
-REVOKE ALL ON FUNCTION app.b() FROM public;
-`;
 export const GRANT_ORDER_PASSES = [
     {
         name: 'a Grants section in order',
@@ -119,3 +103,19 @@ REVOKE ALL ON FUNCTION app.bb(
         ],
     },
 ] as const;
+export const GRANT_RUNS_SORTED_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.a() FROM public;
+REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+-- The readers call these.
+REVOKE ALL ON FUNCTION app.b() FROM public;
+REVOKE ALL ON FUNCTION app.middle(
+    integer
+) FROM public;
+`;
+export const GRANT_RUNS_SQL = `${GRANTS_BANNER}REVOKE ALL ON FUNCTION app.longer_name() FROM public;
+REVOKE ALL ON FUNCTION app.a() FROM public;
+-- The readers call these.
+REVOKE ALL ON FUNCTION app.middle(
+    integer
+) FROM public;
+REVOKE ALL ON FUNCTION app.b() FROM public;
+`;

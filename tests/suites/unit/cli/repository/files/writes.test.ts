@@ -9,7 +9,7 @@ import { isWindows } from '#tests/setup/system/platform.ts';
 import { parse as parseToml } from '@decimalturn/toml-patch';
 import { stat, chmod, unlink, readFile, writeFile } from 'node:fs/promises';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
-import { AUTHORED_EDIT, UNCLOSED_TABLE, TWO_SPACE_JSON_KEY } from '#tests/config/repository/files.ts';
+import { EDITED_JSONC, AUTHORED_EDIT, UNCLOSED_TABLE, TWO_SPACE_JSON_KEY } from '#tests/config/repository/files.ts';
 
 import {
     planBlock,
@@ -66,24 +66,7 @@ test('tool.jsonc key edits keep comments, containers and array order', async () 
     ];
     writePlans(fileSystem, [planManagedKeys(fileSystem, path, fields)]);
     expect(planManagedKeys(fileSystem, path, fields).status).toBe('unchanged');
-    const written = `// Keep this comment.
-{
-  "kept": {
-    "owned": false
-  },
-  "entries": [
-    0,
-    false,
-    ""
-  ],
-  "created": {
-    "nested": {
-      "owned": 0
-    }
-  },
-}
-`;
-    expect(fileSystem.read(path)!.bytes.toString('utf8')).toBe(written);
+    expect(fileSystem.read(path)!.bytes.toString('utf8')).toBe(EDITED_JSONC);
 });
 
 test('a managed key that a two-space JSON file lacks goes on its own line at that indent', async () => {
@@ -120,7 +103,11 @@ test('managed TOML keys refuse a malformed file, create missing tables, and writ
 
 test('a managed TOML key update keeps the edits next to it', async () => {
     await using sandbox = await testdir();
-    const previous = '# Keep this comment.\nextends = "./authored.json"\n[compilerOptions]\nstrict = false\n';
+    const previous = `# Keep this comment.
+extends = "./authored.json"
+[compilerOptions]
+strict = false
+`;
     await createFileTree(sandbox.path, { 'compiler.toml': previous });
     const firstFileSystem = openFileSystem(sandbox.path);
     writePlans(firstFileSystem, [
@@ -139,7 +126,10 @@ test('a managed TOML key update keeps the edits next to it', async () => {
 
 test('setting a TOML key to the value it holds keeps the bytes and mode', async () => {
     await using sandbox = await testdir();
-    const content = 'authored = true\n[scripts]\ncheck = "gspot check"\n';
+    const content = `authored = true
+[scripts]
+check = "gspot check"
+`;
     await createFileTree(sandbox.path, { 'package.toml': content });
     await chmod(join(sandbox.path, 'package.toml'), 0o640);
     const fileSystem = openFileSystem(sandbox.path);

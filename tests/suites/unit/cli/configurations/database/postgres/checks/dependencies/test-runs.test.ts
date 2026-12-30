@@ -3,9 +3,10 @@ import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { commitAll } from '#tests/setup/system/git.ts';
+import { DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { TALLY, DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/dependencies.ts';
+import { TALLY } from '#tests/config/configurations/database/postgres/dependencies.ts';
 import { runSandboxCheck, getBuiltInCheck, runSandboxChecks, planSandboxCheck } from '#tests/setup/cli/checks.ts';
 
 import {

@@ -71,8 +71,10 @@ test("supabase/deno-lint fails with Deno's error text when Deno exits without a 
 test('a configured edge entrypoint and import map reach Deno, unless deno.json takes precedence', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['supabase']),
-        'supabase/config.toml':
-            '[functions.greet]\nentrypoint = "./functions/greet/main.ts"\nimport_map = "./imports.json"\n',
+        'supabase/config.toml': `[functions.greet]
+entrypoint = "./functions/greet/main.ts"
+import_map = "./imports.json"
+`,
         'supabase/functions/greet/main.ts': 'export {};',
         'supabase/imports.json': '{}',
     });

@@ -1,5 +1,18 @@
 // selector planning
 export const MODULE_PACKAGE = '{"private":true,"type":"module"}\n';
+export const ROUTER_FILE_SETTINGS = `[trpc]
+router_files = [ "custom/**", "child/handlers/**" ]
+
+[[scope]]
+path = "child"
+
+[[scope]]
+path = "inherited"
+
+[[scope]]
+path = "plain"
+removed_configurations = { trpc = "This scope does not expose a tRPC router." }
+`;
 export const STANDALONE_BLOCK_FILES = {
     'package.json': MODULE_PACKAGE,
     'source.js': `export const first = 1;

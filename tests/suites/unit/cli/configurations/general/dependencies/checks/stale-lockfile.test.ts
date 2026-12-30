@@ -3,6 +3,7 @@ import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BUN_PROJECT_FILES } from '#tests/config/configurations/shared.ts';
+import { STALE_PNPM_LOCKFILE } from '#tests/config/configurations/general/dependencies.ts';
 
 test('stale-lockfile reports each dependency that package.json and bun.lock disagree on', async () => {
     await using sandbox = await createGitSandbox({
@@ -40,8 +41,7 @@ test('stale-lockfile reports a dependency that the pnpm-lock.yaml importer lacks
             dependencies: { zod: '^4.0.0', react: '^19.0.0' },
             peerDependencies: { vue: '^3.0.0' },
         }),
-        'pnpm-lock.yaml':
-            "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      zod:\n        specifier: ^4.0.0\n        version: 4.0.5\n",
+        'pnpm-lock.yaml': STALE_PNPM_LOCKFILE,
     });
     const findings = await runSandboxCheck(sandbox.path, 'dependencies/stale-lockfile');
     expect(findings).toMatchObject([{ file: 'package.json', rule: 'stale-lockfile' }]);

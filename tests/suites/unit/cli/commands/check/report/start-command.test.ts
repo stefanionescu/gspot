@@ -5,10 +5,10 @@ import { stringify } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { environment } from '#tests/setup/system/environment.ts';
 import { NPM_GSPOT_PACKAGE } from '#tests/config/commands/check.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { listProgramPaths } from '#cli/system/processes/programs.ts';
+import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { FAKE_TOOL, writeProgramCommand } from '#tests/setup/system/programs.ts';
+import { REPORTING_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 const CHECK_ARGUMENTS = ['check', '--only', 'sandbox/finding'];
 
@@ -17,11 +17,9 @@ const FAILING_FILES = {
         tables: stringify({
             command_check: [
                 {
+                    ...REPORTING_CHECK,
                     id: 'sandbox/finding',
-                    command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
                     paths: ['source.txt'],
-                    stage: 'commit',
-                    output: { format: 'regex', pattern: '(?<message>.+)' },
                 },
             ],
         }),

@@ -1,3 +1,4 @@
+// Docker Compose
 export const COMPOSE_SOURCES = [
     {
         name: 'a local build beside a registry image',
@@ -8,6 +9,30 @@ export const COMPOSE_SOURCES = [
         source: 'x-example: {image: unrelated:1}\nservices: {app: {image: nginx:1.27.2}, copy: {image: nginx:1.27.2}, env: {image: "${IMAGE}"}, local: {build: .}}\n',
     },
 ] as const;
+export const NGINX_COMPOSE = 'services: {app: {image: nginx:1.27.2}}\n';
+export const PRIVILEGED_COMPOSE = `services:
+    agent:
+        image: example/agent:1.0.0
+        privileged: true
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - type: bind
+              source: /run/docker.sock
+              target: /run/docker.sock
+        security_opt:
+            - seccomp:unconfined
+`;
+export const RESTRICTED_COMPOSE = `services:
+    api:
+        image: example/api:1.0.0
+        privileged: false
+        volumes:
+            - ./data:/var/lib/api
+        security_opt:
+            - no-new-privileges:true
+`;
+
+// dockerignore files
 const REQUIRED_DOCKERIGNORE = `.git
 .env
 **/coverage/**
@@ -100,7 +125,8 @@ export const DOCKERIGNORE_CASES = [
         findings: [{ file: 'Dockerfile.dockerignore', rule: 'missing-entry', entry: '**/coverage/**' }],
     },
 ] as const;
-export const NGINX_COMPOSE = 'services: {app: {image: nginx:1.27.2}}\n';
+
+// Trivy
 export const TRIVY_IMAGE_FINDINGS = [
     {
         file: 'compose.yaml',

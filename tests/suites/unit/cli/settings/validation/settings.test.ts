@@ -147,7 +147,10 @@ test.each([...REFUSED_RULE_OPTIONS])(
 );
 
 test('the freeze cutoff refuses a word that is not none, all, or a version', () => {
-    const errors = validateSettingsText('configurations = ["postgres"]\n[postgres]\nfrozen_through = "latest"\n');
+    const errors = validateSettingsText(`configurations = ["postgres"]
+[postgres]
+frozen_through = "latest"
+`);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toStartWith(
         'gspot.toml:3: postgres.frozen_through: The value "latest" is not valid for postgres.frozen_through.',
@@ -163,6 +166,9 @@ test.each([...SETTING_RULE_OPTIONS])('options for $rule are refused with $settin
 
 test('a rule named constructor is not mistaken for a setting-owned rule', () => {
     expect(
-        validateSettingsText('configurations = ["javascript"]\n[tools.eslint.rules]\n"constructor" = [{}]\n'),
+        validateSettingsText(`configurations = ["javascript"]
+[tools.eslint.rules]
+"constructor" = [{}]
+`),
     ).toStrictEqual([]);
 });

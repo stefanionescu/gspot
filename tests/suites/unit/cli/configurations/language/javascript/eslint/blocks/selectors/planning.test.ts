@@ -3,12 +3,16 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { STANDALONE_BLOCK_FILES } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
+import {
+    ROUTER_FILE_SETTINGS,
+    STANDALONE_BLOCK_FILES,
+} from '#tests/config/configurations/language/javascript/base-selectors.ts';
 import {
     SELECTOR_FILES,
     JWT_SCOPE_FILES,
     EXPRESS_SCOPE_FILES,
+    WILDCARD_CORS_HEADERS,
     EXPRESS_SCOPE_SETTINGS,
     UNCHECKED_ROUTER_FILES,
     SUPABASE_FOLDER_SETTINGS,
@@ -137,10 +141,7 @@ test('the Express selectors stay within the scopes that inherit Express', async 
 });
 
 const SUPABASE_FOLDER_FILES = Object.fromEntries(
-    ['api/edge/cors.js', 'api/other/cors.js', 'sibling/edge/cors.js'].map((path) => [
-        path,
-        'export const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Credentials": "true" };\n',
-    ]),
+    ['api/edge/cors.js', 'api/other/cors.js', 'sibling/edge/cors.js'].map((path) => [path, WILDCARD_CORS_HEADERS]),
 );
 
 test('a selector that a folder setting limits reads the folder of its scope', async () => {
@@ -162,7 +163,7 @@ test('tRPC procedures need an input schema in router role files of each scope at
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings(['trpc', 'typescript'], {
             level: 'basic',
-            tables: '[trpc]\nrouter_files = [ "custom/**", "child/handlers/**" ]\n\n[[scope]]\npath = "child"\n\n[[scope]]\npath = "inherited"\n\n[[scope]]\npath = "plain"\nremoved_configurations = { trpc = "This scope does not expose a tRPC router." }\n',
+            tables: ROUTER_FILE_SETTINGS,
         }),
         'package.json': '{"private":true,"type":"module"}',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"noEmit":true},"include":["**/*.ts"]}',

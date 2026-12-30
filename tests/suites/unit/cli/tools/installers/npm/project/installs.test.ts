@@ -9,8 +9,8 @@ import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildNpmToolInstall } from '#tests/setup/cli/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { CREDENTIAL_PACKAGE_JSON } from '#tests/config/tools/npm.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { BUN_PACKAGE_JSON, CREDENTIAL_PACKAGE_JSON } from '#tests/config/tools/npm.ts';
 import { installNpmTools, installUnlockedNpmTools } from '#cli/tools/installers/npm/project.ts';
 
 test('npm resolves and installs a stale tool project in one run that starts from no lockfile', async () => {
@@ -33,7 +33,8 @@ test('npm resolves and installs a stale tool project in one run that starts from
         await writeFile(join(options.cwd, 'package-lock.json'), '{"lockfileVersion":3}\n');
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
-    const install = await buildNpmToolInstall(await openSession(sandbox.path));
+    using session = await openSession(sandbox.path);
+    const install = await buildNpmToolInstall(session);
     await installUnlockedNpmTools(install);
     expect(runs.map(({ hasLockfile, hasModules }) => ({ hasLockfile, hasModules }))).toStrictEqual([
         { hasLockfile: false, hasModules: false },
@@ -47,36 +48,27 @@ test('npm resolves and installs a stale tool project in one run that starts from
     );
 });
 
-test('Bun keeps installed modules while it runs the frozen install', async () => {
+test('Bun runs a frozen install without scripts and keeps existing modules', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'package.json': '{"private":true,"packageManager":"bun@0.0.0-test"}',
+        'package.json': BUN_PACKAGE_JSON,
         [`${GSPOT_PATHS.nodeModules}/installed`]: 'keep these bytes',
     });
     const installed = join(sandbox.path, GSPOT_PATHS.nodeModules, 'installed');
-    using _bun = fakeCommands('mise', async (command) => {
-        expect(await readFile(installed, 'utf8')).toBe('keep these bytes');
-        const stdout = command.at(-1) === '--version' ? '0.0.0-test\n' : '';
-        return { code: 0, stdout, stderr: '', end: 'exited', duration: 1 };
+    const contents: string[] = [];
+    using bun = fakeCommands('mise', async () => {
+        contents.push(await readFile(installed, 'utf8'));
+        return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     using session = await openSession(sandbox.path);
     const install = await buildNpmToolInstall(session);
     await installNpmTools(install);
+    const [command] = bun.mock.calls.map(([args]) => args.slice(args.indexOf('--') + 1));
+    expect(command?.slice(0, 2)).toStrictEqual(['bun', 'install']);
+    expect(command).toContain('--frozen-lockfile');
+    expect(command).toContain('--ignore-scripts');
+    expect(contents).toStrictEqual(['keep these bytes']);
     expect(await readFile(installed, 'utf8')).toBe('keep these bytes');
-});
-
-test('Bun installs the tools without running install scripts', async () => {
-    await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([]),
-        'package.json': '{"private":true,"packageManager":"bun@0.0.0-test"}',
-    });
-    using _bun = fakeCommands('mise', () =>
-        Promise.resolve({ code: 0, stdout: '0.0.0-test\n', stderr: '', end: 'exited', duration: 1 }),
-    );
-    using session = await openSession(sandbox.path);
-    const install = await buildNpmToolInstall(session);
-    await installNpmTools(install);
-    expect(install.steps.flat()).toContain('--ignore-scripts');
 });
 
 test.each(['.npmrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'bunfig.toml'])(
@@ -84,10 +76,10 @@ test.each(['.npmrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'bunfig.toml'])(
     async (name) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([]),
-            'package.json': '{"private":true,"packageManager":"bun@0.0.0-test"}',
+            'package.json': BUN_PACKAGE_JSON,
             [`.gspot/${name}`]: 'registry=https://registry.example.com/\n',
         });
-        using _bun = fakeCommands('mise', () =>
+        using bun = fakeCommands('mise', () =>
             Promise.resolve({ code: 0, stdout: '0.0.0-test\n', stderr: '', end: 'exited', duration: 1 }),
         );
         using session = await openSession(sandbox.path);
@@ -95,6 +87,6 @@ test.each(['.npmrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'bunfig.toml'])(
         const error = await captureRejection(installNpmTools(install));
         expect(error).toMatchObject({ name: 'GspotError', code: 'install' });
         expect(error.message).toContain(`.gspot/${name}`);
-        expect(install.steps).toStrictEqual([]);
+        expect(bun).not.toHaveBeenCalled();
     },
 );

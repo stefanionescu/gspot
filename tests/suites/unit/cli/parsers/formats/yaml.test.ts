@@ -24,7 +24,11 @@ test('YAML syntax errors name the file, carry the line and column, and keep the 
 });
 
 test('YAML positions keep each document, its syntax errors, and the line and column of an offset', () => {
-    const text = 'first: 1\n---\nsecond:\n  - [\n';
+    const text = `first: 1
+---
+second:
+  - [
+`;
     const { documents, findPosition } = parseYamlPositions(text);
     expect(documents.map((document) => document.errors.length > 0)).toStrictEqual([false, true]);
     expect(findPosition(text.indexOf('second'))).toStrictEqual({ line: 3, col: 1 });

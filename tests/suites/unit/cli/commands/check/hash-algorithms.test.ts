@@ -4,61 +4,53 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { stringify } from '@decimalturn/toml-patch';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
-import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
+import { REPORTING_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
-async function runChangeChecks(format: 'sha1' | 'sha256'): Promise<unknown> {
-    const files = {
-        'gspot.toml': buildSandboxSettings([], {
-            tables: stringify({
-                command_check: [
-                    {
-                        id: 'sandbox/report',
-                        command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
-                        paths: ['src/**'],
-                        stage: 'push',
-                        output: { format: 'regex', pattern: '(?<message>.+)' },
-                    },
-                ],
+test.each(['sha1', 'sha256'])(
+    'staged and push checks report only the changed file in a %s repository',
+    async (format) => {
+        const files = {
+            'gspot.toml': buildSandboxSettings([], {
+                tables: stringify({
+                    command_check: [
+                        {
+                            ...REPORTING_CHECK,
+                            id: 'sandbox/report',
+                            paths: ['src/**'],
+                            stage: 'push',
+                        },
+                    ],
+                }),
             }),
-        }),
-        'src/kept.ts': 'export {};\n',
-    };
-    await using sandbox = await testdir(files);
+            'src/kept.ts': 'export {};\n',
+        };
+        await using sandbox = await testdir(files);
 
-    runGitStep(sandbox.path, ['init', '-q', `--object-format=${format}`]);
-    const base = commitAll(sandbox.path, 'base');
-    await writeFile(join(sandbox.path, 'src/changed.ts'), 'export const changed = 1;\n');
-    runGitStep(sandbox.path, ['add', 'src/changed.ts']);
-    const staged = parseRunResult(
-        await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']),
-    );
-    runGitStep(sandbox.path, ['commit', '-qm', 'change']);
-    const head = readHeadCommit(sandbox.path)!;
-    runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);
-    const pushed = await runGspot(
-        sandbox.path,
-        ['check', '--hook', 'pre-push', '--only', 'sandbox/report', '--json', '--', 'origin'],
-        {},
-        { stdin: `refs/heads/main ${head} refs/heads/main ${base}\n` },
-    );
-    const pushReport = pushOutputSchema.parse(JSON.parse(pushed.stdout));
-    return {
-        staged: [
-            staged.code,
-            staged.report.checks.map((check) => [check.status, check.findings.map((finding) => finding.message)]),
-        ],
-        pushed: [
-            pushed.code,
-            pushReport.revisions.map((revision) => revision.report.checks.map((result) => result.status)),
-        ],
-    };
-}
-
-test('SHA-256 object names give the staged and push checks the results of SHA-1 names', async () => {
-    const expected = await runChangeChecks('sha1');
-    expect(expected).toStrictEqual({ staged: [1, [['failed', ['src/changed.ts']]]], pushed: [1, [['failed']]] });
-    expect(await runChangeChecks('sha256')).toStrictEqual(expected);
-});
+        runGitStep(sandbox.path, ['init', '-q', `--object-format=${format}`]);
+        const base = commitAll(sandbox.path, 'base');
+        await writeFile(join(sandbox.path, 'src/changed.ts'), 'export const changed = 1;\n');
+        runGitStep(sandbox.path, ['add', 'src/changed.ts']);
+        const staged = parseRunResult(
+            await runGspot(sandbox.path, ['check', '--only', 'sandbox/report', '--staged', '--json']),
+        );
+        runGitStep(sandbox.path, ['commit', '-qm', 'change']);
+        const head = readHeadCommit(sandbox.path)!;
+        runGitStep(sandbox.path, ['update-ref', 'refs/remotes/origin/main', base]);
+        const pushed = await runGspot(
+            sandbox.path,
+            ['check', '--hook', 'pre-push', '--only', 'sandbox/report', '--json', '--', 'origin'],
+            {},
+            { stdin: `refs/heads/main ${head} refs/heads/main ${base}\n` },
+        );
+        const pushReport = pushOutputSchema.parse(JSON.parse(pushed.stdout));
+        const expected = [
+            { check: 'sandbox/report', scope: '', status: 'failed', findings: [{ message: 'src/changed.ts' }] },
+        ];
+        expect(staged.code).toBe(1);
+        expect(staged.report.checks).toMatchObject(expected);
+        expect(pushed.code).toBe(1);
+        expect(pushReport.revisions).toMatchObject([{ report: { exitCode: 1, checks: expected } }]);
+    },
+);

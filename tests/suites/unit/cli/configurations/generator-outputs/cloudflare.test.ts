@@ -20,7 +20,10 @@ test('an OpenNext scope checks cloudflare-env.d.ts against CloudflareEnv, and re
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
             scopes: [{ path: 'workers/api', configurations: ['cloudflare'] }],
-            tables: '[scope.cloudflare]\ntypes_file = "cloudflare-env.d.ts"\ntypes_interface = "CloudflareEnv"\n',
+            tables: `[scope.cloudflare]
+types_file = "cloudflare-env.d.ts"
+types_interface = "CloudflareEnv"
+`,
         }),
         'workers/api/wrangler.jsonc': '{ "name": "shop" }\n',
     });

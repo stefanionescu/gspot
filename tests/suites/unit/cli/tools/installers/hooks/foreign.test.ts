@@ -139,7 +139,10 @@ test('pre-commit gets a block for its file, and the push hook stays out because 
 
     await writeFile(
         join(sandbox.path, '.pre-commit-config.yaml'),
-        '.gspot/hooks/pre-commit\n.gspot/hooks/pre-push\n.gspot/hooks/commit-msg\n',
+        `.gspot/hooks/pre-commit
+.gspot/hooks/pre-push
+.gspot/hooks/commit-msg
+`,
     );
     await writeFile(join(sandbox.path, '.git/hooks/pre-push'), '#!/bin/sh\nexit 0\n');
     await chmod(join(sandbox.path, '.git/hooks/pre-push'), 0o755);

@@ -33,7 +33,15 @@ export const PYVENV_HOME = 'home = /usr/bin\n';
 
 // copy dependencies
 export const BUILT_MODULE = 'export const built = 1;\n';
+export const LF_PACKAGE_JSON = `{
+    "name": "crlf"
+}
+`;
 export const VALUE_ONE_LINE = 'export const value = 1;';
+export const VIRTUAL_ENV_PROJECT = `[project]
+name = "sample"
+version = "0.0.0"
+`;
 
 // fixer check
 export const FIXER_CHECK = { id: 'sandbox/fixer', paths: ['source.txt'], stage: 'commit' };
@@ -150,30 +158,19 @@ missing.ts:
 ];
 
 // revision copies
+const COPIED_REVISION = {
+    tree: true,
+    ownMetadata: true,
+    toolMetadata: true,
+    paths: ['source.txt'],
+    configuration: 'inherited',
+    explicit: 'caller',
+    cancellation: { end: 'canceled', code: 1 },
+} as const;
 export const GIT_HOOK_REPORT = {
     reports: [
-        {
-            kind: 'index',
-            source: 'selected\n',
-            tree: true,
-            ownMetadata: true,
-            toolMetadata: true,
-            paths: ['source.txt'],
-            configuration: 'inherited',
-            explicit: 'caller',
-            cancelled: true,
-        },
-        {
-            kind: 'commit',
-            source: 'committed\n',
-            tree: true,
-            ownMetadata: true,
-            toolMetadata: true,
-            paths: ['source.txt'],
-            configuration: 'inherited',
-            explicit: 'caller',
-            cancelled: true,
-        },
+        { kind: 'index', source: 'selected\n', ...COPIED_REVISION },
+        { kind: 'commit', source: 'committed\n', ...COPIED_REVISION },
     ],
     headKept: true,
     indexKept: true,
@@ -235,7 +232,6 @@ export const SCOPE_IGNORE_CASE = {
 
 // tool findings
 export const BANNER_FINDING = { check: BASE_CHECK.id, file: '', message: 'Banner', fixable: false };
-export const JSON_FILE_OUTPUT = { format: 'json' as const, fields: { file: 'file', message: 'message' } };
 export const LOCATED_FINDING = { ...BANNER_FINDING, file: 'source.ts', message: 'A defect.' };
 
 // tool patterns

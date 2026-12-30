@@ -3,13 +3,16 @@ import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { APP_SCOPE_SETTINGS } from '#tests/config/setup/sandboxes.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
+import { SOURCE_ALIAS_TSCONFIG } from '#tests/config/configurations/language/javascript/checks.ts';
 
 import {
     HOST_MODULE,
     IMPORT_CASES,
     IMPORT_FILES,
     SUFFIXED_NODE_SCRIPT,
+    FORWARDED_VALUE_SOURCE,
 } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('a bundler scope drops only code suffixes, and its Node scripts keep every suffix', async () => {
@@ -28,11 +31,14 @@ test('a bundler scope drops only code suffixes, and its Node scripts keep every 
 
     const eslint = await prepareEslint(sandbox.path, { fix: true });
     const rules = ['n/file-extension-in-import'];
-    const bundled =
-        'import "./styles.css";\nimport data from "./data.json" with { type: "json" };\nimport { value } from "./value";\nexport { data, value };\n';
+    const bundled = `import "./styles.css";
+import data from "./data.json" with { type: "json" };
+import { value } from "./value";
+export { data, value };
+`;
     await createFileTree(sandbox.path, { 'app/source.js': bundled, 'app/tool.mjs': SUFFIXED_NODE_SCRIPT });
     expect(await listLintFindings(eslint, sandbox.path, ['app/source.js', 'app/tool.mjs'], rules)).toStrictEqual([]);
-    const [fixed] = await eslint.lintText('import { value } from "./value.js";\nexport { value };\n', {
+    const [fixed] = await eslint.lintText(FORWARDED_VALUE_SOURCE, {
         filePath: 'app/source.js',
     });
     expect(fixed?.output).toBe('import { value } from "./value";\nexport { value };\n');
@@ -74,7 +80,7 @@ test('a Node script imports through package.json imports, never through TypeScri
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module","imports":{"#src/*":"./src/*"}}',
-        'tsconfig.json': '{"compilerOptions":{"strict":true,"paths":{"@/*":["./src/*"]}},"include":["src/**/*.ts"]}',
+        'tsconfig.json': SOURCE_ALIAS_TSCONFIG,
         'src/app/value.mjs': 'export const value = 1;\n',
         'src/app/entry.ts': '',
         'tools/run/tool.mjs': '',
@@ -115,7 +121,7 @@ test('an import of a javascript.externals path gets no gspot/import-boundaries f
 test('javascript.import_boundaries keeps relative imports inside each folder, and --fix writes the alias', async () => {
     const files = {
         'package.json': '{"private":true,"type":"module"}\n',
-        'tsconfig.json': '{"compilerOptions":{"strict":true,"paths":{"@/*":["./src/*"]}},"include":["src/**/*.ts"]}',
+        'tsconfig.json': SOURCE_ALIAS_TSCONFIG,
         'src/features/auth/session.ts': 'export const session = 1;\n',
         'src/features/account/page.ts': '',
     };
@@ -146,7 +152,7 @@ test('at level basic, the import rules apply in root and child scopes', async ()
         ...IMPORT_FILES,
         'gspot.toml': buildSandboxSettings(['typescript'], {
             level: 'basic',
-            tables: '[[scope]]\npath = "app"\nconfigurations = ["typescript"]\n',
+            tables: APP_SCOPE_SETTINGS,
         }),
     });
     const eslint = await prepareEslint(sandbox.path);

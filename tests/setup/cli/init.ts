@@ -10,7 +10,9 @@ export async function planSandboxInit(
     options: InitOptions = {},
 ): Promise<Pick<PlannedInit, 'plan' | 'settingsText'> & { settings: TomlTable }> {
     commitAll(root);
-    const { plan, settingsText } = await planInit(root, options, GSPOT_INIT);
+    const planned = await planInit(root, options, GSPOT_INIT);
+    using _session = planned.session;
+    const { plan, settingsText } = planned;
     return { plan, settingsText, settings: parse(settingsText) as TomlTable };
 }
 
@@ -20,6 +22,7 @@ export async function applySandboxInit(
 ): Promise<Pick<PlannedInit, 'plan'> & { report: GeneratedFilesReport }> {
     commitAll(root);
     const planned = await planInit(root, options, GSPOT_INIT);
+    using _session = planned.session;
     const report = await writeInitFiles(root, planned);
     return { plan: planned.plan, report };
 }

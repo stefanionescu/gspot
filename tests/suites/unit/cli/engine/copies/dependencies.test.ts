@@ -10,9 +10,9 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { DEPENDENCY_REVISION_NOTE } from '#cli/config/engine.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { BUILT_MODULE, VALUE_ONE_LINE } from '#tests/config/engine/run.ts';
 import { copyDependencies, listDependencyFolders } from '#cli/engine/copies/dependencies.ts';
 import { lstat, mkdir, unlink, symlink, readFile, realpath, writeFile } from 'node:fs/promises';
+import { BUILT_MODULE, VALUE_ONE_LINE, LF_PACKAGE_JSON, VIRTUAL_ENV_PROJECT } from '#tests/config/engine/run.ts';
 
 test('an index copy links installed packages and redirects workspace links into the copy', async () => {
     await using sandbox = await createGitSandbox({
@@ -139,7 +139,7 @@ test('a copy leaves the virtual environment in the working tree and still checks
     const root = join(sandbox.path, "an author's project");
     await createFileTree(root, {
         '.gitignore': '.venv/\n',
-        'pyproject.toml': '[project]\nname = "sample"\nversion = "0.0.0"\n',
+        'pyproject.toml': VIRTUAL_ENV_PROJECT,
         'source.py': 'selected = True\n',
         'uv.lock': 'version = 1\n',
         '.venv/pyvenv.cfg': `home = ${sandbox.path}\nversion_info = 3.12.2\n`,
@@ -188,7 +188,7 @@ test('cancellation waits for the dependency copies to finish before removing the
 
 test('a package.json checked out with CRLF matches its LF blob in the index copy when Git converts line endings', async () => {
     await using sandbox = await createGitSandbox({
-        'package.json': '{\n    "name": "crlf"\n}\n',
+        'package.json': LF_PACKAGE_JSON,
         'bun.lock': '{}\n',
         '.gitignore': 'node_modules/\n',
         'node_modules/example/index.js': VALUE_ONE_LINE,

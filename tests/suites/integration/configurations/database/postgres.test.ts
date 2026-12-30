@@ -51,7 +51,12 @@ test('the migration layout fixes write SQL that SQLFluff accepts', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
             level: 'all',
-            tables: '[format]\nprint_width = 140\n\n[postgres]\ncomment_width = 120\n',
+            tables: `[format]
+print_width = 140
+
+[postgres]
+comment_width = 120
+`,
         }),
         'migrations/1_layout.sql': LAYOUT_UNFIXED_SQL,
     });

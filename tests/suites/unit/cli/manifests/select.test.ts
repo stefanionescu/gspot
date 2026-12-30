@@ -12,7 +12,7 @@ test('adds required configurations, dependencies first, in order of first mentio
         expect(names.slice(0, index)).toStrictEqual(expect.arrayContaining(requires) as string[]);
     const required = new Set(selected.flatMap(({ requires }) => requires));
     expect(names.filter((name) => !required.has(name))).toStrictEqual(['nextjs']);
-    expect(names.indexOf('react')).toBeLessThan(names.indexOf('nextjs'));
+    expect(names.filter((name) => name === 'react' || name === 'nextjs')).toStrictEqual(['react', 'nextjs']);
 });
 
 test('an unknown configuration names the near matches', () => {

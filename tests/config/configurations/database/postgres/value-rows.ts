@@ -1,3 +1,8 @@
+const MULTILINE_VALUES = `INSERT INTO app.items (id, name)
+VALUES
+(1, 'one'),
+(2, 'two');
+`;
 export const VALUE_ROW_CASES = [
     {
         name: 'one row beside its INSERT',
@@ -9,11 +14,7 @@ export const VALUE_ROW_CASES = [
         name: 'packed rows',
         sql: "INSERT INTO app.items (id, name) VALUES (1, 'one'), (2, 'two');\n",
         rules: ['values-layout'],
-        fixed: `INSERT INTO app.items (id, name)
-VALUES
-(1, 'one'),
-(2, 'two');
-`,
+        fixed: MULTILINE_VALUES,
     },
     {
         name: 'indented rows',
@@ -23,11 +24,7 @@ VALUES
     (2, 'two');
 `,
         rules: ['values-layout'],
-        fixed: `INSERT INTO app.items (id, name)
-VALUES
-(1, 'one'),
-(2, 'two');
-`,
+        fixed: MULTILINE_VALUES,
     },
     {
         name: 'one row past the print width',
@@ -72,11 +69,7 @@ VALUES
 export const VALUE_ROW_PASSES = [
     {
         name: 'rows flush left',
-        sql: `INSERT INTO app.items (id, name)
-VALUES
-(1, 'one'),
-(2, 'two');
-`,
+        sql: MULTILINE_VALUES,
     },
     {
         name: 'a value that spans lines',

@@ -9,6 +9,14 @@ export const COMPONENT_ENVIRONMENT_FINDINGS = [
     { file: 'module.mts', line: 1, rule: 'missing-key' },
     { file: 'worker.ts', line: 1, rule: 'missing-key' },
 ] as const;
+export const ENV_ACCESSOR_EXAMPLE = `KNOWN=example
+VITE_API=example
+SVELTE_API=example
+VUE_API=example
+DENO_API=example
+MODULE_API=example
+LEGACY_API=example
+`;
 export const ENVIRONMENT_FUNCTION_EXAMPLE = `KNOWN=example
 MISSING=example
 CUSTOM=example
@@ -24,6 +32,20 @@ export const ENVIRONMENT_FUNCTION_FINDINGS = [
     { file: 'source.ts', line: 2, rule: 'missing-key', key: 'CUSTOM' },
     { file: 'source.ts', line: 3, rule: 'missing-key', key: 'DOLLAR' },
 ] as const;
+export const ENVIRONMENT_READER_SCOPES = `[secrets]
+environment_functions = ["root_env"]
+[[scope]]
+path = "app"
+
+[scope.secrets]
+environment_examples = ["project.env"]
+environment_functions = ["config.$env", "$readEnv"]
+[[scope]]
+path = "sibling"
+
+[scope.secrets]
+environment_examples = [".env.example"]
+`;
 export const ENVIRONMENT_SCOPE_RESULTS = [
     { scope: '', status: 'failed', findings: [{ file: 'source.ts', line: 1, rule: 'missing-key' }] },
     { scope: 'app', status: 'failed', findings: [{ file: 'app/source.ts', line: 1, rule: 'missing-key' }] },
@@ -33,14 +55,6 @@ export const ENVIRONMENT_SCOPE_RESULTS = [
         findings: [{ file: 'sibling/source.ts', line: 1, rule: 'missing-key' }],
     },
 ] as const;
-export const ENV_ACCESSOR_EXAMPLE = `KNOWN=example
-VITE_API=example
-SVELTE_API=example
-VUE_API=example
-DENO_API=example
-MODULE_API=example
-LEGACY_API=example
-`;
 
 // gitleaks
 export const COVERED_IGNORE_FILE_SAMPLE = {
@@ -58,6 +72,17 @@ reason = "The repository keeps copies of upstream files."
     },
     status: 'failed',
     findings: [IGNORE_FILE_FINDING],
+} as const;
+export const GITLEAKS_SELECTION = {
+    selected: ['café.ts', 'dist/forced.js', 'match.bin'],
+    files: {
+        '.gitignore': 'dist/\n',
+        'dist/forced.js': 'keep',
+        'dist/ignored.js': 'ignored',
+        'outside.js': 'skip',
+        'café.ts': 'keep',
+        'match.bin': Buffer.from([0, 255, 10]),
+    },
 } as const;
 export const IGNORE_FILE_CASES = [
     {
@@ -87,16 +112,4 @@ export const LARGE_NOTES_SAMPLE = {
     files: { 'notes.md': 'api_key = "sample"\n' },
     report: [{ File: 'notes.md', StartLine: 1, RuleID: 'generic-api-key', Description: 'Generic API Key' }],
     findings: [{ file: 'notes.md', rule: 'generic-api-key' }],
-} as const;
-
-export const GITLEAKS_SELECTION = {
-    selected: ['café.ts', 'dist/forced.js', 'match.bin'],
-    files: {
-        '.gitignore': 'dist/\n',
-        'dist/forced.js': 'keep',
-        'dist/ignored.js': 'ignored',
-        'outside.js': 'skip',
-        'café.ts': 'keep',
-        'match.bin': Buffer.from([0, 255, 10]),
-    },
 } as const;

@@ -17,7 +17,9 @@ test('every SQL name comes with its category and line', async () => {
     ]);
 });
 test('psql variables are not names, and quoted names keep their positions', async () => {
-    const source = '\\set table accounts\nCREATE TABLE :table ("createdAt" int);\nCREATE TABLE :"id" (id int);';
+    const source = String.raw`\set table accounts
+CREATE TABLE :table ("createdAt" int);
+CREATE TABLE :"id" (id int);`;
     const cache = openRunCache(process.cwd());
     const { identifiers } = await listSqlIdentifiers('schema.sql', source, cache);
     expect(identifiers.map(({ name, line, column }) => ({ name, line, column }))).toStrictEqual([

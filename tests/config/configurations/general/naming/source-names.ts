@@ -1,8 +1,40 @@
 // naming identifiers
+export const ACTION_METHODS_SWIFT = `final class Screen {
+    @objc func handleTap(_ sender: UIButton) {}
+    func handleTap() {}
+    @objc private func handleKeyboardWillShow(_ note: Notification) {}
+}
+`;
+export const ALLOWED_PROPERTY_NAME = `[[naming.exception]]
+paths = ["source.ts"]
+categories = ["properties"]
+allowed_names = ["external_key"]
+reason = "The remote API fixes this exact property key."
+`;
+export const COMPOUND_NAMES_TS = `export const customerId = 1;
+export const newsFeed = 1;
+export const supportedLocales = [];
+export const finalScore = 1;
+export const objectStore = {};
+`;
+export const FUNCTION_NAMES_TS = `export function run(): void {}
+export function handleRequest(): void {}
+export function runMigrations(): void {}
+export function runPackageManager(): void {}
+export class Command {
+    run(): void {}
+}
+`;
 export const NODE_SCRIPT_IDENTIFIERS = {
     files: { 'bin/report': '#!/usr/bin/env node\nconst userHelper = 1;\n' },
     findings: [{ file: 'bin/report', line: 2, rule: 'banned-word' }],
 } as const;
+export const PROPERTY_NAMES_TS = `export class Template {
+    external_key = '';
+    user_name = '';
+    USER_COUNT = 0;
+}
+`;
 export const PYTHON_TYPE_SOURCE = [
     'from typing import Literal, Optional, TypeAlias',
     'Mode = Literal["read", "write"]',
@@ -30,6 +62,17 @@ export const REACT_COMPONENT_SOURCE = [
     'export const names = [user_name, bad_account];',
     '',
 ] as const;
+export const READONLY_NAMES_BASH = `#!/usr/bin/env bash
+SCRIPT_DIR="$(pwd)"
+readonly SCRIPT_DIR
+readonly CACHE_DIR="$(pwd)"
+readonly LOG_DIR
+`;
+export const SQLITE_SCOPE = `[[scope]]
+path = "store"
+[scope.sql]
+dialect = "sqlite"
+`;
 export const TEST_FILE_EXEMPTIONS = {
     files: {
         'gspot.toml': `level = "all"

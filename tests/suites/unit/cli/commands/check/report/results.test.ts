@@ -11,20 +11,12 @@ import { formatRunReport } from '#cli/commands/check/report.ts';
 import { fakeTerminals } from '#tests/setup/system/terminal.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
-import { FAILED_CHECK_REPORT } from '#tests/config/commands/check.ts';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FINDING_COUNT, FAILED_CHECK_REPORT, FINDINGS_TOOL_ARGUMENTS } from '#tests/config/commands/check.ts';
 
 const VERBOSITY_ARGUMENTS = ['check', '--only', 'example/findings,example/passing', '--base', 'HEAD'] as const;
-
-const FINDING_COUNT = FINDINGS_SHOWN + 1;
-
-const FINDINGS_TOOL_ARGUMENTS = [
-    ...Array.from({ length: FINDING_COUNT }, (_, index) => ['--line', `finding ${String(index + 1)}.`]).flat(),
-    '--exit',
-    '1',
-];
 
 async function createVerbositySandbox(
     findingsCommand: readonly string[],
@@ -153,12 +145,27 @@ test('the summary counts a check once under its worst result, and names the scop
 test('a staged report with unstaged changes names their count once', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['markdown']),
-        'README.md': '# Readme\n\nText.\n',
+        'README.md': `# Readme
+
+Text.
+`,
     });
     commitAll(sandbox.path);
-    await writeFile(join(sandbox.path, 'README.md'), '# Readme\n\nNew text.\n');
+    await writeFile(
+        join(sandbox.path, 'README.md'),
+        `# Readme
+
+New text.
+`,
+    );
     runGitStep(sandbox.path, ['add', 'README.md']);
-    await writeFile(join(sandbox.path, 'README.md'), '# Readme\n\nNewer text.\n');
+    await writeFile(
+        join(sandbox.path, 'README.md'),
+        `# Readme
+
+Newer text.
+`,
+    );
     const result = await runGspot(sandbox.path, ['check', '--staged', '--only', 'markdown/fences']);
     expect(result.stdout.split('\n').filter((line) => !line.startsWith('Time:'))).toStrictEqual([
         'Checked the staged files.',

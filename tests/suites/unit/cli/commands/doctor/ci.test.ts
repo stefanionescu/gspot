@@ -5,6 +5,7 @@ import { CI_OFF_NOTES } from '#cli/config/commands/lookup.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { GITHUB_CI_SETTINGS } from '#tests/config/setup/configurations.ts';
 
 test.each([
     {
@@ -47,7 +48,7 @@ test.each([
 
 test('doctor --json reports the CI provider that the settings turn on', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings([], { tables: '[ci]\nenabled = true\nprovider = "github"\n' }),
+        'gspot.toml': buildSandboxSettings([], { tables: GITHUB_CI_SETTINGS }),
     });
     const result = await runGspot(sandbox.path, ['doctor', '--json']);
     expect(doctorOutputSchema.parse(JSON.parse(result.stdout)).ci).toMatchObject({ enabled: true, provider: 'github' });

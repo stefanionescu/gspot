@@ -107,7 +107,10 @@ test('pydoclint says what to write under Raises for DOC503 and leaves other rule
     using _pins = fakeToolExecutables(['pydoclint']);
     using _command = fakeCommands().mockResolvedValue({
         code: 1,
-        stdout: "source.py\n    1: DOC103: The documented argument is wrong.\n    4: DOC503: Raised exceptions in the docstring: ['OrderError']. Raised exceptions in the body: ['build_error'].\n",
+        stdout: `source.py
+    1: DOC103: The documented argument is wrong.
+    4: DOC503: Raised exceptions in the docstring: ['OrderError']. Raised exceptions in the body: ['build_error'].
+`,
         stderr: '',
         end: 'exited',
         duration: 1,

@@ -1,5 +1,6 @@
 import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
+// row security
 const ROW_SECURITY_TABLES_SQL = `${BANNER_LINE}
 -- Tables
 ${BANNER_LINE}
@@ -32,6 +33,8 @@ ALTER TABLE app.shopper ENABLE ROW LEVEL SECURITY;
 export const ROW_SECURITY_SUBTYPES_SQL = `${ROW_SECURITY_TABLES_SQL}ALTER TABLE app.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.items FORCE ROW LEVEL SECURITY;
 `;
+
+// section layout
 export const SECTION_CASES = [
     {
         name: 'a banner line of another width',
@@ -279,6 +282,13 @@ CREATE FUNCTION app.one() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;
     message: 'Write this title as `Internal functions: Text`.',
 } as const;
 
+// statement sections
+export const FROZEN_FORMAT_SETTINGS = `[format]
+print_width = 80
+
+[postgres]
+frozen_through = "1"
+`;
 export const STATEMENT_SECTIONS = (
     [
         ['Views', 'CREATE MATERIALIZED VIEW shop.summary AS SELECT 1 AS id;'],

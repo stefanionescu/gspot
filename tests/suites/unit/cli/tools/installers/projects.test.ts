@@ -5,9 +5,11 @@ import { createFileTree } from 'testdirs';
 import { openSession } from '#cli/engine/session.ts';
 import { symlink, writeFile } from 'node:fs/promises';
 import { listNpmProjectPins } from '#cli/tools/pins.ts';
+import { BUN_PACKAGE_JSON } from '#tests/config/tools/npm.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { EXAMPLE_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { overrideEnvironment } from '#tests/setup/system/environment.ts';
@@ -66,7 +68,7 @@ test('with no mise on PATH, the mise lockfile counts as current, because gspot i
 test('a changed npm tool lockfile installs into an empty node_modules', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
-        'package.json': '{"private":true,"packageManager":"bun@0.0.0-test"}',
+        'package.json': BUN_PACKAGE_JSON,
         [`${GSPOT_PATHS.nodeModules}/dropped/package.json`]: '{}\n',
     });
     using session = await openSession(sandbox.path);
@@ -89,7 +91,12 @@ test.each([
     async ({ packageManager, lockfileName }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['javascript'], {
-                tables: '[[tools.eslint.plugins]]\nname = "acme"\npackage = "eslint-plugin-acme"\nversion = "1.2.3"\nrules = { no-legacy = [] }\n',
+                tables: `[[tools.eslint.plugins]]
+name = "acme"
+package = "eslint-plugin-acme"
+version = "1.2.3"
+rules = { no-legacy = [] }
+`,
             }),
             'package.json': `{"private":true,"type":"module","packageManager":"${packageManager}@0.0.0-test"}`,
             [GSPOT_PATHS.npmProject]: '{}\n',
@@ -128,7 +135,7 @@ test.each([
 ])('a uv-locked project counts as synced only with $name', async ({ venv, code, synced }) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
-        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\n',
+        'pyproject.toml': EXAMPLE_PYPROJECT,
         'uv.lock': 'version = 1\n',
         ...(venv && { '.venv/pyvenv.cfg': 'home = /usr/bin\n' }),
     });
@@ -145,7 +152,7 @@ test.each([
 test('a uv-locked project whose .venv links to a folder runs uv sync --check and counts as synced', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
-        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\n',
+        'pyproject.toml': EXAMPLE_PYPROJECT,
         'uv.lock': 'version = 1\n',
         'environment/pyvenv.cfg': '',
     });

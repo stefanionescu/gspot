@@ -9,7 +9,6 @@ import * as mise from '#cli/tools/programs/mise.ts';
 import { GSPOT_FOLDER } from '#cli/config/system.ts';
 import { openSession } from '#cli/engine/session.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
-import type { ToolProjectFiles } from '#tests/types/setup.ts';
 import type { Tool, Configuration } from '#cli/types/manifests.ts';
 import { buildToolInstall } from '#cli/tools/installers/install.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
@@ -24,9 +23,10 @@ import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { TOOL_TIMEOUT_SECONDS_DEFAULT } from '#cli/config/settings/file.ts';
 import { selectLockfileName } from '#cli/tools/installers/npm/lockfiles.ts';
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import type { ToolExecutables, ToolProjectFiles } from '#tests/types/setup.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { listMisePins, listPackagePins, listNpmProjectPins } from '#cli/tools/pins.ts';
+import { existsSync, readFileSync, writeFileSync, mkdtempDisposableSync } from 'node:fs';
 import type { Session, ToolSearch, ToolInstall, NpmToolInstall, ToolPackageManager } from '#cli/types/tools.ts';
 
 export function buildToolSearch(root: string, folder = ''): ToolSearch {
@@ -124,15 +124,14 @@ export function buildToolLockfiles(configurations: Configuration[]): Record<stri
 }
 
 /**
-Answer the lookup of each shipped tool that the names give with a program in one test folder, and its version command
-with the version or minimum version of the tool. A program with an npm package gets an empty file there: to find the
-package version, gspot follows the program through links, which fails on a missing file.
+Give each test its own tool folder so a later lookup cannot find a program from an earlier test.
+gspot follows links to find an npm package version, so its program needs a file on disk.
 */
-export function fakeToolExecutables(names: readonly string[]): DisposableStack {
+export function fakeToolExecutables(names: readonly string[]): ToolExecutables {
     const tools = names.map((name) => getTool(readConfigurations().values(), name));
-    const resources = new DisposableStack();
-    const folder = join(tmpdir(), 'test-tools');
-    mkdirSync(folder, { recursive: true });
+    using resources = new DisposableStack();
+    const prefix = join(tmpdir(), 'test-tools-');
+    const { path: folder } = resources.use(mkdtempDisposableSync(prefix));
     for (const tool of tools) {
         if (tool.kind === 'program' && tool.installers['npm'] !== undefined) writeFileSync(join(folder, tool.name), '');
     }
@@ -160,7 +159,7 @@ export function fakeToolExecutables(names: readonly string[]): DisposableStack {
             },
         ),
     );
-    return resources;
+    return Object.assign(resources.move(), { folder });
 }
 
 export async function fakeNpmTool(root: string, tool: string): Promise<Tool> {

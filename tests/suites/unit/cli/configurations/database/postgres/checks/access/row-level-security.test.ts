@@ -10,6 +10,7 @@ import {
     POLICY_SCOPES,
     OPEN_CLAUSE_CASES,
     POLICY_HISTORY_CASES,
+    PUBLIC_CLIENT_SCHEMA,
 } from '#tests/config/configurations/database/postgres/policies.ts';
 
 test('row security reports a table without row level security and passes after the fix', async () => {
@@ -17,7 +18,7 @@ test('row security reports a table without row level security and passes after t
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
             level: 'all',
-            tables: '[postgres]\nclient_schemas = ["public"]\n',
+            tables: PUBLIC_CLIENT_SCHEMA,
         }),
         [path]: `CREATE TABLE private_data (id int);
 CREATE TABLE client_data (id int);
@@ -33,7 +34,8 @@ ALTER TABLE client_data ENABLE ROW LEVEL SECURITY;
         `CREATE TABLE private_data (id int);
 CREATE TABLE client_data (id int);
 ALTER TABLE client_data ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private_data ENABLE ROW LEVEL SECURITY;\n`,
+ALTER TABLE private_data ENABLE ROW LEVEL SECURITY;
+`,
     );
 
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
@@ -42,7 +44,7 @@ ALTER TABLE private_data ENABLE ROW LEVEL SECURITY;\n`,
 test.each([
     { tables: '', exposed: [] },
     { tables: '[postgres]\nclient_schemas = []\n', exposed: [] },
-    { tables: '[postgres]\nclient_schemas = ["public"]\n', exposed: [1] },
+    { tables: PUBLIC_CLIENT_SCHEMA, exposed: [1] },
     { tables: '[postgres]\nclient_schemas = ["public","private"]\n', exposed: [1, 2] },
 ])('only exposure changes with $tables', async ({ tables, exposed }) => {
     await using sandbox = await createGitSandbox({
@@ -111,7 +113,7 @@ test.each([
     ['CREATE VIEW public.team_names WITH (security_invoker = false) AS SELECT 1;', 'view-without-security-invoker'],
 ])('row security reports %s as %s', async (statement, rule) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: PUBLIC_CLIENT_SCHEMA }),
         'migrations/1_tables.sql': `CREATE TABLE teams (id int);\nALTER TABLE teams ENABLE ROW LEVEL SECURITY;\n${statement}\n`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
@@ -141,7 +143,7 @@ ALTER VIEW public.names SET (security_invoker = true);`,
 ALTER POLICY reader ON teams USING (true);`,
 ])('row security accepts %s', async (statement) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: PUBLIC_CLIENT_SCHEMA }),
         'migrations/1_tables.sql': `CREATE TABLE teams (id int);\nALTER TABLE teams ENABLE ROW LEVEL SECURITY;\n${statement}\n`,
     });
     expect(await runSandboxCheck(sandbox.path, 'postgres/row-level-security')).toStrictEqual([]);
@@ -149,7 +151,7 @@ ALTER POLICY reader ON teams USING (true);`,
 
 test.each([...POLICY_HISTORY_CASES])('row security with $name', async ({ files, findings: expected }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['postgres'], { tables: '[postgres]\nclient_schemas = ["public"]\n' }),
+        'gspot.toml': buildSandboxSettings(['postgres'], { tables: PUBLIC_CLIENT_SCHEMA }),
         ...files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/row-level-security');
@@ -159,7 +161,10 @@ test.each([...POLICY_HISTORY_CASES])('row security with $name', async ({ files, 
 test('row security reports a policy of a frozen migration until a later migration alters it', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
-            tables: '[postgres]\nclient_schemas = ["public"]\nfrozen_through = "1"\n',
+            tables: `[postgres]
+client_schemas = ["public"]
+frozen_through = "1"
+`,
         }),
         'migrations/1_tables.sql': `CREATE TABLE teams (id int);
 ALTER TABLE teams ENABLE ROW LEVEL SECURITY;

@@ -7,11 +7,6 @@ export const FASTAPI_CONFIGURATION_CASES = [
     },
     { rule: 'debug-enabled', source: 'app = FastAPI(debug=True)\n', fixed: 'app = FastAPI(debug=False)\n' },
 ] as const;
-export const FASTAPI_PROJECT = `[project]
-name = "example"
-version = "1.0.0"
-dependencies = ["fastapi"]
-`;
 export const FASTAPI_SCOPE_SETTINGS = `[[scope]]
 path = "app"
 configurations = ["fastapi"]
@@ -278,3 +273,4 @@ export const REPOSITORY_RULE = `rules:
       languages: [typescript]
       severity: ERROR
 `;
+export const REPOSITORY_SEMGREP_SETTINGS = '[security]\nsemgrep_rules = ["security/own.yml"]\n';

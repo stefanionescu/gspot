@@ -1,9 +1,10 @@
 import { test, expect } from 'bun:test';
+import type { DirectoryJSON } from 'testdirs';
 import { GSPOT_SCAN } from '#cli/config/manifests.ts';
 import type { CheckResult } from '#cli/types/engine.ts';
-import type { ScanReport } from '#cli/types/commands.ts';
 import { planInit } from '#cli/generation/setup/planner.ts';
 import { SCAN_RUN_REPORT } from '#tests/config/commands/setup.ts';
+import type { ScanInput, ScanReport } from '#cli/types/commands.ts';
 import { SCAN_CARRYOVER_TITLE } from '#cli/config/commands/setup.ts';
 import { CARRYOVER_ROW_START } from '#cli/config/generation/setup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
@@ -13,7 +14,7 @@ import { formatScanText, buildScanReport } from '#cli/commands/scan/report.ts';
 async function buildSampleReport(checks: readonly CheckResult[] = SCAN_RUN_REPORT.checks): Promise<ScanReport> {
     await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', 'src/a.js': 'export const a = 1;\n' });
     const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const { session } = planned;
+    using session = planned.session;
     return buildScanReport({
         planned,
         session,
@@ -24,21 +25,18 @@ async function buildSampleReport(checks: readonly CheckResult[] = SCAN_RUN_REPOR
     });
 }
 
-test('scan prints the commands that would break and what init carries once, before the plan', async () => {
-    await using sandbox = await createGitSandbox({
+async function scanProject(files: DirectoryJSON, ruleRows: ScanInput['ruleRows'] = []): Promise<ScanReport> {
+    await using sandbox = await createGitSandbox(files);
+    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
+    using session = planned.session;
+    return buildScanReport({ planned, session, report: SCAN_RUN_REPORT, toolBytes: 0, ruleRows, leftOut: [] });
+}
+
+test('scan lists each broken command once and names the Prettier settings it keeps and drops', async () => {
+    const report = await scanProject({
         '.prettierrc.json': '{"semi":false,"quoteProps":"consistent"}',
         'package.json': '{"private":true,"scripts":{"lint":"eslint ."}}\n',
         'src/a.js': 'export const a = 1;\n',
-    });
-    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const { session } = planned;
-    const report = buildScanReport({
-        planned,
-        session,
-        report: SCAN_RUN_REPORT,
-        toolBytes: 0,
-        ruleRows: [],
-        leftOut: ['vitest/tests'],
     });
     const text = formatScanText(report);
     expect(text).toContain(
@@ -50,35 +48,20 @@ test('scan prints the commands that would break and what init carries once, befo
     expect(text.match(/Replace the lint and format parts/gu)).toHaveLength(1);
 });
 
-test('scan prints no carryover heading when the configs that init replaces hold nothing to carry or drop', async () => {
-    await using sandbox = await createGitSandbox({ '.prettierrc.json': '{}', 'src/a.js': 'export const a = 1;\n' });
-    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const report = buildScanReport({
-        planned,
-        session: planned.session,
-        report: SCAN_RUN_REPORT,
-        toolBytes: 0,
-        ruleRows: [],
-        leftOut: [],
-    });
-    expect(formatScanText(report)).not.toContain(SCAN_CARRYOVER_TITLE);
+test('scan omits the carryover heading for an empty Prettier config', async () => {
+    const report = await scanProject({ '.prettierrc.json': '{}', 'src/a.js': 'export const a = 1;\n' });
+    const text = formatScanText(report);
+    expect(text).toContain('.prettierrc.json');
+    expect(text).not.toContain(SCAN_CARRYOVER_TITLE);
 });
 
-test('scan names the section of a shared file in the row of a config that it compares', async () => {
-    await using sandbox = await createGitSandbox({ 'package.json': '{"eslintConfig":{}}\n', 'src/a.js': 'f();\n' });
-    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const ruleRows = [{ ...CARRYOVER_ROW_START, path: 'package.json', tool: 'eslint', covered: 2 }];
-    const input = { planned, session: planned.session, report: SCAN_RUN_REPORT, toolBytes: 0, ruleRows, leftOut: [] };
-    expect(formatScanText(buildScanReport(input))).toContain('\n  eslintConfig in package.json  covered: 2\n');
-});
-
-test('scan keeps the rows of the other sections of a shared file when it compares one', async () => {
+test('scan names the ESLint section of package.json and keeps the Prettier row in the same file', async () => {
     const files = { 'package.json': '{"eslintConfig":{},"prettier":{"semi":false}}\n', 'src/a.js': 'f();\n' };
-    await using sandbox = await createGitSandbox(files);
-    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const ruleRows = [{ ...CARRYOVER_ROW_START, path: 'package.json', tool: 'eslint', covered: 2 }];
-    const input = { planned, session: planned.session, report: SCAN_RUN_REPORT, toolBytes: 0, ruleRows, leftOut: [] };
-    expect(buildScanReport(input).plan.carryover.map(({ tool }) => tool)).toStrictEqual(['prettier', 'eslint']);
+    const report = await scanProject(files, [
+        { ...CARRYOVER_ROW_START, path: 'package.json', tool: 'eslint', covered: 2 },
+    ]);
+    expect(report.plan.carryover.map(({ tool }) => tool)).toStrictEqual(['prettier', 'eslint']);
+    expect(formatScanText(report)).toContain('\n  eslintConfig in package.json  covered: 2\n');
 });
 
 test('scan lists real problems first, keeps three examples, and counts formatting apart', async () => {
@@ -228,16 +211,7 @@ test.each([
         pinsNode: false,
     },
 ])('the next steps of a mise repository $name', async ({ files, pinsNode }) => {
-    await using sandbox = await createGitSandbox({ 'README.md': '# Example\n', ...files });
-    const planned = await planInit(sandbox.path, {}, GSPOT_SCAN);
-    const { nextSteps } = buildScanReport({
-        planned,
-        session: planned.session,
-        report: SCAN_RUN_REPORT,
-        toolBytes: 0,
-        ruleRows: [],
-        leftOut: [],
-    });
+    const { nextSteps } = await scanProject({ 'README.md': '# Example\n', ...files });
     expect(nextSteps.includes(MISE_NODE_PIN_COMMAND)).toBe(pinsNode);
     expect(nextSteps.findIndex((step) => step.includes('@gspothq/cli'))).toBe(pinsNode ? 1 : 0);
 });

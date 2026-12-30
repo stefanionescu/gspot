@@ -19,7 +19,10 @@ test.each([
 });
 
 test('a node shebang script needs no import rule', async () => {
-    const tables = '[[import_rule]]\nname = "source"\npaths = ["src/**"]\n';
+    const tables = `[[import_rule]]
+name = "source"
+paths = ["src/**"]
+`;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], { tables }),
         'tools/run.js': '#!/usr/bin/env node\nexport {};\n',

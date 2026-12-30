@@ -48,7 +48,17 @@ test('MDX recognizes expression and HTML comments without reading comments from 
     const cache = openRunCache(process.cwd());
     const comments = await parseComments(
         'page.mdx',
-        'export const value = "{/* hidden */}";\n\n{/* visible */}\n```mdx\n{/* fenced */}\n<!-- fenced -->\n```\n`{/* inline */}`\n\n<!-- vale off -->\n',
+        `export const value = "{/* hidden */}";
+
+{/* visible */}
+\`\`\`mdx
+{/* fenced */}
+<!-- fenced -->
+\`\`\`
+\`{/* inline */}\`
+
+<!-- vale off -->
+`,
         [],
         { cache },
     );

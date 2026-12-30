@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { CHANGE_MIGRATION_PATH } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 import {
     RUN_OVERLOADS,
@@ -29,7 +30,7 @@ test('grants reports GRANT ALL in both direct and default privileges', async () 
 test('grants gives a function finding the key of the function as its fingerprint, and a GRANT ALL finding none', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
-        'migrations/1_change.sql': INVOKER_LABEL_FINDING.sql,
+        [CHANGE_MIGRATION_PATH]: INVOKER_LABEL_FINDING.sql,
         ...GRANT_ALL_STATEMENTS.files,
     });
     const findings = await runSandboxCheck(sandbox.path, 'postgres/grants');

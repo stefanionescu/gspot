@@ -64,7 +64,13 @@ test('the hooks that git lfs install wrote are not other hooks, so install point
     using session = await openSession(sandbox.path);
     await installHooks(session, steps);
     expect(await readGitSetting(sandbox.path, 'core.hooksPath')).toBe(GSPOT_PATHS.hooks);
-    await writeFile(join(sandbox.path, '.git/hooks/post-merge'), '#!/bin/sh\ngit lfs post-merge "$@"\necho custom\n');
+    await writeFile(
+        join(sandbox.path, '.git/hooks/post-merge'),
+        `#!/bin/sh
+git lfs post-merge "$@"
+echo custom
+`,
+    );
     await chmod(join(sandbox.path, '.git/hooks/post-merge'), 0o755);
     runGitStep(sandbox.path, ['config', '--unset', 'core.hooksPath']);
     const reinstalled = await installHooks(session, []);

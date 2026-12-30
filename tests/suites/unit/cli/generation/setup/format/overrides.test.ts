@@ -7,7 +7,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { getTable, selectFormat } from '#cli/settings/tables.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { PRETTIER_FORMAT_OPTIONS } from '#tests/config/generation/setup.ts';
+import { RUFF_FORMAT_OPTIONS, PRETTIER_FORMAT_OPTIONS } from '#tests/config/generation/setup.ts';
 
 test('init keeps the format overrides of a scope', async () => {
     await using sandbox = await createGitSandbox({
@@ -54,8 +54,7 @@ test('init keeps the EditorConfig overrides beside the overrides of a Prettier c
 
 test('init carries the Ruff line length, indent, and quotes into the Python override', async () => {
     await using sandbox = await createGitSandbox({
-        'pyproject.toml':
-            '[project]\nname = "app"\n\n[tool.ruff]\nline-length = 100\nindent-width = 3\n\n[tool.ruff.format]\nquote-style = "single"\nindent-style = "tab"\n',
+        'pyproject.toml': RUFF_FORMAT_OPTIONS,
         'main.py': 'value = 1\n',
     });
     const { settings } = await planSandboxInit(sandbox.path);
@@ -122,7 +121,15 @@ test.each([
     { name: 'root EditorConfig', editor: '[*]\nmax_line_length = 140\n', width: 140 },
     { name: 'backend width', editor: '[*]\nmax_line_length = 160\n', width: 160 },
     { name: 'SQL EditorConfig', editor: '[*.sql]\nmax_line_length = 100\n', width: 100 },
-    { name: 'both', editor: '[*]\nmax_line_length = 140\n[*.sql]\nmax_line_length = 95\n', width: 95 },
+    {
+        name: 'both',
+        editor: `[*]
+max_line_length = 140
+[*.sql]
+max_line_length = 95
+`,
+        width: 95,
+    },
     { name: 'general Prettier', prettier: '{"printWidth":99}', width: 120 },
     { name: 'SQL Prettier', prettier: '{"overrides":[{"files":"*.sql","options":{"printWidth":105}}]}', width: 105 },
 ])('init resolves $name in the SQLFluff file', async (sample) => {
@@ -142,7 +149,11 @@ test('init refuses incompatible SQL widths before writing a shared SQLFluff file
     await using sandbox = await createGitSandbox({
         'q.sql': 'SELECT 1;\n',
         'q.pgsql': 'SELECT 2;\n',
-        '.editorconfig': '[*.sql]\nmax_line_length = 100\n[*.pgsql]\nmax_line_length = 110\n',
+        '.editorconfig': `[*.sql]
+max_line_length = 100
+[*.pgsql]
+max_line_length = 110
+`,
     });
     const error = await captureRejection(planSandboxInit(sandbox.path));
     expect(error.message).toMatch(/print_width.*100.*110|print_width.*110.*100/u);
@@ -150,7 +161,10 @@ test('init refuses incompatible SQL widths before writing a shared SQLFluff file
 
 test('init names only the script extension that the repository tracks, because gspot/unmatched-paths reports the other', async () => {
     await using sandbox = await createGitSandbox({
-        'run.sh': 'main() {\n    echo ready\n}\n',
+        'run.sh': `main() {
+    echo ready
+}
+`,
         'source.ts': 'export {};\n',
     });
     const { settings } = await planSandboxInit(sandbox.path);
@@ -164,7 +178,11 @@ test.each([
     await using sandbox = await createGitSandbox({
         'run.sh': `main() {\n${indent}if true; then\n${indent}${indent}echo ready\n${indent}fi\n}\n`,
         'tools/build.bash': `for name in a b; do\n${indent}echo "$name"\ndone\n`,
-        hook: '#!/bin/sh\nif true; then\n  echo ready\nfi\n',
+        hook: `#!/bin/sh
+if true; then
+  echo ready
+fi
+`,
         'source.ts': 'export {};\n',
     });
     const { settings } = await planSandboxInit(sandbox.path);
@@ -174,6 +192,7 @@ test.each([
 test('init keeps the house style for a repository without code', async () => {
     await using sandbox = await createGitSandbox({ 'README.md': '# Project\n', '.gitignore': 'dist/\n' });
     const { settings } = await planSandboxInit(sandbox.path);
+    expect(settings['configurations']).toContain('markdown');
     expect(settings).not.toHaveProperty('format');
 });
 

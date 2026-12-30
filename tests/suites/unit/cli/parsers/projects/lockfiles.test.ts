@@ -18,9 +18,7 @@ test.each([...LOCKED_VERSION_CASES])(
         const cache = openRunCache(sandbox.path);
         const found = findNearestLockfile(cache, folder, JAVASCRIPT_LOCKFILES);
         expect(found?.path).toBe(file);
-        expect(
-            readLockedVersions(cache, folder, found ?? { lockfile: 'bun.lock', path: '', base: '', text: '' }),
-        ).toStrictEqual(
+        expect(readLockedVersions(cache, folder, found!)).toStrictEqual(
             new Map([
                 ['react', '18.3.1'],
                 ['react-dom', '18.3.1'],

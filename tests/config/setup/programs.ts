@@ -18,6 +18,20 @@ export const OFFLINE_ENVIRONMENT = {
 // git output
 export const GIT_LINE_END = /\r?\n$/u;
 
+// mise install
+// Recorded from a locked mise install whose lockfile names a wrong checksum for the download. The data folder of mise in
+// the download path is replaced with /mise-data.
+export const CHECKSUM_MISMATCH_LINES = `mise ERROR Failed to install github:example/teller@1.0.0: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz: Checksum mismatch for file /mise-data/downloads/github-example-teller/1.0.0/teller.tar.gz:
+Expected: sha256:0000000000000000000000000000000000000000000000000000000000000000
+Actual:   sha256:62efeb5e8bf8aae19ced1700c2b6965d7971cd84d1c0f69f47615cd87809097f`;
+export const CHECKSUM_MISMATCH_OUTPUT = `mise by @jdx – installing 1 tool
+mise ✗ github:example/teller@1.0.0  41ms \u{B7} failed: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz
+mise ████████████████ 1/1 \u{B7} installed 0 tools \u{B7} 1 failed in 45ms
+${CHECKSUM_MISMATCH_LINES}
+mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
+mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
+`;
+
 // processes
 export const CHILD_WAIT_MILLISECONDS = 15_000;
 export const CHILD_TIMEOUT_SECONDS = (CHILD_WAIT_MILLISECONDS - MILLISECONDS_PER_SECOND) / MILLISECONDS_PER_SECOND;
@@ -88,13 +102,9 @@ export const REPORT_SWIFT_COVERAGE_OPTIONS = { report: { type: 'string' }, targe
 export const SETUP_ARGUMENTS = ['', 'two words', "a'b", 'line\nbreak'] as const;
 export const SIGNAL_MARKER_OPTION = '--signal-marker';
 export const SITE_BUILD_OPTIONS = { copy: { type: 'string', multiple: true }, import: { type: 'string' } } as const;
-export const SPAWN_DESCENDANT_OPTIONS = {
-    marker: { type: 'string' },
-    line: { type: 'string' },
-    forward: { type: 'string' },
-} as const;
 export const STYLELINT_MODULE_PATH = `${GSPOT_PATHS.nodeModules}/stylelint/lib/index.mjs`;
 export const WAIT_INTERVAL_MILLISECONDS = 60_000;
 
 // tool fakes
+export const JSON_FILE_OUTPUT = { format: 'json' as const, fields: { file: 'file', message: 'message' } };
 export const UNPINNED_NPM_MESSAGE = 'The npm package fake requires a pinned tool version.';

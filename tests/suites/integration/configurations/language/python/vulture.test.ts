@@ -9,7 +9,11 @@ import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from 
 test('python/vulture reports an unused function at its line and passes once it goes', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], { level: 'all' }),
-        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = []\n',
+        'pyproject.toml': `[project]
+name = "example"
+version = "1.0.0"
+dependencies = []
+`,
         'totals.py': USED_SOURCE + UNUSED_FUNCTION,
     });
 

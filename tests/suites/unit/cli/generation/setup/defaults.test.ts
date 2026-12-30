@@ -18,8 +18,19 @@ test.each([...DEFAULT_CASES])('init strips $name without changing inherited valu
 });
 
 test.each([
-    'configurations = ["supabase"]\n[supabase]\nfunctions_folder = "supabase/functions"\n[[scope]]\npath = "apps/api"\n',
-    'configurations = ["supabase"]\n[[scope]]\npath = "app"\nsupabase.functions_folder = "supabase/functions"\n[[scope]]\npath = "app/child"\n',
+    `configurations = ["supabase"]
+[supabase]
+functions_folder = "supabase/functions"
+[[scope]]
+path = "apps/api"
+`,
+    `configurations = ["supabase"]
+[[scope]]
+path = "app"
+supabase.functions_folder = "supabase/functions"
+[[scope]]
+path = "app/child"
+`,
 ])("dropping defaults keeps every scope's paths the same (%j)", async (source) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': source, 'apps/api/.keep': '', 'app/child/.keep': '' });
     using before = await openSession(sandbox.path);

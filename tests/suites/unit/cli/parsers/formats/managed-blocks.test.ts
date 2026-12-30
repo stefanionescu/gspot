@@ -7,11 +7,22 @@ import { BLOCK_FORMATS, MALFORMED_BLOCKS } from '#tests/config/parsers/formats.t
 import { replaceBlock, findBlockBody, findBlockSpan } from '#cli/parsers/formats/managed-blocks.ts';
 
 test('a managed block is appended and replaced without changing your own text', () => {
-    const first = replaceBlock('AGENTS.md', '# Mine\n\ntext\n', 'block one');
+    const first = replaceBlock(
+        'AGENTS.md',
+        `# Mine
+
+text
+`,
+        'block one',
+    );
     expect(findBlockBody('AGENTS.md', first)).toBe('block one');
     const second = replaceBlock('AGENTS.md', first, 'block two');
     expect(findBlockBody('AGENTS.md', second)).toBe('block two');
-    expect(second).toStartWith('# Mine\n\ntext\n\n');
+    expect(second).toStartWith(`# Mine
+
+text
+
+`);
     expect(replaceBlock('AGENTS.md', second, 'block two')).toBe(second);
 });
 

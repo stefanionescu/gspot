@@ -20,8 +20,12 @@ test('a staged Astro build resolves linked packages and builds HTML inside its d
             dependencies: { astro: SANDBOX_PACKAGES.astro, semver: '0.0.0-test' },
         }),
         'package-lock.json': '{"lockfileVersion":3,"packages":{}}',
-        'src/pages/index.astro':
-            '---\nimport semver from "semver";\nconst matches = semver.satisfies("1.2.3", "^1.0.0");\n---\n<html lang="en"><head><title>Copy build</title></head><body><p>{String(matches)}</p></body></html>\n',
+        'src/pages/index.astro': `---
+import semver from "semver";
+const matches = semver.satisfies("1.2.3", "^1.0.0");
+---
+<html lang="en"><head><title>Copy build</title></head><body><p>{String(matches)}</p></body></html>
+`,
     });
     await linkInstalledModules(join(sandbox.path, 'node_modules'));
     runGitStep(sandbox.path, ['add', '--all']);

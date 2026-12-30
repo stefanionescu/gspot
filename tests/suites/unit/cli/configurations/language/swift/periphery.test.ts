@@ -10,7 +10,10 @@ import { BUILD_SETTINGS_PBXPROJ } from '#tests/config/setup/configurations.ts';
 test('periphery.yml names the Xcode project and scheme of its scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift'], {
-            tables: '[[scope]]\npath = "app"\nswift = { xcode_project = "App.xcodeproj", xcode_scheme = "App" }\n',
+            tables: `[[scope]]
+path = "app"
+swift = { xcode_project = "App.xcodeproj", xcode_scheme = "App" }
+`,
         }),
         'Package.swift': '// swift-tools-version:6.0\nimport PackageDescription\n',
         'app/App.xcodeproj/project.pbxproj': BUILD_SETTINGS_PBXPROJ,

@@ -26,7 +26,15 @@ test.each([...MKTEMP_CLEANUP_CASES])(
 
 test('Bash functions report their lines, bodies and the highest positional parameter they read', async () => {
     const parsed = await parseBashScript(
-        '#!/usr/bin/env bash\n_one() {\n    echo 1\n}\n\nmain() {\n    _one "$@"\n}\n',
+        `#!/usr/bin/env bash
+_one() {
+    echo 1
+}
+
+main() {
+    _one "$@"
+}
+`,
     );
     expect(parsed.functions).toStrictEqual(BASH_FUNCTIONS);
 });
@@ -49,7 +57,10 @@ test('one-line Bash functions count only their own parameters, not those of nest
 });
 
 test('literal trap handlers count as calls while trap bodies with expansions stay uninterpreted', async () => {
-    const parsed = await parseBashScript('trap _cleanup EXIT\ntrap "_quoted" EXIT\ntrap $handler EXIT\n');
+    const parsed = await parseBashScript(`trap _cleanup EXIT
+trap "_quoted" EXIT
+trap $handler EXIT
+`);
     expect(parsed.calls.filter(({ name }) => name !== 'trap' && name !== 'EXIT')).toStrictEqual([...TRAP_CALLS]);
 });
 

@@ -5,20 +5,29 @@ import { compareText } from '#cli/system/text/order.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import { getConfigName } from '#cli/manifests/configs.ts';
 import { linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
-import type { LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
+import type { LintRule, LintFinding, EslintConfiguration } from '#tests/types/setup.ts';
 import { writeSandboxFiles, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 export async function listLintFindings(
     eslint: ESLint,
     root: string,
     files: readonly string[],
-    rules: readonly string[],
+    rules: readonly LintRule[],
 ): Promise<LintFinding[]> {
     const results = await eslint.lintFiles([...files]);
     return results
         .flatMap(({ filePath, messages }) =>
             messages
-                .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || rules.includes(ruleId))
+                .filter(
+                    ({ ruleId, message, fatal }) =>
+                        fatal === true ||
+                        ruleId === null ||
+                        rules.some((target) =>
+                            typeof target === 'string'
+                                ? target === ruleId
+                                : target.rule === ruleId && message.startsWith(target.messagePrefix),
+                        ),
+                )
                 .map(({ ruleId, line }) => {
                     const relativePath = relative(root, filePath);
                     return { file: sep === '/' ? relativePath : relativePath.split(sep).join('/'), rule: ruleId, line };
@@ -35,7 +44,7 @@ export async function listLintFindings(
 export async function listLintMessages(eslint: ESLint, file: string, rule: string): Promise<string[]> {
     const [result] = await eslint.lintFiles([file]);
     return result!.messages
-        .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || [rule].includes(ruleId))
+        .filter(({ ruleId, fatal }) => fatal === true || ruleId === null || ruleId === rule)
         .map(({ message }) => message);
 }
 

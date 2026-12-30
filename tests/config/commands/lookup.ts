@@ -1,4 +1,14 @@
 // explain lint rules
+export const ASTRO_RULE_PLUGIN =
+    'export default { rules: { "no-set-html-directive": { meta: { docs: { description: "Disallow set:html." } } } } };\n';
+export const RUFF_SUMMARIES = [
+    {
+        summary: 'Add `from __future__ import annotations` to simplify `{name}`',
+        description: 'Add `from __future__ import annotations` to simplify `<name>`',
+    },
+    { summary: 'Unused {}', description: 'Unused <value>' },
+    { summary: 'Expected {count:?} blank lines', description: 'Expected <count> blank lines' },
+] as const;
 export const RULE_OPTIONS = [
     ['gspot/no-trivial-files', 'gspot set structure.reexports <value> or gspot set limits.max_index_exports <value>'],
     ['max-params', 'gspot set limits.max_function_parameters <value>'],
@@ -32,14 +42,6 @@ export const RULE_PAGES = [
         key: 'prefer-global/process',
     },
     { check: 'css/stylelint', rule: 'color-no-invalid-hex', tool: 'stylelint', key: 'color-no-invalid-hex' },
-] as const;
-export const RUFF_SUMMARIES = [
-    {
-        summary: 'Add `from __future__ import annotations` to simplify `{name}`',
-        description: 'Add `from __future__ import annotations` to simplify `<name>`',
-    },
-    { summary: 'Unused {}', description: 'Unused <value>' },
-    { summary: 'Expected {count:?} blank lines', description: 'Expected <count> blank lines' },
 ] as const;
 export const UNKNOWN_RULES = [
     ['javascript/eslint', 'no-consolee'],

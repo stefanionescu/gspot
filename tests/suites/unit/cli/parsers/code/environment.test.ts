@@ -16,7 +16,10 @@ test.each(['App.vue', 'App.VUE'])(
     async (path) => {
         const reads = await listJavaScriptReferences(
             path,
-            '<p>process.env.FAKE</p>\n<script lang="tsx">const x = <p>process.env.TEXT</p>;\nconst y = process.env.ACTUAL;\n</script>',
+            `<p>process.env.FAKE</p>
+<script lang="tsx">const x = <p>process.env.TEXT</p>;
+const y = process.env.ACTUAL;
+</script>`,
             [],
         );
         expect(reads.map(({ key, line }) => ({ key, line }))).toStrictEqual([{ key: 'ACTUAL', line: 3 }]);
@@ -45,7 +48,11 @@ test.each(['process.env[name]', 'process.env[`KEY_${suffix}`]'])('%s names no va
 test('Python reads use the preceding import binding and decode literal escapes', async () => {
     using tree = await parseSource(
         'python',
-        'import os\nfirst = os.getenv("API\\x5fKEY")\nos = object()\nsecond = os.getenv("IGNORED")\n',
+        String.raw`import os
+first = os.getenv("API\x5fKEY")
+os = object()
+second = os.getenv("IGNORED")
+`,
     );
     expect(
         ENVIRONMENT_REFERENCE_LISTERS.python(tree.rootNode, {

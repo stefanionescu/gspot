@@ -39,7 +39,12 @@ test('a per-scope limit overrides a root language limit in the scope view', asyn
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
             rules: true,
-            tables: '[limits.python]\nmax_file_lines = 300\n[[scope]]\npath = "api"\nlimits.max_file_lines = 100\n',
+            tables: `[limits.python]
+max_file_lines = 300
+[[scope]]
+path = "api"
+limits.max_file_lines = 100
+`,
         }),
         'api/source.py': 'value = 1\n',
     });
@@ -94,8 +99,10 @@ test('PostgreSQL client schemas come from Supabase or from gspot.toml', async ()
 
 test('a rule option named reason is passed on and is not a gspot reason', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml':
-            'configurations = ["css"]\n[tools.stylelint.rules]\nselector-class-pattern = ["^[a-z]+$", { reason = false }]\n',
+        'gspot.toml': `configurations = ["css"]
+[tools.stylelint.rules]
+selector-class-pattern = ["^[a-z]+$", { reason = false }]
+`,
     });
     const { scopes } = await openSession(sandbox.path);
     const rules: unknown = getTable(scopes[0]!.settings, 'tools.stylelint').rules;
@@ -105,7 +112,13 @@ test('a rule option named reason is passed on and is not a gspot reason', async 
 test('a language limit overrides the shared limit in the root and in a child scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python', 'swift'], {
-            tables: '[limits]\nmax_function_parameters = 2\n[limits.python]\nmax_function_parameters = { value = 8, reason = "The project API declares eight required parameters." }\n[[scope]]\npath = "api"\n',
+            tables: `[limits]
+max_function_parameters = 2
+[limits.python]
+max_function_parameters = { value = 8, reason = "The project API declares eight required parameters." }
+[[scope]]
+path = "api"
+`,
         }),
         'source.py': 'value = 1\n',
         'api/source.py': 'value = 2\n',
@@ -150,8 +163,10 @@ test('an ignore of fixtures/* reaches a file in a folder below fixtures', async 
 
 test('a table rule option keeps its value and reason fields', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml':
-            'configurations = ["css"]\n[tools.stylelint.rules]\nselector-class-pattern = {value = "^[a-z]+$", reason = "The style rule receives both fields."}\n',
+        'gspot.toml': `configurations = ["css"]
+[tools.stylelint.rules]
+selector-class-pattern = {value = "^[a-z]+$", reason = "The style rule receives both fields."}
+`,
     });
     const { scopes } = await openSession(sandbox.path);
     const rules: unknown = getTable(scopes[0]!.settings, 'tools.stylelint').rules;

@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { runMigrationCheck } from '#tests/setup/cli/checks.ts';
-import { DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/dependencies.ts';
+import { DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 
 import {
     GUARD_FIELDS,

@@ -112,14 +112,17 @@ test.each([
     using output = captureTerminal();
     const stdout = Object.getOwnPropertyDescriptor(process.stdout, 'write');
     const stderr = Object.getOwnPropertyDescriptor(process.stderr, 'write');
-    function runMuted(): void {
+    const failure = new Error('Failed while muted');
+    let caught: unknown;
+    try {
         using muted = muteOutput();
         process.stdout.write('muted output');
         process.stderr.write('muted error');
-        if (throws) throw new Error('Failed while muted');
+        if (throws) throw failure;
+    } catch (error) {
+        caught = error;
     }
-    if (throws) expect(runMuted).toThrow('Failed while muted');
-    else runMuted();
+    expect(caught).toBe(throws ? failure : undefined);
     process.stdout.write('output');
     process.stderr.write('error');
     expect(output.stdout).toStrictEqual(['output']);

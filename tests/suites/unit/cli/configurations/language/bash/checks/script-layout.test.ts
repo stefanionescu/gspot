@@ -12,6 +12,7 @@ import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.
 import {
     LAYOUT_RULE_CASES,
     SCRIPT_LAYOUT_SAMPLE,
+    MULTILINE_ASSIGNMENTS,
     ENVIRONMENT_READER_SCOPE_TABLES,
 } from '#tests/config/configurations/language/bash.ts';
 
@@ -31,12 +32,16 @@ test('bash/script-layout reports strict-mode in scripts/headless.sh and passes a
 test('library declarations span array and heredoc lines without creating flow findings', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'library.sh': '#!/usr/bin/env bash\nvalues=(\n  first\n  second\n)\ntext=$(cat <<EOF\nmessage\nEOF\n)\n',
+        'library.sh': MULTILINE_ASSIGNMENTS,
     });
     expect(await runSandboxCheck(sandbox.path, 'bash/script-layout')).toStrictEqual([]);
     await writeFile(
         join(sandbox.path, 'library.sh'),
-        '#!/usr/bin/env bash\nexport LOG_DIR=/tmp/logs\ndeclare -g -x MODE=fast\necho ready\n',
+        `#!/usr/bin/env bash
+export LOG_DIR=/tmp/logs
+declare -g -x MODE=fast
+echo ready
+`,
     );
     const found = await runSandboxCheck(sandbox.path, 'bash/script-layout');
     expect(found.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([{ rule: 'library-flow', line: 4 }]);
@@ -53,7 +58,10 @@ test('a Bash shebang passes in a script with CRLF line ends', async () => {
 test('Bash layout skips Bats tests, Zsh files and Korn shell shebangs', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'sample.bats': '@test "ready" {\n  true\n}\n',
+        'sample.bats': `@test "ready" {
+  true
+}
+`,
         'sample.zsh': 'print ready\n',
         'sample.sh': '#!/usr/bin/env ksh\nprint ready\n',
     });
@@ -78,7 +86,11 @@ test.each(LAYOUT_RULE_CASES)('Bash layout reports $rule and passes its repair', 
 test('a trap that leaves the temporary folder in place is reported as mktemp-trap, and the right trap passes', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
-        'source.sh': "#!/usr/bin/env bash\nset -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf /etc' EXIT\n",
+        'source.sh': `#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf /etc' EXIT
+`,
     });
     commitAll(sandbox.path);
     await markExecutable(sandbox.path, 'source.sh');
@@ -86,7 +98,11 @@ test('a trap that leaves the temporary folder in place is reported as mktemp-tra
     expect(findings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([{ rule: 'mktemp-trap', line: 3 }]);
     await writeFile(
         join(sandbox.path, 'source.sh'),
-        '#!/usr/bin/env bash\nset -euo pipefail\ntmp=$(mktemp -d)\ntrap \'rm -rf -- "$tmp"\' EXIT\n',
+        `#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+`,
     );
     expect(await runSandboxCheck(sandbox.path, 'bash/script-layout')).toStrictEqual([]);
 });

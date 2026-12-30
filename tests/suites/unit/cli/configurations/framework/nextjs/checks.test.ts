@@ -18,6 +18,7 @@ import {
     GENERATED_ROUTES,
     AUTHORED_NEXT_ENV,
     ROUTE_TYPES_COMMENT,
+    NEXTJS_READER_SOURCE,
 } from '#tests/config/configurations/framework/nextjs.ts';
 
 async function prepareNextjsBuild(root: string, scopePath: string): Promise<void> {
@@ -147,10 +148,8 @@ test('the Next.js metadata, middleware, and request files may export a default',
         'gspot.toml': buildSandboxSettings(['nextjs', 'translations'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}\n',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"jsx":"preserve"},"include":["**/*.ts","**/*.tsx"]}\n',
-        'lib/reader.ts': 'export default function read(): number {\n    return 1;\n}\n',
-        ...Object.fromEntries(
-            files.map((path) => [path, 'export default function read(): number {\n    return 1;\n}\n']),
-        ),
+        'lib/reader.ts': NEXTJS_READER_SOURCE,
+        ...Object.fromEntries(files.map((path) => [path, NEXTJS_READER_SOURCE])),
     });
     const eslint = await prepareEslint(sandbox.path);
     expect(

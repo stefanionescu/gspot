@@ -20,8 +20,10 @@ import { createPythonProject } from '#tests/setup/sandboxes/projects/python.ts';
 import { REGISTRY_HOST, AUTHENTICATION_REQUIRED_MESSAGE } from '#tests/config/setup/runner.ts';
 
 import {
+    UV_LOCK_PROJECT,
     ZIP_FILE_OPTIONS,
     UV_RELEASE_CUTOFF_LINE,
+    AUTHORED_PYTHON_PROJECT,
     PYTHON_INDEX_CREDENTIALS,
 } from '#tests/config/integration/python.ts';
 
@@ -187,9 +189,16 @@ test('gspot install keeps a package that the project installed from an extra', a
     const metadata = 'local_extra-1.0.0.dist-info';
     const wheel = zipSync({
         'local_extra.py': strToU8('VALUE = 1\n'),
-        [`${metadata}/METADATA`]: strToU8('Metadata-Version: 2.1\nName: local-extra\nVersion: 1.0.0\n'),
+        [`${metadata}/METADATA`]: strToU8(`Metadata-Version: 2.1
+Name: local-extra
+Version: 1.0.0
+`),
         [`${metadata}/WHEEL`]: strToU8(
-            'Wheel-Version: 1.0\nGenerator: gspot\nRoot-Is-Purelib: true\nTag: py3-none-any\n',
+            `Wheel-Version: 1.0
+Generator: gspot
+Root-Is-Purelib: true
+Tag: py3-none-any
+`,
         ),
         [`${metadata}/RECORD`]: strToU8(''),
     });
@@ -199,21 +208,7 @@ test('gspot install keeps a package that the project installed from an extra', a
             ignore: { checks: PYTHON_PROJECT_IGNORES, reason: 'This test exercises the project environment only.' },
             level: 'basic',
         }),
-        'pyproject.toml': `[project]
-name = "authored"
-version = "1.0.0"
-requires-python = ">=3.10"
-dependencies = []
-
-[project.optional-dependencies]
-local = ["local-extra"]
-
-[tool.uv]
-package = false
-
-[tool.uv.sources]
-local-extra = { path = "wheels/local_extra-1.0.0-py3-none-any.whl" }
-`,
+        'pyproject.toml': AUTHORED_PYTHON_PROJECT,
         'wheels/local_extra-1.0.0-py3-none-any.whl': wheel,
     });
     const root = sandbox.path;
@@ -268,8 +263,7 @@ test('install after a changed release age relocks the Python tools', async () =>
 test('a repeated install reports No change while a uv-locked project matches its lockfile', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python']),
-        'pyproject.toml':
-            '[project]\nname = "example"\nversion = "1.0.0"\nrequires-python = ">=3.10"\ndependencies = []\n',
+        'pyproject.toml': UV_LOCK_PROJECT,
         'main.py': 'VALUE = 1\n',
     });
     const locked = await spawnCommand(['uv', 'lock'], { cwd: sandbox.path });

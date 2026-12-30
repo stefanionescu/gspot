@@ -34,7 +34,10 @@ async function writePin(root: string, pinPath: string): Promise<string> {
 test.each([
     {
         name: 'four spaces',
-        input: '{\n    "name": "example"\n}\n',
+        input: `{
+    "name": "example"
+}
+`,
         expected: `{\n    "name": "example",\n    "devDependencies": {\n        "${cliPackage.name}": "${cliPackage.version}"\n    }\n}\n`,
     },
     {
@@ -60,7 +63,10 @@ test('a mise.toml whose tools field is not a table refuses the pin and its compa
 
 test('a mise pin written as a version list is its first version, the one that mise runs', async () => {
     await using sandbox = await createGitSandbox({
-        'mise.toml': '[tools]\nnode = ["22", "20"]\n"npm:@gspothq/cli" = ["0.0.1", "0.0.2"]\n',
+        'mise.toml': `[tools]
+node = ["22", "20"]
+"npm:@gspothq/cli" = ["0.0.1", "0.0.2"]
+`,
     });
     expect(findMiseFilePin(readRootMiseFiles(sandbox.path, MISE_FILES), [NODE_PROGRAM])?.version).toBe('22');
     const pin = await readGspotPin(sandbox.path);
@@ -120,14 +126,26 @@ test('the gspot pin is the locked version of a range, and a range without a lock
 
 test('the pin keeps a sorted devDependencies block sorted, and goes last in an unsorted one', async () => {
     await using sorted = await createGitSandbox({
-        'package.json': '{\n  "devDependencies": {\n    "@a/first": "1.0.0",\n    "zod": "1.0.0"\n  }\n}\n',
+        'package.json': `{
+  "devDependencies": {
+    "@a/first": "1.0.0",
+    "zod": "1.0.0"
+  }
+}
+`,
     });
     const { devDependencies: inOrder } = JSON.parse(await writePin(sorted.path, 'package.json')) as {
         devDependencies: Record<string, string>;
     };
     expect(Object.keys(inOrder)).toStrictEqual(['@a/first', '@gspothq/cli', 'zod']);
     await using unsorted = await createGitSandbox({
-        'package.json': '{\n  "devDependencies": {\n    "zod": "1.0.0",\n    "@a/first": "1.0.0"\n  }\n}\n',
+        'package.json': `{
+  "devDependencies": {
+    "zod": "1.0.0",
+    "@a/first": "1.0.0"
+  }
+}
+`,
     });
     const { devDependencies: outOfOrder } = JSON.parse(await writePin(unsorted.path, 'package.json')) as {
         devDependencies: Record<string, string>;

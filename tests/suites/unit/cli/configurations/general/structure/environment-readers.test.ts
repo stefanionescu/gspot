@@ -7,7 +7,12 @@ import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
-import { OS_VALUE_SOURCE, PYTHON_ENVIRONMENT_SOURCE } from '#tests/config/configurations/general/structure/files.ts';
+
+import {
+    OS_VALUE_SOURCE,
+    PYTHON_READER_SETTINGS,
+    PYTHON_ENVIRONMENT_SOURCE,
+} from '#tests/config/configurations/general/structure/files.ts';
 
 test('Swift environment reads outside the env files are reported; comments and strings are not', async () => {
     await using sandbox = await createGitSandbox({
@@ -40,7 +45,7 @@ test('a Python script without an extension reports its environment reads', async
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
             level: 'all',
-            tables: '[structure]\nenvironment_readers = ["environment.py"]\n',
+            tables: PYTHON_READER_SETTINGS,
         }),
         'bin/tool': `#!/usr/bin/env python3\n${OS_VALUE_SOURCE}`,
     });
@@ -54,7 +59,7 @@ test('Python reads through os aliases are reported; shadowed and unrelated names
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
             level: 'all',
-            tables: '[structure]\nenvironment_readers = ["environment.py"]\n',
+            tables: PYTHON_READER_SETTINGS,
         }),
         'environment.py': OS_VALUE_SOURCE,
         'main.py': PYTHON_ENVIRONMENT_SOURCE,
@@ -66,7 +71,10 @@ test('Python reads through os aliases are reported; shadowed and unrelated names
 
     await writeFile(
         `${sandbox.path}/main.py`,
-        'from unrelated import environ, getenv\nfirst = environ["KEY"]\nsecond = getenv("KEY")\n',
+        `from unrelated import environ, getenv
+first = environ["KEY"]
+second = getenv("KEY")
+`,
     );
     expect(await runSandboxCheck(sandbox.path, 'structure/environment-readers')).toStrictEqual([]);
 });
@@ -76,7 +84,11 @@ test('each scope uses its own environment readers', async () => {
         'gspot.toml': buildSandboxSettings(['python'], {
             level: 'all',
             scopes: [{ path: 'app', configurations: ['python'] }],
-            tables: '[structure]\nenvironment_readers = ["environment.py"]\n[scope.structure]\nenvironment_readers = ["environment.py"]\n',
+            tables: `[structure]
+environment_readers = ["environment.py"]
+[scope.structure]
+environment_readers = ["environment.py"]
+`,
         }),
         'environment.py': OS_VALUE_SOURCE,
         'main.py': OS_VALUE_SOURCE,
@@ -135,13 +147,12 @@ main "$@"
 });
 
 test('an environment function of the secrets settings counts as a read', async () => {
-    const readers = '[structure]\nenvironment_readers = ["environment.py"]\n';
     const files = { 'environment.py': OS_VALUE_SOURCE, 'main.py': 'VALUE = read_env("KEY")\n' };
     await using named = await createGitSandbox({
         ...files,
         'gspot.toml': buildSandboxSettings(['python', 'secrets'], {
             level: 'all',
-            tables: `${readers}[secrets]\nenvironment_functions = ["read_env"]\n`,
+            tables: `${PYTHON_READER_SETTINGS}[secrets]\nenvironment_functions = ["read_env"]\n`,
         }),
     });
     const findings = await runSandboxCheck(named.path, 'structure/environment-readers');
@@ -150,7 +161,7 @@ test('an environment function of the secrets settings counts as a read', async (
     ]);
     await using unnamed = await createGitSandbox({
         ...files,
-        'gspot.toml': buildSandboxSettings(['python', 'secrets'], { level: 'all', tables: readers }),
+        'gspot.toml': buildSandboxSettings(['python', 'secrets'], { level: 'all', tables: PYTHON_READER_SETTINGS }),
     });
     expect(await runSandboxCheck(unnamed.path, 'structure/environment-readers')).toStrictEqual([]);
 });

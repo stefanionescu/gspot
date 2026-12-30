@@ -27,7 +27,10 @@ test('javascript/import-cycles reports a cycle and skips a disable comment for a
             check: 'javascript/import-cycles',
             files: {
                 'src/first.js': CYCLE_ENTRY,
-                'src/second.js': "import { first } from './first.js';\n\nexport const second = first;\n",
+                'src/second.js': `import { first } from './first.js';
+
+export const second = first;
+`,
             },
             expected: { file: 'src/first.js', line: 1, rule: 'import-x/no-cycle' },
             findings: [
@@ -45,7 +48,12 @@ test('check --fix removes an unused disable comment and leaves the doc comment a
     const path = join(root, 'src/stale.js');
     await writeFile(
         path,
-        JAVASCRIPT_MODULE.replace('*/\nexport', '*/\n// eslint-disable-next-line no-console\nexport'),
+        JAVASCRIPT_MODULE.replace(
+            '*/\nexport',
+            `*/
+// eslint-disable-next-line no-console
+export`,
+        ),
     );
 
     const fixed = await spawnGspot(root, ['check', '--fix', '--only', 'javascript/eslint', 'src/stale.js']);

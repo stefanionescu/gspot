@@ -1,3 +1,37 @@
+// security
+export const INSECURE_SWIFT_APIS = `let access = kSecAttrAccessibleAlways
+let hash = Insecure.MD5
+let older = Insecure.SHA1.hash(data: input)
+CC_MD5(input, length, output)
+let background = kSecAttrAccessibleAfterFirstUnlock
+let strong = SHA256.hash(data: input)
+let key = Bundle.main.infoDictionary?["ApiSecret"]
+let other = Bundle.main.object(forInfoDictionaryKey: "PrivateKey")
+let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName")
+`;
+export const LOGGED_SECRETS = String.raw`print("Token refreshed")
+print("Signed in with \(token)")
+logger.info("Signed in with \(password)")
+auditLogger.notice("Signed in with \(credentials.token)")
+NSLog("Signed in with \(secret)")
+os_log("Signed in with %@", token)
+os_log("Signed in with %@", log: auditLogger, type: .info, password)
+print("Signed in with \(user.name)")
+auditLogger.info("Signed in with \(token, privacy: .public)")
+auditLogger.info("Signed in with \(token, privacy: .private)")
+`;
+export const STORED_SECRETS = `import Foundation
+UserDefaults.standard.set(token, forKey: "accessToken")
+UserDefaults.standard.set(3, forKey: "sessionCount")
+let preferences = UserDefaults.standard
+preferences.set(password, forKey: "password")
+func save(_ defaults: UserDefaults) {
+    defaults.set(token, forKey: "token")
+}
+let other = DictionaryStore()
+other.set(token, forKey: "token")
+`;
+
 // swift build
 export const COPIED_SOURCE_FINDING = {
     file: 'Main.swift',
@@ -96,13 +130,17 @@ func unavailableTest() {}`,
 ] as const;
 
 // swift tests
+const EXAMPLE_TARGET_LIMIT = `[[coverage.swift_target]]
+name = "Example"
+min_line_percent = 80
+`;
 const SWIFT_TARGET_COVERAGE_OUTPUT = {
     targets: [
         { name: 'App', lineCoverage: 0.6 },
         { name: 'Library', lineCoverage: 0.75 },
     ],
 } as const;
-export const COVERAGE_LIMIT_CASES = [
+export const SWIFT_COVERAGE_LIMIT_CASES = [
     {
         name: 'a named target passes its limit',
         report: { targets: [{ name: 'App.app', lineCoverage: 0.617 }] },
@@ -161,9 +199,14 @@ reason = "Required target coverage."
         expected: [],
     },
 ] as const;
-const EXAMPLE_TARGET_LIMIT = `[[coverage.swift_target]]
-name = "Example"
-min_line_percent = 80
+export const SWIFT_COVERAGE_TARGETS = `[coverage]
+min_line_percent = 0
+[[coverage.swift_target]]
+name = "Core"
+min_line_percent = 51
+[[coverage.swift_target]]
+name = "API"
+min_line_percent = 67
 `;
 export const SWIFT_PACKAGE_COVERAGE_FILES = [
     { filename: 'Custom/Core/First.swift', summary: { lines: { count: 3, covered: 1 } } },

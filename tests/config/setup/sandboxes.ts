@@ -48,15 +48,14 @@ export const UV_PROJECT_VARIABLES = ['UV_PROJECT', 'UV_WORKING_DIR', 'UV_PROJECT
 
 // repository sandboxes
 export const CHANGED_CONTEXT = 'changed context';
-export const IGNORED_PATHS = [
-    'normal.tmp',
-    ' leading.tmp',
-    '  two spaces.tmp',
-    'trailing .tmp',
-    'line\nbreak.tmp',
-] as const;
 export const LFS_ATTRIBUTES = '*.bin filter=lfs diff=lfs merge=lfs -text\n';
 export const MEMBERS_MIGRATION_PATH = 'migrations/20240301_members.sql';
+export const MERGE_CONFLICT = `${'<'.repeat(7)} HEAD
+ours
+${'='.repeat(7)}
+theirs
+${'>'.repeat(7)} branch
+`;
 export const NESTED_SCOPE_FILES = {
     'outside.txt': 'repository context',
     'nested settings/source.txt': 'committed',
@@ -108,36 +107,15 @@ export const HOOKS_SETTINGS = '[hooks]\nenabled = true\n';
 export const MALFORMED_SETTINGS = 'malformed = [';
 export const SETTING_REASON = 'The project contract requires this reviewed exception.';
 
-// tool install
-export const EMPTY_TOOL_INSTALL = { installed: [], missing: [], notes: [], steps: [] };
-
 // SQL dependency checks
-export const SQL_PROVIDER = 'supabase/migrations/1_provider.sql';
-export const SQL_CONSUMER = 'supabase/migrations/2_consumer.sql';
-export const SQL_PROJECT = 'supabase/config.toml';
+const MOVED_PROVIDER = 'supabase/migrations/3_provider.sql';
 export const SQL_CASE = 'tests/helper.pgsql';
-export const SQL_SETUP = 'setup.pgsql';
+export const SQL_CONSUMER = 'supabase/migrations/2_consumer.sql';
 const SQL_HOOK = `[auth.hook.custom_access_token]
 enabled=true
 uri="pg-functions://postgres/accounts/token"
 `;
-const SQL_FUNCTIONS = `CREATE SCHEMA accounts;
-CREATE FUNCTION accounts.token(data jsonb) RETURNS jsonb LANGUAGE sql RETURN data;
-GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
-CREATE FUNCTION ready() RETURNS int LANGUAGE sql RETURN 1;`;
-export const SQL_SETTINGS = `[postgres]
-test_runs=[{name="ordinary",setup=["setup.pgsql"]}]
-[[scope]]
-path="tests"
-configurations=["sql"]
-`;
-export const SQL_FILES = {
-    [SQL_PROJECT]: SQL_HOOK,
-    [SQL_PROVIDER]: SQL_FUNCTIONS,
-    [SQL_CONSUMER]: 'SELECT ready();',
-    [SQL_SETUP]: '\\ir tests/helper.pgsql\n',
-    [SQL_CASE]: 'SELECT ready();',
-};
+export const SUPABASE_CONFIG_PATH = 'supabase/config.toml';
 export const SQL_FAILURES = [
     {
         check: 'postgres/migration-dependencies',
@@ -157,10 +135,50 @@ export const SQL_FAILURES = [
     },
     {
         check: 'supabase/hook-dependencies',
-        file: SQL_PROJECT,
+        file: SUPABASE_CONFIG_PATH,
         text: SQL_HOOK.replace('/token', '/missing'),
         rule: 'hook-target',
         line: 3,
         column: 1,
     },
 ] as const;
+const SQL_FUNCTIONS = `CREATE SCHEMA accounts;
+CREATE FUNCTION accounts.token(data jsonb) RETURNS jsonb LANGUAGE sql RETURN data;
+GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
+CREATE FUNCTION ready() RETURNS int LANGUAGE sql RETURN 1;`;
+export const SQL_PROVIDER = 'supabase/migrations/1_provider.sql';
+const SQL_SETUP = 'setup.pgsql';
+export const SQL_FILES = {
+    [SUPABASE_CONFIG_PATH]: SQL_HOOK,
+    [SQL_PROVIDER]: SQL_FUNCTIONS,
+    [SQL_CONSUMER]: 'SELECT ready();',
+    [SQL_SETUP]: '\\ir tests/helper.pgsql\n',
+    [SQL_CASE]: 'SELECT ready();',
+};
+export const SQL_SETTINGS = `[postgres]
+test_runs=[{name="ordinary",setup=["setup.pgsql"]}]
+[[scope]]
+path="tests"
+configurations=["sql"]
+`;
+
+// staged SQL dependencies
+export const SQL_CASE_DELETION = {
+    change: 'deleting a child include',
+    check: 'postgres/test-dependencies',
+    commandArguments: ['rm', '--cached', SQL_CASE],
+    path: SQL_CASE,
+    finding: { file: SQL_SETUP, rule: 'invalid-include', line: 1, column: 1 },
+    site: SQL_CASE,
+} as const;
+export const SQL_PROVIDER_MOVE = {
+    change: 'moving a provider to a later migration',
+    check: 'postgres/migration-dependencies',
+    commandArguments: ['mv', SQL_PROVIDER, MOVED_PROVIDER],
+    path: SQL_PROVIDER,
+    finding: { file: SQL_CONSUMER, rule: 'late-object', line: 1, column: 8 },
+    site: `${MOVED_PROVIDER}:4:1`,
+} as const;
+
+// tool install
+export const EMPTY_TOOL_INSTALL = { installed: [], missing: [], notes: [], steps: [] };

@@ -4,7 +4,11 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { GENERATED_WORKFLOW_FILES } from '#tests/config/configurations/general/gspot/weakenings.ts';
+
+import {
+    REMOVED_BASH_SETTINGS,
+    GENERATED_WORKFLOW_FILES,
+} from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 async function listDetectedNames(root: string): Promise<Array<string | undefined>> {
     const findings = await runSandboxCheck(root, 'gspot/detected-configurations');
@@ -15,7 +19,7 @@ test.each([
     {
         name: 'removed at the root',
         options: {
-            tables: 'removed_configurations = { bash = "Bash is deliberately excluded from this selection." }\n',
+            tables: REMOVED_BASH_SETTINGS,
         },
         files: {
             'entry.sh': 'echo ready\n',
@@ -27,7 +31,7 @@ test.each([
         name: 'all Bash evidence is in a scope that removed Bash',
         options: {
             scopes: [{ path: 'api' }],
-            tables: 'removed_configurations = { bash = "Bash is deliberately excluded from this selection." }\n',
+            tables: REMOVED_BASH_SETTINGS,
         },
         files: {
             'api/entry.sh': 'echo ready\n',
@@ -38,7 +42,12 @@ test.each([
     {
         name: 'an unaffected sibling supplies Bash evidence',
         options: {
-            tables: '[[scope]]\npath = "api"\nremoved_configurations = { bash = "Bash is deliberately excluded from this selection." }\n[[scope]]\npath = "worker"\n',
+            tables: `[[scope]]
+path = "api"
+removed_configurations = { bash = "Bash is deliberately excluded from this selection." }
+[[scope]]
+path = "worker"
+`,
         },
         files: {
             'api/entry.sh': 'echo ready\n',
@@ -64,7 +73,10 @@ test('gspot/detected-configurations reads no evidence in the paths of an ignore 
         'services/source.ts': 'export const value = 1;\n',
         'tools/entry.sh': 'echo ready\n',
     };
-    const ignore = '[[ignore]]\npaths = ["services/**"]\nreason = "Another tool checks the services."\n';
+    const ignore = `[[ignore]]
+paths = ["services/**"]
+reason = "Another tool checks the services."
+`;
     await using sandbox = await createGitSandbox({ ...files, 'gspot.toml': buildSandboxSettings(['markdown']) });
     expect(await listDetectedNames(sandbox.path)).toStrictEqual(['bash', 'javascript', 'typescript', 'zod']);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings(['markdown'], { tables: ignore }));

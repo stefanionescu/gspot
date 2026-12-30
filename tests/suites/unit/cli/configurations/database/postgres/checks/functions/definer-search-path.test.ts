@@ -7,6 +7,7 @@ import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
     DEFINER_REPAIRS,
+    DEFINER_MEMBERS_SQL,
     DEFINER_FUNCTION_SQL,
     DEFINER_REASON_CASES,
     SECURITY_ALTERATIONS,
@@ -121,8 +122,7 @@ rule = "definer-reason"
 reason = "The team owner wrote the reason in the docs of the invite form."
 `,
         }),
-        'migrations/1_create.sql':
-            "CREATE FUNCTION app.list_members() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n",
+        'migrations/1_create.sql': DEFINER_MEMBERS_SQL,
     });
     const reported = await runSandboxCheck(sandbox.path, 'postgres/definer-search-path');
     expect(reported.map(({ rule }) => rule)).toStrictEqual(['definer-reason']);

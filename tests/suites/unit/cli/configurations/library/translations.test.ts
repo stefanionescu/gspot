@@ -88,7 +88,9 @@ test('a malformed locale does not hide missing or extra keys in another locale',
     await using sandbox = await createGitSandbox({
         'messages/en.json': '{"heading":"Welcome"}',
         'messages/de.json': '{',
-        'messages/fr.json': '{\n  "extra": "Bonjour"\n}',
+        'messages/fr.json': `{
+  "extra": "Bonjour"
+}`,
         'package.json': JSON.stringify({ dependencies: TRANSLATION_SANDBOX.dependencies }),
         'gspot.toml': buildSandboxSettings(['translations'], { level: 'all', tables: TRANSLATION_TABLES }),
     });

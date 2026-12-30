@@ -12,12 +12,11 @@ import { runGspot } from '#tests/setup/cli/commands.ts';
 import { configTableSchema } from '#cli/schemas/parsers.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { getShippedCheck } from '#tests/setup/cli/manifests.ts';
-import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { toolModules } from '#tests/setup/sandboxes/node-modules.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { REPORTING_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 
 import {
     RULE_PAGES,
@@ -25,6 +24,7 @@ import {
     RULE_PACKAGES,
     UNKNOWN_RULES,
     RUFF_SUMMARIES,
+    ASTRO_RULE_PLUGIN,
     MARKDOWNLINT_INSTALLED_FILES,
 } from '#tests/config/commands/lookup.ts';
 
@@ -212,8 +212,7 @@ test('explain reads a rule of a plugin that exports only an import entry', async
         'source.js': 'export const value = 1;\n',
         '.gspot/node_modules/eslint-plugin-astro/package.json':
             '{"type":"module","exports":{".":{"types":"./index.d.mts","import":"./index.mjs"}}}',
-        '.gspot/node_modules/eslint-plugin-astro/index.mjs':
-            'export default { rules: { "no-set-html-directive": { meta: { docs: { description: "Disallow set:html." } } } } };\n',
+        '.gspot/node_modules/eslint-plugin-astro/index.mjs': ASTRO_RULE_PLUGIN,
     });
     const result = await runGspot(sandbox.path, ['explain', 'javascript/eslint', 'astro/no-set-html-directive']);
     expect(result.code, result.stdout + result.stderr).toBe(0);
@@ -276,10 +275,9 @@ test('explain refuses a rule of a check that names no rules', async () => {
 
 test('explain of a command check rule prints its help and the ignore command', async () => {
     const check = {
+        ...REPORTING_CHECK,
         id: 'project/lint',
-        command: [...FAKE_TOOL, '--line', '{file}', '--exit', '1'],
         paths: ['*'],
-        stage: 'commit',
         output: { format: 'regex', pattern: String.raw`(?<rule>R\d+) (?<message>.+)` },
     };
     await using sandbox = await createGitSandbox({

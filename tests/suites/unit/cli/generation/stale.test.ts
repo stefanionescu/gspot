@@ -51,7 +51,10 @@ test('changed managed keys are reported without a whole-file replacement', async
 test('an up-to-date AGENTS.md block in a CRLF file is not stale', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true }),
-        'AGENTS.md': '# Project\n\nAuthored text.\n',
+        'AGENTS.md': `# Project
+
+Authored text.
+`,
     });
     expect(await listStaleAgentsRows(sandbox.path, (text) => text.replaceAll('\n', '\r\n'))).toStrictEqual([]);
 });
@@ -59,7 +62,10 @@ test('an up-to-date AGENTS.md block in a CRLF file is not stale', async () => {
 test('a blank line after the block start marker is stale', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true }),
-        'AGENTS.md': '# Project\n\nAuthored text.\n',
+        'AGENTS.md': `# Project
+
+Authored text.
+`,
     });
     const { start } = MARKERS.markdown;
     expect(await listStaleAgentsRows(sandbox.path, (text) => text.replace(start, () => `${start}\n`))).toStrictEqual([

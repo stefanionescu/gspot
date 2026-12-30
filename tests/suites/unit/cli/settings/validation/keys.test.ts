@@ -12,6 +12,7 @@ import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/set
 
 import {
     CONFLICT_MESSAGE,
+    SQL_DIALECT_SCOPES,
     INVALID_MARKDOWNLINT_NAMES,
     SCOPE_CONFIGURATION_SETTINGS,
 } from '#tests/config/settings/validation/keys.ts';
@@ -44,7 +45,11 @@ test('a licenses table with no licenses configuration stops with the command tha
 test('the release age can be written at the root and cannot be written in a scope', () => {
     expect(validateSettingsText('[dependencies]\nmin_release_age_days = 30\n')).toStrictEqual([]);
     expect(
-        validateSettingsText('[[scope]]\npath = "api"\n[scope.dependencies]\nmin_release_age_days = 30\n'),
+        validateSettingsText(`[[scope]]
+path = "api"
+[scope.dependencies]
+min_release_age_days = 30
+`),
     ).toStrictEqual([
         expect.stringMatching(
             /^gspot\.toml:4: scope\.0\.dependencies\.min_release_age_days: Write dependencies\.min_release_age_days at the root\./u,
@@ -85,7 +90,10 @@ test.each(['ordinary', 'constructor'])(
 );
 
 test('tools.commitlint.rules refuses type-enum and names commits.types', () => {
-    const text = 'configurations = ["commits"]\n[tools.commitlint.rules]\ntype-enum = ["always", ["feat"]]\n';
+    const text = `configurations = ["commits"]
+[tools.commitlint.rules]
+type-enum = ["always", ["feat"]]
+`;
     expect(validateSettingsText(text)).toStrictEqual([
         'gspot.toml:3: tools.commitlint.rules.type-enum: gspot writes the options of type-enum from commits.types. Change that setting instead: gspot set commits.types <value>, with --reason when you raise it.',
     ]);
@@ -125,7 +133,7 @@ test('a scope value settles the scopes below it, and a sibling scope still repor
     const settings = parseSettings(
         buildSandboxSettings([], {
             rules: true,
-            tables: '\n[[scope]]\npath = "app"\nconfigurations = ["sql"]\nsql.dialect = "sqlite"\n[[scope]]\npath = "app/db"\nconfigurations = ["sql"]\n[[scope]]\npath = "other"\nconfigurations = ["sql"]\n',
+            tables: SQL_DIALECT_SCOPES,
         }),
         sandbox.path,
     );
@@ -143,7 +151,11 @@ test('limits that no check reads are refused', () => {
     const errors = validateSettingsText(
         buildSandboxSettings(['sql', 'bash'], {
             rules: true,
-            tables: '[limits.sql]\nmax_function_returns = 4\n[limits.bash]\nmax_cyclomatic_complexity = 8\n',
+            tables: `[limits.sql]
+max_function_returns = 4
+[limits.bash]
+max_cyclomatic_complexity = 8
+`,
         }),
     );
     expect(errors).toHaveLength(2);

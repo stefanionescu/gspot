@@ -1,5 +1,6 @@
 // assets
 export const BASH_MANIFEST = '[configuration]\nname = "bash"\n';
+export const PACKAGE_FOLDER = 'workspace % café';
 
 // file reads
 export const VALID_UTF8_TEXT = 'valid café\n';
@@ -17,6 +18,8 @@ export const REPLACEMENT_TEXT = 'replacement\n';
 // stopped children
 export const STOPPED_CAPTURES = [
     ['text', 'timeout'],
-    ['bytes', 'canceled'],
+    ['text', 'cancellation'],
+    ['bytes', 'timeout'],
+    ['bytes', 'cancellation'],
 ] as const;
 export const STREAM_FAILURE = 'Test stream failure.';

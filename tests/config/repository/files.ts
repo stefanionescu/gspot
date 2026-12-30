@@ -33,14 +33,15 @@ markdown_extensions:
         detected: false,
     },
 ] as const;
+export const PRISMA_DATASOURCE = `datasource db {
+  provider = "postgresql"
+}
+`;
 export const PRISMA_SCHEMA_CASES = [
     {
         name: 'PostgreSQL provider',
         path: 'prisma/schema.prisma',
-        source: `datasource db {
-  provider = "postgresql"
-}
-`,
+        source: PRISMA_DATASOURCE,
         detected: true,
     },
     {
@@ -203,6 +204,23 @@ export const DOCKERFILE_TAG_CASES = [
 ] as const;
 
 // managed keys
+export const EDITED_JSONC = `// Keep this comment.
+{
+  "kept": {
+    "owned": false
+  },
+  "entries": [
+    0,
+    false,
+    ""
+  ],
+  "created": {
+    "nested": {
+      "owned": 0
+    }
+  },
+}
+`;
 export const TWO_SPACE_JSON_KEY = {
     path: 'tool.json',
     text: `{

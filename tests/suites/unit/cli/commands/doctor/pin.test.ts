@@ -63,15 +63,14 @@ test.each(['older', 'invalid'])('check and doctor use an %s lockfile only after 
     const refused = await runGspot(root, check);
     expect(refused.code, refused.stdout + refused.stderr).toBe(2);
     const diagnosis = await runGspot(root, doctor);
-    if (kind === 'older') {
-        expect(refused.stdout).toContain('pins gspot 0.0.1');
-        expect(diagnosis.code, diagnosis.stdout + diagnosis.stderr).toBe(1);
-        expect(doctorOutputSchema.parse(JSON.parse(diagnosis.stdout))).toMatchObject({
-            pin: '0.0.1',
-            notes: [expect.stringContaining('0.0.1')],
-        });
-    } else {
-        expect([refused.code, diagnosis.code]).toStrictEqual([2, 2]);
-        for (const result of [refused, diagnosis]) expect(result.stdout).toContain('package-lock.json');
-    }
+    const isOlder = kind === 'older';
+    expect(refused.stdout).toContain(isOlder ? 'pins gspot 0.0.1' : 'package-lock.json');
+    expect(diagnosis.code, diagnosis.stdout + diagnosis.stderr).toBe(isOlder ? 1 : 2);
+    const output: unknown = JSON.parse(diagnosis.stdout);
+    const report = isOlder ? doctorOutputSchema.parse(output) : output;
+    expect(report).toMatchObject(
+        isOlder
+            ? { pin: '0.0.1', notes: [expect.stringContaining('0.0.1') as string] }
+            : { message: expect.stringContaining('package-lock.json') as string },
+    );
 });

@@ -1,20 +1,20 @@
-import { testdir } from 'testdirs';
-import { existsSync, realpathSync } from 'node:fs';
-import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
 import { join } from 'node:path';
+import { testdir } from 'testdirs';
 import { test, spyOn, expect } from 'bun:test';
+import { existsSync, realpathSync } from 'node:fs';
 import { stringify } from '@decimalturn/toml-patch';
 import { openSession } from '#cli/engine/session.ts';
 import * as revision from '#cli/engine/copies/revision.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
-import { runGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
+import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
+import { runGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 
 test('a staged check with nothing staged prints that and exits 0 without copying the index', async () => {
     await using sandbox = await createGitSandbox({

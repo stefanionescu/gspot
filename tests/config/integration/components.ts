@@ -13,6 +13,13 @@ const title: string = 'Home';
 export const ASTRO_PAGE_PATH = 'src/pages/index.astro';
 
 // expo
+export const EXPO_APP_CONFIG_FINDING = {
+    file: 'package.json',
+    line: 1,
+    rule: 'failed-check',
+    message:
+        "Check for app config fields that may not be synced in a non-CNG project This project contains native project folders but also has native configuration properties in app.json, indicating it is configured to use Prebuild. When the android/ios folders are present, if you don't run prebuild in your build pipeline, the following properties will not be synced: android.",
+} as const;
 export const EXPO_SANDBOX = {
     configurations: ['expo'],
     // Expo Doctor compares the installed peers with the current patch of the SDK.
@@ -27,13 +34,6 @@ export const EXPO_SANDBOX = {
     },
     commands: [['npm', 'install', ...NPM_INSTALL_FLAGS]],
     files: { 'android/build.gradle': '' },
-} as const;
-export const EXPO_APP_CONFIG_FINDING = {
-    file: 'package.json',
-    line: 1,
-    rule: 'failed-check',
-    message:
-        "Check for app config fields that may not be synced in a non-CNG project This project contains native project folders but also has native configuration properties in app.json, indicating it is configured to use Prebuild. When the android/ios folders are present, if you don't run prebuild in your build pipeline, the following properties will not be synced: android.",
 } as const;
 
 // react

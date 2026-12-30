@@ -130,7 +130,11 @@ test('an ignore of every path skips the check and keeps its configured tool and 
     await writeFile(
         join(sandbox.path, 'gspot.toml'),
         buildSandboxSettings(['format'], {
-            tables: '[[ignore]]\ncheck = "format/prettier"\npaths = ["**/*.json"]\nreason = "These files retain generated formatting."\n',
+            tables: `[[ignore]]
+check = "format/prettier"
+paths = ["**/*.json"]
+reason = "These files retain generated formatting."
+`,
         }),
     );
     const removed = await runGspot(sandbox.path, ['install', '--json']);

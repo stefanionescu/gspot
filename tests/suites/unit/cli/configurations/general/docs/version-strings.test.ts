@@ -7,10 +7,21 @@ test('docs/version-strings reports a manifest version in Markdown and test files
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docs', 'markdown', 'javascript'], { level: 'all' }),
         'package.json': JSON.stringify({ name: 'example', version: '1.2.3' }),
-        'pyproject.toml': '[project]\nname = "example"\nversion = "4.5.6"\n',
-        'README.md': '# Example\n\nThe 11.2.30, 1.2.3.4, and 7.8.9 builds stay.\n\nRun `npm install example@1.2.3`.\n',
+        'pyproject.toml': `[project]
+name = "example"
+version = "4.5.6"
+`,
+        'README.md': `# Example
+
+The 11.2.30, 1.2.3.4, and 7.8.9 builds stay.
+
+Run \`npm install example@1.2.3\`.
+`,
         'CHANGELOG.md': '# 1.2.3\n',
-        '.gspot/pyproject.toml': '[project]\nname = "tools"\nversion = "7.8.9"\n',
+        '.gspot/pyproject.toml': `[project]
+name = "tools"
+version = "7.8.9"
+`,
         '.gspot/rules/TESTING.md': 'Use a value outside real releases, such as `1.2.3`.\n',
         'tests/version.test.js': "expect(read()).toBe('4.5.6');\n",
         'src/version.js': "export const version = '1.2.3';\n",

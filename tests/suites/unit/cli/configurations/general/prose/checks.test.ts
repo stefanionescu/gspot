@@ -94,7 +94,13 @@ test('prose/commit-message runs Vale with the config of the gspot style alone, w
         'gspot.toml': buildSandboxSettings(['prose'], { level: 'all' }),
     });
     const messageFile = join(sandbox.path, '.git', 'COMMIT_EDITMSG');
-    await writeFile(messageFile, 'fix(cli): keep the file\n\nRetry it.\n');
+    await writeFile(
+        messageFile,
+        `fix(cli): keep the file
+
+Retry it.
+`,
+    );
     using resources = new DisposableStack();
     const session = resources.use(await openSession(sandbox.path));
     resources.use(fakeToolExecutables(['vale']));
@@ -122,8 +128,17 @@ test('prose/commit-message runs Vale with the config of the gspot style alone, w
 test('prose/dates reports dates in Markdown text and code comments, not in code', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['prose', 'markdown', 'typescript']),
-        'guide.md':
-            '# Schedule\n\nRelease on `03/04/2026` or\non 03/04/2026.\n\n```text\n05/06/2026\n```\n\nOr on 2026-03-04 or March 4, 2026.\n',
+        'guide.md': `# Schedule
+
+Release on \`03/04/2026\` or
+on 03/04/2026.
+
+\`\`\`text
+05/06/2026
+\`\`\`
+
+Or on 2026-03-04 or March 4, 2026.
+`,
         'run.ts': "// Runs since 04.05.2026.\nexport const version = '01/02/2026';\n",
     });
     const findings = await runSandboxCheck(sandbox.path, 'prose/dates');

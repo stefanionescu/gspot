@@ -3,31 +3,13 @@ import { compareText } from '#cli/system/text/order.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { LOGGED_SECRETS, STORED_SECRETS, INSECURE_SWIFT_APIS } from '#tests/config/configurations/language/swift.ts';
 
 test('swift/security reports secrets in logs and plist reads, weak hashes, and open Keychain items', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift']),
-        'Logging.swift': String.raw`print("Token refreshed")
-print("Signed in with \(token)")
-logger.info("Signed in with \(password)")
-auditLogger.notice("Signed in with \(credentials.token)")
-NSLog("Signed in with \(secret)")
-os_log("Signed in with %@", token)
-os_log("Signed in with %@", log: auditLogger, type: .info, password)
-print("Signed in with \(user.name)")
-auditLogger.info("Signed in with \(token, privacy: .public)")
-auditLogger.info("Signed in with \(token, privacy: .private)")
-`,
-        'Names.swift': `let access = kSecAttrAccessibleAlways
-let hash = Insecure.MD5
-let older = Insecure.SHA1.hash(data: input)
-CC_MD5(input, length, output)
-let background = kSecAttrAccessibleAfterFirstUnlock
-let strong = SHA256.hash(data: input)
-let key = Bundle.main.infoDictionary?["ApiSecret"]
-let other = Bundle.main.object(forInfoDictionaryKey: "PrivateKey")
-let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName")
-`,
+        'Logging.swift': LOGGED_SECRETS,
+        'Names.swift': INSECURE_SWIFT_APIS,
     });
 
     const findings = await runSandboxCheck(sandbox.path, 'swift/security');
@@ -49,17 +31,7 @@ let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName")
 test('swift/security reports each secret that reaches UserDefaults, and only UserDefaults', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift']),
-        'Preferences.swift': `import Foundation
-UserDefaults.standard.set(token, forKey: "accessToken")
-UserDefaults.standard.set(3, forKey: "sessionCount")
-let preferences = UserDefaults.standard
-preferences.set(password, forKey: "password")
-func save(_ defaults: UserDefaults) {
-    defaults.set(token, forKey: "token")
-}
-let other = DictionaryStore()
-other.set(token, forKey: "token")
-`,
+        'Preferences.swift': STORED_SECRETS,
     });
 
     const findings = await runSandboxCheck(sandbox.path, 'swift/security');

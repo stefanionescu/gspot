@@ -94,7 +94,13 @@ test('docs/lychee reads a root-relative link from the repository root, and leave
         { check: 'docs/lychee', scope: '' },
         { check: 'docs/lychee', scope: 'web' },
     ]);
-    await writeFile(join(sandbox.path, 'root.md'), '# Links\n\nRead [the setup guide](/guides/missing.md).\n');
+    await writeFile(
+        join(sandbox.path, 'root.md'),
+        `# Links
+
+Read [the setup guide](/guides/missing.md).
+`,
+    );
     const failed = parseRunResult(await spawnGspot(sandbox.path, commandArguments));
     expect(failed.code, failed.stdout + failed.stderr).toBe(1);
     expect(failed.report.checks.flatMap(({ findings }) => findings)).toStrictEqual([
@@ -105,7 +111,10 @@ test('docs/lychee reads a root-relative link from the repository root, and leave
 test('docs/lychee passes a link that leaves the repository root, and still reports a broken link beside it', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { tables: LINK_SCOPE_TABLES }),
-        'root.md': '# Links\n\nRead [the old version](../../../v0.1.0/README.md).\n',
+        'root.md': `# Links
+
+Read [the old version](../../../v0.1.0/README.md).
+`,
         'app/guide.md': '# Guide\n',
     });
     commitAll(sandbox.path);
@@ -113,7 +122,10 @@ test('docs/lychee passes a link that leaves the repository root, and still repor
     await assertLinkFailures(sandbox.path, 'docs/lychee', []);
     await writeFile(
         join(sandbox.path, 'root.md'),
-        '# Links\n\nRead [gone](gone.md) and [old](../../../v0.1.0/README.md).\n',
+        `# Links
+
+Read [gone](gone.md) and [old](../../../v0.1.0/README.md).
+`,
     );
     const checked = parseRunResult(await spawnGspot(sandbox.path, ['check', '--only', 'docs/lychee', '--json']));
     expect(checked.report.checks.flatMap(({ findings }) => findings)).toMatchObject([{ file: 'root.md', line: 3 }]);

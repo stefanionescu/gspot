@@ -75,8 +75,10 @@ test('a default import with an inline type merges with a type-only import into c
     });
 
     const eslint = await prepareEslint(sandbox.path, { fix: ({ ruleId }) => ruleId === 'import-x/no-duplicates' });
-    const source =
-        "import type { Level } from 'hls.js';\nimport Hls, { Events, type Config } from 'hls.js';\nexport { Hls, Events, type Config, type Level };\n";
+    const source = `import type { Level } from 'hls.js';
+import Hls, { Events, type Config } from 'hls.js';
+export { Hls, Events, type Config, type Level };
+`;
     const [result] = await eslint.lintText(source, { filePath: 'client.ts' });
     const merged =
         "import Hls, { type Level , Events, type Config } from 'hls.js';\nexport { Hls, Events, type Config, type Level };\n";

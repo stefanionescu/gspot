@@ -7,24 +7,26 @@ import plugin from '#eslint-plugin/plugin.ts';
 import * as parser from '@typescript-eslint/parser';
 import { TOPICS, indexRules } from '#eslint-plugin/registry/topics.ts';
 
-test('each rule file of a topic folder is registered under that topic and takes the name of its rule', () => {
-    const registered = Object.entries(TOPICS).flatMap(([topic, rules]) =>
-        rules.map(({ name }) => `${topic}/${name}.ts`),
-    );
+import {
+    TWO_CALLS_SOURCE,
+    CLIENT_KEY_SOURCE,
+    SINGLE_CALL_SOURCE,
+    UNTYPED_VIEW_SOURCE,
+} from '#tests/config/eslint-plugin.ts';
+
+test('every rule file is registered by topic and listed in name order', () => {
     const folder = fileURLToPath(new URL('../../../../packages/eslint-plugin/src/rules/', import.meta.url));
     const files = [...new Glob('*/*.ts').scanSync(folder)].map((path) =>
-        sep === '/' ? path : path.split(sep).join('/'),
+        (sep === '/' ? path : path.split(sep).join('/')).slice(0, -'.ts'.length),
     );
-    expect(files.length).toBeGreaterThan(0);
+    expect(files).toContain('web/no-client-environment');
+    const registered = Object.entries(TOPICS).flatMap(([topic, rules]) => rules.map(({ name }) => `${topic}/${name}`));
     expect(registered.toSorted()).toStrictEqual(files.toSorted());
-    const names = files.map((path) => path.slice(path.indexOf('/') + 1, -'.ts'.length));
+    const names = files.map((path) => path.slice(path.indexOf('/') + 1));
     expect(Object.keys(plugin.rules).toSorted()).toStrictEqual(names.toSorted());
-});
-
-test('the plugin lists the rules of each topic in name order for the reference pages', () => {
     for (const [topic, rules] of Object.entries(TOPICS)) {
-        const names = rules.map(({ name }) => name);
-        expect(names, topic).toStrictEqual(names.toSorted());
+        const listed = rules.map(({ name }) => name);
+        expect(listed, topic).toStrictEqual(listed.toSorted());
     }
 });
 
@@ -35,21 +37,19 @@ test('two plugin topics cannot register the same rule name', () => {
 
 test('the recommended preset reports the rules of its level, and the all preset adds the others', () => {
     const linter = new Linter({ configType: 'flat', cwd: '/repo' });
-    const source =
-        "'use client';\nfunction readKey() {\n    return process.env.SECRET_KEY;\n}\nexport const key = readKey();\n";
     const options = { filename: '/repo/app/page.js' };
     const recommended: object[] = [plugin.configs.recommended];
-    expect(linter.verify(source, recommended, options).map(({ ruleId }) => ruleId)).toStrictEqual([
+    expect(linter.verify(CLIENT_KEY_SOURCE, recommended, options).map(({ ruleId }) => ruleId)).toStrictEqual([
         'gspot/no-client-environment',
     ]);
     const all: object[] = [plugin.configs.all];
-    expect(linter.verify(source, all, options).map(({ ruleId }) => ruleId)).toStrictEqual([
+    expect(linter.verify(CLIENT_KEY_SOURCE, all, options).map(({ ruleId }) => ruleId)).toStrictEqual([
         'gspot/no-trivial-functions',
         'gspot/no-client-environment',
     ]);
 });
 
-test('a config that registers the plugin again lowers a limit of configs.all', () => {
+test('a config that registers the plugin again lowers the trivial function limit from two statements to one', () => {
     const linter = new Linter({ configType: 'flat', cwd: '/repo' });
     const config: object[] = [
         plugin.configs.all,
@@ -58,11 +58,14 @@ test('a config that registers the plugin again lowers a limit of configs.all', (
             rules: { 'gspot/no-trivial-functions': ['error', { trivialFunctionStatements: 1 }] },
         },
     ];
-    const messages = linter.verify('function work() {\n    first();\n    second();\n}\nwork();\n', config);
-    expect(messages).toStrictEqual([]);
+    const all: object[] = [plugin.configs.all];
+    const finding = [{ ruleId: 'gspot/no-trivial-functions', messageId: 'trivial', line: 1 }];
+    expect(linter.verify(TWO_CALLS_SOURCE, all)).toMatchObject(finding);
+    expect(linter.verify(TWO_CALLS_SOURCE, config)).toStrictEqual([]);
+    expect(linter.verify(SINGLE_CALL_SOURCE, config)).toMatchObject(finding);
 });
 
-test('a rule that needs type information reports nothing in a file without a TypeScript program', () => {
+test('without a TypeScript program, syntax rules still report and type-aware rules stay silent', () => {
     const linter = new Linter({ configType: 'flat', cwd: '/repo' });
     const typedRules = Object.entries(plugin.rules).flatMap(([name, rule]) =>
         rule.meta.docs?.requiresTypeChecking === true ? [[`gspot/${name}`, 'error'] as const] : [],
@@ -72,29 +75,9 @@ test('a rule that needs type information reports nothing in a file without a Typ
         files: ['**/*.tsx'],
         languageOptions: { parser },
         plugins: { gspot: plugin },
-        rules: Object.fromEntries(typedRules),
+        rules: { ...Object.fromEntries(typedRules), 'gspot/no-client-environment': 'error' },
     };
-    const source = [
-        "import { expect } from 'vitest';",
-        "const names = ['a'];",
-        "if ('a' in names) run();",
-        "if (names.indexOf('a') > 0) run();",
-        'names.map(String);',
-        'function log(value: unknown) {}',
-        '[1, 2].map(log);',
-        "function read(raw: string) { if (raw) return '1'; return 1; }",
-        'function save(draft: boolean) { if (draft) store(); else publish(); }',
-        'read(undefined);',
-        'class Store { constructor() { load(); } }',
-        'try { list.sort(); } catch {}',
-        "'title'.match('v1.2');",
-        'type Options = { size: number } & {};',
-        'function Badge(props: { label: string }) { return <b>{props.label}</b>; }',
-        "const script = document.createElement('script');",
-        "script.src = 'https://cdn.example.com/lib@1.2.3/lib.js';",
-        "window.postMessage({ ready: true }, '*');",
-        'expect(names.length).toBe(1);',
-        'export const view = <div>{names.length && <b />}</div>;',
-    ].join('\n');
-    expect(linter.verify(source, config, { filename: '/repo/src/view.tsx' })).toStrictEqual([]);
+    expect(linter.verify(UNTYPED_VIEW_SOURCE, config, { filename: '/repo/src/view.tsx' })).toMatchObject([
+        { ruleId: 'gspot/no-client-environment', messageId: 'private', line: 2 },
+    ]);
 });

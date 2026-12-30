@@ -3,7 +3,7 @@ import { listFindingRows } from '#tests/setup/cli/commands.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
-import { SERVICE_KEY_SETTINGS } from '#tests/config/configurations/platform/supabase.ts';
+import { SERVICE_KEY_SETTINGS, SERVICE_ROLE_TEST_PATHS } from '#tests/config/configurations/platform/supabase.ts';
 
 test("service role keys are allowed in each scope's test files and refused in client files", async () => {
     const reader = 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;\n';
@@ -53,7 +53,7 @@ test('service role keys are allowed in a functions folder whose name holds glob 
 
 test('a secret Supabase key is refused in client files', async () => {
     const settings = buildSandboxSettings(['supabase'], {
-        tables: 'test_files = ["qa/**"]\n[supabase]\nfunctions_folder = "server"\n[[scope]]\npath = "apps/web"\nconfigurations = ["supabase"]\n[scope.supabase]\nfunctions_folder = "server"\n',
+        tables: SERVICE_ROLE_TEST_PATHS,
     });
     const source = 'export const key = "sb_secret_example";\n';
     const allowed = {

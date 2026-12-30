@@ -61,7 +61,10 @@ test('framework runtimes and your runtime settings stay inside their scopes', as
         'gspot.toml': buildSandboxSettings(['javascript'], RUNTIME_OVERRIDE_SETTINGS),
         'server.js': 'Buffer.from("");\n',
         'native/src/source.js': '__DEV__;\nBuffer;\n',
-        'native/src/browser.js': 'window;\n__DEV__;\nprocess;\n',
+        'native/src/browser.js': `window;
+__DEV__;
+process;
+`,
         'native/scripts/build.js': 'Buffer.from("");\n',
         'native/scripts/worker.js': 'DedicatedWorkerGlobalScope;\nBuffer;\n',
         'native/server/source.js': 'Buffer.from("");\n',

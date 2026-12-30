@@ -41,7 +41,9 @@ test('gspot init replaces a damaged Swift grammar before it reads a Swift file',
     using _request = spyOn(globalThis, 'fetch').mockImplementation(
         Object.assign(serveGrammar, { preconnect: fetch.preconnect }),
     );
-    await planInit(sandbox.path, {}, GSPOT_INSTALL);
+    const planned = await planInit(sandbox.path, {}, GSPOT_INSTALL);
+    using session = planned.session;
+    expect(session.repository.files.find(({ path }) => path === 'App.swift')?.tags).toContain('swift-import:SwiftUI');
     expect(readFileSync(join(cache.path, 'gspot/grammars/swift.wasm'))).toStrictEqual(
         readFileSync(join(SHARED_GRAMMARS, 'swift.wasm')),
     );

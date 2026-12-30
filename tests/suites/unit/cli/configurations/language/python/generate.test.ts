@@ -5,6 +5,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
 
 import {
+    RUFF_RULE_IGNORES,
     EVERY_CHECK_IGNORE_TABLES,
     EXCLUSION_IGNORE_KINDS_TABLES,
 } from '#tests/config/configurations/language/python.ts';
@@ -40,7 +41,11 @@ test('basedpyright takes the lowest Python of requires-python, and leaves a nest
             buildSandboxSettings(['python'], { scopes: [{ path: 'docs/source', configurations: ['python'] }] }),
             getManifestTarget('python', 'basedpyright.json'),
             {
-                'pyproject.toml': '[project]\nname = "app"\nversion = "1.0.0"\nrequires-python = ">=3.8,<4"\n',
+                'pyproject.toml': `[project]
+name = "app"
+version = "1.0.0"
+requires-python = ">=3.8,<4"
+`,
                 'main.py': 'VALUE = 1\n',
                 'docs/source/conf.py': 'project = "app"\n',
             },
@@ -64,7 +69,7 @@ test('ignores of one test path share one Ruff per-file-ignores list', async () =
     const ignored = parse(
         await readGeneratedFile(
             buildSandboxSettings(['python', 'pytest'], {
-                tables: '[[ignore]]\ncheck = "python/ruff"\nrule = "D102"\npaths = ["**/test_*.py"]\nreason = "Samples are documented by their names."\n[[ignore]]\ncheck = "python/ruff"\nrule = "D103"\npaths = ["**/test_*.py"]\nreason = "Samples are documented by their names."\n',
+                tables: RUFF_RULE_IGNORES,
             }),
             getManifestTarget('python', 'ruff.toml'),
             { 'example.py': 'value = 1\n' },
@@ -106,7 +111,13 @@ test('tools.ruff.rules turns on a rule that gspot leaves off, and an ignore of i
     for (const tables of [
         '[tools.ruff]\nrules = ["D100"]\n',
         '',
-        '[tools.ruff]\nrules = ["D100"]\n[[ignore]]\ncheck = "python/ruff"\nrule = "D100"\nreason = "Modules need no docstring here."\n',
+        `[tools.ruff]
+rules = ["D100"]
+[[ignore]]
+check = "python/ruff"
+rule = "D100"
+reason = "Modules need no docstring here."
+`,
     ]) {
         const ruff = parse(
             await readGeneratedFile(
@@ -127,7 +138,11 @@ test('Ruff accepts print in a module that pyproject.toml names as a console scri
     const ruff = parse(
         await readGeneratedFile(buildSandboxSettings(['python']), getManifestTarget('python', 'ruff.toml'), {
             'example.py': 'value = 1\n',
-            'pyproject.toml': '[project]\nname = "sample"\n[project.scripts]\nsample = "sample.cli:main"\n',
+            'pyproject.toml': `[project]
+name = "sample"
+[project.scripts]
+sample = "sample.cli:main"
+`,
         }),
     ) as RuffConfig;
     expect(ruff.lint['per-file-ignores']?.['../../../**/sample/cli.py']).toStrictEqual(['T20']);
@@ -143,7 +158,12 @@ test.each([
     {
         name: 'Pydantic dependency',
         configurations: ['python'],
-        files: { 'pyproject.toml': '[project]\nname = "shop"\ndependencies = ["pydantic>=2"]\n' },
+        files: {
+            'pyproject.toml': `[project]
+name = "shop"
+dependencies = ["pydantic>=2"]
+`,
+        },
         expected: expect.arrayContaining(['pydantic.BaseModel']) as string[],
     },
     {
@@ -160,8 +180,13 @@ test.each([
 });
 
 test('Ruff takes its style from a format override that names every Python file', async () => {
-    const tables =
-        '[format]\nprint_width = 120\n[[format.override]]\npaths = ["**/*.py"]\nquotes = "single"\nprint_width = 88\n';
+    const tables = `[format]
+print_width = 120
+[[format.override]]
+paths = ["**/*.py"]
+quotes = "single"
+print_width = 88
+`;
     const ruff = parse(
         await readGeneratedFile(
             buildSandboxSettings(['python'], { tables }),

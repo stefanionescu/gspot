@@ -1,5 +1,6 @@
 import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
+import { MISSING_PRETTIER_IMPORT } from '#tests/config/generation/carryover.ts';
 
 // config conflicts
 export const INVALID_CSS = `a {
@@ -129,6 +130,17 @@ export const PRETTIER_FORMAT_OPTIONS = {
     quotes: 'double',
     override: [{ paths: ['**/*.ts', 'src/**/*.css'], indent_width: 2, print_width: 100 }],
 } as const;
+export const RUFF_FORMAT_OPTIONS = `[project]
+name = "app"
+
+[tool.ruff]
+line-length = 100
+indent-width = 3
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "tab"
+`;
 
 // init pin
 export const INIT_PIN_CASES = [
@@ -225,7 +237,7 @@ export const SCOPE_FORMAT_FILES = {
     'sibling/source.js': 'export const sibling = 1;\n',
 } as const;
 export const UNREADABLE_PRETTIER_FILES = [
-    { path: 'prettier.config.mjs', text: "import missing from './missing.mjs';\nexport default missing;\n" },
+    { path: 'prettier.config.mjs', text: MISSING_PRETTIER_IMPORT },
     { path: '.prettierrc.json5', text: '// formatting\n{ tabWidth: 4, }\n' },
 ] as const;
 

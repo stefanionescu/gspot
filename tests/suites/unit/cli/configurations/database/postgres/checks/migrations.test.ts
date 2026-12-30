@@ -14,6 +14,8 @@ import { readMigrations, selectFrozenMigrations } from '#cli/configurations/data
 
 import {
     MIGRATION_FOLDERS,
+    FROZEN_MIGRATIONS,
+    QUOTED_DOWN_MARKER,
     FROZEN_MIGRATION_CASES,
     FROZEN_MIGRATION_PATHS,
 } from '#tests/config/configurations/database/postgres/migrations.ts';
@@ -23,7 +25,7 @@ test('postgres/migration-order reports a migration that does not parse at its li
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], {
             level: 'all',
-            tables: '[postgres]\nfrozen_through = "all"\nclient_schemas = ["public"]\n',
+            tables: FROZEN_MIGRATIONS,
         }),
         [path]: 'CREATE TABLE ;',
     });
@@ -165,8 +167,7 @@ test('Flyway component versions remain distinct and dollar-quoted down markers s
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres']),
         'migrations/V1__first.sql': 'CREATE TABLE entries (id int);',
-        'migrations/V1_1__second.sql':
-            "CREATE FUNCTION sample() RETURNS text LANGUAGE sql AS $$\n-- migrate:down\nSELECT 'value';\n$$;\n-- migrate:down\nDROP TABLE entries;",
+        'migrations/V1_1__second.sql': QUOTED_DOWN_MARKER,
         'migrations/V1_10__later.sql': 'SELECT 1;',
         'migrations/V1_2__third.sql': 'SELECT 1;',
     });

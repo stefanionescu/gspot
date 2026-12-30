@@ -7,7 +7,17 @@ import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { listLintCommands, listOtherFormatScripts } from '#cli/repository/setup/lint-commands.ts';
 
 import {
+    RUFF_HOOKS,
+    LINT_WORKFLOW,
+    SKIPPED_HOOKS,
+    BLACK_PROJECT,
+    GITLAB_HOOK_JOB,
+    MISE_LINT_TASKS,
+    LOCAL_LINT_HOOKS,
+    MISE_LINT_SCRIPT,
     DEFAULT_TASK_RUNS,
+    GITLAB_REFERENCES,
+    MISE_FORMAT_TASKS,
     ESLINT_CONFIG_RUNS,
     ESLINT_SCRIPT_RUNS,
     JSON_PRE_COMMIT_RUNS,
@@ -28,8 +38,7 @@ test('lint commands: a script names its line, and a hook or CI step that runs th
             2,
         ),
         '.husky/pre-commit': '# the lint\nnpm run lint\n',
-        '.github/workflows/check.yml':
-            'jobs:\n  lint:\n    steps:\n      - name: run eslint\n        uses: actions/checkout@v4\n      - run: |\n          npm ci\n          bun run lint\n',
+        '.github/workflows/check.yml': LINT_WORKFLOW,
     });
     const rows = await listRows(sandbox.path);
     expect(rows.map(({ file, line, source, command, tool }) => [file, line, source, command, tool])).toStrictEqual([
@@ -81,9 +90,8 @@ test('lint commands: a lint-staged entry names its own line when a script runs t
 
 test('lint commands: a pre-commit entry counts by its id, and a CI step that runs pre-commit', async () => {
     await using sandbox = await createGitSandbox({
-        '.pre-commit-config.yaml':
-            'repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    hooks:\n      - id: ruff-format\n      - id: mypy\n',
-        '.gitlab-ci.yml': 'lint:\n  script:\n    - pre-commit run --all-files\n',
+        '.pre-commit-config.yaml': RUFF_HOOKS,
+        '.gitlab-ci.yml': GITLAB_HOOK_JOB,
     });
     const rows = await listRows(sandbox.path);
     expect(rows.map(({ source, tool }) => [source, tool])).toStrictEqual([
@@ -94,20 +102,7 @@ test('lint commands: a pre-commit entry counts by its id, and a CI step that run
 
 test('lint commands: each pre-commit hook gives one row at the line of its id', async () => {
     await using sandbox = await createGitSandbox({
-        '.pre-commit-config.yaml': `ci:
-  skip: [ruff, prettier]
-repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    hooks:
-      - id: ruff
-      - id: ruff
-  - repo: local
-    hooks:
-      - id: local-prettier
-        entry: npx prettier --write
-      - id: eslint
-        entry: npm run lint:files
-`,
+        '.pre-commit-config.yaml': SKIPPED_HOOKS,
     });
     const rows = await listRows(sandbox.path);
     expect(rows.map(({ line, command, tool }) => [line, command, tool])).toStrictEqual([
@@ -120,15 +115,7 @@ repos:
 
 test('lint commands: a hook id or a pygrep pattern that only names a tool gives no row', async () => {
     await using sandbox = await createGitSandbox({
-        '.pre-commit-config.yaml': `repos:
-  - repo: local
-    hooks:
-      - id: check-eslint-settings
-        entry: ./scripts/check_settings.py
-      - id: inclusive-language
-        language: pygrep
-        entry: (black|white)list|eslint
-`,
+        '.pre-commit-config.yaml': LOCAL_LINT_HOOKS,
     });
     expect(await listRows(sandbox.path)).toStrictEqual([]);
 });
@@ -149,7 +136,7 @@ test('lint commands: a devDependency that gspot pins names its own line and both
 
 test('lint commands: the settings of a tool count only while gspot runs the tool that covers it', async () => {
     await using sandbox = await createGitSandbox({
-        'pyproject.toml': '[project]\nname = "app"\n\n[tool.black]\nline-length = 100\n',
+        'pyproject.toml': BLACK_PROJECT,
         'setup.cfg': '[flake8]\nmax-line-length = 100\n',
         'mypy.ini': '[mypy]\nstrict = true\n',
         '.isort.cfg': '[settings]\nprofile = black\n',
@@ -177,8 +164,7 @@ test('lint commands: the files of gspot do not count', async () => {
 
 test('lint commands read the jobs after a GitLab component specification and keep reference tags quiet', async () => {
     await using sandbox = await createGitSandbox({
-        '.gitlab/ci/quality.yml':
-            'spec:\n  inputs:\n    stage:\n      default: test\n---\n.base:\n  script: echo ready\nquality:\n  script:\n    - !reference [.base, script]\n    - eslint src\n',
+        '.gitlab/ci/quality.yml': GITLAB_REFERENCES,
     });
     const warnings: string[] = [];
     using _warnings = spyOn(process, 'emitWarning').mockImplementation((warning) => {
@@ -221,9 +207,8 @@ test('lint commands read the strings of a package.json and leave its other value
 
 test('lint commands: a mise task that calls a tool counts, and so does a script that runs the task', async () => {
     await using sandbox = await createGitSandbox({
-        '.mise/tasks/lint/js.sh': '#!/usr/bin/env bash\n#MISE description="Run eslint"\neslint .\n',
-        'mise.toml':
-            '[tasks.format]\nrun = "prettier --write ."\n\n[tasks.build]\nrun = ["tsc -b"]\n\n[tasks.run]\nrun = ["ruff check"]\n',
+        '.mise/tasks/lint/js.sh': MISE_LINT_SCRIPT,
+        'mise.toml': MISE_LINT_TASKS,
         'package.json': JSON.stringify(
             {
                 scripts: {
@@ -270,7 +255,7 @@ test('lint commands: a hook that runs mise run build follows it into .mise/tasks
 
 test('lint commands: a format script that runs a mise task of a known tool is no other formatter', async () => {
     await using sandbox = await createGitSandbox({
-        'mise.toml': '[tasks.format]\nrun = "prettier --write ."\n\n[tasks.tidy]\nrun = "dprint fmt"\n',
+        'mise.toml': MISE_FORMAT_TASKS,
         'package.json': JSON.stringify({ scripts: { format: 'mise run format', 'format:all': 'mise run tidy' } }),
     });
     const root = realpathSync(sandbox.path);

@@ -120,9 +120,16 @@ test.each(['relative', 'absolute', 'namespaced'])(
 );
 
 test('a clone whose lines outside the ignored imports stay under min_duplicate_lines is not reported', async () => {
-    expect(await listImportCloneFindings('\nif TYPE_CHECKING:\n    import late\nprint("done")\n', 35)).toStrictEqual(
-        [],
-    );
+    expect(
+        await listImportCloneFindings(
+            `
+if TYPE_CHECKING:
+    import late
+print("done")
+`,
+            35,
+        ),
+    ).toStrictEqual([]);
 });
 
 test('a clone that spans ignored imports is reported with the count of its other lines', async () => {

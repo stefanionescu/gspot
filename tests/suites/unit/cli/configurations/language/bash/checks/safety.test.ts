@@ -7,13 +7,17 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { BASH_SANDBOX } from '#tests/config/configurations/shared.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { assertCheckSample, listReportedChecks } from '#tests/setup/cli/samples.ts';
-import { BASH_SAFETY_SAMPLE, COMMAND_SAFETY_CASES } from '#tests/config/configurations/language/bash.ts';
+
+import {
+    TIMEOUT_FUNCTION,
+    BASH_SAFETY_SAMPLE,
+    COMMAND_SAFETY_CASES,
+} from '#tests/config/configurations/language/bash.ts';
 
 test('safety leaves a removal of a mktemp variable alone, and a function that shares a name with a command', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'source.sh':
-            '#!/usr/bin/env bash\nset -euo pipefail\ntimeout() {\n    echo "$1"\n}\nwork=$(mktemp -d)\nrm -rf "$work"\ntimeout 30\nrm -rf "$work/other"\n',
+        'source.sh': TIMEOUT_FUNCTION,
     });
     const findings = await runSandboxCheck(sandbox.path, 'bash/safety');
     expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([{ line: 9, rule: 'recursive-remove' }]);
@@ -22,13 +26,21 @@ test('safety leaves a removal of a mktemp variable alone, and a function that sh
 test('a trap that removes a path outside the temporary folder is reported as recursive-remove, and the right trap passes', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
-        'source.sh': "#!/usr/bin/env bash\nset -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf /etc' EXIT\n",
+        'source.sh': `#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf /etc' EXIT
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'bash/safety');
     expect(findings.map(({ rule, line }) => ({ rule, line }))).toStrictEqual([{ rule: 'recursive-remove', line: 4 }]);
     await writeFile(
         join(sandbox.path, 'source.sh'),
-        '#!/usr/bin/env bash\nset -euo pipefail\ntmp=$(mktemp -d)\ntrap \'rm -rf -- "$tmp"\' EXIT\n',
+        `#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+`,
     );
     expect(await runSandboxCheck(sandbox.path, 'bash/safety')).toStrictEqual([]);
 });

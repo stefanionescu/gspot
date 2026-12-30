@@ -5,10 +5,11 @@ import type { TomlTable } from '#cli/types/settings.ts';
 import { parse, stringify } from '@decimalturn/toml-patch';
 import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { REFUSAL_FILES } from '#tests/config/commands/edits.ts';
+import { ASTRO_RULE_PLUGIN } from '#tests/config/commands/lookup.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { BASH_SYNTAX_CHECK, buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runGspot, parseRunResult, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
-import { APP_RULE_FILES, IMPORT_RULE_TABLE } from '#tests/config/configurations/general/gspot/weakenings.ts';
+import { APP_RULE_FILES, IMPORT_RULE_TABLE, MISSING_SQL_SCOPE_MESSAGE } from '#tests/config/setup/configurations.ts';
 
 test('ignore of an unknown check exits 2, names the close check, and leaves gspot.toml byte for byte', async () => {
     await using sandbox = await createGitSandbox({
@@ -31,7 +32,7 @@ test.each([
     },
     {
         selection: 'only a [[scope]] with no folder selects',
-        message: 'db selects sql for sql/sqlfluff. Restore the missing folder db or change its scope in gspot.toml.',
+        message: MISSING_SQL_SCOPE_MESSAGE,
         settings: { scopes: [{ path: 'db', configurations: ['sql'] }] },
     },
 ])(
@@ -157,8 +158,7 @@ test('ignore accepts a rule of a plugin that exports only an import entry', asyn
         'source.js': 'export const count = 1;\n',
         '.gspot/node_modules/eslint-plugin-astro/package.json':
             '{"type":"module","exports":{".":{"types":"./index.d.mts","import":"./index.mjs"}}}',
-        '.gspot/node_modules/eslint-plugin-astro/index.mjs':
-            'export default { rules: { "no-set-html-directive": { meta: { docs: { description: "Disallow set:html." } } } } };\n',
+        '.gspot/node_modules/eslint-plugin-astro/index.mjs': ASTRO_RULE_PLUGIN,
     });
     const rule = 'astro/no-set-html-directive';
     const reason = 'The page renders sanitized Markdown.';

@@ -1,3 +1,11 @@
+// identifier limits
+export const NAME_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'] as const;
+export const NAMING_LIMIT_CASES = [
+    { language: 'typescript', category: 'variables', characters: 21, words: 2 },
+    { language: 'python', category: 'variables', characters: 23, words: 3 },
+] as const;
+
+// naming rules
 const ALLOWED_NAME_TABLES = `[[naming.exception]]
 paths = ["**"]
 allowed_names = ["requestAnimationFrame"]
@@ -39,12 +47,7 @@ export const IDENTIFIER_DEFAULTS = {
     language: 'typescript',
     category: 'functions',
 } as const;
-export const NAME_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'] as const;
 export const NAMING_CONFIGURATIONS = ['typescript', 'python', 'bash', 'naming'] as const;
-export const NAMING_LIMIT_CASES = [
-    { language: 'typescript', category: 'variables', characters: 21, words: 2 },
-    { language: 'python', category: 'variables', characters: 23, words: 3 },
-] as const;
 export const NAMING_RULE_CASES = [
     {
         name: 'the JavaScript handle override and a repository use override strip their prefixes only in their own files and languages',
@@ -58,67 +61,67 @@ export const NAMING_RULE_CASES = [
         rules: [[], [], ['banned-word'], ['banned-word']],
     },
     {
-        name: 'userID, a variables, reports case',
+        name: 'the variable userID has the wrong case',
         tables: '',
         identifiers: [{ name: 'userID', category: 'variables' }],
         rules: [['case']],
     },
     {
-        name: 'HTTPServer, a classes, reports case',
+        name: 'the class HTTPServer has the wrong case',
         tables: '',
         identifiers: [{ name: 'HTTPServer', category: 'classes' }],
         rules: [['case']],
     },
     {
-        name: 'processOrder, a functions, reports banned-word',
+        name: 'the function processOrder contains a banned word',
         tables: '',
         identifiers: [{ name: 'processOrder', category: 'functions' }],
         rules: [['banned-word']],
     },
     {
-        name: 'isNotReady, a variables, reports banned-word',
+        name: 'the variable isNotReady contains a banned word',
         tables: '',
         identifiers: [{ name: 'isNotReady', category: 'variables' }],
         rules: [['banned-word']],
     },
     {
-        name: 'runToolProcess, a functions, passes',
+        name: 'the function runToolProcess passes',
         tables: '',
         identifiers: [{ name: 'runToolProcess', category: 'functions' }],
         rules: [[]],
     },
     {
-        name: 'processOrder, a variables, passes',
+        name: 'the variable processOrder passes',
         tables: '',
         identifiers: [{ name: 'processOrder', category: 'variables' }],
         rules: [[]],
     },
     {
-        name: 'isNotable, a variables, passes',
+        name: 'the variable isNotable passes',
         tables: '',
         identifiers: [{ name: 'isNotable', category: 'variables' }],
         rules: [[]],
     },
     {
-        name: 'userId, a variables, passes',
+        name: 'the variable userId passes',
         tables: '',
         identifiers: [{ name: 'userId', category: 'variables' }],
         rules: [[]],
     },
     {
-        name: 'pointA, a variables, passes',
+        name: 'the variable pointA passes',
         tables: '',
         identifiers: [{ name: 'pointA', category: 'variables' }],
         rules: [[]],
     },
     {
-        name: 'awsS3BucketVersioning, a variables, passes',
+        name: 'the variable awsS3BucketVersioning passes',
         tables: '',
         identifiers: [{ name: 'awsS3BucketVersioning', category: 'variables' }],
         rules: [[]],
     },
     {
-        name: 'S3Bucket, a classes, passes',
+        name: 'the class S3Bucket passes',
         tables: '',
         identifiers: [{ name: 'S3Bucket', category: 'classes' }],
         rules: [[]],

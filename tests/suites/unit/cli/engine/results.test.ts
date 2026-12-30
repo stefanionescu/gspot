@@ -7,8 +7,9 @@ import { FAKE_TOOL } from '#tests/setup/system/programs.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { PURGE_FUNCTIONS, TABLE_COUNT_SQL } from '#tests/config/setup/languages.ts';
 import { mergeCheckResults, keepListedFindings, restoreCommandPaths } from '#cli/engine/results.ts';
-import { PURGE_IGNORE, STALE_IGNORES, PURGE_FUNCTIONS, STALE_IGNORE_FINDING } from '#tests/config/engine/results.ts';
+import { PURGE_IGNORE, STALE_IGNORES, STALE_IGNORE_FINDING } from '#tests/config/engine/results.ts';
 
 test('a result from a copy names repository paths in its command and its note', () => {
     const base: CheckResult = {
@@ -55,7 +56,7 @@ test('a finding keeps a name that Git lists, and a decomposed name that Git does
         [paired]: 'notes\n',
         [alone]: 'notes\n',
     });
-    const opened = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using opened = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const file = opened.repository.files.find(({ path }) => path === paired)!;
     // Linux lets Git track two names that differ only in Unicode form, which macOS keeps as one file.
     const files = [{ ...file, path: paired.normalize('NFD') }, ...opened.repository.files];
@@ -142,8 +143,7 @@ test('an ignore whose fingerprint hid a finding in one scope is not stale in ano
             tables: PURGE_IGNORE,
         }),
         'billing/migrations/1_purge.sql': PURGE_FUNCTIONS.files['migrations/2_purge.sql'],
-        'catalog/migrations/1_count.sql':
-            'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;\n',
+        'catalog/migrations/1_count.sql': TABLE_COUNT_SQL,
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['postgres/dynamic-sql'] });
     expect(report.checks.map(({ scope, status, findings }) => ({ scope, status, findings }))).toStrictEqual([

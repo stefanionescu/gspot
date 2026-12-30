@@ -1,7 +1,8 @@
 import { test, expect } from 'bun:test';
 import type { CiProvider } from '#cli/types/repository.ts';
 import { runPipelineScript } from '#tests/setup/cli/pipelines.ts';
-import { SETUP_CASES, LINUX_PIPELINE } from '#tests/config/generation/builders.ts';
+import { SETUP_CASES } from '#tests/config/integration/general.ts';
+import { LINUX_PIPELINE } from '#tests/config/setup/configurations.ts';
 import { SETUP_ARGUMENTS, MISE_EXEC_VARIABLE } from '#tests/config/setup/programs.ts';
 
 test.each([...SETUP_CASES])(
@@ -54,6 +55,7 @@ test('the GitLab job keeps its untracked cache folder out of the install check',
         untracked: '.cache/mise/data/tool',
     });
     expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.calls.map((call) => call.arguments)).toStrictEqual([['install'], ['check', '--base', '']]);
 });
 
 test.each(['github', 'gitlab'] as const)(

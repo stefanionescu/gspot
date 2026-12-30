@@ -1,12 +1,10 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { testdir, createFileTree } from 'testdirs';
-import { BASH_MANIFEST } from '#tests/config/system.ts';
 import { cp, symlink, readFile } from 'node:fs/promises';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
+import { BASH_MANIFEST, PACKAGE_FOLDER } from '#tests/config/system.ts';
 import { spawnBlockingCommand } from '#tests/setup/system/processes.ts';
-
-const PACKAGE_FOLDER = 'workspace % café';
 
 async function writePackageFolder(folder: string): Promise<string> {
     await createFileTree(folder, {

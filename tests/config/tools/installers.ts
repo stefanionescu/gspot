@@ -56,18 +56,6 @@ git lfs pre-push "$@"
 `;
 
 // mise install
-// Recorded from a locked mise install whose lockfile names a wrong checksum for the download. The data folder of mise in
-// the download path is replaced with /mise-data.
-export const CHECKSUM_MISMATCH_LINES = `mise ERROR Failed to install github:example/teller@1.0.0: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz: Checksum mismatch for file /mise-data/downloads/github-example-teller/1.0.0/teller.tar.gz:
-Expected: sha256:0000000000000000000000000000000000000000000000000000000000000000
-Actual:   sha256:62efeb5e8bf8aae19ced1700c2b6965d7971cd84d1c0f69f47615cd87809097f`;
-export const CHECKSUM_MISMATCH_OUTPUT = `mise by @jdx – installing 1 tool
-mise ✗ github:example/teller@1.0.0  41ms \u{B7} failed: lockfile entry for github:example/teller@1.0.0 on macos-arm64 locks http://127.0.0.1:57695/teller.tar.gz
-mise ████████████████ 1/1 \u{B7} installed 0 tools \u{B7} 1 failed in 45ms
-${CHECKSUM_MISMATCH_LINES}
-mise ERROR Version: 2026.12.0 macos-arm64 (2026-12-01)
-mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
-`;
 export const PREVIOUS_MISE_LOCKFILE = '[tools]\n';
 
 // npm installer
@@ -138,6 +126,10 @@ enabled = false
     [GSPOT_PATHS.uvLockfile]: PYTHON_TOOL_LOCKFILE,
     'uv.toml': UV_TOML,
 };
+export const ROOT_PYPROJECT = `[project]
+name = "root"
+version = "1.0.0"
+`;
 export const UV_LOCKFILE_MISMATCHES = [
     ['Python version', PYTHON_TOOL_PROJECT['requires-python'], '==0.0.0'],
     ['pin', '==4.0.0', '==5.0.0'],
@@ -217,8 +209,23 @@ export const ESLINT_RELEASE = {
 } as const;
 export const HOLD_ADVICE =
     'eslint@99.0.0 came out less than 7 days ago. The setting dependencies.min_release_age_days holds back each release for 7 days. Wait for the release to age, or lower the setting with gspot set dependencies.min_release_age_days <days> --reason "<why>".\n';
+export const MISSING_ESLINT_RELEASE = 'npm error notarget No matching version found for eslint@99.0.0.';
 
 // tool pins
+export const CONFIGURED_TOOL_PLUGINS = `[[tools.eslint.plugins]]
+name = "acme"
+package = "eslint-plugin-acme"
+version = "1.2.3"
+rules = { no-legacy = [] }
+[[tools.eslint.plugins]]
+name = "local"
+path = "plugin.mjs"
+rules = {}
+[[tools.stylelint.plugins]]
+package = "stylelint-acme"
+version = "4.5.6"
+rules = { "acme/no-red" = true }
+`;
 const PNPM_TYPESCRIPT_LOCK = `lockfileVersion: '9.0'
 
 importers:

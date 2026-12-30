@@ -1,6 +1,6 @@
 import cliPackage from '#cli-package' with { type: 'json' };
+import { FINDINGS_SHOWN } from '#cli/config/commands/check.ts';
 import { PROJECT_ENVIRONMENT_MESSAGE } from '#cli/config/tools/programs.ts';
-import { SQL_CASE, SQL_SETUP, SQL_PROVIDER, SQL_CONSUMER } from '#tests/config/setup/sandboxes.ts';
 import { PUSH_INPUT_MESSAGE, INVALID_PUSH_INPUT_MESSAGE } from '#cli/config/repository/revisions.ts';
 
 // check cancellation
@@ -98,12 +98,23 @@ export const FAILED_CHECK_REPORT = {
     failed: ['bash/shellcheck', 'format/prettier'],
     exitCode: 1,
 } as const;
+export const FINDING_COUNT = FINDINGS_SHOWN + 1;
+export const FINDINGS_TOOL_ARGUMENTS = [
+    ...Array.from({ length: FINDING_COUNT }, (_, index) => ['--line', `finding ${String(index + 1)}.`]).flat(),
+    '--exit',
+    '1',
+];
 export const NPM_GSPOT_PACKAGE = JSON.stringify({
     packageManager: 'npm@11.10.1',
     devDependencies: { [cliPackage.name]: cliPackage.version },
 });
 
 // check selection
+export const FEATURE_IMPORT_RULE = `
+[[import_rule]]
+name = "features"
+paths = ["src/features/**"]
+`;
 export const NAMING_SCOPE_SETTINGS = {
     level: 'all',
     rules: true,
@@ -112,6 +123,19 @@ export const NAMING_SCOPE_SETTINGS = {
         { path: 'web', configurations: ['javascript', 'naming'] },
     ],
 } as const;
+export const PROJECT_FINDINGS = {
+    output: `src/selected.ts:demo:here
+src/other.ts:demo:elsewhere
+:demo:fileless
+node_modules/pkg/index.d.ts:demo:installed
+`,
+    findings: [
+        { file: 'src/selected.ts', rule: 'demo', message: 'here' },
+        { file: 'src/other.ts', rule: 'demo', message: 'elsewhere' },
+        { rule: 'demo', message: 'fileless' },
+        { file: 'node_modules/pkg/index.d.ts', rule: 'demo', message: 'installed' },
+    ],
+};
 
 // push checks
 export const PUSH_CHECK_COMMAND = [
@@ -146,11 +170,36 @@ cat TERMS.md
 \`\`\`
 `,
 };
+export const DOCUMENTED_TASK = {
+    'README.md': `# Example
+
+Run \`mise run lint\`.
+`,
+    'mise.toml': '[tasks.test]\nrun = "true"\n',
+    '.mise/tasks/lint': '#!/usr/bin/env bash\n',
+};
 const STAGED_CALL = {
     path: 'scripts/run.sh',
     text: 'say two\n',
     check: 'bash/unread-arguments',
     finding: { file: 'scripts/lib.sh', line: 2, rule: 'unread-arguments' },
+};
+export const STAGED_EDIT_FILES = {
+    'README.md': `# Example
+
+Read \`src/missing.ts\`.
+`,
+    'notes.txt': 'first\n',
+    'scripts/lib.sh': String.raw`#!/usr/bin/env bash
+say() {
+    printf "hello\n"
+}
+`,
+    'scripts/run.sh': `#!/usr/bin/env bash
+# shellcheck source=scripts/lib.sh
+source scripts/lib.sh
+say one
+`,
 };
 export const STAGED_FINDINGS = [
     {
@@ -164,40 +213,8 @@ export const STAGED_FINDINGS = [
     { change: 'a staged call to an unchanged function', ...STAGED_CALL, unstaged: {} },
     { change: 'a staged call with an unstaged fix', ...STAGED_CALL, unstaged: ARGUMENT_READING_LIBRARY },
 ] as const;
-export const UNREAD_ARGUMENT_SCRIPTS = {
-    'scripts/lib.sh': String.raw`#!/usr/bin/env bash
-say() {
-    printf "hello\n"
-}
-`,
-    'scripts/run.sh': `#!/usr/bin/env bash
-# shellcheck source=scripts/lib.sh
-source scripts/lib.sh
-say one
-`,
-};
 
 // staged snapshot
 export const NOTES_MARKDOWN = '# Notes\n';
+export const SPACED_SCRIPT_PATH = 'script with spaces.sh';
 export const UPPERCASE_NOTES_MARKDOWN = '# NOTES\n';
-
-// staged SQL dependencies
-const MOVED_PROVIDER = 'supabase/migrations/3_provider.sql';
-export const STAGED_SQL_CHANGES = [
-    {
-        change: 'moving a provider later',
-        check: 'postgres/migration-dependencies',
-        commandArguments: ['mv', SQL_PROVIDER, MOVED_PROVIDER],
-        path: SQL_PROVIDER,
-        finding: { file: SQL_CONSUMER, rule: 'late-object', line: 1, column: 8 },
-        site: `${MOVED_PROVIDER}:4:1`,
-    },
-    {
-        change: 'deleting a child include',
-        check: 'postgres/test-dependencies',
-        commandArguments: ['rm', '--cached', SQL_CASE],
-        path: SQL_CASE,
-        finding: { file: SQL_SETUP, rule: 'invalid-include', line: 1, column: 1 },
-        site: SQL_CASE,
-    },
-] as const;

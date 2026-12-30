@@ -1,6 +1,14 @@
 import { STRICT_COMPILER_OPTIONS } from '#tests/config/setup/languages.ts';
 import { IGNORE_FILE_FINDING } from '#tests/config/setup/configurations.ts';
 
+// ci jobs
+export const SETUP_CASES = [
+    ['github', 0],
+    ['github', 29],
+    ['gitlab', 0],
+    ['gitlab', 29],
+] as const;
+
 // commit messages
 export const COMMIT_MESSAGES = [
     { message: 'fix(Core): repair the parser', rule: undefined },
@@ -185,10 +193,14 @@ export const HIDDEN_NOTES_FILES = {
     'archive.md': `api_key = "${API_TOKEN}"\n`,
     'NOTES.md': `api_key = "${API_TOKEN}" # gitleaks:allow\n`,
 } as const;
-export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;
 export const NOTES_FINDINGS = [{ file: 'NOTES.md', rule: 'generic-api-key' }] as const;
 export const HIDDEN_NOTES_FINDINGS = [...NOTES_FINDINGS, IGNORE_FILE_FINDING] as const;
+export const NOTES_FILES = { 'NOTES.md': `api_key = "${API_TOKEN}"\n` } as const;
 export const NOTES_IGNORE = { paths: ['NOTES.md'], reason: 'The notes quote the findings of an audit.' } as const;
+export const SECRET_FILES = {
+    'credential,é.py': `api_key = "${API_TOKEN}"\n`,
+    'identity.py': `aws_access_key_id = "${AWS_KEY_ID}"\n`,
+} as const;
 export const SECRET_FINDINGS = [
     {
         file: 'credential,é.py',
@@ -205,10 +217,6 @@ export const SECRET_FINDINGS = [
         column: 22,
     },
 ] as const;
-export const SECRET_FILES = {
-    'credential,é.py': `api_key = "${API_TOKEN}"\n`,
-    'identity.py': `aws_access_key_id = "${AWS_KEY_ID}"\n`,
-} as const;
 
 // security
 export const SEMGREP_SANDBOX = {

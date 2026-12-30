@@ -12,7 +12,7 @@ import { addToolFolders, findLaunchTools, runPooledToolProcess } from '#cli/engi
 
 test('a timed-out tool reports the configured time limit and the last output of the tool', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     session.settings.tool_timeout_seconds = 0.5;
     const command = [...FAKE_TOOL, '--line', 'running test 3', '--wait'];
     const { failure } = await runPooledToolProcess(session, command, { cwd: sandbox.path, name: 'waiting-tool' });
@@ -22,7 +22,7 @@ test('a timed-out tool reports the configured time limit and the last output of 
 
 test('a missing executable is reported as missing rather than a check finding', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const { failure } = await runPooledToolProcess(session, [join(sandbox.path, 'absent-program')], {
         cwd: sandbox.path,
         name: 'absent-tool',
@@ -33,7 +33,7 @@ test('a missing executable is reported as missing rather than a check finding', 
 
 test('companion tool folders precede the existing PATH in declared order', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': buildSandboxSettings([]) });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     using _executables = fakeExecutableLookup((name) => (name === 'mise' ? null : join(sandbox.path, name, name)));
     const tool = findTool(session.toolConfigurations, 'zsh') ?? getTool(readConfigurations().values(), 'zsh');
     const found = await findLaunchTools(session, { tool, secondaryTools: ['zsh', 'openssl'], cwd: sandbox.path });

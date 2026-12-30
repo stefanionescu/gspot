@@ -8,8 +8,8 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { runCheckCode, runCheckPlan } from '#cli/engine/run/checks.ts';
 import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { TARGET_SQL, DEPENDENCY_SQL } from '#tests/config/setup/languages.ts';
 import type { Finding, RunResult, RunOptions, PlannedCheck, RunSelection } from '#cli/types/engine.ts';
-import { TARGET_SQL, DEPENDENCY_SQL } from '#tests/config/configurations/database/postgres/dependencies.ts';
 
 /**
 The run options that every test run of the shipped checks takes, as `gspot check` passes them: the generation of the

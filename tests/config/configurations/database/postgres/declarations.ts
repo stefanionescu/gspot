@@ -1,4 +1,10 @@
+import { TABLE_COUNT_SQL } from '#tests/config/setup/languages.ts';
+
 // function declarations
+export const LABEL_FUNCTION_SQL =
+    'CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n';
+const LABEL_MEMORY_SQL =
+    "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE SET work_mem = '1MB' AS $$ SELECT p::text $$;\n";
 export const DECLARATION_PASSES = [
     {
         name: 'a function repaired by ALTER FUNCTION in a later migration',
@@ -21,14 +27,11 @@ export const DECLARATION_PASSES = [
     },
     {
         name: 'a scalar SQL function that the planner inlines',
-        migrations: ['CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT p::text $$;\n'],
+        migrations: [LABEL_FUNCTION_SQL],
     },
     {
         name: 'a SQL function that the planner inlines once ALTER FUNCTION resets its settings',
-        migrations: [
-            "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE SET work_mem = '1MB' AS $$ SELECT p::text $$;\n",
-            'ALTER FUNCTION app.label(int) RESET ALL;\n',
-        ],
+        migrations: [LABEL_MEMORY_SQL, 'ALTER FUNCTION app.label(int) RESET ALL;\n'],
     },
     {
         name: 'a set-returning SQL function that the planner inlines',
@@ -64,7 +67,7 @@ export const DECLARATION_PASSES = [
 export const DECLARATION_REPORTS = [
     {
         name: 'a function without search_path and without volatility',
-        sql: 'CREATE FUNCTION app.count_items() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM app.items $$;\n',
+        sql: TABLE_COUNT_SQL,
         rules: ['search-path', 'volatility'],
     },
     {
@@ -84,7 +87,7 @@ export const DECLARATION_REPORTS = [
     },
     {
         name: 'a scalar SQL function with a SET clause of another setting, which the planner does not inline',
-        sql: "CREATE FUNCTION app.label(p int) RETURNS text LANGUAGE sql IMMUTABLE SET work_mem = '1MB' AS $$ SELECT p::text $$;\n",
+        sql: LABEL_MEMORY_SQL,
         rules: ['search-path'],
     },
     {

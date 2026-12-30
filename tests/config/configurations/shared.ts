@@ -106,10 +106,10 @@ export const IGNORE_SYNTAX_SECTIONS: IgnoreSection[] = [
 ];
 
 // syntax positions
-const BROKEN_ASSET_CONTENTS = 'App/Assets.xcassets/Logo.imageset/Contents.json';
+export const LOGO_CONTENTS_PATH = 'App/Assets.xcassets/Logo.imageset/Contents.json';
 export const BROKEN_JSON_SAMPLE = {
-    files: { [BROKEN_ASSET_CONTENTS]: `${'\n'.repeat(11)}{` },
-    finding: { file: BROKEN_ASSET_CONTENTS, line: 12, column: 2, rule: 'syntax' },
+    files: { [LOGO_CONTENTS_PATH]: `${'\n'.repeat(11)}{` },
+    finding: { file: LOGO_CONTENTS_PATH, line: 12, column: 2, rule: 'syntax' },
 } as const;
 export const BROKEN_TOML_SAMPLE = {
     files: { 'mise.toml': `${'\n'.repeat(39)}[tools` },

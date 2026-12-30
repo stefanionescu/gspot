@@ -93,17 +93,19 @@ test.each([...LEVELS])(
             const commandArguments = ['check', dockerfile, '--only', 'docker/hadolint', '--json'];
             const result = await spawnGspot(sandbox.path, commandArguments);
             expect(result.code, result.stdout + result.stderr).toBe(pins.length === 0 ? 0 : 1);
-            if (pins.length === 0)
-                expect(parsePassingReport(result).checks).toMatchObject([{ check: 'docker/hadolint', scope }]);
-            const resultRows = listFindingRows(parseRunResult(result).report);
-            expect(resultRows).toStrictEqual(
+            const { report } = parseRunResult(result);
+            expect(report.checks).toMatchObject([
+                { check: 'docker/hadolint', scope, status: level === 'all' ? 'failed' : 'passed' },
+            ]);
+            expect(listFindingRows(report)).toStrictEqual(
                 pins.map(([file, rule]) => ({ file: posix.join(scope, file), line: 2, rule })),
             );
             await writeFile(join(sandbox.path, dockerfile), DEBIAN_DOCKERFILE.replace('debian:12', 'debian:latest'));
             const unpinned = await spawnGspot(sandbox.path, commandArguments);
             expect(unpinned.code, unpinned.stdout + unpinned.stderr).toBe(1);
-            const unpinnedRows = listFindingRows(parseRunResult(unpinned).report);
-            expect(unpinnedRows).toStrictEqual([
+            const tagged = parseRunResult(unpinned).report;
+            expect(tagged.checks).toMatchObject([{ check: 'docker/hadolint', scope, status: 'failed' }]);
+            expect(listFindingRows(tagged)).toStrictEqual([
                 { file: dockerfile, line: 1, rule: 'DL3007' },
                 ...pins.map(([, rule]) => ({ file: dockerfile, line: 2, rule })),
             ]);

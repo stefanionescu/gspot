@@ -144,6 +144,8 @@ test.skipIf(isWindows)('a linked copy folder cannot write outside the repository
     await using sandbox = await testdir();
     await using outside = await testdir({ 'source.txt': 'external\n' });
     await symlink(outside.path, join(sandbox.path, '.gspot-copies'), 'dir');
-    expect(() => createCopyFolder(sandbox.path)).toThrow();
+    expect(() => createCopyFolder(sandbox.path)).toThrow(
+        expect.objectContaining({ name: 'GspotError', code: 'filesystem' }),
+    );
     expect(existsSync(join(outside.path, '.gitignore'))).toBe(false);
 });

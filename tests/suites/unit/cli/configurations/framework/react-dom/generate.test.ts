@@ -7,9 +7,14 @@ test('in a React DOM file, a scrollable region may take tabIndex, and an article
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['javascript', 'react', 'react-dom']),
         'package.json': '{"private":true,"type":"module"}\n',
-        'log.jsx':
-            'export function Log() {\n    return <div role="region" aria-label="Build log" tabIndex={0}>Done</div>;\n}\n',
-        'story.jsx': 'export function Story() {\n    return <article tabIndex={0}>Text</article>;\n}\n',
+        'log.jsx': `export function Log() {
+    return <div role="region" aria-label="Build log" tabIndex={0}>Done</div>;
+}
+`,
+        'story.jsx': `export function Story() {
+    return <article tabIndex={0}>Text</article>;
+}
+`,
     });
 
     const eslint = await prepareEslint(sandbox.path);

@@ -15,6 +15,8 @@ import {
     NGINX_COMPOSE,
     COMPOSE_SOURCES,
     DOCKERIGNORE_CASES,
+    PRIVILEGED_COMPOSE,
+    RESTRICTED_COMPOSE,
     TRIVY_IMAGE_FINDINGS,
     TRIVY_REGISTRY_FAILURE,
 } from '#tests/config/configurations/infrastructure/docker.ts';
@@ -223,7 +225,11 @@ test.each([
 test('docker/dockerignore reports a COPY source that the ignore file excludes', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docker']),
-        Dockerfile: 'FROM scratch\nCOPY ./private/ /app/\nCOPY src /app/src\nCOPY --from=build private /app/\n',
+        Dockerfile: `FROM scratch
+COPY ./private/ /app/
+COPY src /app/src
+COPY --from=build private /app/
+`,
         '.dockerignore': '.git\nprivate/\n',
     });
     const findings = await runSandboxCheck(sandbox.path, 'docker/dockerignore');
@@ -237,18 +243,7 @@ test('docker/dockerignore reports a COPY source that the ignore file excludes', 
 test('docker/service-security reports a privileged service, the Docker socket, and an unconfined profile', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docker']),
-        'compose.yaml': `services:
-    agent:
-        image: example/agent:1.0.0
-        privileged: true
-        volumes:
-            - /var/run/docker.sock:/var/run/docker.sock
-            - type: bind
-              source: /run/docker.sock
-              target: /run/docker.sock
-        security_opt:
-            - seccomp:unconfined
-`,
+        'compose.yaml': PRIVILEGED_COMPOSE,
     });
     const findings = await runSandboxCheck(sandbox.path, 'docker/service-security');
     expect(findings.map(({ line, rule }) => [line, rule])).toStrictEqual([
@@ -262,15 +257,7 @@ test('docker/service-security reports a privileged service, the Docker socket, a
 test('docker/service-security accepts data volumes and a hardening option', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docker']),
-        'compose.yaml': `services:
-    api:
-        image: example/api:1.0.0
-        privileged: false
-        volumes:
-            - ./data:/var/lib/api
-        security_opt:
-            - no-new-privileges:true
-`,
+        'compose.yaml': RESTRICTED_COMPOSE,
     });
     expect(await runSandboxCheck(sandbox.path, 'docker/service-security')).toStrictEqual([]);
 });

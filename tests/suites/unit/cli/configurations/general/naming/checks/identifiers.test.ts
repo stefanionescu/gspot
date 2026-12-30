@@ -7,8 +7,15 @@ import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
 import {
+    SQLITE_SCOPE,
+    PROPERTY_NAMES_TS,
+    COMPOUND_NAMES_TS,
+    FUNCTION_NAMES_TS,
     PYTHON_TYPE_SOURCE,
+    READONLY_NAMES_BASH,
     TEST_FILE_EXEMPTIONS,
+    ACTION_METHODS_SWIFT,
+    ALLOWED_PROPERTY_NAME,
     REACT_COMPONENT_SOURCE,
     NODE_SCRIPT_IDENTIFIERS,
 } from '#tests/config/configurations/general/naming/source-names.ts';
@@ -116,13 +123,12 @@ test('a banned word in an extensionless Node script is reported', async () => {
 });
 
 test('an allowed property name does not hide a bad name on the next line', async () => {
-    const source = "export class Template {\n    external_key = '';\n    user_name = '';\n    USER_COUNT = 0;\n}\n";
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['typescript', 'naming'], {
-            tables: '[[naming.exception]]\npaths = ["source.ts"]\ncategories = ["properties"]\nallowed_names = ["external_key"]\nreason = "The remote API fixes this exact property key."\n',
+            tables: ALLOWED_PROPERTY_NAME,
             level: 'all',
         }),
-        'source.ts': source,
+        'source.ts': PROPERTY_NAMES_TS,
     });
 
     const failed = await runSandboxCheck(sandbox.path, 'naming/identifiers');
@@ -130,7 +136,7 @@ test('an allowed property name does not hide a bad name on the next line', async
     expect(failed.map(({ file, line, column, rule }) => ({ file, line, column, rule }))).toStrictEqual([
         { file: 'source.ts', line: 3, column: 5, rule: 'case' },
     ]);
-    await writeFile(join(sandbox.path, 'source.ts'), source.replace('user_name', 'userName'));
+    await writeFile(join(sandbox.path, 'source.ts'), PROPERTY_NAMES_TS.replace('user_name', 'userName'));
     const corrected = await runSandboxCheck(sandbox.path, 'naming/identifiers');
     expect(corrected).toStrictEqual([]);
 });
@@ -171,8 +177,7 @@ test('React component variables may take PascalCase, and destructured names keep
 test('domain names customer, news and supported pass, and names that hold a banned word are reported', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript', 'naming'], { level: 'all' }),
-        'orders.js':
-            'export const customerId = 1;\nexport const newsFeed = 1;\nexport const supportedLocales = [];\nexport const finalScore = 1;\nexport const objectStore = {};\n',
+        'orders.js': COMPOUND_NAMES_TS,
     });
     const findings = await runSandboxCheck(sandbox.path, 'naming/identifiers');
     expect(findings.map(({ line, rule }) => ({ line, rule }))).toStrictEqual([
@@ -184,14 +189,7 @@ test('domain names customer, news and supported pass, and names that hold a bann
 test('a function named run and a function that starts with handle are reported, and a method named run, runMigrations, and runPackageManager pass', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['typescript', 'naming'], { level: 'all' }),
-        'entry.ts': `export function run(): void {}
-export function handleRequest(): void {}
-export function runMigrations(): void {}
-export function runPackageManager(): void {}
-export class Command {
-    run(): void {}
-}
-`,
+        'entry.ts': FUNCTION_NAMES_TS,
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
     expect(listFindingRows(report)).toStrictEqual([
@@ -203,12 +201,7 @@ export class Command {
 test('a Swift handle function marked @objc passes, and one without @objc is reported', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['swift', 'naming'], { level: 'all' }),
-        'Sources/App/Screen.swift': `final class Screen {
-    @objc func handleTap(_ sender: UIButton) {}
-    func handleTap() {}
-    @objc private func handleKeyboardWillShow(_ note: Notification) {}
-}
-`,
+        'Sources/App/Screen.swift': ACTION_METHODS_SWIFT,
     });
     const { report } = await runSandboxChecks(sandbox.path, { only: ['naming/identifiers'] });
     expect(listFindingRows(report)).toStrictEqual([{ file: 'Sources/App/Screen.swift', line: 3, rule: 'banned-word' }]);
@@ -226,8 +219,7 @@ test('Next.js JavaScript routes accept PascalCase components', async () => {
 test('a bash variable that a later readonly line names is reported once, at the line that declares it', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash', 'naming'], { level: 'all' }),
-        'reset.sh':
-            '#!/usr/bin/env bash\nSCRIPT_DIR="$(pwd)"\nreadonly SCRIPT_DIR\nreadonly CACHE_DIR="$(pwd)"\nreadonly LOG_DIR\n',
+        'reset.sh': READONLY_NAMES_BASH,
     });
     const findings = await runSandboxCheck(sandbox.path, 'naming/identifiers');
     expect(findings.map(({ line, column, rule }) => ({ line, column, rule }))).toStrictEqual([
@@ -240,7 +232,7 @@ test('a bash variable that a later readonly line names is reported once, at the 
 test('a SQL file that PostgreSQL cannot parse reports syntax, except in a scope that sets another sql.dialect', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['sql', 'postgres', 'naming'], {
-            tables: '[[scope]]\npath = "store"\n[scope.sql]\ndialect = "sqlite"\n',
+            tables: SQLITE_SCOPE,
         }),
         'pragma.sql': 'PRAGMA foreign_keys = ON;\n',
         'store/pragma.sql': 'PRAGMA foreign_keys = ON;\n',

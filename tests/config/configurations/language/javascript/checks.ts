@@ -2,6 +2,16 @@ import { GSPOT_PATHS } from '#cli/config/manifests.ts';
 import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
 // knip
+export const KNIP_CHILD_SCOPE = `
+[javascript]
+entry_files = ["main.js"]
+[[scope]]
+path = "child"
+
+configurations = ["javascript", "markdown"]
+[scope.javascript]
+entry_files = ["main.js"]
+`;
 export const KNIP_COMPONENT_FILES = {
     'package.json':
         '{"name":"native-project","private":true,"type":"module","workspaces":["child"],"dependencies":{"vue":"3.5.0","svelte":"5.57.0","astro":"7.3.2","@astrojs/mdx":"4.0.0"}}',
@@ -21,6 +31,31 @@ const unused = 1;
     'child/verification/widget.js': 'export const widget = 1;\n',
     'child/unused.jsx': 'export const unused = <div />;\n',
 } as const;
+export const KNIP_ENTRY_OVERRIDES = `[javascript]
+entry_files = ["cli.js"]
+[[scope]]
+path = "api"
+
+configurations = ["javascript"]
+[scope.javascript]
+entry_files = ["serve.js"]
+[[scope]]
+path = "lib"
+
+configurations = ["javascript"]
+`;
+export const KNIP_ENTRY_PATHS = `
+test_files = ["native-tests/**"]
+[javascript]
+entry_files = ["main.js"]
+[[scope]]
+path = "child"
+
+configurations = ["javascript"]
+test_files = ["verification/**"]
+[scope.javascript]
+entry_files = ["main.js"]
+`;
 export const KNIP_POINTER_FILES = {
     'package.json': '{"name":"pointer-project","private":true,"type":"module","workspaces":["child"]}',
     'README.md': '# Link file project\n',
@@ -31,6 +66,20 @@ export const KNIP_POINTER_FILES = {
     'child/main.js': 'export const child = 1;\n',
     'child/eslint.config.js': 'export default {};\n',
 } as const;
+export const KNIP_TEST_PATHS = `test_files = ["specifications/**"]
+[[scope]]
+path = "app"
+
+test_files = ["verification/**"]
+[[scope]]
+path = "app/deep"
+
+test_files = []
+[[scope]]
+path = "sibling"
+
+test_files = ["sibling-tests/**"]
+`;
 export const KNIP_UNUSED_FILES = [
     'child/unused.jsx',
     'space name.jsx',
@@ -60,6 +109,8 @@ export const SCOPE_ALIASES = {
     '@root/*': 'typed/*',
     '#shared/*': 'compiler/*',
 } as const;
+export const SOURCE_ALIAS_TSCONFIG =
+    '{"compilerOptions":{"strict":true,"paths":{"@/*":["./src/*"]}},"include":["src/**/*.ts"]}';
 
 // tsc
 const ARGUMENT_TYPE_FINDING = {
@@ -69,10 +120,11 @@ const ARGUMENT_TYPE_FINDING = {
     rule: 'TS2345',
 } as const;
 export const AUTHORED_CACHE = 'Preserve this cache.\n';
+export const JSDOC_TYPE_ERROR = '/** @type {string} */\nexport const name = 42;\n';
 export const DECLARATION_LIBRARY_SAMPLE = {
     files: {
         'tsconfig.json': '{"compilerOptions":{"allowJs":true,"declaration":true,"emitDeclarationOnly":true}}\n',
-        'source.js': '/** @type {string} */\nexport const name = 42;\n',
+        'source.js': JSDOC_TYPE_ERROR,
     },
     findings: [{ file: 'source.js', line: 2, column: 14, rule: 'TS2322' }],
 } as const;
@@ -84,7 +136,9 @@ reason = "The library copies an upstream package."
     files: { 'lib/drop.js': 'export const value = missing;\n', 'lib/keep.js': 'export const value = missing;\n' },
     findings: [{ file: 'lib/keep.js' }],
 } as const;
-const FORMAT_SOURCE = '/** @param {string} value */\nexport function format(value) { return value.toUpperCase(); }\n';
+export const EXTENSIONLESS_IMPORTS = '[javascript]\nimport_extension = "extensionless"\n';
+export const FORMAT_SOURCE =
+    '/** @param {string} value */\nexport function format(value) { return value.toUpperCase(); }\n';
 export const IMPORTED_AMBIENT_FILES = {
     'base.json':
         '{"compilerOptions":{"strict":true,"types":[],"allowJs":true,"checkJs":true,"noEmit":true,"baseUrl":".","paths":{"shared-api":["types/api.d.ts"]}}}',
@@ -133,7 +187,7 @@ export const JSCONFIG_CASES = [
     {
         name: 'extensionless bundled imports with no public ambient type directory',
         scope: '',
-        tables: '[javascript]\nimport_extension = "extensionless"\n',
+        tables: EXTENSIONLESS_IMPORTS,
         files: {
             'source.js': `import { format } from './value';
 export const text = format(42);

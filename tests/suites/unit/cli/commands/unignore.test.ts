@@ -17,7 +17,7 @@ test('unignore of a rule with no matching ignore reports no change', async () =>
     });
 });
 
-test('unignore --paths counts the paths it removes and the ignores it narrows, and keeps other rules', async () => {
+test('unignore --paths counts the paths it removes and the ignores it updates, and keeps other rules', async () => {
     const selected = { check: 'bash/shellcheck', rule: 'SC2086' };
     const first = { ...selected, reason: 'Keep word splitting.', paths: ['a.sh', 'b.sh'] };
     const second = { ...selected, reason: 'Keep the expansion.', paths: ['b.sh', 'c.sh'] };
@@ -47,20 +47,31 @@ test('unignore --paths counts the paths it removes and the ignores it narrows, a
 
 test('unignore --paths names the rule of an ignore that covers every path, and the printed command removes it', async () => {
     const everywhere = { check: 'bash/shellcheck', rule: 'SC2086', reason: 'Word splitting is intentional here.' };
-    const narrow = { check: 'bash/shellcheck', rule: 'SC2034', paths: ['a.sh'], reason: 'Read by sourcing scripts.' };
+    const fileIgnore = {
+        check: 'bash/shellcheck',
+        rule: 'SC2034',
+        paths: ['a.sh'],
+        reason: 'Read by sourcing scripts.',
+    };
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['bash'], { tables: stringify({ ignore: [everywhere, narrow] }) }),
+        'gspot.toml': buildSandboxSettings(['bash'], { tables: stringify({ ignore: [everywhere, fileIgnore] }) }),
         'a.sh': 'echo a\n',
     });
-    const narrowed = await runGspot(sandbox.path, ['unignore', 'bash/shellcheck', '--paths', 'a.sh', '--json']);
-    expect(narrowed.code, narrowed.stdout + narrowed.stderr).toBe(0);
-    expect(JSON.parse(narrowed.stdout)).toMatchObject({
+    const removedPath = await runGspot(sandbox.path, ['unignore', 'bash/shellcheck', '--paths', 'a.sh', '--json']);
+    expect(removedPath.code, removedPath.stdout + removedPath.stderr).toBe(0);
+    expect(JSON.parse(removedPath.stdout)).toMatchObject({
+        changed: true,
         summary: 'Removed 1 ignore of bash/shellcheck for a.sh.',
         notes: expect.arrayContaining([
             'The ignore of rule SC2086 of bash/shellcheck covers every path, so --paths removes nothing from it. Run gspot unignore bash/shellcheck --rule SC2086 to remove it.',
         ]) as string[],
     });
+    const path = join(sandbox.path, 'gspot.toml');
+    const after = await readFile(path, 'utf8');
+    expect((parse(after) as TomlTable)['ignore']).toStrictEqual([everywhere]);
     const unchanged = await runGspot(sandbox.path, ['unignore', 'bash/shellcheck', '--paths', 'a.sh', '--json']);
+    expect(unchanged.code, unchanged.stdout + unchanged.stderr).toBe(0);
+    expect(await readFile(path, 'utf8')).toBe(after);
     expect(JSON.parse(unchanged.stdout)).toMatchObject({
         changed: false,
         summary:
@@ -79,6 +90,9 @@ test('unignore --paths on an ignore of a whole check names no rule', async () =>
         'a.sh': 'echo a\n',
     });
     const result = await runGspot(sandbox.path, ['unignore', 'bash/shellcheck', '--paths', 'a.sh', '--json']);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const settings = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8')) as TomlTable;
+    expect(settings['ignore']).toStrictEqual([everywhere]);
     expect(JSON.parse(result.stdout)).toMatchObject({
         changed: false,
         summary:
@@ -130,7 +144,10 @@ test('unignore --paths from a subfolder removes only the repository-relative pat
 test('a bare unignore exits 2, names --paths, and keeps every ignore', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
-            tables: '[[ignore]]\npaths = ["data/**"]\nreason = "Product facts copy the packaging."\n',
+            tables: `[[ignore]]
+paths = ["data/**"]
+reason = "Product facts copy the packaging."
+`,
         }),
         'data/facts.txt': 'facts\n',
     });

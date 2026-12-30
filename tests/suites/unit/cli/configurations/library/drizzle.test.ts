@@ -7,8 +7,13 @@ import { DRIZZLE_SCOPE_SETTINGS } from '#tests/config/configurations/language/ja
 test('Drizzle reports delete and update without where only for its client names', async () => {
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['drizzle'], DRIZZLE_SCOPE_SETTINGS),
-        'source.js':
-            'db.delete(table);\nother.delete(table);\nnew Map().delete(key);\nnew Set().delete(key);\nnew Headers().delete("header");\nnew URLSearchParams().delete("query");\n',
+        'source.js': `db.delete(table);
+other.delete(table);
+new Map().delete(key);
+new Set().delete(key);
+new Headers().delete("header");
+new URLSearchParams().delete("query");
+`,
         'app/source.js': 'connection.update(table).set({ value: 1 });\nother.update(table).set({ value: 1 });\n',
     });
 

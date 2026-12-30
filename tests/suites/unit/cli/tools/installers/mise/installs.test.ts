@@ -17,7 +17,7 @@ import { REDACTED, NETWORK_ADVICE } from '#cli/config/tools/installers.ts';
 import type { Session, MiseToolPin, ToolInstall } from '#cli/types/tools.ts';
 import { GSPOT_SCAN, GSPOT_PATHS, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
-import { CHECKSUM_MISMATCH_LINES, CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/tools/installers.ts';
+import { CHECKSUM_MISMATCH_LINES, CHECKSUM_MISMATCH_OUTPUT } from '#tests/config/setup/programs.ts';
 import { installMiseTools, reinstallMiseTools, isMiseLockfileFresh } from '#cli/tools/installers/mise.ts';
 import { GITHUB_TOKEN_MESSAGE, MISE_PROJECT_MESSAGE, CHECKSUM_MISMATCH_MESSAGE } from '#cli/config/tools/mise.ts';
 
@@ -48,10 +48,8 @@ test('mise installs tools of manual checks under a trust for that call, and not 
     using _environment = overrideEnvironment({ MISE_CEILING_PATHS: sandbox.path });
     const pins = listMisePins(session.toolConfigurations);
     const audited = new Map(pins.map((pin) => [pin.name, pin.checksums['linux-x64']]));
-    using _commands = fakeCommands('mise', async (command, options) => {
+    using commands = fakeCommands('mise', async (command, options) => {
         if (command[1] === 'lock') {
-            expect(options.env).toHaveProperty('MISE_TRUSTED_CONFIG_PATHS', options.cwd);
-            expect(options.env).toHaveProperty('MISE_CEILING_PATHS', dirname(options.cwd));
             const project = parse(await readFile(join(options.cwd, 'mise.toml'), 'utf8')) as MiseProject;
             const tools = Object.fromEntries(
                 Object.entries(project.tools).map(([name, version]) => [
@@ -68,12 +66,19 @@ test('mise installs tools of manual checks under a trust for that call, and not 
                 ]),
             );
             await writeFile(join(options.cwd, 'mise.lock'), stringify({ tools }, { inlineTableStart: 3 }));
-        } else if (command[1] === 'install')
-            expect(options.env).toMatchObject({ MISE_LOCKED: '1', MISE_TRUSTED_CONFIG_PATHS: trusted });
+        }
         return { code: 0, stdout: '', stderr: '', end: 'exited', duration: 1 };
     });
     await installMiseTools(install);
     const installs = [['mise', 'install', ...pins.map((pin) => pin.name)]];
+    const locks = commands.mock.calls.filter(([command]) => command[1] === 'lock');
+    expect(locks).toHaveLength(1);
+    const lock = locks[0]![1];
+    expect(lock.cwd).not.toBe(sandbox.path);
+    expect(lock.env).toMatchObject({ MISE_TRUSTED_CONFIG_PATHS: lock.cwd, MISE_CEILING_PATHS: dirname(lock.cwd) });
+    const runs = commands.mock.calls.filter(([command]) => command[1] === 'install');
+    expect(runs.map(([command]) => command)).toStrictEqual(installs);
+    expect(runs[0]![1].env).toMatchObject({ MISE_LOCKED: '1', MISE_TRUSTED_CONFIG_PATHS: trusted });
     const lockfile = await readFile(join(sandbox.path, GSPOT_PATHS.miseLockfile), 'utf8');
     expect(isMiseLockfileFresh(pins, lockfile)).toBe(true);
     await writeFile(join(sandbox.path, '.gspot/mise.local.toml'), '[env]\n');

@@ -56,8 +56,9 @@ test('the init plan lists each submodule once and reads none of it', async () =>
     runGitStep(sandbox.path, ['update-index', '--add', '--cacheinfo', `160000,${commitId},external project`]);
     await symlink(outside.path, join(sandbox.path, 'external project'), 'dir');
     // planSandboxInit commits every file, and that commit replaces the submodule entry of the index with the link.
-    const { plan } = await planInit(sandbox.path, {}, GSPOT_INSTALL);
-    expect(plan.keep).toStrictEqual([{ path: 'external project', note: UNREAD_SUBMODULE_MESSAGE }]);
+    const planned = await planInit(sandbox.path, {}, GSPOT_INSTALL);
+    using _session = planned.session;
+    expect(planned.plan.keep).toStrictEqual([{ path: 'external project', note: UNREAD_SUBMODULE_MESSAGE }]);
     expect(await readFile(join(outside.path, 'package.json'), 'utf8')).toBe('{');
 });
 
@@ -73,20 +74,34 @@ test('init plans no scope for an old lint folder, and --level all replaces the c
 });
 
 test('the init plan lists the lint commands and the format scripts of other formatters', async () => {
-    const manifest = '{\n  "private": true,\n  "scripts": { "lint": "eslint .", "format": "oxfmt ." }\n}\n';
+    const manifest = `{
+  "private": true,
+  "scripts": { "lint": "eslint .", "format": "oxfmt ." }
+}
+`;
     await using sandbox = await createGitSandbox({ 'package.json': manifest, 'main.js': 'export const value = 1;\n' });
     const { plan } = await planSandboxInit(sandbox.path);
     expect(plan.lintCommands.map(({ command }) => command)).toStrictEqual(['eslint .', 'oxfmt .']);
 });
 
 test('init names the crlf setting of your .editorconfig as dropped', async () => {
-    await using sandbox = await createGitSandbox({ '.editorconfig': 'root = true\n\n[*]\nend_of_line = crlf\n' });
+    await using sandbox = await createGitSandbox({
+        '.editorconfig': `root = true
+
+[*]
+end_of_line = crlf
+`,
+    });
     const { plan } = await planSandboxInit(sandbox.path, { configurations: ['format'] });
     expect(plan.write.find(({ path }) => path === '.editorconfig')?.note).toContain(DROPPED_LINE_SETTINGS_NOTE);
 });
 
 test('init lists your .editorconfig under write and not under delete when the generated one replaces it', async () => {
-    const authored = 'root = true\n[*]\nindent_style = space\nindent_size = 2\n';
+    const authored = `root = true
+[*]
+indent_style = space
+indent_size = 2
+`;
     await using sandbox = await createGitSandbox({ '.editorconfig': authored });
     const { plan } = await applySandboxInit(sandbox.path, { configurations: ['format'] });
     expect(plan.deleted.map(({ path }) => path)).not.toContain('.editorconfig');

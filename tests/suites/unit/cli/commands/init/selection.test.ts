@@ -136,7 +136,10 @@ test('init keeps root Docker and GitHub configurations beside an app scope', asy
     using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
     await using sandbox = await createGitSandbox({
         Dockerfile: 'FROM scratch\n',
-        '.github/workflows/test.yml': 'name: Test\non: push\njobs: {}\n',
+        '.github/workflows/test.yml': `name: Test
+on: push
+jobs: {}
+`,
         'app/package.json': '{"name":"example-app","private":true}',
         'app/index.js': 'export const port = 8080;\n',
     });

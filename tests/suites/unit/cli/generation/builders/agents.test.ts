@@ -8,6 +8,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { COMMANDS_HEADING } from '#cli/config/generation/builders.ts';
 import { buildAgentsBlock } from '#cli/generation/builders/agents.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SAFETY_RULE, AUTHORED_AGENT_NOTES } from '#tests/config/generation/builders.ts';
 import { getRuleFilePath, writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 
 async function buildAgentsBody(files: Record<string, string>): Promise<string> {
@@ -28,7 +29,10 @@ test('the AGENTS.md block names the folders of a scoped rule without parentheses
     const block = await buildAgentsBody({
         'gspot.toml': buildSandboxSettings([], {
             rules: true,
-            tables: '[[scope]]\npath = "app"\nconfigurations = ["javascript"]\n',
+            tables: `[[scope]]
+path = "app"
+configurations = ["javascript"]
+`,
         }),
         'app/main.js': 'console.log("ready");\n',
     });
@@ -57,7 +61,7 @@ test('a rule file that rule_files.exclude names leaves the index', async () => {
 test('the AGENTS.md block moves its headings one level down in a file with its own title', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { rules: true }),
-        'AGENTS.md': '# Shop\n\nHow agents work here.\n\n```bash\n# not a heading\n```\n',
+        'AGENTS.md': AUTHORED_AGENT_NOTES,
     });
     await writeSandboxFiles(sandbox.path);
     const agents = await readFile(join(sandbox.path, 'AGENTS.md'), 'utf8');
@@ -90,8 +94,7 @@ test('the AGENTS.md index keeps a rule opening that wraps onto a second line', (
             {
                 path: 'SAFETY.md',
                 target: '.gspot/rules/SAFETY.md',
-                content:
-                    '# Bash Safety\n\nRead this rule when a shell script deletes files, or parses JSON or\nYAML.\n\n## Calling\n',
+                content: SAFETY_RULE,
                 scopes: [''],
             },
         ],

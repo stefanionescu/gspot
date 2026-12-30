@@ -7,18 +7,18 @@ import { writeSqlProject } from '#tests/setup/cli/sql.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { SQL_MIGRATION } from '#tests/config/setup/languages.ts';
 import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { SQL_MIGRATION } from '#tests/config/configurations/language/sql/sqlfluff.ts';
 
 import {
     UNSPACED_ANY,
-    PROTECTED_SQL,
     COMMITTED_SQL,
     CORRECTED_SQL,
     UNSAFE_SQL_FIXES,
     PROTECTED_MIGRATIONS,
+    SQLFLUFF_PLACEHOLDERS,
 } from '#tests/config/configurations/language/sql/fix.ts';
 
 function sqlfluffOutput(files: Array<{ filepath: string; violations: object[] }>): SpawnResult {
@@ -162,7 +162,7 @@ test('both checks refuse a new finding inside a quoted body before either can wr
 
 test('the formatter sees only the live operator and savepoints replaced and restores the original bytes', async () => {
     await using sandbox = await createGitSandbox({});
-    const { original, formattedInput } = PROTECTED_SQL;
+    const { original, formattedInput } = SQLFLUFF_PLACEHOLDERS;
     await writeSqlProject(sandbox.path, 'postgres', original);
     const copies: string[] = [];
     using pins = fakeToolExecutables(['sqlfluff']);

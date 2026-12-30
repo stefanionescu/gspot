@@ -26,8 +26,12 @@ test('a Svelte component reports what the rules read from the imports of its scr
     await using sandbox = await testdir({
         'gspot.toml': buildSandboxSettings(['svelte']),
         'package.json': '{"private":true,"type":"module","dependencies":{"svelte":"^5.0.0"}}',
-        'Wallet.svelte':
-            '<script>\nimport { Wallet } from "ethers";\nexport const wallet = Wallet.fromPhrase("legal winner thank year");\n</script>\n<p>Wallet</p>\n',
+        'Wallet.svelte': `<script>
+import { Wallet } from "ethers";
+export const wallet = Wallet.fromPhrase("legal winner thank year");
+</script>
+<p>Wallet</p>
+`,
     });
     const eslint = await prepareEslint(sandbox.path);
     expect(

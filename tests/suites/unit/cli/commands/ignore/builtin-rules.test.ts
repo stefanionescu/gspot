@@ -5,12 +5,11 @@ import { parse } from '@decimalturn/toml-patch';
 import type { TomlTable } from '#cli/types/settings.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { isWindows } from '#tests/setup/system/platform.ts';
-import { PURGE_FUNCTIONS } from '#tests/config/engine/results.ts';
+import { PURGE_FUNCTIONS } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { TWO_BUCKETS } from '#tests/config/configurations/platform/supabase.ts';
-import { ORDER_KEYS } from '#tests/config/configurations/database/postgres/migrations.ts';
+import { ORDER_KEYS, TWO_BUCKETS } from '#tests/config/setup/configurations.ts';
 import { runGspot, parseRunResult, assertRefusalWithoutWrites } from '#tests/setup/cli/commands.ts';
 
 test('gspot ignore takes a Ruff rule prefix that a rule of the installed Ruff starts with', async () => {
@@ -78,8 +77,14 @@ test('gspot ignore takes a documented rule of a built-in check that reports seve
 test('a documented YAML exception suppresses only its rule and path', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['yaml']),
-        'stream.yml': 'first: yes\n---\nsecond: true\n',
-        'other.yml': 'first: true\n---\nsecond: false\n',
+        'stream.yml': `first: yes
+---
+second: true
+`,
+        'other.yml': `first: true
+---
+second: false
+`,
     });
     const ignored = await runGspot(sandbox.path, [
         'ignore',

@@ -44,7 +44,7 @@ for (const source of [{ kind: 'index' as const }, { kind: 'commit' as const, has
     });
     const controller = new AbortController();
     controller.abort(new Error('Hook cancellation'));
-    const cancelled = await runGit(copied, ['rev-parse', 'HEAD'], { cancelSignal: controller.signal });
+    const canceled = await runGit(copied, ['rev-parse', 'HEAD'], { cancelSignal: controller.signal });
     reports.push({
         kind: source.kind,
         source: readFileSync(join(copied, 'source.txt'), 'utf8'),
@@ -54,7 +54,7 @@ for (const source of [{ kind: 'index' as const }, { kind: 'commit' as const, has
         paths: Buffer.from(bytes.stdout).toString('utf8').split('\0').filter(Boolean),
         configuration: boundaryConfig.stdout.trim(),
         explicit: explicitConfig.stdout.trim(),
-        cancelled: cancelled.end === 'canceled' && cancelled.code !== 0,
+        cancellation: { end: canceled.end, code: canceled.code },
     });
 }
 

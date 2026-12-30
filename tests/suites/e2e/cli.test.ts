@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
-import { SWIFT_CHECK } from '#tests/config/e2e.ts';
 import type { GspotProject } from '#tests/types/setup.ts';
 import { stat, readFile, writeFile } from 'node:fs/promises';
 import { runGspotInit } from '#tests/setup/sandboxes/create.ts';
@@ -13,14 +12,23 @@ import { parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 
 import {
+    SWIFT_CHECK,
+    SQL_CHECK_LIST,
+    BROKEN_SQL_FILES,
+    FAILED_SQL_CHECKS,
+    PASSED_SQL_CHECKS,
+    REPAIRED_SQL_FILES,
+    AUTHORED_PROJECT_FILES,
+} from '#tests/config/e2e.ts';
+import {
     SQL_CASE,
     SQL_FILES,
-    SQL_SETUP,
-    SQL_PROJECT,
-    SQL_FAILURES,
     SQL_SETTINGS,
     SQL_PROVIDER,
     SQL_CONSUMER,
+    SQL_CASE_DELETION,
+    SQL_PROVIDER_MOVE,
+    SUPABASE_CONFIG_PATH,
 } from '#tests/config/setup/sandboxes.ts';
 
 async function readSqlFiles(root: string) {
@@ -47,36 +55,20 @@ async function checkReadOnly(cli: GspotProject['offline'], root: string, command
 test('init replaces formatter files, keeps authored notes and CLAUDE.md, and check reports findings until each fix', async () => {
     await using sandbox = await createGspotProject();
     const { root } = sandbox;
-    const files = {
-        '.editorconfig': `root = true
-[*]
-indent_size = 2
-[*.json]
-indent_size = 4
-`,
-        'prettier.config.mjs':
-            'console.log("formatter stdout"); console.error("formatter stderr"); export default { semi: false };\n',
-        'source.js': 'const greeting="hello";',
-        'broken.sh': 'if then\n',
-        'authored.txt': 'Preserve this authored file.\n',
-        'AGENTS.md': '# Team notes\n',
-        'CLAUDE.md': `# Claude notes
-
-Run the tests.
-`,
-    } as const;
-    await createFileTree(root, files);
+    await createFileTree(root, AUTHORED_PROJECT_FILES);
     commitAll(root);
     const initialized = await runGspotInit(sandbox.online, {
         configurations: ['bash', 'javascript', 'markdown', 'swift'],
     });
     expect(initialized.stdout + initialized.stderr).not.toContain('formatter std');
-    expect(await readFile(join(root, 'prettier.config.mjs'), 'utf8')).not.toBe(files['prettier.config.mjs']);
-    expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toStartWith(files['AGENTS.md']);
+    expect(await readFile(join(root, 'prettier.config.mjs'), 'utf8')).not.toBe(
+        AUTHORED_PROJECT_FILES['prettier.config.mjs'],
+    );
+    expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toStartWith(AUTHORED_PROJECT_FILES['AGENTS.md']);
     expect({
         claude: await readFile(join(root, 'CLAUDE.md'), 'utf8'),
         authored: await readFile(join(root, 'authored.txt'), 'utf8'),
-    }).toStrictEqual({ claude: files['CLAUDE.md'], authored: files['authored.txt'] });
+    }).toStrictEqual({ claude: AUTHORED_PROJECT_FILES['CLAUDE.md'], authored: AUTHORED_PROJECT_FILES['authored.txt'] });
     const command = ['check', '--only', 'bash/shellcheck,format/prettier', '--json'];
     const checked = await sandbox.offline.run(root, command);
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);
@@ -103,97 +95,101 @@ Run the tests.
     await assertCheckSample(sandbox.offline, SWIFT_CHECK, runCheckOnChanges);
 });
 
-test('the installed offline CLI distinguishes three broken dependency inputs from their repairs', async () => {
+test('the installed CLI reports broken SQL dependencies in a commit and accepts their repairs on disk', async () => {
     await using project = await createGspotProject();
     const { root, offline } = project;
-    const broken = Object.fromEntries(SQL_FAILURES.map(({ file, text }) => [file, text]));
-    const checks = SQL_FAILURES.map(({ check }) => check);
-    const command = ['check', '--only', checks.join(','), '--json'];
+    const command = ['check', '--only', SQL_CHECK_LIST, '--json'];
     await createFileTree(root, {
         'gspot.toml': buildSandboxSettings(['supabase'], { level: 'all', tables: SQL_SETTINGS }),
         '.gitignore': 'node_modules/\n',
         ...SQL_FILES,
-        ...broken,
+        ...BROKEN_SQL_FILES,
     });
     commitAll(root);
     const failed = parseRunResult(await offline.run(root, command));
-    expect([failed.code, failed.report.exitCode]).toStrictEqual([1, 1]);
-    expect(failed.report.checks).toMatchObject(
-        SQL_FAILURES.map(({ check, file, line, column, rule }) => ({
-            check,
-            status: 'failed',
-            scope: '',
-            findings: [{ check, file, line, column, rule, fixable: false }],
-        })),
-    );
+    expect(failed.code).toBe(1);
+    expect(failed.report.checks).toMatchObject(FAILED_SQL_CHECKS);
     await createFileTree(root, SQL_FILES);
     const passed = parsePassingReport(await offline.run(root, command));
-    expect(passed.checks).toMatchObject(checks.map((check) => ({ check, scope: '', status: 'passed', findings: [] })));
+    expect(passed.checks).toMatchObject(PASSED_SQL_CHECKS);
 });
 
-test.each(['broken', 'repaired'])(
-    'the installed CLI checks a %s index even when the working file differs',
-    async (staged) => {
-        await using project = await createGspotProject();
-        const isBroken = staged === 'broken';
-        await using sandbox = await createSqlSandbox();
-        const root = sandbox.path;
-        for (const { file, text, check, rule, line, column } of SQL_FAILURES) {
-            const path = join(root, file);
-            const repaired = `${SQL_FILES[file]}\n`;
-            await writeFile(path, isBroken ? text : repaired);
-            runGitStep(root, ['add', file]);
-            await writeFile(path, isBroken ? repaired : text);
-            const checked = await checkReadOnly(project.offline, root, ['--staged', '--only', check]);
-            const failure = { check, scope: '', status: 'failed', findings: [{ file, rule, line, column }] };
-            if (isBroken) {
-                expect(checked.code).toBe(1);
-                expect(checked.report.checks).toMatchObject([failure]);
-                continue;
-            }
-            expect(checked.code).toBe(0);
-            expect(checked.report.checks).toMatchObject([{ check, scope: '', status: 'passed', findings: [] }]);
-            const fixed = await checkReadOnly(project.offline, root, ['--fix', '--only', check]);
-            expect(fixed.code).toBe(1);
-            expect(fixed.report.fixes).toStrictEqual({ changed: [], results: [], broken: [], conflicted: [] });
-            expect(fixed.report.checks).toMatchObject([failure]);
-        }
-    },
-);
-
-test.each(['move', 'delete'])('a staged %s leaves unchanged callers visible to the installed CLI', async (action) => {
+test('the installed CLI checks the index with --staged and leaves unfixable SQL errors on disk with --fix', async () => {
     await using project = await createGspotProject();
-    const moved = 'supabase/migrations/3_provider.sql';
     await using sandbox = await createSqlSandbox();
     const root = sandbox.path;
-    if (action === 'move') {
-        runGitStep(root, ['mv', SQL_PROVIDER, moved]);
-        await writeFile(join(root, SQL_PROVIDER), SQL_FILES[SQL_PROVIDER]);
-    } else runGitStep(root, ['rm', '--cached', SQL_PROVIDER, SQL_CASE]);
-    const checks = SQL_FAILURES.map(({ check }) => check);
-    const checked = await checkReadOnly(project.offline, root, ['--staged', '--only', checks.join(',')]);
-    expect(checked.code).toBe(1);
-    const isDeletion = action === 'delete';
-    const dependentStatus = isDeletion ? 'failed' : 'passed';
-    expect(checked.report.checks).toMatchObject([
-        {
-            check: checks[0],
-            scope: '',
-            status: 'failed',
-            findings: [{ file: SQL_CONSUMER, rule: isDeletion ? 'missing-object' : 'late-object' }],
-        },
-        {
-            check: checks[1],
-            scope: '',
-            status: dependentStatus,
-            findings: isDeletion ? [{ file: SQL_SETUP, rule: 'invalid-include' }] : [],
-        },
-        {
-            check: checks[2],
-            scope: '',
-            status: dependentStatus,
-            findings: isDeletion ? [{ file: SQL_PROJECT, rule: 'hook-target' }] : [],
-        },
-    ]);
-    if (!isDeletion) expect(checked.report.checks[0]!.findings[0]!.message).toContain(`${moved}:4:1`);
+    const paths = Object.keys(BROKEN_SQL_FILES);
+    const staged = ['--staged', '--only', SQL_CHECK_LIST];
+    await createFileTree(root, BROKEN_SQL_FILES);
+    runGitStep(root, ['add', ...paths]);
+    await createFileTree(root, REPAIRED_SQL_FILES);
+    const failed = await checkReadOnly(project.offline, root, staged);
+    expect(failed.code).toBe(1);
+    expect(failed.report.checks).toMatchObject(FAILED_SQL_CHECKS);
+
+    runGitStep(root, ['add', ...paths]);
+    await createFileTree(root, BROKEN_SQL_FILES);
+    const passed = await checkReadOnly(project.offline, root, staged);
+    expect(passed.code).toBe(0);
+    expect(passed.report.checks).toMatchObject(PASSED_SQL_CHECKS);
+
+    const fixed = await checkReadOnly(project.offline, root, ['--fix', '--only', SQL_CHECK_LIST]);
+    expect(fixed.code).toBe(1);
+    expect(fixed.report.fixes).toStrictEqual({ changed: [], results: [], broken: [], conflicted: [] });
+    expect(fixed.report.checks).toMatchObject(FAILED_SQL_CHECKS);
+});
+
+test.each([
+    {
+        change: SQL_PROVIDER_MOVE.change,
+        command: SQL_PROVIDER_MOVE.commandArguments,
+        restored: { [SQL_PROVIDER]: SQL_FILES[SQL_PROVIDER] },
+        checks: [
+            {
+                check: SQL_PROVIDER_MOVE.check,
+                scope: '',
+                status: 'failed',
+                findings: [
+                    {
+                        ...SQL_PROVIDER_MOVE.finding,
+                        message: expect.stringContaining(SQL_PROVIDER_MOVE.site) as string,
+                    },
+                ],
+            },
+            ...PASSED_SQL_CHECKS.slice(1),
+        ],
+    },
+    {
+        change: 'deleting a provider and a test include',
+        command: ['rm', '--cached', SQL_PROVIDER, SQL_CASE],
+        restored: {},
+        checks: [
+            {
+                check: 'postgres/migration-dependencies',
+                scope: '',
+                status: 'failed',
+                findings: [{ file: SQL_CONSUMER, rule: 'missing-object', line: 1, column: 8 }],
+            },
+            {
+                check: SQL_CASE_DELETION.check,
+                scope: '',
+                status: 'failed',
+                findings: [SQL_CASE_DELETION.finding],
+            },
+            {
+                check: 'supabase/hook-dependencies',
+                scope: '',
+                status: 'failed',
+                findings: [{ file: SUPABASE_CONFIG_PATH, rule: 'hook-target', line: 3, column: 1 }],
+            },
+        ],
+    },
+])('the installed CLI reports unchanged callers after $change in the index', async ({ command, restored, checks }) => {
+    await using project = await createGspotProject();
+    await using sandbox = await createSqlSandbox();
+    runGitStep(sandbox.path, [...command]);
+    await createFileTree(sandbox.path, restored);
+    const result = await checkReadOnly(project.offline, sandbox.path, ['--staged', '--only', SQL_CHECK_LIST]);
+    expect(result.code).toBe(1);
+    expect(result.report.checks).toMatchObject(checks);
 });

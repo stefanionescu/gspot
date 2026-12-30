@@ -42,7 +42,10 @@ test('--only runs a check that the level turns off and notes that it stays off i
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([]),
         'package.json': JSON.stringify({ name: 'example', version: '1.2.3' }),
-        'README.md': '# Example\n\nRun `npm install example@1.2.3`.\n',
+        'README.md': `# Example
+
+Run \`npm install example@1.2.3\`.
+`,
     });
     const checked = parseRunResult(await runGspot(sandbox.path, ['check', '--only', 'docs/version-strings', '--json']));
     expect(checked.code, checked.stdout + checked.stderr).toBe(1);

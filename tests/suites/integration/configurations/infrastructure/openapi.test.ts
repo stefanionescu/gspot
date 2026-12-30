@@ -4,6 +4,7 @@ import { copyFile } from 'node:fs/promises';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createSharedSandbox } from '#tests/setup/sandboxes/create.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { OPENAPI_DOCUMENT_SETTINGS } from '#tests/config/setup/configurations.ts';
 import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.ts';
 import { OPENAPI_CASES, OPENAPI_SANDBOX } from '#tests/config/integration/infrastructure.ts';
 import { spawnGspot, parseRunResult, listFindingRows, parsePassingReport } from '#tests/setup/cli/commands.ts';
@@ -18,7 +19,7 @@ test('openapi/stale-document reports a document that differs from what its comma
     await using sandbox = await createGitSandbox(
         {
             'gspot.toml': buildSandboxSettings(['openapi'], {
-                tables: '[openapi]\ndocument = "openapi.json"\ngenerate_command = ["bun", "generate.ts"]\n',
+                tables: OPENAPI_DOCUMENT_SETTINGS,
             }),
             'generate.ts': "import { copyFileSync } from 'node:fs';\ncopyFileSync('source.json', 'openapi.json');\n",
             'source.json': '{"openapi":"3.1.0","paths":{"/health":{},"/orders":{}}}\n',

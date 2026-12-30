@@ -20,9 +20,24 @@ export const SECRET_SCAN_IGNORE = {
 };
 
 // inherited defaults
+export const BASH_FUNCTION_LIMIT = `[limits]
+max_function_lines = 59
+[limits.bash]
+max_function_lines = { value = 50, reason = "Long installers." }
+`;
 export const POSTGRES_ORIGIN = { kind: 'configuration', name: 'postgres' } as const;
 
 // inherited lists
+export const INHERITED_BANNED_WORDS = `[naming]
+banned_words = ["dispatcher", "manager"]
+[[scope]]
+path = "api"
+naming.banned_words = ["handler"]
+`;
+export const INHERITED_SUPABASE_SCHEMAS = `[[scope]]
+path = "app"
+supabase.schemas = ["api"]
+`;
 export const PURGECSS_SAFELIST_TABLES = `[site]
 allowed_classes = []
 [[scope]]
@@ -61,6 +76,16 @@ export const SETTING_PATH_CASES = [
     },
 ];
 
+// inherited rules
+export const INHERITED_STYLELINT_RULES = `[tools.stylelint.rules]
+selector-max-id = 0
+color-named = ["never", { severity = "error" }]
+[[scope]]
+path = "app"
+configurations = []
+tools.stylelint.rules.color-named = ["always-where-possible"]
+`;
+
 // scopes
 export const FORMAT_SCOPE_SETTINGS = {
     scopes: [{ path: 'api' }],
@@ -98,7 +123,7 @@ swift.allowed_unused_imports = ["SwiftUI"]
 path = "web"
 configurations = ["bash"]
 `;
-export const OPENAPI_SCOPE_SETTINGS = {
+export const OPENAPI_EXCLUSION_SETTINGS = {
     level: 'basic',
     rules: true,
     scopes: [{ path: 'api' }],

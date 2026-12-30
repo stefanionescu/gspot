@@ -79,7 +79,7 @@ test.each([...WORKSPACE_SCOPE_CASES])(
             'source/Example.swift': 'let source = 2\n',
         });
 
-        const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+        using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
         const plannedChecks = planChecks(session, { stage: 'commit', only: ['swift/swiftlint'] });
         expect(
             expandCommand(session, plannedChecks[0]!, ['before', '{workspace:--workspace}', 'after'], {
@@ -102,7 +102,7 @@ test('per-file commands keep the arguments after the file', async () => {
         'inputs/café source.txt': '',
     });
 
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['sandbox/arguments'] })[0]!;
     planned.check = { ...planned.check, env: { TOOL_RELEASE: 'v3.4.0' } };
     const launch = await prepareCommandLaunch(session, planned, {
@@ -151,7 +151,7 @@ test('a setting value that holds a placeholder stays literal', async () => {
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo ready\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['bash/shellcheck'] })[0]!;
     planned.scope.settings.valuesByKey['example'] = '{root}/{scope}/{config_file:shellcheckrc}';
     const substitutions = { scopePath: 'app', files: [], root: sandbox.path };
@@ -165,7 +165,7 @@ test('a language variant of a setting expands to the value that it inherits from
         'gspot.toml': buildSandboxSettings(['swift'], { tables: INHERITED_LIMIT_CASE.settings }),
         'Example.swift': 'let example = 1\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['swift/swiftlint'] })[0]!;
     const substitutions = { scopePath: '', files: [], root: sandbox.path };
     expect(replacePlaceholders(session, planned, '{setting:limits.swift.max_file_lines}', substitutions)).toBe(
@@ -205,7 +205,7 @@ test('an optional setting that no table sets expands to an empty argument, and a
         'gspot.toml': buildSandboxSettings(['openapi'], { tables: stringify({ command_check: [check] }) }),
         'notes.txt': '',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'push', only: ['sandbox/arguments'] })[0]!;
     const command = ['{setting:openapi.document}', '{each:--document:openapi.document}', 'after'];
     expect(expandCommand(session, planned, command, { files: [], scopePath: '', root: sandbox.path })).toStrictEqual([
@@ -219,7 +219,7 @@ test('{processes} gives one process per file of the command line, up to the size
         'gspot.toml': buildSandboxSettings(['bash']),
         'entry.sh': 'echo ready\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     limitProcess.concurrency = 3;
     const planned = planChecks(session, { stage: 'all', only: ['bash/shellcheck'] })[0]!;
     const substitutions = { scopePath: '', root: sandbox.path };
@@ -239,7 +239,7 @@ test('editorconfig-checker leaves out the extensions of the selected formatters'
         'gspot.toml': buildSandboxSettings(['python']),
         'main.py': 'value = 1\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'all', only: ['format/editorconfig-checker'] })[0]!;
     const excluded = replacePlaceholders(session, planned, '{formatted_extensions}', {
         files: [],

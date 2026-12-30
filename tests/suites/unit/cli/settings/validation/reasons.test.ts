@@ -4,6 +4,7 @@ import { parseSettings } from '#cli/settings/parse.ts';
 import type { GspotError } from '#cli/system/errors.ts';
 import { matchFields } from '#tests/setup/cli/matchers.ts';
 import { EMPTY_DEFAULT_SOURCE } from '#tests/config/setup/languages.ts';
+import { RAISED_FILE_LIMIT } from '#tests/config/settings/parse/text.ts';
 import { buildSandboxSettings, validateSettingsText } from '#tests/setup/cli/settings.ts';
 
 import {
@@ -29,15 +30,22 @@ test.each([...DUPLICATED_REASON_ERRORS])('an invalid $key reason is reported onc
 });
 
 test('a limit looser than the default needs a reason, and a tighter one does not', () => {
-    const looser = 'configurations = ["bash"]\n[limits]\nmax_file_lines = 1000\n';
-    const errors = validateSettingsText(looser);
+    const errors = validateSettingsText(RAISED_FILE_LIMIT);
     expect(errors).toStrictEqual([expect.stringContaining('so it needs a reason') as string]);
     expect(errors[0]).toStartWith('gspot.toml:3: limits.max_file_lines:');
-    expect(validateSettingsText('configurations = ["bash"]\n[limits]\nmax_file_lines = 100\n')).toStrictEqual([]);
+    expect(
+        validateSettingsText(`configurations = ["bash"]
+[limits]
+max_file_lines = 100
+`),
+    ).toStrictEqual([]);
 });
 
 test('a record without a reason is refused at its reason field', () => {
-    const text = 'configurations = ["bash"]\n[[ignore]]\ncheck = "bash/shellcheck"\n';
+    const text = `configurations = ["bash"]
+[[ignore]]
+check = "bash/shellcheck"
+`;
     expect(validateSettingsText(text)).toStrictEqual([
         'gspot.toml:2: ignore.0.reason: needs a reason. Add reason = "..." to this record.',
     ]);

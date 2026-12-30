@@ -10,7 +10,11 @@ import { INLINE_SCRIPT_SAMPLE } from '#tests/config/configurations/language/bash
 test('a heredoc that writes a data file is not reported', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
-        'source.sh': '#!/usr/bin/env bash\ncat > settings.json <<EOF\n{ "name": "example" }\nEOF\n',
+        'source.sh': `#!/usr/bin/env bash
+cat > settings.json <<EOF
+{ "name": "example" }
+EOF
+`,
     });
     expect(await runSandboxCheck(sandbox.path, 'bash/inline-scripts')).toStrictEqual([]);
 });
@@ -23,8 +27,13 @@ test('bash/inline-scripts reports runtime-embed in scripts/python.sh and passes 
 test('long Node flags, interpreter variable commands, and deno eval report their lines', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], { level: 'all' }),
-        'source.sh':
-            'node --eval "1"\nnode --print "1"\n"$runtime" -c "1"\n"${runtime}" -e "1"\n"${PYTHON:-python3}" -c "print(1)"\ndeno eval \'console.log(1)\'\n',
+        'source.sh': `node --eval "1"
+node --print "1"
+"$runtime" -c "1"
+"\${runtime}" -e "1"
+"\${PYTHON:-python3}" -c "print(1)"
+deno eval 'console.log(1)'
+`,
     });
     const findings = await runSandboxCheck(sandbox.path, 'bash/inline-scripts');
     expect(findings.map(({ line }) => line)).toStrictEqual([1, 2, 3, 4, 5, 6]);

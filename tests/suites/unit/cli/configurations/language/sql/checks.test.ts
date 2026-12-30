@@ -6,6 +6,7 @@ import { writeSqlProject } from '#tests/setup/cli/sql.ts';
 import { fakeCommands } from '#tests/setup/system/fakes.ts';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { fakeToolExecutables } from '#tests/setup/cli/tools.ts';
+import { SQL_MIGRATION } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated-files.ts';
@@ -16,7 +17,6 @@ import {
     BODY_EXPRESSIONS_FUNCTION,
 } from '#tests/config/configurations/language/sql/keywords.ts';
 import {
-    SQL_MIGRATION,
     INTO_GAP_FUNCTION,
     BODY_LINT_FUNCTION,
     BODY_RULES_SETTINGS,
@@ -171,10 +171,16 @@ test.each([...SQLFLUFF_MISREAD_CASES])('sql/sqlfluff keeps $name: $kept', ({ tex
 test('sqlfluff.cfg leaves the case of keyword calls and of PL/pgSQL names to sql/keywords', async () => {
     const text = await readGeneratedFile(buildSandboxSettings(['sql']), getManifestTarget('sql', 'sqlfluff.cfg'), {});
     expect(text).toContain(
-        '[sqlfluff:rules:capitalisation.functions]\nextended_capitalisation_policy = lower\nignore_words = ANY,ARRAY,EXISTS,ALL,SOME,NOT,DISTINCT\n',
+        `[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+ignore_words = ANY,ARRAY,EXISTS,ALL,SOME,NOT,DISTINCT
+`,
     );
     expect(text).toContain(
-        '[sqlfluff:rules:capitalisation.identifiers]\nextended_capitalisation_policy = lower\nignore_words = NEW,OLD,FOUND,SQLERRM,SQLSTATE,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN\n',
+        `[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+ignore_words = NEW,OLD,FOUND,SQLERRM,SQLSTATE,TG_ARGV,TG_EVENT,TG_LEVEL,TG_NAME,TG_NARGS,TG_OP,TG_RELID,TG_RELNAME,TG_TABLE_NAME,TG_TABLE_SCHEMA,TG_TAG,TG_WHEN
+`,
     );
 });
 

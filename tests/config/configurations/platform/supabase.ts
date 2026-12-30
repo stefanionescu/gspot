@@ -1,4 +1,47 @@
-export const AVATARS_BUCKET_CONFIG = '[storage.buckets.avatars]\npublic = false\n';
+// auth hooks
+export const AUTH_HOOK = `[auth.hook.custom_access_token]
+enabled=true
+  uri="pg-functions://postgres/accounts/set_token_role"
+[functions.example]
+verify_jwt=true
+[storage.buckets.pictures]
+public=false`;
+export const HOOK_TABLE = 'CREATE TABLE accounts.tokens (payload jsonb);';
+export const HOOK_USAGE = 'GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;';
+export const HOOK_COLUMN_TYPES = `CREATE SCHEMA accounts;
+${HOOK_TABLE}
+CREATE FUNCTION accounts.set_token_role(event accounts.tokens.payload%TYPE)
+RETURNS accounts.tokens.payload%TYPE LANGUAGE sql RETURN event;
+REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
+${HOOK_USAGE}
+GRANT EXECUTE ON FUNCTION accounts.set_token_role(accounts.tokens.payload%TYPE) TO supabase_auth_admin;`;
+export const TOKEN_FUNCTION =
+    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS jsonb LANGUAGE sql RETURN event;';
+export const HOOK_DEFAULTS = `CREATE SCHEMA accounts;
+${HOOK_USAGE}
+ALTER DEFAULT PRIVILEGES FOR ROLE owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE owner GRANT EXECUTE ON FUNCTIONS TO reader;
+SET ROLE owner;
+${TOKEN_FUNCTION}
+RESET ROLE;`;
+export const HOOK_GRANT = 'GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;';
+export const HOOK_MIGRATION = 'supabase/migrations/1_hook.sql';
+export const HOOK_OWNER = 'ALTER FUNCTION accounts.set_token_role(jsonb) OWNER TO supabase_auth_admin;';
+export const HOOK_REVOKE = 'REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM supabase_auth_admin;';
+export const HOOK_SCHEMA_GRANT = 'GRANT EXECUTE ON ALL ROUTINES IN SCHEMA accounts TO supabase_auth_admin;';
+export const HOOK_SIGNATURES = [
+    'CREATE PROCEDURE accounts.set_token_role(event jsonb) LANGUAGE sql AS $$ SELECT event $$;',
+    'CREATE FUNCTION accounts.set_token_role(event text) RETURNS jsonb LANGUAGE sql RETURN to_jsonb(event);',
+    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS text LANGUAGE sql RETURN event::text;',
+] as const;
+export const HOOK_SQL = `CREATE SCHEMA accounts;
+${TOKEN_FUNCTION}
+REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
+${HOOK_USAGE}
+${HOOK_GRANT}`;
+export const HOOK_VIEW = "CREATE VIEW accounts.tokens AS SELECT '{}'::jsonb AS payload;";
+
+// database errors
 export const DENO_PANIC_OUTPUT = `============================================================
 Deno has panicked. This is a bug in Deno. Please report this
 at https://github.com/denoland/deno/issues/new.
@@ -9,13 +52,6 @@ Args: ["deno", "check", "--quiet", "index.ts"]
 
 thread 'main' panicked at cli/tsc/mod.rs:1052:7:
 called Option::unwrap() on a None value
-`;
-export const SERVICE_KEY_SETTINGS = `configurations = ["supabase"]
-test_files = ["qa/**"]
-[[scope]]
-path = "apps/web"
-
-test_files = ["qa/**", "verification/**"]
 `;
 // Recorded from `supabase gen types typescript --local` with Docker running and no local stack.
 export const STOPPED_DATABASE_OUTPUTS = [
@@ -36,6 +72,29 @@ export const STOPPED_DATABASE_OUTPUTS = [
         },
     },
 ] as const;
+
+// service role
+export const SERVICE_KEY_SETTINGS = `configurations = ["supabase"]
+test_files = ["qa/**"]
+[[scope]]
+path = "apps/web"
+
+test_files = ["qa/**", "verification/**"]
+`;
+export const SERVICE_ROLE_TEST_PATHS = `test_files = ["qa/**"]
+[supabase]
+functions_folder = "server"
+[[scope]]
+path = "apps/web"
+configurations = ["supabase"]
+[scope.supabase]
+functions_folder = "server"
+`;
+
+// storage buckets
+export const AVATARS_BUCKET_CONFIG = '[storage.buckets.avatars]\npublic = false\n';
+
+// storage policies
 export const STORAGE_POLICIES = [
     {
         name: 'nested positive equality',
@@ -118,30 +177,17 @@ export const STORAGE_POLICIES = [
         allowed: true,
     },
 ] as const;
-export const TWO_BUCKETS = {
-    config: `[storage.buckets.avatars]
-public = false
 
-[storage.buckets.shows]
-public = true
-`,
-    findings: [
-        {
-            file: 'supabase/config.toml',
-            line: 1,
-            rule: 'bucket-policy',
-            fingerprint: 'storage.buckets.avatars',
-            message: 'storage.buckets.avatars has no policy on storage.objects in any migration.',
-        },
-        {
-            file: 'supabase/config.toml',
-            line: 1,
-            rule: 'bucket-policy',
-            fingerprint: 'storage.buckets.shows',
-            message: 'storage.buckets.shows has no policy on storage.objects in any migration.',
-        },
-    ],
-} as const;
+// token verification
+export const FUNCTION_TOKEN_SETTINGS = `[functions.webhook]
+verify_jwt = false
+
+[functions.hook]
+verify_jwt = false # A signed webhook.
+
+[functions.user]
+verify_jwt = true
+`;
 export const UNEXPLAINED_VERIFY_JWT_FORMS = [
     { name: 'a dotted key', files: { 'supabase/config.toml': 'functions.hook.verify_jwt = false\n' }, line: 1 },
     {
@@ -156,47 +202,3 @@ export const UNEXPLAINED_VERIFY_JWT_FORMS = [
         line: 2,
     },
 ] as const;
-
-// Auth hooks
-export const HOOK_FILE = 'supabase/config.toml';
-export const HOOK_MIGRATION = 'supabase/migrations/1_hook.sql';
-export const AUTH_HOOK = `[auth.hook.custom_access_token]
-enabled=true
-  uri="pg-functions://postgres/accounts/set_token_role"
-[functions.example]
-verify_jwt=true
-[storage.buckets.pictures]
-public=false`;
-export const TOKEN_FUNCTION =
-    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS jsonb LANGUAGE sql RETURN event;';
-export const HOOK_USAGE = 'GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;';
-export const HOOK_GRANT = 'GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;';
-export const HOOK_OWNER = 'ALTER FUNCTION accounts.set_token_role(jsonb) OWNER TO supabase_auth_admin;';
-export const HOOK_REVOKE = 'REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM supabase_auth_admin;';
-export const HOOK_SCHEMA_GRANT = 'GRANT EXECUTE ON ALL ROUTINES IN SCHEMA accounts TO supabase_auth_admin;';
-export const HOOK_SQL = `CREATE SCHEMA accounts;
-${TOKEN_FUNCTION}
-REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
-${HOOK_USAGE}
-${HOOK_GRANT}`;
-export const HOOK_TABLE = 'CREATE TABLE accounts.tokens (payload jsonb);';
-export const HOOK_COLUMN_TYPES = `CREATE SCHEMA accounts;
-${HOOK_TABLE}
-CREATE FUNCTION accounts.set_token_role(event accounts.tokens.payload%TYPE)
-RETURNS accounts.tokens.payload%TYPE LANGUAGE sql RETURN event;
-REVOKE EXECUTE ON FUNCTION accounts.set_token_role(jsonb) FROM PUBLIC;
-${HOOK_USAGE}
-GRANT EXECUTE ON FUNCTION accounts.set_token_role(accounts.tokens.payload%TYPE) TO supabase_auth_admin;`;
-export const HOOK_VIEW = "CREATE VIEW accounts.tokens AS SELECT '{}'::jsonb AS payload;";
-export const HOOK_SIGNATURES = [
-    'CREATE PROCEDURE accounts.set_token_role(event jsonb) LANGUAGE sql AS $$ SELECT event $$;',
-    'CREATE FUNCTION accounts.set_token_role(event text) RETURNS jsonb LANGUAGE sql RETURN to_jsonb(event);',
-    'CREATE FUNCTION accounts.set_token_role(event jsonb) RETURNS text LANGUAGE sql RETURN event::text;',
-] as const;
-export const HOOK_DEFAULTS = `CREATE SCHEMA accounts;
-${HOOK_USAGE}
-ALTER DEFAULT PRIVILEGES FOR ROLE owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE owner GRANT EXECUTE ON FUNCTIONS TO reader;
-SET ROLE owner;
-${TOKEN_FUNCTION}
-RESET ROLE;`;

@@ -22,8 +22,12 @@ test('bash/unused-functions reports never-called in scripts/orphan.sh and passes
 test('Bats lifecycle hooks are called by the runner, and the same names in a script are not', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'test.bats':
-            '#!/usr/bin/env bats\nsetup() { echo ready; }\nteardown() { echo done; }\nsetup_file() { echo ready; }\nteardown_file() { echo done; }\n',
+        'test.bats': `#!/usr/bin/env bats
+setup() { echo ready; }
+teardown() { echo done; }
+setup_file() { echo ready; }
+teardown_file() { echo done; }
+`,
         'helpers.sh': '#!/usr/bin/env bash\nsetup() { echo ready; }\n',
     });
     const findings = await runSandboxCheck(sandbox.path, 'bash/unused-functions');
@@ -44,16 +48,31 @@ test('a zsh hook such as precmd gets no finding at level all, and the calls in i
 test('a call from any script in the scope counts, without a source line', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'helpers/aliases.sh': '#!/usr/bin/env bash\n_create_aliases() { printf ready; }\n_unused() { printf idle; }\n',
+        'helpers/aliases.sh': `#!/usr/bin/env bash
+_create_aliases() { printf ready; }
+_unused() { printf idle; }
+`,
         'setup.d/postfix.sh': '#!/usr/bin/env bash\n_create_aliases\n',
         'test/helper/common.bash': '#!/usr/bin/env bash\n_start_server() { printf ready; }\n',
-        'test/server.bats': '#!/usr/bin/env bats\nload helper/common\n\n@test "starts" {\n  _start_server\n}\n',
+        'test/server.bats': `#!/usr/bin/env bats
+load helper/common
+
+@test "starts" {
+  _start_server
+}
+`,
     });
     const found = await runSandboxCheck(sandbox.path, 'bash/unused-functions');
     expect(found.map(({ file, message }) => ({ file, message }))).toStrictEqual([
         { file: 'helpers/aliases.sh', message: expect.stringContaining('_unused') as string },
     ]);
-    await writeFile(join(sandbox.path, 'setup.d/postfix.sh'), '#!/usr/bin/env bash\n_create_aliases\n_unused\n');
+    await writeFile(
+        join(sandbox.path, 'setup.d/postfix.sh'),
+        `#!/usr/bin/env bash
+_create_aliases
+_unused
+`,
+    );
     expect(await runSandboxCheck(sandbox.path, 'bash/unused-functions')).toStrictEqual([]);
 });
 

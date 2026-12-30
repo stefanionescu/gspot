@@ -10,6 +10,7 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { matchFields, captureRejection } from '#tests/setup/cli/matchers.ts';
+import { XCODE_PROJECT_SETTINGS } from '#tests/config/setup/configurations.ts';
 import { planSwiftBuild } from '#cli/configurations/language/swift/checks/cache.ts';
 import { SWIFT_VALUE_SOURCE, SWIFT_LANGUAGE_PACKAGE } from '#tests/config/setup/languages.ts';
 import { getBuiltInCheck, runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
@@ -208,7 +209,7 @@ test.skipIf(!isMacos)(
         await using prepared = await prepareSwiftCheck(sandbox, 'swift/build', {
             'Main.swift': SWIFT_VALUE_SOURCE,
             'gspot.toml': buildSandboxSettings(['swift', 'xcode'], {
-                tables: '[swift]\nxcode_project = "App.xcodeproj"\nxcode_scheme = "App"\n',
+                tables: XCODE_PROJECT_SETTINGS,
             }),
         });
 

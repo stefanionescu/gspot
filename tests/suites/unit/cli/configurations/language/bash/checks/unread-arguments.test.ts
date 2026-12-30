@@ -21,12 +21,21 @@ test.each([...UNREAD_ARGUMENT_CASES])(
 test('argument counts stay in their script and reach functions in sourced libraries', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'first.sh': '#!/usr/bin/env bash\n_show() { echo "$1"; }\n_show one two\n',
+        'first.sh': `#!/usr/bin/env bash
+_show() { echo "$1"; }
+_show one two
+`,
         'second.sh': '#!/usr/bin/env bash\n_show() { echo "$1"; }\n',
     });
     const found = await runSandboxCheck(sandbox.path, 'bash/unread-arguments');
     expect(found.map(({ file }) => file)).toStrictEqual(['first.sh']);
-    await writeFile(join(sandbox.path, 'first.sh'), '#!/usr/bin/env bash\n. ./second.sh\n_show one two\n');
+    await writeFile(
+        join(sandbox.path, 'first.sh'),
+        `#!/usr/bin/env bash
+. ./second.sh
+_show one two
+`,
+    );
     const corrected = await runSandboxCheck(sandbox.path, 'bash/unread-arguments');
     expect(corrected.map(({ file }) => file)).toStrictEqual(['second.sh']);
 });
@@ -57,7 +66,11 @@ test('a function that reads flags with getopts accepts its positional arguments'
 test('a call that forwards "$@" adds no argument', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash']),
-        'source.sh': '#!/usr/bin/env bash\n_show() { printf \'x\\n\'; }\n_wrap() { _show "$@"; }\n_wrap\n',
+        'source.sh': String.raw`#!/usr/bin/env bash
+_show() { printf 'x\n'; }
+_wrap() { _show "$@"; }
+_wrap
+`,
     });
     expect(await runSandboxCheck(sandbox.path, 'bash/unread-arguments')).toStrictEqual([]);
 });

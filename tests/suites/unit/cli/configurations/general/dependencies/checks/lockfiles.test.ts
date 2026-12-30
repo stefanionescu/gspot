@@ -13,6 +13,7 @@ import {
     HOST_LOCKFILE,
     LOCKFILE_HOST_CASES,
     REGISTRY_SCOPE_RESULTS,
+    UNTRUSTED_PNPM_TARBALL,
     LOCKFILE_DOWNLOAD_CASES,
     ALLOWED_GITHUB_REGISTRIES,
 } from '#tests/config/configurations/general/dependencies.ts';
@@ -123,8 +124,7 @@ test("dependencies/lockfiles leaves gspot's own tool lockfile out of the scope",
         'gspot.toml': buildSandboxSettings([], { level: 'all' }),
         'package.json': '{"private":true}\n',
         'package-lock.json': '{"lockfileVersion":3,"packages":{}}\n',
-        '.gspot/pnpm-lock.yaml':
-            "lockfileVersion: '9.0'\npackages:\n  a@1.0.0:\n    resolution: {tarball: http://untrusted.invalid/a.tgz}\n",
+        '.gspot/pnpm-lock.yaml': UNTRUSTED_PNPM_TARBALL,
     });
     expect(await runSandboxCheck(sandbox.path, 'dependencies/lockfiles')).toStrictEqual([]);
 });

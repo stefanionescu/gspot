@@ -12,6 +12,59 @@ export const COMMAND_PLAYBOOK = `---
       changed_when: true
 `;
 
+// ci jobs
+export const GITHUB_CI_SETTINGS = `[ci]
+enabled = true
+provider = "github"
+`;
+export const LINUX_PIPELINE = {
+    version: '1.2.3',
+    node: 'node@22.0.0',
+    packageManager: { name: 'npm' as const, version: '11.10.1' },
+    operatingSystems: ['linux' as const],
+    projectInstall: [],
+    testChecks: [],
+};
+
+// foreign key indexes
+export const ORDER_KEYS = {
+    sql: 'CREATE TABLE orders.orders (id bigint PRIMARY KEY, currency_code text REFERENCES orders.currencies (code), customer_id bigint, CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES orders.customers (id));\n',
+    findings: [
+        {
+            line: 1,
+            fingerprint: 'orders.orders(currency_code)',
+            message:
+                'orders.orders(currency_code) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
+        },
+        {
+            line: 1,
+            fingerprint: 'orders.orders(customer_id)',
+            message:
+                'orders.orders(customer_id) has no qualifying full index. Start the index with all foreign key columns or use a unique key made only of those columns.',
+        },
+    ],
+} as const;
+
+// git hooks
+const BIN_FOLDER_START = { program: 'node', launcher: 'node_modules/.bin/gspot', prefix: [] } as const;
+export const START_COMMANDS = [
+    { manager: 'npm', packageManager: 'npm@11.10.1', ...BIN_FOLDER_START },
+    {
+        manager: 'yarn',
+        packageManager: 'yarn@4.13.0',
+        program: 'yarn',
+        launcher: 'bin/yarn',
+        prefix: ['exec', '--', 'gspot'],
+    },
+    {
+        manager: 'mise',
+        packageManager: undefined,
+        program: 'mise',
+        launcher: 'bin/mise',
+        prefix: ['exec', '--', 'gspot'],
+    },
+] as const;
+
 // github actions
 export const CALLER_WORKFLOW = `on: workflow_dispatch
 jobs:
@@ -21,6 +74,23 @@ jobs:
 
 // gitleaks
 export const IGNORE_FILE_FINDING = { file: '', message: GITLEAKS_IGNORE_FINDING.message } as const;
+
+// import rules
+export const APP_RULE_FILES = { 'src/app/main.ts': 'export const main = 1;\n' } as const;
+export const IMPORT_RULE_TABLE = `[[import_rule]]
+name = "core"
+paths = ["src/core/**"]
+
+[[import_rule]]
+name = "store"
+paths = ["src/store/**"]
+can_import = []
+
+[[import_rule]]
+name = "app"
+paths = ["src/app/**"]
+can_import = ["core"]
+`;
 
 // nextjs
 export const NEXT_MESSAGES = {
@@ -64,6 +134,8 @@ name = "local"
 path = "tools/lint/plugin.mjs"
 rules = { "no-forbidden" = [] }
 `;
+export const MISSING_SQL_SCOPE_MESSAGE =
+    'db selects sql for sql/sqlfluff. Restore the missing folder db or change its scope in gspot.toml.';
 export const NPM_CHECK_IGNORES = `[[ignore]]
 check = "json/v8r"
 reason = "This sandbox exercises tools without JSON schema checks."
@@ -73,6 +145,14 @@ reason = "This sandbox exercises tools without the npm editor checker."
 [[ignore]]
 check = "format/prettier"
 reason = "This sandbox exercises tools without the npm formatter."
+`;
+export const OPENAPI_DOCUMENT_SETTINGS = `[openapi]
+document = "openapi.json"
+generate_command = ["bun", "generate.ts"]
+`;
+export const XCODE_PROJECT_SETTINGS = `[swift]
+xcode_project = "App.xcodeproj"
+xcode_scheme = "App"
 `;
 
 // spelling
@@ -84,6 +164,32 @@ export const TYPO = {
     word: 'wrod',
     spelling: 'speling',
     select: 'SELEC',
+} as const;
+
+// storage policies
+export const TWO_BUCKETS = {
+    config: `[storage.buckets.avatars]
+public = false
+
+[storage.buckets.shows]
+public = true
+`,
+    findings: [
+        {
+            file: 'supabase/config.toml',
+            line: 1,
+            rule: 'bucket-policy',
+            fingerprint: 'storage.buckets.avatars',
+            message: 'storage.buckets.avatars has no policy on storage.objects in any migration.',
+        },
+        {
+            file: 'supabase/config.toml',
+            line: 1,
+            rule: 'bucket-policy',
+            fingerprint: 'storage.buckets.shows',
+            message: 'storage.buckets.shows has no policy on storage.objects in any migration.',
+        },
+    ],
 } as const;
 
 // stylelint

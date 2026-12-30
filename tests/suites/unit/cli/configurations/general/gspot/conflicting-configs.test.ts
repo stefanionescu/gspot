@@ -5,6 +5,7 @@ import { openSession } from '#cli/engine/session.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { ESLINT_SCRIPT_PACKAGE } from '#tests/config/configurations/general/gspot/weakenings.ts';
 
 test('gspot/conflicting-configs reports the settings file of a tool only at a level where gspot runs the tool', async () => {
     const files = { '.commitlintrc.json': '{"extends":["@commitlint/config-conventional"]}\n' };
@@ -55,7 +56,12 @@ test('a conflicting config file that .gitattributes marks linguist-generated is 
 test('gspot/conflicting-configs reports a tool section that no generated file edits, and leaves a pointer key', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python', 'css']),
-        'pyproject.toml': '[project]\nname = "app"\n\n[tool.ruff]\nline-length = 100\n',
+        'pyproject.toml': `[project]
+name = "app"
+
+[tool.ruff]
+line-length = 100
+`,
         'package.json': '{"private":true,"stylelint":{"extends":".gspot/stylelint.json"}}\n',
         'app.py': 'VALUE = 1\n',
         'a.css': 'a { color: red; }\n',
@@ -69,7 +75,7 @@ test('gspot/conflicting-configs reports a tool section that no generated file ed
 test('gspot/conflicting-configs reports a lint command until it goes', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript']),
-        'package.json': '{\n  "private": true,\n  "scripts": { "lint": "eslint ." }\n}\n',
+        'package.json': ESLINT_SCRIPT_PACKAGE,
         'main.js': 'export const value = 1;\n',
     });
     const findings = await runSandboxCheck(sandbox.path, 'gspot/conflicting-configs');
@@ -83,7 +89,11 @@ test('gspot/conflicting-configs reports a lint command until it goes', async () 
     ]);
     await writeFile(
         join(sandbox.path, 'package.json'),
-        '{\n  "private": true,\n  "scripts": { "lint": "gspot check" }\n}\n',
+        `{
+  "private": true,
+  "scripts": { "lint": "gspot check" }
+}
+`,
     );
     expect(await runSandboxCheck(sandbox.path, 'gspot/conflicting-configs')).toStrictEqual([]);
 });
@@ -91,7 +101,7 @@ test('gspot/conflicting-configs reports a lint command until it goes', async () 
 test('conflicting-configs on selected paths reports only those paths', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all' }),
-        'package.json': '{\n  "private": true,\n  "scripts": { "lint": "eslint ." }\n}\n',
+        'package.json': ESLINT_SCRIPT_PACKAGE,
         'knip.json': '{}\n',
         'main.js': 'export const value = 1;\n',
     });

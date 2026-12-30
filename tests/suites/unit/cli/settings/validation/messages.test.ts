@@ -18,7 +18,11 @@ test.each([...KEY_PATH_CASES])(
 );
 
 test('an error names the line of a value inside a multiline array, and the fix clears it', () => {
-    const text = 'configurations = [\n"bash",\n12\n]\n';
+    const text = `configurations = [
+"bash",
+12
+]
+`;
     expect(validateSettingsText(text)).toStrictEqual([
         'gspot.toml:3: configurations.1: The value 12 is not valid for configurations.1. Use a valid string value.',
     ]);

@@ -22,6 +22,10 @@ export const orders = pgTable('orders', { id: integer().primaryKey() });
 } as const;
 
 // expressions
+export const BODY_EXPRESSION_FINDINGS = [
+    { file: 'walk.sql', line: 10, rule: 'CP01' },
+    { file: 'walk.sql', line: 10, rule: 'CP04' },
+] as const;
 // The condition of line 10 holds a keyword and a literal in lower case. The rest of the body is clean: two arguments of
 // one RAISE, an assignment, and a NOT before a bracket.
 export const BODY_EXPRESSIONS_SQL = `CREATE FUNCTION app.walk(p_id UUID)
@@ -45,10 +49,6 @@ BEGIN
 END
 $$;
 `;
-export const BODY_EXPRESSION_FINDINGS = [
-    { file: 'walk.sql', line: 10, rule: 'CP01' },
-    { file: 'walk.sql', line: 10, rule: 'CP04' },
-] as const;
 
 // function bodies
 export const BODY_JOIN_FINDINGS = [{ line: 5, rule: 'AM05' }] as const;
@@ -160,6 +160,7 @@ WHEN (OLD.id IS DISTINCT FROM new.id)
 EXECUTE FUNCTION app.touch();
 `;
 
+// sqlfluff controls
 export const BODY_CONTROLS = [
     {
         name: 'extra space after a multibyte INTO target',
@@ -188,8 +189,6 @@ SELECT id, id FROM app.things;
         expected: [['check.sql', 7, 44, 'CP02']],
     },
 ] as const;
-
-// sqlfluff controls
 export const SQLFLUFF_CONTROLS = [
     {
         name: 'ANY and EXISTS as keywords',

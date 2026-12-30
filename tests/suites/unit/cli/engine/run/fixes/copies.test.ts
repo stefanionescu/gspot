@@ -25,7 +25,7 @@ test('a fix in a copy writes only the selected file back and removes the copy', 
         'unowned.json': '{}',
     });
 
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const trace = join(sandbox.path, 'workspace-path');
     const fixer = planSandboxCheck(session, 'sandbox/fixer');
     const fix = [
@@ -49,7 +49,7 @@ test('a fix in a copy writes only the selected file back and removes the copy', 
 
 test('a fixer in a copy that deletes a file deletes it from the working tree', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const fixer = planSandboxCheck(session, 'sandbox/fixer');
     const fix = [...FAKE_TOOL, '--delete', 'source.txt'];
     const fixed = await runFixers(
@@ -63,7 +63,7 @@ test('a fixer in a copy that deletes a file deletes it from the working tree', a
 
 test.each(['write', 'delete', 'create'])('a concurrent %s wins while a fixer is running', async (action) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planSandboxCheck(session, 'sandbox/fixer');
     const target = join(sandbox.path, 'source.txt');
     const ready = join(sandbox.path, 'ready');
@@ -87,13 +87,13 @@ test.each(['write', 'delete', 'create'])('a concurrent %s wins while a fixer is 
         { status: 'failed', changed: [], note: expect.stringContaining('source.txt') as string },
     ]);
     expect(report.changed).toStrictEqual([]);
-    if (action === 'delete') expect(existsSync(target)).toBe(false);
-    else expect(await readFile(target, 'utf8')).toBe('edited while running');
+    const content = existsSync(target) ? await readFile(target, 'utf8') : undefined;
+    expect(content).toBe(action === 'delete' ? undefined : 'edited while running');
 });
 
 test.skipIf(isWindows)('a mode change during a successful fix prevents the replacement', async () => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planSandboxCheck(session, 'sandbox/fixer');
     const target = join(sandbox.path, 'source.txt');
     const ready = join(sandbox.path, 'ready');
@@ -119,7 +119,7 @@ test.each([
     { runInCopy: false, case: 'without run_in_copy' },
 ])('a failed fixer preserves deleted files and drops new files $case', async ({ runInCopy }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planSandboxCheck(session, 'sandbox/fixer');
     const trace = join(sandbox.path, 'trace');
     const fix = [
@@ -153,7 +153,7 @@ test.each([
     { name: 'absent pointer in a file copy', placeholder: '{pointer:missing.config.js}', copy: true },
 ])('$name fails only its fixer', async ({ placeholder, copy }) => {
     await using sandbox = await createGitSandbox({ 'gspot.toml': FIXER_SETTINGS, 'source.txt': 'original' });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planSandboxCheck(session, 'sandbox/fixer');
     const missing = { ...planned, check: { ...planned.check, fix: [...FAKE_TOOL, placeholder], run_in_copy: copy } };
     const next = {

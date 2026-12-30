@@ -1,10 +1,10 @@
-import { testdir } from 'testdirs';
 import { test, expect } from 'bun:test';
+import { testdir, createFileTree } from 'testdirs';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { UNSTABLE_CLIENT_SAMPLE } from '#tests/config/configurations/library/tanstack-query.ts';
+import { STABLE_CLIENT, UNSTABLE_CLIENT_SAMPLE } from '#tests/config/configurations/library/tanstack-query.ts';
 
-test('TanStack Query reports a QueryClient that a component creates, and not one at module level', async () => {
+test('TanStack Query reports a new client on each render and accepts module and state clients', async () => {
     const { files, expected } = UNSTABLE_CLIENT_SAMPLE;
     await using sandbox = await testdir({
         ...files,
@@ -13,6 +13,9 @@ test('TanStack Query reports a QueryClient that a component creates, and not one
     });
 
     const eslint = await prepareEslint(sandbox.path);
-    const rules = expected.map(({ rule }) => rule);
-    expect(await listLintFindings(eslint, sandbox.path, Object.keys(files), rules)).toStrictEqual([...expected]);
+    const paths = Object.keys(files);
+    const rules = ['@tanstack/query/stable-query-client'];
+    expect(await listLintFindings(eslint, sandbox.path, paths, rules)).toStrictEqual([...expected]);
+    await createFileTree(sandbox.path, STABLE_CLIENT);
+    expect(await listLintFindings(eslint, sandbox.path, paths, rules)).toStrictEqual([]);
 });

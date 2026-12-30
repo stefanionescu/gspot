@@ -264,7 +264,10 @@ test('a path-only ignore of every file turns no secret scan off', async () => {
 test('a skipped history check does not refuse a shallow push', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['secrets'], {
-            tables: '[[ignore]]\ncheck = "secrets/gitleaks-pushed"\nreason = "The server scans pushed history."\n',
+            tables: `[[ignore]]
+check = "secrets/gitleaks-pushed"
+reason = "The server scans pushed history."
+`,
         }),
         'source.js': 'export const value = 1;\n',
     });

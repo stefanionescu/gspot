@@ -51,7 +51,10 @@ test('the jest pattern of the root scope leaves out the check copies, and a copy
 test('a nested scope with a jest config that does not select Jest leaves its tests and their count to the root', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['jest'], {
-            tables: '[[scope]]\npath = "packages/a"\nremoved_configurations = { jest = "The package runs no tests." }\n',
+            tables: `[[scope]]
+path = "packages/a"
+removed_configurations = { jest = "The package runs no tests." }
+`,
         }),
         'jest.config.js': '',
         'packages/a/jest.config.js': '',

@@ -9,6 +9,7 @@ import { listLintQueries, listBodyStatements } from '#cli/parsers/code/sql/queri
 
 import {
     MULTIBYTE_INTO,
+    CONDITIONAL_DELETE,
     TRIGGER_ASSIGNMENTS,
     UNDECLARED_LOOP_SQL,
     BODY_STATEMENT_CASES,
@@ -84,10 +85,7 @@ test('a rejected function body yields no lint queries', async () => {
 });
 
 test('a DO block exposes queries and expressions to the linter', async () => {
-    const queries = await listFromBody(
-        'DO $$\nBEGIN\n    IF app.is_ready() THEN\n        DELETE FROM app.items;\n    END IF;\nEND\n$$;\n',
-        listLintQueries,
-    );
+    const queries = await listFromBody(CONDITIONAL_DELETE, listLintQueries);
     expect(queries.map(({ text }) => text)).toStrictEqual(['SELECT app.is_ready();', 'DELETE FROM app.items;']);
 });
 

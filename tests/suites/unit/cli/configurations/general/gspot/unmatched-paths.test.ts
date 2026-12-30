@@ -59,7 +59,11 @@ test('an unmatched ignore path with an unescaped route group gets help to escape
 
 test('an unmatched ignore points at its written record', async () => {
     const text = buildSandboxSettings([], {
-        tables: '\n[[ignore]]\npaths = ["missing/**"]\nreason = "This sample names an absent folder."\n',
+        tables: `
+[[ignore]]
+paths = ["missing/**"]
+reason = "This sample names an absent folder."
+`,
     });
     await using sandbox = await createGitSandbox({ 'gspot.toml': text }, { commit: true });
     const findings = await runSandboxCheck(sandbox.path, 'gspot/unmatched-paths');

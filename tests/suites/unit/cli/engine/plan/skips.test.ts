@@ -5,10 +5,11 @@ import { hostPlatform } from '#cli/manifests/tools.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
 import { runSandboxChecks } from '#tests/setup/cli/checks.ts';
 import { listSettingReaders } from '#cli/engine/plan/skips.ts';
-import { NEXT_INTL_PROJECTS } from '#tests/config/engine/plan.ts';
+import { FASTAPI_PROJECT } from '#tests/config/setup/languages.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { isMacos, isWindows } from '#tests/setup/system/platform.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { SEMGREP_SETTINGS, NEXT_INTL_PROJECTS } from '#tests/config/engine/plan.ts';
 
 test('a check whose required setting is missing is skipped with a note naming the setting', async () => {
     const settings = buildSandboxSettings(['xcode'], { level: 'all' });
@@ -92,7 +93,7 @@ test('vue/vue-tsc without the typescript configuration is skipped with its condi
 
 test.skipIf(!isWindows)('a check whose tool has no Windows build is skipped on Windows', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], { tables: '[security]\nsemgrep_rules = ["rules.yml"]\n' }),
+        'gspot.toml': buildSandboxSettings(['python'], { tables: SEMGREP_SETTINGS }),
         'rules.yml': 'rules: []\n',
         'source.py': 'PORT = 8080\n',
     });
@@ -107,7 +108,7 @@ test.skipIf(isWindows).each([false, true])(
     async (hasRuleFiles) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['python'], {
-                tables: hasRuleFiles ? '[security]\nsemgrep_rules = ["rules.yml"]\n' : '',
+                tables: hasRuleFiles ? SEMGREP_SETTINGS : '',
             }),
             'rules.yml': 'rules: []\n',
             'source.py': 'PORT = 8080\n',
@@ -131,7 +132,7 @@ test.skipIf(isWindows).each([false, true])(
 test.skipIf(isWindows)('shipped Semgrep rules select its tool', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['fastapi']),
-        'pyproject.toml': '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = ["fastapi"]\n',
+        'pyproject.toml': FASTAPI_PROJECT,
         'source.py': 'PORT = 8080\n',
     });
     using session = await openSession(sandbox.path);
@@ -210,7 +211,11 @@ test('an ignore of a parent folder turns the check off in a nested scope', async
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], {
             scopes: [{ path: 'apps/web' }],
-            tables: '[[ignore]]\ncheck = "bash/shellcheck"\npaths = ["apps"]\nreason = "The applications lint their own scripts."\n',
+            tables: `[[ignore]]
+check = "bash/shellcheck"
+paths = ["apps"]
+reason = "The applications lint their own scripts."
+`,
         }),
         'run.sh': '#!/usr/bin/env bash\n',
         'apps/web/run.sh': '#!/usr/bin/env bash\n',

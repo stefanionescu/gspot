@@ -26,6 +26,19 @@ export const NESTED_DOCSTRING_FUNCTION = `def outer():
 
     return inner() + 1
 `;
+export const PYTHON_FUNCTION_BODIES = `def short():
+    """Describe the operation.
+
+    This is documentation.
+    """
+    return 1
+
+def long():
+    text = """first
+# this is string content
+last"""
+    return text
+`;
 
 // ignores of every check
 export const EVERY_CHECK_IGNORE_TABLES = `[[ignore]]
@@ -250,6 +263,19 @@ export const COVERAGE_PROJECT_FILES = [
     },
     { name: 'setup.cfg coverage', files: { 'setup.cfg': '[coverage:run]\nomit = custom/**\n' }, generated: false },
 ] as const;
+
+// ruff
+export const RUFF_RULE_IGNORES = `[[ignore]]
+check = "python/ruff"
+rule = "D102"
+paths = ["**/test_*.py"]
+reason = "Samples are documented by their names."
+[[ignore]]
+check = "python/ruff"
+rule = "D103"
+paths = ["**/test_*.py"]
+reason = "Samples are documented by their names."
+`;
 
 // vulture
 export const VULTURE_OUTPUT = [

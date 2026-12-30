@@ -1,4 +1,5 @@
 // carryover rows
+export const MISSING_PRETTIER_IMPORT = "import missing from './missing.mjs';\nexport default missing;\n";
 export const CARRYOVER_ROW_CASES = [
     {
         name: 'options for a markdownlint rule that gspot turns off',
@@ -168,7 +169,7 @@ indent_size = 4
     {
         name: 'a Prettier script that does not load',
         files: {
-            'prettier.config.mjs': "import missing from './missing.mjs';\nexport default missing;\n",
+            'prettier.config.mjs': MISSING_PRETTIER_IMPORT,
             'source.js': 'export const value = 1;\n',
         },
         path: 'prettier.config.mjs',

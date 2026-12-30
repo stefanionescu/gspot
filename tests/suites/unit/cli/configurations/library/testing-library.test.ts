@@ -55,8 +55,10 @@ test('Testing Library rules read Testing Library queries and leave a Playwright 
             type: 'module',
             dependencies: { '@testing-library/react': '1.0.0' },
         }),
-        'rtl.test.js':
-            "import { render } from '@testing-library/react';\nconst { getByRole } = render(null);\ngetByRole('button');\n",
+        'rtl.test.js': `import { render } from '@testing-library/react';
+const { getByRole } = render(null);
+getByRole('button');
+`,
         'page.test.js':
             "import { test } from '@playwright/test';\ntest('opens', ({ page }) => page.getByRole('button'));\n",
     });

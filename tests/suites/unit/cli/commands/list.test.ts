@@ -64,7 +64,12 @@ test('checks that run at the root appear once when selected in two child scopes'
 
 test('a nested scope that leaves its tests to the root run shows as replaced, because the level does not skip it', async () => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': 'configurations = ["vitest"]\n\n[[scope]]\npath = "a"\nconfigurations = ["vitest"]\n',
+        'gspot.toml': `configurations = ["vitest"]
+
+[[scope]]
+path = "a"
+configurations = ["vitest"]
+`,
         'vitest.config.mjs': '',
         'a/a.test.js': '',
     });
@@ -120,7 +125,11 @@ test.each([
 test('the text lists group equal scope states on one line', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['bash'], {
-            tables: '[[ignore]]\ncheck = "bash/shfmt"\npaths = ["api/**"]\nreason = "Review scoped syntax separately."\n',
+            tables: `[[ignore]]
+check = "bash/shfmt"
+paths = ["api/**"]
+reason = "Review scoped syntax separately."
+`,
             scopes: [{ path: 'api' }, { path: 'api/worker' }, { path: 'web' }],
         }),
         'entry.sh': 'echo root\n',
@@ -170,8 +179,14 @@ test('the settings list prints a long value below its row and each record of a r
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             tables: [
-                '[[tools.eslint.override]]\npaths = ["site/**"]\nruntime = "browser"\n',
-                '[[tools.eslint.override]]\npaths = ["worker/**"]\nruntime = "worker"\n',
+                `[[tools.eslint.override]]
+paths = ["site/**"]
+runtime = "browser"
+`,
+                `[[tools.eslint.override]]
+paths = ["worker/**"]
+runtime = "worker"
+`,
             ].join('\n'),
         }),
     });

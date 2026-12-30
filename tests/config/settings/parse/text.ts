@@ -112,6 +112,19 @@ path="a/app"
 ];
 
 // settings edits
+export const AUTHORED_FORMAT = `level = "basic"
+
+# Wide screens.
+[format]
+print_width = 120
+`;
+export const COMMENTED_BASH_SETTINGS = `configurations = ["bash"]
+
+# Keep the chosen format.
+[format]
+print_width = 120
+indent_width = 4
+`;
 export const IGNORE_EDIT = {
     before: `# Authored selection.
 configurations = ["security",]
@@ -131,6 +144,15 @@ export const CRLF_IGNORE_EDIT = {
     after: IGNORE_EDIT.after.replaceAll('\n', '\r\n'),
 };
 export const INITIAL_SETTINGS = 'configurations = ["bash", "naming", "format"]\n';
+export const INSERTED_CI_SETTINGS = `level = "basic"
+
+[ci]
+enabled = true
+
+# Wide screens.
+[format]
+print_width = 120
+`;
 export const LIST_LAYOUTS = [
     {
         name: 'format.indent_width',
@@ -191,6 +213,14 @@ export const SEMGREP_IGNORE = {
     paths: ['sample.js'],
     reason: 'The sandbox owns its temporary files.',
 };
+export const UPDATED_BASH_SETTINGS = `level = "all"
+configurations = ["bash"]
+
+# Keep the chosen format.
+[format]
+print_width = 120
+indent_width = 4
+`;
 
 // settings parse
 export const CONFIGURATION_CONFLICTS = [
@@ -207,6 +237,10 @@ removed_configurations = { bash = "External checks cover Bash." }
         keyPath: ['scope', 0, 'configurations'],
     },
 ] as const;
+export const RAISED_FILE_LIMIT = `configurations = ["bash"]
+[limits]
+max_file_lines = 1000
+`;
 export const UNKNOWN_TABLE_FIELDS = [
     { text: '[format]\nlevel = true\n', keyPath: ['format', 'level'], setting: 'format.level' },
     {

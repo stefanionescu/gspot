@@ -67,6 +67,8 @@ export type PausedGit = { pid: number; checkout?: string };
 
 export type ProcessOutput = Pick<SpawnResult, 'code' | 'stdout' | 'stderr'>;
 
+export type ToolExecutables = DisposableStack & { folder: string };
+
 export type TerminalCapture = DisposableStack & { stdout: string[]; stderr: string[] };
 
 export type StdinOptions = { stdin?: string | Uint8Array };
@@ -169,6 +171,8 @@ export type Sandbox = {
 };
 
 type GspotCall = (cwd: string, commandArguments: readonly string[]) => Promise<ProcessOutput>;
+
+export type LintRule = string | { rule: string; messagePrefix: string };
 
 export type LintFinding = { rule: Linter.LintMessage['ruleId']; file: string; line: Linter.LintMessage['line'] };
 

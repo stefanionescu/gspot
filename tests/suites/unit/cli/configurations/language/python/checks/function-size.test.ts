@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { NESTED_DOCSTRING_FUNCTION } from '#tests/config/configurations/language/python.ts';
+import { PYTHON_FUNCTION_BODIES, NESTED_DOCSTRING_FUNCTION } from '#tests/config/configurations/language/python.ts';
 
 test('Python function size excludes a multiline docstring and keeps comment-like string lines', async () => {
     await using sandbox = await createGitSandbox({
@@ -12,8 +12,7 @@ test('Python function size excludes a multiline docstring and keeps comment-like
             level: 'all',
             tables: '[limits.python]\nmax_function_lines = 3\n',
         }),
-        'main.py':
-            'def short():\n    """Describe the operation.\n\n    This is documentation.\n    """\n    return 1\n\ndef long():\n    text = """first\n# this is string content\nlast"""\n    return text\n',
+        'main.py': PYTHON_FUNCTION_BODIES,
     });
     expect(await runSandboxCheck(sandbox.path, 'python/function-size')).toMatchObject([
         {

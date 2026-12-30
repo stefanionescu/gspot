@@ -14,17 +14,16 @@ export const ASTRO_CHECK_OUTPUT = [
     '',
     ASTRO_CHECK_SUMMARY,
 ].join('\n');
+const MISSING_PACKAGE_TRACE = `Error: Cannot find package example
+    at load (loader.js:1:2)
+    at start (main.js:2:3)`;
 export const CRASH_TAIL_CASES = [
     {
         name: 'frames after the cause',
         stdout: '',
-        stderr: `Error: Cannot find package example
-    at load (loader.js:1:2)
-    at start (main.js:2:3)`,
+        stderr: MISSING_PACKAGE_TRACE,
         expected: 'Error: Cannot find package example',
-        verbose: `Error: Cannot find package example
-    at load (loader.js:1:2)
-    at start (main.js:2:3)`,
+        verbose: MISSING_PACKAGE_TRACE,
     },
     {
         name: 'frames at the start of both streams',

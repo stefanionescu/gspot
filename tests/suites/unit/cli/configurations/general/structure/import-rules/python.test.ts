@@ -6,6 +6,12 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { runSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
 
+import {
+    PYTHON_EXTERNALS,
+    APP_IMPORT_RULES,
+    VENDOR_IMPORT_RULES,
+} from '#tests/config/configurations/general/structure/code.ts';
+
 test('structure/import-rules reports a Python file outside every rule', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
@@ -30,27 +36,16 @@ test('structure/import-rules reports denied absolute and relative Python imports
         'src/app/core/uses_web.py': 'from app.web import views\n',
         'src/app/storage/__init__.py': '',
         'src/app/storage/db.py': 'from app.core.model import VALUE\n',
-        'src/app/web/views.py':
-            'import folder_paths\nfrom app.core import model\nfrom app.storage.db import VALUE\nfrom ..core.model import VALUE as AGAIN\nimport requests\n',
+        'src/app/web/views.py': `import folder_paths
+from app.core import model
+from app.storage.db import VALUE
+from ..core.model import VALUE as AGAIN
+import requests
+`,
         'tests/test_views.py': 'from app.web import views\n',
         'setup.py': '',
         'gspot.toml': buildSandboxSettings(['python'], {
-            tables: `[python]
-externals = { value = ["folder_paths"], reason = "The host application supplies this module at runtime." }
-
-[[import_rule]]
-name = "core"
-paths = ["src/app/core/**", "src/app/__init__.py"]
-
-[[import_rule]]
-name = "storage"
-paths = ["src/app/storage/**"]
-
-[[import_rule]]
-name = "web"
-paths = ["src/app/web/**"]
-can_import = ["storage"]
-`,
+            tables: PYTHON_EXTERNALS,
         }),
     });
     const findings = await runSandboxCheck(sandbox.path, 'structure/import-rules');
@@ -90,7 +85,7 @@ test('without import rules the check is skipped', async () => {
 test('a vendored Python file under a rule reports nothing', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['python'], {
-            tables: '[[import_rule]]\nname = "vendor"\npaths = ["imported/**"]\n[[import_rule]]\nname = "app"\npaths = ["app/**"]\n',
+            tables: VENDOR_IMPORT_RULES,
         }),
         'imported/client.py': 'from app import model\n',
         'app/model.py': 'VALUE = 1\n',
@@ -106,15 +101,13 @@ test('a vendored Python file under a rule reports nothing', async () => {
 });
 
 test('import_folders lets an import rule read a module under that folder', async () => {
-    const rules =
-        '[[import_rule]]\nname = "app"\npaths = ["app/**"]\ncan_import = []\n[[import_rule]]\nname = "host"\npaths = ["vendor/host/**"]\n';
     await using sandbox = await createGitSandbox({
-        'gspot.toml': buildSandboxSettings(['python'], { tables: rules }),
+        'gspot.toml': buildSandboxSettings(['python'], { tables: APP_IMPORT_RULES }),
         'app/main.py': 'from hostlib import VALUE\n',
         'vendor/host/hostlib.py': 'VALUE = 1\n',
     });
     expect(await runSandboxCheck(sandbox.path, 'structure/import-rules')).toStrictEqual([]);
-    const listed = `${rules}[python]\nimport_folders = ["vendor/host"]\n`;
+    const listed = `${APP_IMPORT_RULES}[python]\nimport_folders = ["vendor/host"]\n`;
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings(['python'], { tables: listed }));
     expect(await runSandboxCheck(sandbox.path, 'structure/import-rules')).toMatchObject([
         { file: 'app/main.py', line: 1, rule: 'refused-import' },

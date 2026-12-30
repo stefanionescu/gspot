@@ -11,6 +11,7 @@ import { INSTALL_HELP } from '#cli/config/tools/programs.ts';
 import { buildToolLockfiles } from '#tests/setup/cli/tools.ts';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
+import { FEATURE_IMPORT_RULE } from '#tests/config/commands/check.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { stat, chmod, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { runGspot, parseRunResult, listFindingRows } from '#tests/setup/cli/commands.ts';
@@ -26,7 +27,10 @@ async function createRuledSandbox(record?: string) {
     const sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], {
             level: 'all',
-            tables: '[[import_rule]]\nname = "core"\npaths = ["src/core/**"]\n',
+            tables: `[[import_rule]]
+name = "core"
+paths = ["src/core/**"]
+`,
         }),
         'package.json': '{"private":true,"type":"module","packageManager":"bun@1.4.2"}\n',
         'src/core/value.js': 'export const value = 1;\n',
@@ -120,9 +124,7 @@ test('generated-files reports an edit inside a managed block with the diff of th
 });
 
 test('check --fix rewrites the generated files after a hand-edited import rule', async () => {
-    await using sandbox = await createRuledSandbox(
-        '\n[[import_rule]]\nname = "features"\npaths = ["src/features/**"]\n',
-    );
+    await using sandbox = await createRuledSandbox(FEATURE_IMPORT_RULE);
     const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
 
     const fixed = parseRunResult(await runGspot(sandbox.path, [...GENERATED_FILES_CHECK_ARGUMENTS, '--fix']));
@@ -146,9 +148,7 @@ test('check --fix rewrites the generated files after a hand-edited import rule',
 });
 
 test('a plain check reports the stale generated file as fixable and leaves every file byte for byte', async () => {
-    await using sandbox = await createRuledSandbox(
-        '\n[[import_rule]]\nname = "features"\npaths = ["src/features/**"]\n',
-    );
+    await using sandbox = await createRuledSandbox(FEATURE_IMPORT_RULE);
     const eslint = getSandboxConfigPath(await openSession(sandbox.path), 'eslint');
     const before = await readTree(sandbox.path);
 

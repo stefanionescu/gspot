@@ -15,8 +15,18 @@ test('javascript/biome checks shebang scripts, TypeScript, and component files i
         'gspot.toml': buildSandboxSettings(['typescript', 'vue', 'svelte', 'astro'], {
             level: 'all',
             tables:
-                '[limits.javascript]\nmax_cognitive_complexity = 2\n[limits.typescript]\nmax_cognitive_complexity = 2\n' +
-                '[[scope]]\npath = "app"\n[scope.limits.javascript]\nmax_cognitive_complexity = 8\n[scope.limits.typescript]\nmax_cognitive_complexity = 2\n',
+                `[limits.javascript]
+max_cognitive_complexity = 2
+[limits.typescript]
+max_cognitive_complexity = 2
+` +
+                `[[scope]]
+path = "app"
+[scope.limits.javascript]
+max_cognitive_complexity = 8
+[scope.limits.typescript]
+max_cognitive_complexity = 2
+`,
         }),
         'bin/run': `#!/usr/bin/env node\nfunction count(value) { ${nested} }\n`,
         'source.ts': `export ${typed}\n`,

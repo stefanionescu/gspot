@@ -12,7 +12,15 @@ import { planInit, writeInitFiles } from '#cli/generation/setup/planner.ts';
 test('init writes no file when a config that it replaces changes after the plan reads it', async () => {
     await using sandbox = await createGitSandbox({ '.editorconfig': 'root = true\n' });
     const planned = await planInit(sandbox.path, {}, GSPOT_INSTALL);
-    await writeFile(join(sandbox.path, '.editorconfig'), 'root = true\n\n[*]\nindent_style = tab\n');
+    using _session = planned.session;
+    await writeFile(
+        join(sandbox.path, '.editorconfig'),
+        `root = true
+
+[*]
+indent_style = tab
+`,
+    );
     const refusal = await captureRejection(writeInitFiles(sandbox.path, planned));
     expect(refusal).toMatchObject({
         name: 'GspotError',
@@ -26,6 +34,7 @@ test('init writes no file when a config that it replaces changes after the plan 
 test('init writes no file when the pin file breaks after the plan reads it', async () => {
     await using sandbox = await createGitSandbox({ 'mise.toml': '[tools]\n' });
     const planned = await planInit(sandbox.path, {}, GSPOT_INSTALL);
+    using _session = planned.session;
     await writeFile(join(sandbox.path, 'mise.toml'), '[tools\n');
     const refusal = await captureRejection(writeInitFiles(sandbox.path, planned));
     expect(refusal).toMatchObject({ name: 'GspotError', message: expect.stringContaining('mise.toml') as string });

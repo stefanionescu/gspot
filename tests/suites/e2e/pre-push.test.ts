@@ -3,6 +3,7 @@ import { format } from 'prettier';
 import { test, expect } from 'bun:test';
 import { createFileTree } from 'testdirs';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { PLUGIN_PAGE_PATH } from '#tests/config/e2e.ts';
 import type { GspotProject } from '#tests/types/setup.ts';
 import { pushOutputSchema } from '#tests/schemas/setup.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
@@ -12,15 +13,13 @@ import { OFFLINE_ENVIRONMENT } from '#tests/config/setup/programs.ts';
 import { commitAll, runGitStep, readHeadCommit } from '#tests/setup/system/git.ts';
 import { createGspotProject, isolatedEnvironment } from '#tests/setup/sandboxes/projects/gspot.ts';
 
-const PAGE_FILE = 'src/plugin-page.ts';
-
 async function prepareExample(installation: GspotProject): Promise<string> {
     const root = join(installation.workspace, 'example');
     mkdirSync(root);
     await createFileTree(root, {
         '.gitignore': 'node_modules/\n',
         '.prettierrc.json': '{ "tabWidth": 4, "singleQuote": true }\n',
-        [PAGE_FILE]: 'export {};\n',
+        [PLUGIN_PAGE_PATH]: 'export {};\n',
     });
     const devDependencies = { [cliPackage.name]: cliPackage.version };
     const projectFiles = {
@@ -28,7 +27,7 @@ async function prepareExample(installation: GspotProject): Promise<string> {
             name: 'home-example',
             private: true,
             type: 'module',
-            exports: `./${PAGE_FILE}`,
+            exports: `./${PLUGIN_PAGE_PATH}`,
             devDependencies,
         },
         'package-lock.json': {

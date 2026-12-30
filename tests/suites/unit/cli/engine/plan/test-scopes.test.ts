@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { openSession } from '#cli/engine/session.ts';
 import { planChecks } from '#cli/engine/plan/checks.ts';
+import { VITEST_SCOPES } from '#tests/config/engine/plan.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test.each([
@@ -17,7 +18,7 @@ test.each([
     },
 ])('vitest runs only where a test config sits, with $name', async ({ files, scopes }) => {
     await using sandbox = await createGitSandbox({
-        'gspot.toml': `configurations = ["vitest"]\n\n[[scope]]\npath = "a"\nconfigurations = ["vitest"]\n\n[[scope]]\npath = "b"\nconfigurations = ["vitest"]\n`,
+        'gspot.toml': VITEST_SCOPES,
         'a/a.test.js': '',
         'b/b.test.js': '',
         ...files,

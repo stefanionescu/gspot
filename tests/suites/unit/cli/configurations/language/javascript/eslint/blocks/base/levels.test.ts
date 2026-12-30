@@ -36,14 +36,18 @@ test.each([...LEVELS])(
                     levels.has(rule.meta.docs?.level ?? 'none') && !duplicates.has(`gspot/${name}`) ? 2 : 0,
                 ]),
         );
-        const tables = await readEslintRules(eslint, ['source.js', 'view.tsx']);
-        for (const [file, table] of Object.entries(tables))
+        const files = ['source.js', 'view.tsx'];
+        const tables = await readEslintRules(eslint, files);
+        for (const file of files) {
+            const table = tables[file]!;
+            expect(table['gspot/no-insecure-cookies']?.[0], file).toBe(2);
             expect(
                 Object.fromEntries(
                     Object.keys(expected).map((name): [string, number] => [name, table[name]?.[0] ?? 0]),
                 ),
                 file,
             ).toStrictEqual(expected);
+        }
     },
 );
 
@@ -121,12 +125,10 @@ test.each(LEVELS)('level %s reports the unicorn style rules only at level all', 
             '\n',
         ),
     });
-    const rules = ['unicorn/prefer-event-target'];
     const eslint = await prepareEslint(sandbox.path);
-    const findings = await listLintFindings(eslint, sandbox.path, ['style.js'], rules);
-    expect(findings.map(({ rule, line }) => [line, rule])).toStrictEqual(
-        level === 'all' ? rules.map((rule, index) => [index + 2, rule]) : [],
-    );
+    const rule = 'unicorn/prefer-event-target';
+    const findings = await listLintFindings(eslint, sandbox.path, ['style.js'], [rule]);
+    expect(findings).toStrictEqual(level === 'all' ? [{ file: 'style.js', rule, line: 2 }] : []);
 });
 
 test('an unused disable comment is reported at level all', async () => {

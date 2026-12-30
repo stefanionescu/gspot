@@ -1,14 +1,28 @@
-import { NPM_TOOL_PROJECT } from '#cli/config/tools/installers.ts';
+import semver from 'semver';
+import { MISSING_CODE } from '#cli/config/system.ts';
+import { MISE_INSTALL_URL } from '#cli/config/tools/programs.ts';
+import { NPM_TOOL_PROJECT, RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
+
+// bun project
+export const BUN_PACKAGE_JSON = '{"private":true,"packageManager":"bun@0.0.0-test"}';
 
 // npm credentials
-export const CREDENTIAL_PACKAGE_JSON = JSON.stringify({ ...NPM_TOOL_PROJECT, devDependencies: { prettier: '3.8.1' } });
 export const CREDENTIAL_TOKEN = 'synthetic-generated-lockfile-token';
 export const CREDENTIAL_LOCKFILE = JSON.stringify({
     workspaces: { '': { devDependencies: { prettier: '3.8.1' } } },
     packages: { prettier: ['prettier@3.8.1', `https://registry.example.com/${CREDENTIAL_TOKEN}`, {}, 'integrity'] },
 });
+export const CREDENTIAL_PACKAGE_JSON = JSON.stringify({ ...NPM_TOOL_PROJECT, devDependencies: { prettier: '3.8.1' } });
 
 // npm lockfiles
+export const BUN_LOCKFILE_URLS = `{
+  "workspaces": {},
+  "packages": {
+    "first": ["first@1.0.0", "https://registry.npmjs.org/first/-/first-1.0.0.tgz", {}, "sha512-YQ=="],
+    "other": ["other@1.0.0", "https://other.example/other/-/other-1.0.0.tgz", {}, "sha512-YQ=="]
+  }
+}
+`;
 export const LOCKFILE_REGISTRY = { npm_config_registry: 'https://registry.npmjs.org/' };
 export const LOCKFILE_REGISTRY_CASES = [
     [
@@ -140,5 +154,57 @@ export const NPMRC_REFUSALS = [
     {
         name: 'a number setting with text',
         source: 'maxsockets=not-a-number\n',
+    },
+] as const;
+
+// pnpm versions
+const PNPM_MINIMUM = RELEASE_AGE_VERSIONS.pnpm;
+const PNPM_MAJOR = String(semver.major(PNPM_MINIMUM));
+const UNSUPPORTED_PNPM = `${PNPM_MAJOR}.0.0`;
+export const PNPM_VERSION_CASES = [
+    {
+        name: 'runs with the tool Node.js version and accepts the minimum release age version',
+        version: PNPM_MINIMUM,
+        run: { stdout: `${PNPM_MINIMUM}\n` },
+        expected: { status: 'fulfilled' },
+    },
+    {
+        name: 'below the minimum version names the pin to change',
+        version: UNSUPPORTED_PNPM,
+        run: { stdout: `${UNSUPPORTED_PNPM}\n` },
+        expected: {
+            status: 'rejected',
+            reason: {
+                name: 'GspotError',
+                code: 'install',
+                message: `gspot needs pnpm ${PNPM_MINIMUM} or later, which holds back new releases for dependencies.min_release_age_days. Found ${UNSUPPORTED_PNPM}. Change the pnpm version that package.json pins.`,
+            },
+        },
+    },
+    {
+        name: 'reports the required major and the version that mise ran',
+        version: PNPM_MINIMUM,
+        run: { stdout: '9.15.0\n' },
+        expected: {
+            status: 'rejected',
+            reason: {
+                name: 'GspotError',
+                code: 'tool',
+                message: `The tool project requires pnpm@${PNPM_MAJOR}.x, and found 9.15.0. Install that package manager version first.`,
+            },
+        },
+    },
+    {
+        name: 'explains how to install mise when it is missing',
+        version: PNPM_MINIMUM,
+        run: { code: MISSING_CODE, end: 'missing' },
+        expected: {
+            status: 'rejected',
+            reason: {
+                name: 'GspotError',
+                code: 'tool',
+                message: `The tool project requires pnpm@${PNPM_MAJOR}.x, which gspot starts through mise, and mise is not on PATH. Install mise (${MISE_INSTALL_URL}) first.`,
+            },
+        },
     },
 ] as const;

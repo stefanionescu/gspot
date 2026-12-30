@@ -17,7 +17,13 @@ import { writeProgramCommand } from '#tests/setup/system/programs.ts';
 import { getManifestTarget } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { readTreeStatus, readChangedPaths } from '#cli/repository/revisions/changes.ts';
-import { TSC_PUSH_OPTIONS, LAST_FILE_CHANGES, TWO_SCOPES_SETTINGS } from '#tests/config/engine/plan.ts';
+
+import {
+    TSC_PUSH_OPTIONS,
+    LAST_FILE_CHANGES,
+    TWO_SCOPES_SETTINGS,
+    DOCS_SCOPE_SETTINGS,
+} from '#tests/config/engine/plan.ts';
 
 async function replaceChildScopeChecks(session: Session): Promise<void> {
     if (existsSync(join(session.root, '.git/info/exclude')))
@@ -131,7 +137,7 @@ test.each(['gspot.toml', getManifestTarget('docs', 'lychee.toml')])(
     'a change to %s re-runs docs/lychee in every scope and keeps its path ignores',
     async (path) => {
         await using sandbox = await createGitSandbox({
-            'gspot.toml': `configurations = ["docs"]\n[[scope]]\npath = "api"\n\nconfigurations = ["docs"]\n[[ignore]]\ncheck = "docs/lychee"\npaths = ["api/ignored/**"]\nreason = "These pages are evaluated only after the documentation build."\n`,
+            'gspot.toml': DOCS_SCOPE_SETTINGS,
             'README.md': '# Root\n',
             'api/guide.md': '# API\n',
             'api/ignored/guide.md': '# Built pages\n',
@@ -175,7 +181,11 @@ test('dependencies/osv-scanner reads every lockfile, and runs only when a trigge
         'ignored/uv.lock': '',
         'gspot.toml': buildSandboxSettings(['dependencies'], {
             level: 'all',
-            tables: '[[ignore]]\ncheck = "dependencies/osv-scanner"\npaths = ["ignored/**"]\nreason = "This external project has its own installation."\n',
+            tables: `[[ignore]]
+check = "dependencies/osv-scanner"
+paths = ["ignored/**"]
+reason = "This external project has its own installation."
+`,
             scopes: [{ path: 'app', configurations: ['dependencies'] }],
         }),
         'package.json': '{"name":"root","private":true}\n',

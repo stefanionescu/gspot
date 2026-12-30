@@ -59,7 +59,7 @@ test('a config name that several configurations write comes from the configurati
         'gspot.toml': buildSandboxSettings(['flask']),
         'app.py': 'PORT = 8080\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const planned = planChecks(session, { stage: 'push', only: ['security/semgrep'] })[0]!;
     expect(getConfigPath(session, planned, 'semgrep')).toBe(getManifestTarget('flask', 'semgrep.yml'));
 });
@@ -75,7 +75,7 @@ test('a check in each scope gets the semgrep.yml of the configuration that its s
         'api/app.py': 'PORT = 8080\n',
         'web/app.py': 'PORT = 8080\n',
     });
-    const session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
+    using session = { ...(await openSession(sandbox.path)), generation: CHECK_GENERATION };
     const plannedChecks = planChecks(session, { stage: 'push', only: ['security/semgrep'] });
     const scopeChecks = ['api', 'web'].map((path) => plannedChecks.find(({ scope }) => scope.path === path)!);
     expect(scopeChecks.map((planned) => getConfigPath(session, planned, 'semgrep'))).toStrictEqual([

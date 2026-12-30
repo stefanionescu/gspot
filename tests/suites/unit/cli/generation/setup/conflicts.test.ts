@@ -156,7 +156,13 @@ test.each([...STYLELINT_REPLACEMENT_CASES])(
         const invalid = await spawnCommand(command, { cwd: sandbox.path });
         expect(invalid.code, invalid.stdout + invalid.stderr).toBe(0);
         expect(invalid.stdout).toBe('[{"rule":"property-no-unknown","line":2,"column":5,"severity":"error"}]');
-        await writeFile(join(sandbox.path, stylesheet), 'a {\n    opacity: 1;\n}\n');
+        await writeFile(
+            join(sandbox.path, stylesheet),
+            `a {
+    opacity: 1;
+}
+`,
+        );
         const corrected = await spawnCommand(command, { cwd: sandbox.path });
         expect(corrected.code, corrected.stdout + corrected.stderr).toBe(0);
         expect(corrected.stdout).toBe('[]');

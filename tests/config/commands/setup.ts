@@ -1,12 +1,12 @@
 import type { RunReport } from '#cli/types/engine.ts';
 
 // init report
+export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
 export const HOOKS_PATH_CASES = [
     { hooksPath: '', named: ['none'], unnamed: ['use-thing.ts'] },
     { hooksPath: 'hooks', named: ['hooks/', 'pre-commit', 'use-thing.ts', '(your own)'], unnamed: [] },
     { hooksPath: '.husky', named: ['.husky/', 'pre-commit', '(husky)'], unnamed: ['use-thing.ts'] },
 ] as const;
-export const HOOK_NAMED_SOURCE = 'export function useThing() { return true; }\n';
 export const NON_UTF8_INIT_FILES = [
     { path: 'pyrightconfig.json', configurations: 'python', files: {} },
     { path: '.editorconfig', configurations: 'format', files: {} },
@@ -38,6 +38,17 @@ configurations = ['typescript']
 max_file_lines = 100
 `;
 export const CRLF_TEMPLATE = COMMENTED_TEMPLATE.replaceAll('\n', '\r\n');
+export const MARKDOWN_PROJECT_TEMPLATE = `configurations = ["markdown"]
+
+[limits]
+max_file_lines = 250
+
+[licenses]
+allowed = ["MIT"]
+
+[tools.ruff]
+rules = ["ANN"]
+`;
 export const TEAM_LEFT_OUT = [
     { key: 'ci.enabled', note: 'CI stays off; run gspot set ci.enabled true' },
     { key: 'ci.provider', note: 'CI stays off; run gspot set ci.enabled true' },
@@ -123,6 +134,7 @@ reason = "The notes keep their upstream style."
 } as const;
 
 // init write
+export const AUTHORED_TYPOS_CONFIG = '[default.extend-words]\nAuthored = "Authored"\n';
 export const GENERATED_WRITE_MESSAGE = 'Generated write denied';
 
 // scan report

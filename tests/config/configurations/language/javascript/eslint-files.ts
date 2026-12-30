@@ -1,5 +1,6 @@
 import { MODULE_PACKAGE } from '#tests/config/configurations/language/javascript/base-selectors.ts';
 
+// extensionless scripts
 export const EXTENSIONLESS_SCRIPT_CASES = [
     {
         file: 'scripts/syntax',
@@ -78,6 +79,8 @@ export const EXTENSIONLESS_SCRIPT_RULES = [
     'n/no-unsupported-features/es-builtins',
     'n/file-extension-in-import',
 ] as const;
+
+// file selection
 export const EXTGLOB_ESLINT_IGNORE_TABLES = `[[ignore]]
 check = "javascript/eslint"
 paths = ["!(generated)/**"]
@@ -107,6 +110,23 @@ export const NESTED_ESLINT_RULES = [
     'unicorn/no-process-exit',
     'no-console',
 ] as const;
+export const UNLINTED_FILES = [
+    'scripts/runo',
+    'scripts/runone',
+    'scripts/plain',
+    'scripts/python',
+    'emitted/run',
+    'vendor/run',
+] as const;
+export const WILDCARD_ESLINT_FILES = {
+    'package.json': MODULE_PACKAGE,
+    'app/read.js': 'console.log("test");\n',
+    'app/build.js': 'console.log("script");\n',
+    'sibling/read.js': 'console.log("source");\n',
+    'sibling/build.js': 'console.log("source");\n',
+} as const;
+
+// node scripts
 export const NODE_SCRIPT_CASES = [
     {
         file: 'scripts/run[one]',
@@ -210,18 +230,3 @@ configurations = ["javascript"]
 [scope.limits.javascript]
 trivial_function_statements = { value = 1, reason = "The child exercises the scoped structural limit." }
 `;
-export const UNLINTED_FILES = [
-    'scripts/runo',
-    'scripts/runone',
-    'scripts/plain',
-    'scripts/python',
-    'emitted/run',
-    'vendor/run',
-] as const;
-export const WILDCARD_ESLINT_FILES = {
-    'package.json': MODULE_PACKAGE,
-    'app/read.js': 'console.log("test");\n',
-    'app/build.js': 'console.log("script");\n',
-    'sibling/read.js': 'console.log("source");\n',
-    'sibling/build.js': 'console.log("source");\n',
-} as const;

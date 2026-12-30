@@ -174,22 +174,57 @@ test.each([
         name: 'the case indent and simplify rules of the generated .editorconfig',
         tables: '',
         path: 'bin/release',
-        source: '#!/usr/bin/env bash\ncount=1\ncase "$1" in\nup) printf "%s\\n" $(( $count + 1 )) ;;\nesac\n',
-        fixed: '#!/usr/bin/env bash\ncount=1\ncase "$1" in\n    up) printf "%s\\n" $((count + 1)) ;;\nesac\n',
+        source: String.raw`#!/usr/bin/env bash
+count=1
+case "$1" in
+up) printf "%s\n" $(( $count + 1 )) ;;
+esac
+`,
+        fixed: String.raw`#!/usr/bin/env bash
+count=1
+case "$1" in
+    up) printf "%s\n" $((count + 1)) ;;
+esac
+`,
     },
     {
         name: 'tabs',
-        tables: '[format]\nindent_style = "tab"\nindent_width = 4\n',
+        tables: `[format]
+indent_style = "tab"
+indent_width = 4
+`,
         path: 'bin/example',
-        source: '#!/bin/sh\nif true; then\n  echo ready\nfi\n',
+        source: `#!/bin/sh
+if true; then
+  echo ready
+fi
+`,
         fixed: '#!/bin/sh\nif true; then\n\techo ready\nfi\n',
     },
     {
         name: 'the indent of a format override over the indent of every file',
-        tables: '[format]\nindent_width = 2\n\n[[format.override]]\npaths = ["**/*.sh", "**/*.bash"]\nindent_width = 4\n',
+        tables: `[format]
+indent_width = 2
+
+[[format.override]]
+paths = ["**/*.sh", "**/*.bash"]
+indent_width = 4
+`,
         path: 'example.sh',
-        source: 'if true; then\n    echo ready\nfi\ncase "$1" in\nup) echo up ;;\nesac\n',
-        fixed: 'if true; then\n    echo ready\nfi\ncase "$1" in\n    up) echo up ;;\nesac\n',
+        source: `if true; then
+    echo ready
+fi
+case "$1" in
+up) echo up ;;
+esac
+`,
+        fixed: `if true; then
+    echo ready
+fi
+case "$1" in
+    up) echo up ;;
+esac
+`,
     },
 ])('shfmt reports and fixes script formatting with $name', async ({ tables, path, source, fixed }) => {
     await using sandbox = await createGitSandbox({

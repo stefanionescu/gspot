@@ -37,7 +37,6 @@ export const SYSTEM_PLUGIN_REPORTS = [
 ] as const;
 
 // program inspection
-const ROOT_PACKAGE = { 'package.json': '{"private":true}' };
 export const NESTED_LOCKFILE_HELP = {
     files: {
         'apps/web/package.json': '{"private":true}',
@@ -47,6 +46,7 @@ export const NESTED_LOCKFILE_HELP = {
     help: 'Run pnpm add --save-dev --save-exact vitest.',
 } as const;
 export const OUTDATED_TOOL = { name: 'teller', kind: 'program', system: true, min_version: '2.0.0' } as const;
+const ROOT_PACKAGE = { 'package.json': '{"private":true}' };
 export const OUTDATED_TOOL_CASES = [
     {
         source: 'an npm package of another name',

@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { test, expect } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { runSandboxCheck } from '#tests/setup/cli/checks.ts';
+import { ORDER_KEYS } from '#tests/config/setup/configurations.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 import {
-    ORDER_KEYS,
     RENAMED_ORDER_KEYS,
     COMPOSITE_INDEX_CASES,
 } from '#tests/config/configurations/database/postgres/migrations.ts';

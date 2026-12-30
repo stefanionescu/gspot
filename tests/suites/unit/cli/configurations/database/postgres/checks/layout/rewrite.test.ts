@@ -8,6 +8,7 @@ import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { fixLayoutEdits } from '#cli/configurations/database/postgres/checks/layout/rewrite.ts';
+import { CHANGE_MIGRATION_PATH } from '#tests/config/configurations/database/postgres/migrations.ts';
 
 import {
     BODY_EDIT_SQL,
@@ -19,8 +20,6 @@ import {
     FUNCTION_REWRITES_ACCEPTED,
 } from '#tests/config/configurations/database/postgres/rewrite.ts';
 
-const MIGRATION = 'migrations/1_change.sql';
-
 /**
 Fix a migration that holds BODY_EDIT_SQL with one edit of its body, and return the migrations that the fix changed and
 the text of the migration after it.
@@ -28,7 +27,7 @@ the text of the migration after it.
 async function fixBodyEdit(written: string, form: string): Promise<{ changed: string[]; text: string }> {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
-        [MIGRATION]: BODY_EDIT_SQL,
+        [CHANGE_MIGRATION_PATH]: BODY_EDIT_SQL,
     });
     using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/list-layout');
@@ -40,7 +39,7 @@ async function fixBodyEdit(written: string, form: string): Promise<{ changed: st
         [() => [edit]],
         'bodies',
     );
-    return { changed, text: await readFile(join(sandbox.path, MIGRATION), 'utf8') };
+    return { changed, text: await readFile(join(sandbox.path, CHANGE_MIGRATION_PATH), 'utf8') };
 }
 
 test.each([
@@ -51,7 +50,7 @@ test.each([
     async ({ before, after, written }) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings(['postgres']),
-            [MIGRATION]: before,
+            [CHANGE_MIGRATION_PATH]: before,
         });
         using session = await openSession(sandbox.path);
         const changed = await fixLayoutEdits(
@@ -64,8 +63,8 @@ test.each([
             ],
             'same',
         );
-        expect(changed).toStrictEqual(written ? [MIGRATION] : []);
-        expect(await readFile(join(sandbox.path, MIGRATION), 'utf8')).toBe(written ? after : before);
+        expect(changed).toStrictEqual(written ? [CHANGE_MIGRATION_PATH] : []);
+        expect(await readFile(join(sandbox.path, CHANGE_MIGRATION_PATH), 'utf8')).toBe(written ? after : before);
     },
 );
 
@@ -73,7 +72,7 @@ test('a layout fix writes an edit that only lays out the code of a body', async 
     const { written, form } = BODY_LAYOUT_EDIT;
     const start = BODY_EDIT_SQL.indexOf(written);
     expect(await fixBodyEdit(written, form)).toStrictEqual({
-        changed: [MIGRATION],
+        changed: [CHANGE_MIGRATION_PATH],
         text: `${BODY_EDIT_SQL.slice(0, start)}${form}${BODY_EDIT_SQL.slice(start + written.length)}`,
     });
 });
@@ -85,12 +84,12 @@ test.each([...BODY_EDIT_CASES])('a layout fix leaves a body where $name', async 
 test.each(['cancel', 'edit'])('a migration keeps a concurrent change during a layout pass with %s', async (action) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['postgres'], { level: 'all' }),
-        [MIGRATION]: 'SELECT 1;\n',
+        [CHANGE_MIGRATION_PATH]: 'SELECT 1;\n',
     });
     using session = await openSession(sandbox.path);
     const planned = planSandboxCheck(session, 'postgres/list-layout');
     const controller = new AbortController();
-    const path = join(sandbox.path, MIGRATION);
+    const path = join(sandbox.path, CHANGE_MIGRATION_PATH);
     const cancellation = new Error('Aborted');
     const run = fixLayoutEdits(
         { ...session, generation: CHECK_GENERATION, cancelSignal: controller.signal },
@@ -105,7 +104,11 @@ test.each(['cancel', 'edit'])('a migration keeps a concurrent change during a la
         'same',
     );
     const result = await captureRejection(run);
-    if (action === 'cancel') expect(result).toBe(cancellation);
-    else expect(result.message).toBe(`${MIGRATION} changed while the fixer ran. gspot kept your edit.`);
+    expect(result === cancellation).toBe(action === 'cancel');
+    expect(result.message).toBe(
+        action === 'cancel'
+            ? cancellation.message
+            : `${CHANGE_MIGRATION_PATH} changed while the fixer ran. gspot kept your edit.`,
+    );
     expect(await readFile(path, 'utf8')).toBe(action === 'cancel' ? 'SELECT 1;\n' : 'SELECT 2;\n');
 });

@@ -6,7 +6,9 @@ import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated
 test('typos.toml writes allowed words and ignored paths as TOML strings that add no table', async () => {
     const words = ['café', "apostrophe'word", 'long-term'];
     const paths = ['docs/"draft"/**', 'generated/draft/**', 'café/**'];
-    const reason = 'An upstream name.\n[files]\nextend-exclude = ["**"]';
+    const reason = `An upstream name.
+[files]
+extend-exclude = ["**"]`;
     const settings = {
         rules: true,
         tables: stringify({

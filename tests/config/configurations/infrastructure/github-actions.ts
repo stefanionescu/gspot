@@ -1,3 +1,4 @@
+// actionlint
 export const ACTIONLINT_EXITS = [
     { code: 0, status: 'passed', findings: [] },
     {
@@ -8,6 +9,30 @@ export const ACTIONLINT_EXITS = [
     { code: 3, status: 'error', findings: [] },
 ] as const;
 export const ACTIONLINT_TOOLS = ['actionlint', 'shellcheck'];
+
+// local actions
+export const ACTION_WORKFLOW = `on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/actions/setup
+`;
+export const ROOT_ACTION = `name: Root
+runs:
+  using: composite
+  steps:
+    - uses: $/actions/setup
+`;
+export const SETUP_ACTION = `name: Setup
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo safe
+`;
+
+// reusable workflows
 const CALLED_WORKFLOW = '.github/workflows/called.yml';
 const CALLED_WORKFLOW_REFERENCES = [
     [`$/${CALLED_WORKFLOW}`, `./${CALLED_WORKFLOW}`],
@@ -20,6 +45,8 @@ const CALLED_WORKFLOW_REFERENCES = [
     ],
     ['$/.github/workflows/$called.yml', './.github/workflows/$called.yml'],
 ] as const;
+
+// workflow files
 export const WORKFLOW_SAMPLE = {
     path: '.github/workflows/check.yml',
     broken: `on:

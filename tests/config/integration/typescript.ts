@@ -248,12 +248,14 @@ export const additional = unused;
 } as const;
 
 // typescript scopes
+const ALIAS_PROJECT = '{"compilerOptions":{"paths":{"@app/*":["./src/*"]}},"include":["src"]}';
 export const KEPT_DECLARATION_FILES = [
     'app/ambient.d.ts',
     'app/emitted/generated.ts',
     'app/vendor/dependency.ts',
     '.gspot/node_modules/@types/private/index.d.ts',
 ] as const;
+const PEER_IMPORT_SOURCE = "import { peer } from '@app/peer';\nexport const name = peer;\n";
 const PRIVATE_GLOBAL_FINDING = {
     file: 'app/source.ts',
     line: 1,
@@ -287,13 +289,12 @@ export const STANDALONE_TYPESCRIPT_FINDINGS = {
         },
     ],
 } as const;
-const ALIAS_PROJECT = '{"compilerOptions":{"paths":{"@app/*":["./src/*"]}},"include":["src"]}';
 export const TYPESCRIPT_ALIAS_FILES = {
     'tsconfig.json': ALIAS_PROJECT,
-    'src/main.ts': "import { peer } from '@app/peer';\nexport const name = peer;\n",
+    'src/main.ts': PEER_IMPORT_SOURCE,
     'src/peer.ts': "export const peer = 'root';\n",
     'app/tsconfig.json': ALIAS_PROJECT,
-    'app/src/main.ts': "import { peer } from '@app/peer';\nexport const name = peer;\n",
+    'app/src/main.ts': PEER_IMPORT_SOURCE,
     'app/src/peer.ts': "import { name } from './main';\nexport const peer = name;\n",
     'app/src/examples/one.ts': "import { two } from './two';\nexport const one = two;\n",
     'app/src/examples/two.ts': "import { one } from './one';\nexport const two = one;\n",

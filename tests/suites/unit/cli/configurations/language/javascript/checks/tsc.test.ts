@@ -16,8 +16,10 @@ import { linkTypeScript, linkInstalledModules } from '#tests/setup/sandboxes/nod
 import { writeSandboxFiles, getManifestTarget, getSandboxConfigPath } from '#tests/setup/cli/generated-files.ts';
 
 import {
+    FORMAT_SOURCE,
     JSCONFIG_CASES,
     AUTHORED_CACHE,
+    JSDOC_TYPE_ERROR,
     IMPORTED_AMBIENT_FILES,
     EXCLUSION_LIBRARY_SAMPLE,
     JAVASCRIPT_PROJECT_FILES,
@@ -28,8 +30,7 @@ async function prepareJsconfigScopes(root: string): Promise<{ config: string; co
     const settings = buildSandboxSettings(['javascript'], {
         scopes: [{ path: 'app' }, { path: 'app/child' }, { path: 'sibling' }],
     });
-    const bad = '/** @type {string} */\nexport const name = 42;\n';
-    const corrected = bad.replace('42', '"name"');
+    const corrected = JSDOC_TYPE_ERROR.replace('42', '"name"');
     const config = '{"extends":"./base.json"}\n';
     await createFileTree(root, {
         'gspot.toml': settings,
@@ -41,7 +42,7 @@ async function prepareJsconfigScopes(root: string): Promise<{ config: string; co
             '{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"Bundler","types":["domain"],"incremental":true,"tsBuildInfoFile":"authored.cache"},"include":["**/*.js"],"exclude":["excluded"]}',
         'app/excluded/ignored.js': 'unknownValue();\n',
         'app/authored.cache': AUTHORED_CACHE,
-        'app/child/source.js': bad,
+        'app/child/source.js': JSDOC_TYPE_ERROR,
         'sibling/source.js': corrected,
     });
     return { config, corrected };
@@ -61,8 +62,9 @@ test.each([...JSCONFIG_CASES])('javascript/tsc checks $name and keeps the author
     );
     await writeFile(join(sandbox.path, row.sourceFile), row.correctedSource);
     expect(await runSandboxCheck(sandbox.path, 'javascript/tsc', { scope })).toStrictEqual([]);
-    for (const [path, source] of Object.entries(files))
-        if (path !== row.sourceFile) expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(source);
+    const expected = { ...files, [row.sourceFile]: row.correctedSource };
+    const contents = await Promise.all(Object.keys(expected).map((path) => readFile(join(sandbox.path, path), 'utf8')));
+    expect(contents).toStrictEqual(Object.values(expected));
 });
 
 test('javascript/tsc at level all also checks the build and dist folders', async () => {
@@ -100,8 +102,7 @@ export const total = accepted;
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript']),
         'source/main.js': source,
-        'source/value.js':
-            '/** @param {string} value */\nexport function format(value) { return value.toUpperCase(); }\n',
+        'source/value.js': FORMAT_SOURCE,
         'node_modules/@types/domain/index.d.ts': 'declare const accepted: number;\n',
         [`${GSPOT_PATHS.nodeModules}/@types/private/index.d.ts`]: 'This is invalid private tooling input.\n',
         'authored/cache.tsbuildinfo': 'Preserve this authored metadata.\n',

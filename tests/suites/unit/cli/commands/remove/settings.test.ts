@@ -39,7 +39,13 @@ test.each(DELETION_CASES)('$name', async ({ tables, output, key, kept }) => {
 test('remove licenses deletes its table and its records and names the deleted keys', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['licenses', 'bash'], {
-            tables: '[licenses]\nallowed = ["MIT"]\n[[licenses.allowed_package]]\nname = "example"\nversion = "1.0.0"\nreason = "Reviewed by legal."\n',
+            tables: `[licenses]
+allowed = ["MIT"]
+[[licenses.allowed_package]]
+name = "example"
+version = "1.0.0"
+reason = "Reviewed by legal."
+`,
         }),
         'source.sh': 'echo example\n',
     });

@@ -20,6 +20,7 @@ import { getTool, listDistinctTools } from '#cli/manifests/tools.ts';
 import { executableLayout } from '#cli/system/processes/programs.ts';
 import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
+import { XCODE_PROJECT_SETTINGS } from '#tests/config/setup/configurations.ts';
 import { fakeCommands, fakeExecutableLookup } from '#tests/setup/system/fakes.ts';
 import { fakeToolExecutables, prepareLockedSandbox } from '#tests/setup/cli/tools.ts';
 
@@ -197,7 +198,7 @@ test.each([
     { name: 'a Swift package', tables: '', tools: ['swift'] },
     {
         name: 'an Xcode project',
-        tables: '[swift]\nxcode_project = "App.xcodeproj"\nxcode_scheme = "App"\n',
+        tables: XCODE_PROJECT_SETTINGS,
         tools: ['swift', 'xcodebuild'],
     },
 ])('doctor reports the Swift toolchain of $name', async ({ tables, tools }) => {

@@ -88,6 +88,7 @@ test('the runtime schema accepts every example of the published schema', () => {
 
 test('every accepted fixed property has an editor description, including nested tables', () => {
     const root = buildJsonSchema();
+    const descriptions = new Map<string, string | undefined>();
     function followSchemaReference(schema: z.core.JSONSchema.JSONSchema): z.core.JSONSchema.JSONSchema {
         const { $ref: reference, ...properties } = schema;
         if (reference === undefined) return schema;
@@ -110,9 +111,15 @@ test('every accepted fixed property has an editor description, including nested 
         );
         for (const [key, child] of children) {
             if (child.not !== undefined) continue;
-            expect(child.description?.length, `${path}.${key}`).toBeGreaterThan(0);
+            descriptions.set(`${path}.${key}`, child.description?.trim());
             visit(child, `${path}.${key}`);
         }
     }
     visit(root, 'settings');
+    expect(descriptions.get('settings.scope.path')).toMatch(/\S/u);
+    expect(descriptions.get('settings.format.indent_width')).toMatch(/\S/u);
+    expect(descriptions.get('settings.tools.commitlint')).toContain('commitlint');
+    expect(
+        [...descriptions].filter(([, description]) => description === undefined || description === ''),
+    ).toStrictEqual([]);
 });

@@ -17,6 +17,7 @@ import {
     REPOSITORY_RULE,
     REPOSITORY_BASH_RULE,
     MALFORMED_SEMGREP_RESULTS,
+    REPOSITORY_SEMGREP_SETTINGS,
 } from '#tests/config/integration/security.ts';
 
 const hasSemgrepBuild = findMissingBuild(getTool(readConfigurations().values(), 'semgrep')) === undefined;
@@ -36,7 +37,7 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         const sandbox = installedSandbox();
         const sourceFiles = {
             'gspot.toml': buildSandboxSettings(['bash', 'security'], {
-                tables: '[security]\nsemgrep_rules = ["security/own.yml"]\n',
+                tables: REPOSITORY_SEMGREP_SETTINGS,
             }),
             'scripts/café build.sh': BROKEN_IF_SCRIPT,
             'security/own.yml': REPOSITORY_BASH_RULE,
@@ -56,13 +57,16 @@ describe.skipIf(!hasSemgrepBuild)('semgrep', () => {
         const sandbox = installedSandbox();
         const sourceFiles = {
             'gspot.toml': buildSandboxSettings(['typescript', 'security'], {
-                tables: '[security]\nsemgrep_rules = ["security/own.yml"]\n',
+                tables: REPOSITORY_SEMGREP_SETTINGS,
             }),
             'src/index.ts': `export function double(value: number): number {
     return value * 2;
 }
 `,
-            'src/use.ts': "import { double } from './index.ts';\n\nexport const four = double(2);\n",
+            'src/use.ts': `import { double } from './index.ts';
+
+export const four = double(2);
+`,
             'security/own.yml': REPOSITORY_RULE,
         };
         await using _sourceChange = await applyStagedSandboxChanges(sandbox, sourceFiles);

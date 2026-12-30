@@ -4,7 +4,12 @@ import { testdir, createFileTree } from 'testdirs';
 import type { EslintConfiguration } from '#tests/types/setup.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { COMPONENT_FILES, MATCHING_SCOPE_SETTINGS } from '#tests/config/configurations/language/javascript/blocks.ts';
+
+import {
+    COMPONENT_FILES,
+    TEST_FILE_SCOPES,
+    MATCHING_SCOPE_SETTINGS,
+} from '#tests/config/configurations/language/javascript/blocks.ts';
 
 // The framework integration tests lint these files in the root scope, so this test covers a nested scope.
 test('Vue, Svelte and Astro files parse in a nested scope', async () => {
@@ -119,7 +124,7 @@ test('the translations configuration reports literal UI text outside the test fi
     await createFileTree(sandbox.path, {
         'gspot.toml': buildSandboxSettings(['translations', 'react'], {
             level: 'all',
-            tables: 'test_files = [ "**/qa/**" ]\n\n[[scope]]\npath = "app"\ntest_files = [ "verification/**" ]\n\n[[scope]]\npath = "app/deep"\n\n[[scope]]\npath = "sibling"\nremoved_configurations = { translations = "This scope does not translate its UI text." }\n',
+            tables: TEST_FILE_SCOPES,
         }),
         'package.json': '{"private":true,"type":"module"}\n',
         ...Object.fromEntries(
@@ -143,8 +148,10 @@ test.each((['vitest', 'jest'] as const).flatMap((configuration) => LEVELS.map((l
         await using sandbox = await testdir({
             'gspot.toml': buildSandboxSettings([configuration], { level }),
             'package.json': '{"private":true,"type":"module"}',
-            'tests/sum.test.js':
-                "test('works', () => {});\ntest('no longer takes a callback', () => {});\ntest('adds two numbers', () => {});\n",
+            'tests/sum.test.js': `test('works', () => {});
+test('no longer takes a callback', () => {});
+test('adds two numbers', () => {});
+`,
         });
         const eslint = await prepareEslint(sandbox.path);
         const findings = await listLintFindings(

@@ -76,7 +76,10 @@ async function writeRuntimePins(root: string): Promise<void> {
 
 test('a fresh clone checks before its install, keeps its tracked files through two installs, and its hook fails a ShellCheck finding and passes after the fix', async () => {
     await using sandbox = await createGitSandbox({
-        '.editorconfig': '[*]\nindent_style = space\nindent_size = 4\n',
+        '.editorconfig': `[*]
+indent_style = space
+indent_size = 4
+`,
         'scripts/a.sh': CLEAN_BASH_SCRIPT,
     });
 

@@ -31,7 +31,10 @@ test("markdownlint at level all reports MD041 and a link text that gspot prohibi
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             ...MARKDOWN_FILES,
-            'links.md': '# Links\n\nRead [docs](root.md).\n',
+            'links.md': `# Links
+
+Read [docs](root.md).
+`,
             'gspot.toml': buildSandboxSettings(['markdown'], { level: 'all', tables: MARKDOWNLINT_TABLES }),
         },
     });
@@ -44,7 +47,13 @@ test("markdownlint at level all reports MD041 and a link text that gspot prohibi
     ]);
     const described = MARKDOWN_FILES['root.md'].replace('![]', () => REQUEST_FLOW_IMAGE);
     await writeFile(join(root, 'root.md'), described);
-    await writeFile(join(root, 'links.md'), '# Links\n\nRead [the root page](root.md).\n');
+    await writeFile(
+        join(root, 'links.md'),
+        `# Links
+
+Read [the root page](root.md).
+`,
+    );
     await writeFile(
         join(root, 'app/guide.md'),
         MARKDOWN_FILES['app/guide.md'].replace('Nested label.', 'nested label.'),
@@ -143,7 +152,15 @@ test('markdownlint reads an MDX page from after its import and export blocks', a
     expect(failed.report.checks.flatMap((check) => check.findings)).toStrictEqual([
         matchFields({ file: 'untitled.mdx', line: 3, rule: 'MD041' }),
     ]);
-    await writeFile(join(root, 'untitled.mdx'), MDX_FILES['untitled.mdx'].replace('The page', '# Notice\n\nThe page'));
+    await writeFile(
+        join(root, 'untitled.mdx'),
+        MDX_FILES['untitled.mdx'].replace(
+            'The page',
+            `# Notice
+
+The page`,
+        ),
+    );
     const corrected = await spawnGspot(root, commandArguments);
     expect(parsePassingReport(corrected).checks).toMatchObject([{ check: 'markdown/markdownlint', scope: '' }]);
 });

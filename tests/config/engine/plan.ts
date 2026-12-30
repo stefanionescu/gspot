@@ -1,3 +1,4 @@
+import { APP_PYPROJECT } from '#tests/config/setup/languages.ts';
 import { NPM_CHECK_IGNORES } from '#tests/config/setup/configurations.ts';
 
 // check plan
@@ -31,14 +32,12 @@ export const NEXT_INTL_PROJECTS = [
         selected: false,
     },
 ] as const;
+export const SEMGREP_SETTINGS = '[security]\nsemgrep_rules = ["rules.yml"]\n';
 
 // check tools
 const PYTHON_APP_FILES = {
     'app.py': 'value = 1\n',
-    'pyproject.toml': `[project]
-name = "app"
-version = "1.0.0"
-`,
+    'pyproject.toml': APP_PYPROJECT,
 } as const;
 export const NODE_REQUIREMENTS = [
     {
@@ -80,7 +79,7 @@ reason = "The kept module copies an upstream file."
     files: { 'src/generated.py': 'VALUE = 1\n', 'src/kept.py': 'VALUE = 1\n' },
     plannedChecks: [{ files: [], skip: 'ignore' }],
 } as const;
-export const OPENAPI_SCOPE_SETTINGS = `configurations = []
+export const OPENAPI_GENERATOR_SETTINGS = `configurations = []
 [[scope]]
 path = "api"
 configurations = ["openapi"]
@@ -132,10 +131,32 @@ export const PROJECT_PATH_IGNORES = [
 ] as const;
 
 // file triggers
+export const DOCS_SCOPE_SETTINGS = `configurations = ["docs"]
+[[scope]]
+path = "api"
+
+configurations = ["docs"]
+[[ignore]]
+check = "docs/lychee"
+paths = ["api/ignored/**"]
+reason = "These pages are evaluated only after the documentation build."
+`;
 export const LAST_FILE_CHANGES = [
     ['delete', 'staged'],
     ['rename', 'changed'],
 ];
+
+// test scopes
+export const VITEST_SCOPES = `configurations = ["vitest"]
+
+[[scope]]
+path = "a"
+configurations = ["vitest"]
+
+[[scope]]
+path = "b"
+configurations = ["vitest"]
+`;
 
 // typescript scopes
 export const TSC_PUSH_OPTIONS = { stage: 'push' as const, only: ['typescript/tsc'] };

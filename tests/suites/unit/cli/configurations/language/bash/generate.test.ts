@@ -5,7 +5,11 @@ import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated
 test('shellcheckrc disables an ignored rule and enables nothing at basic', async () => {
     const text = await readGeneratedFile(
         buildSandboxSettings(['bash'], {
-            tables: '[[ignore]]\ncheck = "bash/shellcheck"\nrule = "SC2086"\nreason = "The words split on purpose."\n',
+            tables: `[[ignore]]
+check = "bash/shellcheck"
+rule = "SC2086"
+reason = "The words split on purpose."
+`,
         }),
         getManifestTarget('bash', 'shellcheckrc'),
         {},

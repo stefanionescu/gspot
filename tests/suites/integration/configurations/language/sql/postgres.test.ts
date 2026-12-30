@@ -13,10 +13,10 @@ import {
     MULTILINE_FIX,
     MULTILINE_SQL,
     SAVEPOINT_SQL,
-    PROTECTED_SQL,
     REFERENCE_SQL,
     BODY_REFERENCES,
     PARAMETER_SCOPES,
+    POSTGRES_SYNTAX_SQL,
     PARAMETER_COMPARISONS,
 } from '#tests/config/integration/sqlfluff.ts';
 
@@ -49,8 +49,8 @@ test.each(['sql/sqlfluff,sql/keywords', 'sql/keywords,sql/sqlfluff', 'sql/sqlflu
             files: {
                 'gspot.toml': buildSandboxSettings(['sql'], { level: 'all', tables: '[sql]\ndialect = "postgres"\n' }),
                 'query.sql': (only === 'sql/keywords'
-                    ? PROTECTED_SQL
-                    : PROTECTED_SQL.replace('SELECT', 'select')
+                    ? POSTGRES_SYNTAX_SQL
+                    : POSTGRES_SYNTAX_SQL.replace('SELECT', 'select')
                 ).replace('ANY (', 'ANY('),
             },
         });
@@ -62,7 +62,7 @@ test.each(['sql/sqlfluff,sql/keywords', 'sql/keywords,sql/sqlfluff', 'sql/sqlflu
         const first = parsePassingReport(await run(root, commandArguments));
         expect(first.checks).toMatchObject(rows);
         expect(first.fixes?.changed).toStrictEqual(['query.sql']);
-        expect(await readFile(join(root, 'query.sql'), 'utf8')).toBe(PROTECTED_SQL);
+        expect(await readFile(join(root, 'query.sql'), 'utf8')).toBe(POSTGRES_SYNTAX_SQL);
         const verified = await run(root, ['check', '--only', 'sql/keywords,sql/sqlfluff', '--json']);
         expect(parsePassingReport(verified).checks).toMatchObject([
             { check: 'sql/keywords', scope: '', fileCount: 1 },
@@ -72,7 +72,7 @@ test.each(['sql/sqlfluff,sql/keywords', 'sql/keywords,sql/sqlfluff', 'sql/sqlflu
         const rerun = parsePassingReport(second);
         expect(rerun.checks).toMatchObject(rows);
         expect(rerun.fixes?.changed).toStrictEqual([]);
-        expect(await readFile(join(root, 'query.sql'), 'utf8')).toBe(PROTECTED_SQL);
+        expect(await readFile(join(root, 'query.sql'), 'utf8')).toBe(POSTGRES_SYNTAX_SQL);
     },
 );
 

@@ -1,6 +1,5 @@
 import { BANNER_LINE } from '#tests/config/setup/languages.ts';
 
-// sections
 export const CHECKED_TABLE_SQL = `${BANNER_LINE}
 -- Check functions
 ${BANNER_LINE}
@@ -13,25 +12,6 @@ ${BANNER_LINE}
 ${BANNER_LINE}
 
 CREATE TABLE app.items (id uuid, name text CHECK (app.is_short(name)));
-`;
-// A call may name the database before the schema.
-export const DATABASE_CALL_SQL = CHECKED_TABLE_SQL.replace('CHECK (app.', 'CHECK (postgres.app.');
-export const ROLE_POLICIES_SQL = `${BANNER_LINE}
--- Tables
-${BANNER_LINE}
-
-CREATE TABLE app.alpha (id uuid);
-CREATE TABLE app.beta (id uuid);
-
-${BANNER_LINE}
--- Row Level Security
-${BANNER_LINE}
-
-CREATE POLICY editor_can_manage_alpha ON app.alpha FOR ALL TO editor USING (true);
-CREATE POLICY editor_can_manage_beta ON app.beta FOR ALL TO editor USING (true);
-
-CREATE POLICY reader_can_read_alpha ON app.alpha FOR SELECT TO reader USING (true);
-CREATE POLICY reader_can_read_beta ON app.beta FOR SELECT TO reader USING (true);
 `;
 export const DATA_SECTIONS_SQL = `${BANNER_LINE}
 -- Tables
@@ -69,6 +49,8 @@ ${BANNER_LINE}
 
 NOTIFY pgrst, 'reload schema';
 `;
+// A call may name the database before the schema.
+export const DATABASE_CALL_SQL = CHECKED_TABLE_SQL.replace('CHECK (app.', 'CHECK (postgres.app.');
 export const LOWERCASE_HEADER_SQL = `${BANNER_LINE}
 -- migration: 1_layout.sql
 ${BANNER_LINE}
@@ -149,4 +131,21 @@ ${BANNER_LINE}
 
 GRANT SELECT ON TABLE app.items TO reader;
 REVOKE ALL ON FUNCTION app.today() FROM public;
+`;
+export const ROLE_POLICIES_SQL = `${BANNER_LINE}
+-- Tables
+${BANNER_LINE}
+
+CREATE TABLE app.alpha (id uuid);
+CREATE TABLE app.beta (id uuid);
+
+${BANNER_LINE}
+-- Row Level Security
+${BANNER_LINE}
+
+CREATE POLICY editor_can_manage_alpha ON app.alpha FOR ALL TO editor USING (true);
+CREATE POLICY editor_can_manage_beta ON app.beta FOR ALL TO editor USING (true);
+
+CREATE POLICY reader_can_read_alpha ON app.alpha FOR SELECT TO reader USING (true);
+CREATE POLICY reader_can_read_beta ON app.beta FOR SELECT TO reader USING (true);
 `;

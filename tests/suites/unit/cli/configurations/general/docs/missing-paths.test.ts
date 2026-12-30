@@ -182,7 +182,10 @@ test('missing-paths: a generator output named by a setting counts as present bef
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['docs', 'openapi'], {
             level: 'all',
-            tables: '[openapi]\ndocument = "generated/openapi.json"\ngenerate_command = ["bun", "generate.ts"]\n',
+            tables: `[openapi]
+document = "generated/openapi.json"
+generate_command = ["bun", "generate.ts"]
+`,
         }),
         'README.md': 'Read `generated/openapi.json` and `generated/missing.d.ts`.\n',
     });
@@ -214,7 +217,10 @@ test.each(['CHANGELOG.md', 'docs/HISTORY.md'])(
     async (path) => {
         await using sandbox = await createGitSandbox({
             'gspot.toml': DOCS_SETTINGS,
-            [path]: '# Notes\n\nThis release removed `src/gone.ts`.\n',
+            [path]: `# Notes
+
+This release removed \`src/gone.ts\`.
+`,
         });
         expect(await runSandboxCheck(sandbox.path, 'docs/missing-paths')).toStrictEqual([]);
     },

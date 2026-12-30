@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { test, spyOn, expect } from 'bun:test';
+import { parse } from '@decimalturn/toml-patch';
 import { runGspot } from '#tests/setup/cli/commands.ts';
 import { runGitStep } from '#tests/setup/system/git.ts';
 import * as installers from '#cli/tools/installers/install.ts';
@@ -29,12 +30,14 @@ test.each([...HOOKS_PATH_CASES])(
 );
 
 test.each([...NON_UTF8_INIT_FILES])(
-    'init reads past a $path that is not UTF-8',
+    'init writes the selected configurations when $path is not UTF-8',
     async ({ path, configurations, files }) => {
         using _install = spyOn(installers, 'installTools').mockResolvedValue(EMPTY_TOOL_INSTALL);
         await using sandbox = await createGitSandbox({ ...files, [path]: new Uint8Array([0xff]) }, { commit: true });
         const result = await runGspot(sandbox.path, ['init', '--configurations', configurations]);
         expect(result.code, result.stdout + result.stderr).toBe(0);
+        const settings: unknown = parse(await readFile(join(sandbox.path, 'gspot.toml'), 'utf8'));
+        expect(settings).toMatchObject({ configurations: configurations.split(',') });
     },
 );
 

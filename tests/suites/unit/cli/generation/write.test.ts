@@ -8,7 +8,6 @@ import { openFileSystem } from '#cli/system/files/open.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { readGitSetting } from '#cli/repository/git/run.ts';
 import { listInstallNotes } from '#cli/generation/report.ts';
-import { captureRejection } from '#tests/setup/cli/matchers.ts';
 import { formatHeader } from '#cli/generation/builders/header.ts';
 import { buildGeneratedFiles } from '#cli/generation/generate.ts';
 import { HOOKS_SETTINGS } from '#tests/config/setup/sandboxes.ts';
@@ -18,25 +17,19 @@ import { HOOKS_CHANGED_NOTE } from '#cli/config/generation/files.ts';
 import { listStaleLockfiles } from '#cli/tools/installers/projects.ts';
 import { writeSandboxFiles } from '#tests/setup/cli/generated-files.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { STYLELINT_PACKAGE_JSON } from '#tests/config/setup/configurations.ts';
 import { writeGeneratedFiles, writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { PRESERVED_MISE_LOCKFILE, EDITED_STYLELINT_PACKAGE } from '#tests/config/generation/configs.ts';
+
+import {
+    NATIVE_PACKAGE_JSON,
+    PRESERVED_MISE_LOCKFILE,
+    STYLELINT_PROJECT_FILES,
+    EDITED_STYLELINT_PACKAGE,
+} from '#tests/config/generation/configs.ts';
 
 test('removing css drops its managed stylelint field and keeps authored fields byte for byte', async () => {
-    const project = {
-        'package.json': STYLELINT_PACKAGE_JSON,
-        'source.css': 'a { opacity: 1; }\n',
-        'app/package.json': STYLELINT_PACKAGE_JSON,
-        'app/source.css': 'a { opacity: 1; }\n',
-        'app/child/package.json': STYLELINT_PACKAGE_JSON,
-        'app/child/source.css': 'a { opacity: 1; }\n',
-        'other/package.json': STYLELINT_PACKAGE_JSON,
-        'other/source.css': 'a { opacity: 1; }\n',
-        'plain/package.json': '{"private":true}\n',
-    };
     const scopes = [{ path: 'app' }, { path: 'app/child' }, { path: 'other' }];
     await using sandbox = await createGitSandbox({
-        ...project,
+        ...STYLELINT_PROJECT_FILES,
         'gspot.toml': buildSandboxSettings(['css'], { level: 'all', rules: true, scopes }),
     });
     using selected = await openSession(sandbox.path);
@@ -57,11 +50,14 @@ test('removing css drops its managed stylelint field and keeps authored fields b
         },
     ]);
     await writeGeneratedFiles(selected, fields, openFileSystem(sandbox.path));
-    expect(await readFile(join(sandbox.path, 'plain/package.json'), 'utf8')).toBe(project['plain/package.json']);
-    const installed = new Map<string, string>();
-    for (const path of Object.keys(project)) installed.set(path, await readFile(join(sandbox.path, path), 'utf8'));
+    expect(await readFile(join(sandbox.path, 'plain/package.json'), 'utf8')).toBe(
+        STYLELINT_PROJECT_FILES['plain/package.json'],
+    );
+    for (const { path, keys } of fields.managedKeys) {
+        const installed: unknown = JSON.parse(await readFile(join(sandbox.path, path), 'utf8'));
+        expect(installed, path).toMatchObject({ stylelint: keys[0]!.value });
+    }
     await writeFile(join(sandbox.path, 'app/package.json'), EDITED_STYLELINT_PACKAGE);
-    installed.set('app/package.json', EDITED_STYLELINT_PACKAGE);
     await writeFile(join(sandbox.path, 'gspot.toml'), buildSandboxSettings([], { level: 'all', rules: true }));
     using session = await openSession(sandbox.path);
     const generated = buildGeneratedFiles(session);
@@ -71,13 +67,15 @@ test('removing css drops its managed stylelint field and keeps authored fields b
         { path: 'other/package.json', keys: [{ keyPath: ['stylelint'], value: undefined }] },
     ]);
     await writeGeneratedFiles(session, generated, openFileSystem(sandbox.path));
-    for (const [path, source] of installed) {
-        const written = await readFile(join(sandbox.path, path), 'utf8');
-        if (['package.json', 'app/child/package.json', 'other/package.json'].includes(path)) {
-            const { stylelint: _stylelint, ...expected } = JSON.parse(source) as Record<string, unknown>;
-            expect(JSON.parse(written) as unknown).toStrictEqual(expected);
-        } else expect(written).toBe(source);
-    }
+    const expected = {
+        ...STYLELINT_PROJECT_FILES,
+        'package.json': NATIVE_PACKAGE_JSON,
+        'other/package.json': NATIVE_PACKAGE_JSON,
+        'app/child/package.json': NATIVE_PACKAGE_JSON,
+        'app/package.json': EDITED_STYLELINT_PACKAGE,
+    };
+    for (const [path, source] of Object.entries(expected))
+        expect(await readFile(join(sandbox.path, path), 'utf8'), path).toBe(source);
     using settled = await openSession(sandbox.path);
     const { files } = buildGeneratedFiles(settled);
     expect(CHECK_GENERATION.listStaleFiles(settled, {})).toStrictEqual(listStaleLockfiles(settled, files));
@@ -192,16 +190,23 @@ test.each(['original', 'edited', 'authored'])(
         );
         using next = await openSession(sandbox.path);
         const moved = 'new/.markdownlint.jsonc';
-        if (kind === 'original') {
-            const report = await writeEveryGeneratedFile(next, fileSystem);
-            expect(report.deleted).toContain(path);
-            expect(report.written).toContain(moved);
-            expect(existsSync(join(sandbox.path, path))).toBe(false);
-        } else {
-            const error = await captureRejection(writeEveryGeneratedFile(next, fileSystem));
-            expect(error.message).toContain(path);
-            expect(await readFile(join(sandbox.path, path), 'utf8')).toBe(replacement);
-            expect(existsSync(join(sandbox.path, moved))).toBe(false);
-        }
+        const [result] = await Promise.allSettled([writeEveryGeneratedFile(next, fileSystem)]);
+        const isUnchanged = kind === 'original';
+        expect(result).toMatchObject(
+            isUnchanged
+                ? {
+                      status: 'fulfilled',
+                      value: {
+                          deleted: expect.arrayContaining([path]) as string[],
+                          written: expect.arrayContaining([moved]) as string[],
+                      },
+                  }
+                : { status: 'rejected', reason: { message: expect.stringContaining(path) as string } },
+        );
+        const previous = join(sandbox.path, path);
+        expect(existsSync(previous) ? await readFile(previous, 'utf8') : undefined).toBe(
+            isUnchanged ? undefined : replacement,
+        );
+        expect(existsSync(join(sandbox.path, moved))).toBe(isUnchanged);
     },
 );

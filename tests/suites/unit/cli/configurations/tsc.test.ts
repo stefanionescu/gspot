@@ -64,7 +64,11 @@ test('a tsconfig rule that a scope ignores is left out of its tsconfig', async (
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['typescript'], {
             level: 'all',
-            tables: '[[ignore]]\ncheck = "typescript/tsconfig"\nrule = "noImplicitReturns"\nreason = "The handlers fall through on purpose."\n',
+            tables: `[[ignore]]
+check = "typescript/tsconfig"
+rule = "noImplicitReturns"
+reason = "The handlers fall through on purpose."
+`,
         }),
         'source.ts': 'export const port = 8080;\n',
     });
@@ -84,7 +88,10 @@ test('a solution builds referenced projects in a copy and leaves each scope its 
         '{"compilerOptions":{"composite":true,"strict":true,"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","types":[],"baseUrl":"..","paths":{"@lib/*":["lib/*.d.ts"]}}}';
     const mainSource = 'import type { Value } from "@lib/value"; export const port: Value = "wrong";\n';
     await using sandbox = await createGitSandbox({
-        '.gitignore': 'node_modules/\n.venv/\n.gspot/\n',
+        '.gitignore': `node_modules/
+.venv/
+.gspot/
+`,
         'package.json': '{"private":true,"type":"module"}\n',
         'config/base.json': baseConfig,
         'app/src/main.ts': mainSource,
@@ -181,7 +188,10 @@ test('typescript/tsc notes that a missing module is a package of this repository
         'package.json': '{"name":"root","private":true,"workspaces":["packages/*"]}',
         'tsconfig.json': '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"}}',
         'packages/shared/package.json': '{"name":"@example/shared","exports":"./dist/index.js"}',
-        'entry.ts': 'import { value } from "@example/shared/values";\n\nexport const copy: number = value;\n',
+        'entry.ts': `import { value } from "@example/shared/values";
+
+export const copy: number = value;
+`,
     });
     await linkTypeScript(join(sandbox.path, 'node_modules'));
     commitAll(sandbox.path);

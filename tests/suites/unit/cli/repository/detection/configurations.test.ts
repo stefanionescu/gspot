@@ -18,6 +18,7 @@ import { detectConditions, detectConfigurations } from '#cli/repository/detectio
 import {
     MKDOCS_CASES,
     TRACKED_SOURCE,
+    PRISMA_DATASOURCE,
     PRISMA_SCHEMA_CASES,
     RUNTIME_DETECTION_CASES,
 } from '#tests/config/repository/files.ts';
@@ -104,7 +105,7 @@ test.each(
         const owned = scope === '' ? path : `${scope}/${path}`;
         await createFileTree(sandbox.path, {
             [owned]: source,
-            'other/prisma/schema.prisma': 'datasource db {\n  provider = "postgresql"\n}\n',
+            'other/prisma/schema.prisma': PRISMA_DATASOURCE,
         });
         const found = await detectSandboxConfigurations(sandbox.path, scope);
         expect(found['postgres']).toBe(detected ? owned : undefined);
@@ -162,27 +163,25 @@ test.each(RUNTIME_DETECTION_CASES)('$name decides runtime detection', async (row
     expect(detectConditions([detect], files, dependencyFiles).has(detect)).toBe(row.detected);
 });
 
-test('a package.json with no dependency selects no JavaScript in a shell repository', async () => {
+test('a package with a shell executable and no dependencies selects Bash and excludes JavaScript', async () => {
     await using sandbox = await createGitSandbox({
         'package.json': '{"name":"scripts","bin":{"run":"run.sh"}}',
         'run.sh': '#!/bin/sh\nexit 0\n',
     });
-    expect(await detectSandboxConfigurations(sandbox.path)).not.toHaveProperty('javascript');
-});
-
-test('a package.json with a dependency that vitest detects selects it and javascript', async () => {
-    const devDependencies = { typescript: '0.0.0-test', vitest: '0.0.0-test' };
-    await using sandbox = await createGitSandbox({ 'package.json': JSON.stringify({ devDependencies }) });
     const proposed = await detectSandboxConfigurations(sandbox.path);
-    expect(proposed).toHaveProperty('vitest');
-    expect(proposed).toHaveProperty('javascript');
+    expect(proposed['bash']).toBe('1 .sh file');
+    expect(proposed).not.toHaveProperty('javascript');
 });
 
-test('a package.json with only gspot, its tools, and a hook manager selects no javascript', async () => {
-    const names = ['@gspothq/cli', 'prettier', 'eslint', 'typescript', 'husky'];
+test.each([
+    { names: ['@gspothq/cli', 'prettier', 'eslint', 'typescript', 'husky'], expected: [] },
+    { names: ['typescript', 'vitest'], expected: ['javascript', 'vitest'] },
+])('a package with $names selects $expected', async ({ names, expected }) => {
     const devDependencies = Object.fromEntries(names.map((name) => [name, '0.0.0-test']));
     await using sandbox = await createGitSandbox({ 'package.json': JSON.stringify({ devDependencies }) });
-    expect(await detectSandboxConfigurations(sandbox.path)).not.toHaveProperty('javascript');
+    const proposed = await detectSandboxConfigurations(sandbox.path);
+    expect(proposed['gspot']).toBe(EVERY_REPOSITORY_EVIDENCE);
+    expect(['javascript', 'vitest'].filter((name) => Object.hasOwn(proposed, name))).toStrictEqual([...expected]);
 });
 
 test('a Dockerfile named with a suffix proposes docker', async () => {
@@ -200,11 +199,17 @@ test('site detection excludes a server framework even when a sitemap is present'
         'package.json': '{"dependencies":{"next":"15.5.4"}}',
         'public/sitemap.xml': '<urlset/>',
     });
-    expect(await detectSandboxConfigurations(sandbox.path)).not.toHaveProperty('site');
+    const proposed = await detectSandboxConfigurations(sandbox.path);
+    expect(proposed['nextjs']).toBe('next in package.json');
+    expect(proposed).not.toHaveProperty('site');
 });
 
 test('detection leaves the tool projects in .gspot out, and reads your pyproject.toml', async () => {
-    const python = '[project]\nname = "example"\nversion = "1.0.0"\ndependencies = ["pytest==8.4.2"]\n';
+    const python = `[project]
+name = "example"
+version = "1.0.0"
+dependencies = ["pytest==8.4.2"]
+`;
     await using sandbox = await createGitSandbox({
         [GSPOT_PATHS.pythonProject]: python,
         [GSPOT_PATHS.npmProject]: '{"dependencies":{"react":"19.1.1"}}',

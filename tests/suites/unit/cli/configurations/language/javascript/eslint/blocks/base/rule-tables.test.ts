@@ -4,7 +4,12 @@ import { LEVELS } from '#cli/config/manifests.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { prepareEslint, listLintFindings } from '#tests/setup/eslint/lint.ts';
-import { DUPLICATE_RULE_CASES, DUPLICATE_RULE_FILES } from '#tests/config/configurations/language/javascript/blocks.ts';
+
+import {
+    ESNEXT_TSCONFIG,
+    DUPLICATE_RULE_CASES,
+    DUPLICATE_RULE_FILES,
+} from '#tests/config/configurations/language/javascript/blocks.ts';
 
 test.each([...DUPLICATE_RULE_CASES])(
     'each pair of duplicate rules reports a defect once, from the kept rule ($kept)',
@@ -30,10 +35,17 @@ test('level all keeps an if-else helper, whose ternary form gspot/no-trivial-fun
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}',
-        'branch.js':
-            "function countLabel(count) {\n    if (count === 1) return 'one item';\n    else return 'many items';\n}\nexport const label = countLabel(2);\n",
-        'ternary.js':
-            "function countLabel(count) {\n    return count === 1 ? 'one item' : 'many items';\n}\nexport const label = countLabel(2);\n",
+        'branch.js': `function countLabel(count) {
+    if (count === 1) return 'one item';
+    else return 'many items';
+}
+export const label = countLabel(2);
+`,
+        'ternary.js': `function countLabel(count) {
+    return count === 1 ? 'one item' : 'many items';
+}
+export const label = countLabel(2);
+`,
     });
     const eslint = await prepareEslint(sandbox.path);
     expect(await listLintFindings(eslint, sandbox.path, ['branch.js', 'ternary.js'], rules)).toStrictEqual([
@@ -65,8 +77,10 @@ test('a test file may hold template text, and a function named for its action re
         'gspot.toml': buildSandboxSettings(['javascript'], { level: 'all' }),
         'package.json': '{"private":true,"type":"module"}',
         'steps.test.js': 'export const step = "run: echo ${{ github.sha }}";\n',
-        'steps.js':
-            'export const step = "run: echo ${{ github.sha }}";\nexport function kill() { return true; }\nexport const ready = true;\n',
+        'steps.js': `export const step = "run: echo \${{ github.sha }}";
+export function kill() { return true; }
+export const ready = true;
+`,
     });
     const eslint = await prepareEslint(sandbox.path);
     const rules = ['no-template-curly-in-string', 'unicorn/consistent-boolean-name'];
@@ -79,7 +93,7 @@ test('a test file may hold template text, and a function named for its action re
 test('at level all, a listener that hands its promise to then passes the promise rules', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['typescript'], { level: 'all' }),
-        'tsconfig.json': '{"compilerOptions":{"strict":true,"target":"esnext","lib":["esnext"]},"include":["*.ts"]}',
+        'tsconfig.json': ESNEXT_TSCONFIG,
         'package.json': '{"private":true,"type":"module"}',
         'signal.ts': [
             'declare function onSignal(listener: () => void): void;',
@@ -103,7 +117,7 @@ test('at level all, a listener that hands its promise to then passes the promise
 test.each([...LEVELS])('at level %s, a template takes a number and refuses a boolean', async (level) => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['typescript'], { level }),
-        'tsconfig.json': '{"compilerOptions":{"strict":true,"target":"esnext","lib":["esnext"]},"include":["*.ts"]}',
+        'tsconfig.json': ESNEXT_TSCONFIG,
         'package.json': '{"private":true,"type":"module"}',
         'count.ts': [
             'declare const count: number;',

@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { test, expect, describe } from 'bun:test';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { parseRunResult } from '#tests/setup/cli/commands.ts';
+import { FASTAPI_PROJECT } from '#tests/config/setup/languages.ts';
 import { getTool, findMissingBuild } from '#cli/manifests/tools.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { SEMGREP_SANDBOX } from '#tests/config/integration/general.ts';
@@ -13,7 +14,6 @@ import { assertCheckSample, runCheckOnChanges } from '#tests/setup/cli/samples.t
 
 import {
     FASTAPI_SOURCE,
-    FASTAPI_PROJECT,
     FASTAPI_SCOPE_SETTINGS,
     FASTAPI_CONFIGURATION_CASES,
 } from '#tests/config/integration/security.ts';

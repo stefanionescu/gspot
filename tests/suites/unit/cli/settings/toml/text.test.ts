@@ -7,9 +7,16 @@ import { buildSettingsText } from '#cli/settings/toml/text.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { buildInitSettings } from '#cli/generation/setup/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { FIELD_COMMENT_CASES } from '#tests/config/settings/parse/text.ts';
 import { readRepository, listRepositoryFiles } from '#cli/repository/read.ts';
 import { setKey, addScopeTable, buildEditedSettings } from '#cli/settings/toml/edit.ts';
+
+import {
+    AUTHORED_FORMAT,
+    FIELD_COMMENT_CASES,
+    INSERTED_CI_SETTINGS,
+    UPDATED_BASH_SETTINGS,
+    COMMENTED_BASH_SETTINGS,
+} from '#tests/config/settings/parse/text.ts';
 
 test.each([...FIELD_COMMENT_CASES])(
     'a template keeps each comment of $name on its key',
@@ -21,16 +28,18 @@ test.each([...FIELD_COMMENT_CASES])(
 );
 
 test('a new table goes above the comment of the next table', () => {
-    const source = 'level = "basic"\n\n# Wide screens.\n[format]\nprint_width = 120\n';
-    const written = { ...parseTomlFile('gspot.toml', source), ci: { enabled: true } };
-    expect(buildSettingsText(source, written)).toBe(
-        'level = "basic"\n\n[ci]\nenabled = true\n\n# Wide screens.\n[format]\nprint_width = 120\n',
-    );
+    const written = { ...parseTomlFile('gspot.toml', AUTHORED_FORMAT), ci: { enabled: true } };
+    expect(buildSettingsText(AUTHORED_FORMAT, written)).toBe(INSERTED_CI_SETTINGS);
 });
 
 test('a key set in a later scope writes a table that an earlier scope extends with a dotted key', () => {
-    const source =
-        '[[scope]]\npath = "a"\njavascript.allowed_unused_dependencies = { value = ["x"], reason = "The loader needs it." }\n\n[[scope]]\npath = "b"\n';
+    const source = `[[scope]]
+path = "a"
+javascript.allowed_unused_dependencies = { value = ["x"], reason = "The loader needs it." }
+
+[[scope]]
+path = "b"
+`;
     const table = parseTomlFile('gspot.toml', source);
     const value = { value: ['y'], reason: 'The loader needs it too.' };
     setKey(addScopeTable(table, 'b'), 'javascript.allowed_unused_dependencies', value);
@@ -72,12 +81,10 @@ test('setting level keeps the opening init comments first', async () => {
 
 test('setting level keeps a written value equal to its default', async () => {
     await using sandbox = await testdir({
-        'gspot.toml': `configurations = ["bash"]\n\n# Keep the chosen format.\n[format]\nprint_width = 120\nindent_width = 4\n`,
+        'gspot.toml': COMMENTED_BASH_SETTINGS,
     });
     const edit = readSettingsFile(sandbox.path);
     setKey(edit.table, 'level', 'all');
     const result = buildEditedSettings(sandbox.path, edit);
-    expect(result.text).toBe(
-        `level = "all"\nconfigurations = ["bash"]\n\n# Keep the chosen format.\n[format]\nprint_width = 120\nindent_width = 4\n`,
-    );
+    expect(result.text).toBe(UPDATED_BASH_SETTINGS);
 });

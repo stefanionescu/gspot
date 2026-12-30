@@ -46,7 +46,12 @@ test('a name bound by require or await import is skipped, and other bindings are
 test('Bash functions and variables are collected in source order', async () => {
     const found = await listIdentifiers(
         'scripts/run.sh',
-        'readonly ROOT=1\nlocal count\nbuild_all() {\n  TARGET=x\n}\n',
+        `readonly ROOT=1
+local count
+build_all() {
+  TARGET=x
+}
+`,
         'bash',
     );
     expect(found.map((identifier) => `${identifier.category}:${identifier.name}`)).toStrictEqual([
@@ -54,8 +59,10 @@ test('Bash functions and variables are collected in source order', async () => {
     ]);
 });
 test('javascript declarations arrive in document order, including names on the same line', async () => {
-    const source =
-        'const firstValue = 1;\nfunction loadValue(inputValue) { const innerValue = inputValue; }\nclass Book {}\n';
+    const source = `const firstValue = 1;
+function loadValue(inputValue) { const innerValue = inputValue; }
+class Book {}
+`;
     const found = await listIdentifiers('source.js', source, 'javascript');
     expect(found.map(({ name }) => name)).toStrictEqual([
         'firstValue',
@@ -83,6 +90,9 @@ test.each([...NAME_POSITION_CASES])(
     },
 );
 test('the settings file pyproject.toml declares no identifiers', async () => {
-    const source = '[tool.comfy]\nDisplayName = "Live Shopping"\nPublisherId = "acme"\n';
+    const source = `[tool.comfy]
+DisplayName = "Live Shopping"
+PublisherId = "acme"
+`;
     expect(await listIdentifiers('pyproject.toml', source, 'python')).toStrictEqual([]);
 });

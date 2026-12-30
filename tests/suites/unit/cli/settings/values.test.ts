@@ -14,7 +14,16 @@ import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 import { joinSettingPaths, buildArgumentPaths } from '#cli/settings/values/paths.ts';
-import { POSTGRES_ORIGIN, SETTING_PATH_CASES, PURGECSS_SAFELIST_TABLES } from '#tests/config/settings/parse/scopes.ts';
+
+import {
+    POSTGRES_ORIGIN,
+    SETTING_PATH_CASES,
+    BASH_FUNCTION_LIMIT,
+    INHERITED_BANNED_WORDS,
+    PURGECSS_SAFELIST_TABLES,
+    INHERITED_STYLELINT_RULES,
+    INHERITED_SUPABASE_SCHEMAS,
+} from '#tests/config/settings/parse/scopes.ts';
 
 test('an empty PurgeCSS safelist is inherited, and a scope value applies to its children', async () => {
     await using sandbox = await createGitSandbox({
@@ -77,7 +86,7 @@ test('a root list replaces configuration defaults, and a scope list adds to the 
     const settings = parseSettings(
         buildSandboxSettings(['naming'], {
             rules: true,
-            tables: '[naming]\nbanned_words = ["dispatcher", "manager"]\n[[scope]]\npath = "api"\nnaming.banned_words = ["handler"]\n',
+            tables: INHERITED_BANNED_WORDS,
         }),
         sandbox.path,
     );
@@ -98,7 +107,7 @@ test('a root list replaces configuration defaults, and a scope list adds to the 
 test('a first list written in a scope replaces the shipped default for that scope and its children', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['supabase'], {
-            tables: '[[scope]]\npath = "app"\nsupabase.schemas = ["api"]\n',
+            tables: INHERITED_SUPABASE_SCHEMAS,
         }),
         'app/deep/schema.sql': '',
     });
@@ -145,7 +154,7 @@ test.each([
     { written: 'a general limit', tables: '[limits]\nmax_function_lines = 59\n', expected: 'the shipped value' },
     {
         written: 'a general and a Bash limit',
-        tables: '[limits]\nmax_function_lines = 59\n[limits.bash]\nmax_function_lines = { value = 50, reason = "Long installers." }\n',
+        tables: BASH_FUNCTION_LIMIT,
         expected: 50,
     },
 ])('with $written in gspot.toml, the Bash function limit is $expected', async ({ tables, expected }) => {
@@ -177,7 +186,7 @@ test("a scope's rules keep other rules and replace all options of the same rule"
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings(['css'], {
             rules: true,
-            tables: '[tools.stylelint.rules]\nselector-max-id = 0\ncolor-named = ["never", { severity = "error" }]\n[[scope]]\npath = "app"\nconfigurations = []\ntools.stylelint.rules.color-named = ["always-where-possible"]\n',
+            tables: INHERITED_STYLELINT_RULES,
         }),
         'app/site.css': '',
     });

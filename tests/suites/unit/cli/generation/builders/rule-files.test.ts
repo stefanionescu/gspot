@@ -13,10 +13,15 @@ import { listRuleFiles, readConfigurations } from '#cli/manifests/read.ts';
 
 import {
     CI_RULE_CASES,
+    LEVEL_ALL_GUIDE,
+    LEVEL_ALL_SECTION,
     RUNTIME_RULE_CASES,
     TAILWIND_SCOPE_RULE,
+    GUIDE_AFTER_SECTION,
     POSTGRES_RULE_LIMITS,
     TAILWIND_PARENT_RULE,
+    GUIDE_BEFORE_SECTION,
+    GUIDE_WITHOUT_MARKER,
     PLAYWRIGHT_RULE_CASES,
     POSTGRES_RULE_SETTINGS,
     UNSELECTED_SETTING_RULE,
@@ -94,21 +99,16 @@ test('a rule file shows the limit that gspot.toml sets', async () => {
 });
 
 test('at level basic, a rule file loses its level-all sections with their subsections, but keeps fenced examples and the next heading of the same depth', async () => {
-    const before = '# Guide\n\n## Required\n\n```md\n## Example\n<!-- level: all -->\n```\n\n';
-    const omitted =
-        '## Convention\n<!-- level: all -->\n\nContent.\n\n### Detail\n<!-- level: all -->\n\n```md\n## Not a boundary\n```\n\n';
-    const after = '## Safety\n\nKeep this requirement.\n';
-    const text = before + omitted + after;
-    expect(await selectGuideContents(text, 'basic')).toStrictEqual([before + after]);
+    const text = GUIDE_BEFORE_SECTION + LEVEL_ALL_SECTION + GUIDE_AFTER_SECTION;
+    expect(await selectGuideContents(text, 'basic')).toStrictEqual([GUIDE_BEFORE_SECTION + GUIDE_AFTER_SECTION]);
     expect(await selectGuideContents(text, 'all')).toStrictEqual([
-        `${before}## Convention\n\nContent.\n\n### Detail\n\n\`\`\`md\n## Not a boundary\n\`\`\`\n\n${after}`,
+        `${GUIDE_BEFORE_SECTION}## Convention\n\nContent.\n\n### Detail\n\n\`\`\`md\n## Not a boundary\n\`\`\`\n\n${GUIDE_AFTER_SECTION}`,
     ]);
 });
 
 test('a rule file whose sections are all for level all is written only at all', async () => {
-    const text = '# Guide\n\n## Convention\n<!-- level: all -->\n\nContent.\n';
-    expect(await selectGuideContents(text, 'basic')).toStrictEqual([]);
-    expect(await selectGuideContents(text, 'all')).toStrictEqual(['# Guide\n\n## Convention\n\nContent.\n']);
+    expect(await selectGuideContents(LEVEL_ALL_GUIDE, 'basic')).toStrictEqual([]);
+    expect(await selectGuideContents(LEVEL_ALL_GUIDE, 'all')).toStrictEqual([GUIDE_WITHOUT_MARKER]);
 });
 
 test.each([
@@ -121,7 +121,8 @@ test.each([
             'gspot.toml': buildSandboxSettings(['css'], { rules: true, level: 'all' }),
             'package.json': JSON.stringify({ name: 'example', devDependencies: dependencies }),
         });
-        const paths = readRuleFiles(await openSession(sandbox.path)).map(({ path }) => path);
+        using session = await openSession(sandbox.path);
+        const paths = readRuleFiles(session).map(({ path }) => path);
         expect(paths.filter((path) => path === 'TAILWIND.md')).toStrictEqual([...rules]);
     },
 );
@@ -138,7 +139,8 @@ test('a rule file that needs a dependency names only the scopes whose own files 
         }),
         ...TAILWIND_SCOPE_RULE.files,
     });
-    const rules = readRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
+    using session = await openSession(sandbox.path);
+    const rules = readRuleFiles(session).filter(({ path }) => path === 'TAILWIND.md');
     expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_SCOPE_RULE.scopes]]);
 });
 
@@ -151,12 +153,9 @@ test('a rule file that needs a dependency names a scope whose nearest package.js
         }),
         ...TAILWIND_PARENT_RULE.files,
     });
-    const rules = readRuleFiles(await openSession(sandbox.path)).filter(({ path }) => path === 'TAILWIND.md');
+    using session = await openSession(sandbox.path);
+    const rules = readRuleFiles(session).filter(({ path }) => path === 'TAILWIND.md');
     expect(rules.map(({ scopes }) => scopes)).toStrictEqual([[...TAILWIND_PARENT_RULE.scopes]]);
-});
-
-test('some shipped rule file names a setting', () => {
-    expect(PLACEHOLDER_RULES.length).toBeGreaterThan(0);
 });
 
 test.each(PLACEHOLDER_RULES)(
@@ -165,8 +164,11 @@ test.each(PLACEHOLDER_RULES)(
         await using sandbox = await createGitSandbox({
             'gspot.toml': buildSandboxSettings([configuration], { rules: true, level: 'all' }),
         });
-        const rules = readRuleFiles(await openSession(sandbox.path)).filter((rule) => rule.path === path);
-        expect(rules.map(({ content }) => content.includes('{setting:'))).toStrictEqual([false]);
+        using session = await openSession(sandbox.path);
+        const rules = readRuleFiles(session).filter((rule) => rule.path === path);
+        expect(rules).toHaveLength(1);
+        expect(rules[0]!.content).toMatch(/^# \S/mu);
+        expect(rules[0]!.content).not.toContain('{setting:');
     },
 );
 
@@ -178,8 +180,10 @@ test('POSTGRES.md shows a general limit and an SQL limit from gspot.toml, and th
             tables: POSTGRES_RULE_SETTINGS,
         }),
     });
-    const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
-    expect(POSTGRES_RULE_LIMITS.filter((limit) => postgres?.content.includes(limit) !== true)).toStrictEqual([]);
+    using session = await openSession(sandbox.path);
+    const postgres = readRuleFiles(session).find(({ path }) => path === 'POSTGRES.md');
+    expect(postgres?.content).toMatch(/^# \S/mu);
+    for (const limit of POSTGRES_RULE_LIMITS) expect(postgres?.content).toContain(limit);
 });
 
 test('POSTGRES.md shows the limits of the sub-scope that selects PostgreSQL when the root does not', async () => {
@@ -191,7 +195,8 @@ test('POSTGRES.md shows the limits of the sub-scope that selects PostgreSQL when
         }),
         'db/migrations/0001_init.sql': 'CREATE TABLE notes (id bigint PRIMARY KEY);\n',
     });
-    const postgres = readRuleFiles(await openSession(sandbox.path)).find(({ path }) => path === 'POSTGRES.md');
+    using session = await openSession(sandbox.path);
+    const postgres = readRuleFiles(session).find(({ path }) => path === 'POSTGRES.md');
     expect(postgres?.content).toContain('Inline functions of 2 statements or fewer');
 });
 

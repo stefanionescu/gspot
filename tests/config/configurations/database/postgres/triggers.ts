@@ -1,4 +1,22 @@
 // field bindings
+export const CONDITIONAL_FIELDS = `CREATE TABLE products(id int);
+CREATE TABLE stock(product_id int);
+CREATE FUNCTION check_product() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE entry int;
+BEGIN
+    IF tg_table_name IN ('products', 'archive') THEN
+        IF tg_op = 'UPDATE' AND old.id <> new.id THEN RETURN NULL; END IF;
+        RETURN new;
+    ELSIF new.product_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+    IF tg_op = 'INSERT' OR old.product_id <> new.product_id THEN
+        SELECT p.id INTO entry FROM products p WHERE p.id=new.product_id AND entry IS NULL;
+    END IF;
+    RETURN new;
+END $$;
+CREATE TRIGGER products_key BEFORE INSERT OR UPDATE ON products FOR EACH ROW EXECUTE FUNCTION check_product();
+CREATE TRIGGER stock_key BEFORE INSERT OR UPDATE ON stock FOR EACH ROW EXECUTE FUNCTION check_product();`;
 export const FIELD_TRIGGERS = `CREATE TABLE branches(branch_id int, content jsonb);
 CREATE TABLE shops(id int, content jsonb);
 CREATE FUNCTION check_key() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -23,24 +41,6 @@ BEGIN
     RETURN NULL;
 END $$;
 CREATE TRIGGER watch AFTER INSERT OR DELETE OR UPDATE ON entries FOR EACH ROW EXECUTE FUNCTION check_event();`;
-export const CONDITIONAL_FIELDS = `CREATE TABLE products(id int);
-CREATE TABLE stock(product_id int);
-CREATE FUNCTION check_product() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE entry int;
-BEGIN
-    IF tg_table_name IN ('products', 'archive') THEN
-        IF tg_op = 'UPDATE' AND old.id <> new.id THEN RETURN NULL; END IF;
-        RETURN new;
-    ELSIF new.product_id IS NULL THEN
-        RETURN NULL;
-    END IF;
-    IF tg_op = 'INSERT' OR old.product_id <> new.product_id THEN
-        SELECT p.id INTO entry FROM products p WHERE p.id=new.product_id AND entry IS NULL;
-    END IF;
-    RETURN new;
-END $$;
-CREATE TRIGGER products_key BEFORE INSERT OR UPDATE ON products FOR EACH ROW EXECUTE FUNCTION check_product();
-CREATE TRIGGER stock_key BEFORE INSERT OR UPDATE ON stock FOR EACH ROW EXECUTE FUNCTION check_product();`;
 export const MEDIA_FIELDS = `CREATE TABLE config(max_count int);
 CREATE TABLE files(id int,avatar text,video text);
 CREATE FUNCTION verify() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -99,6 +99,15 @@ BEGIN
 END $$;
 CREATE TRIGGER price_write AFTER UPDATE OF price ON prices
 FOR EACH ROW EXECUTE FUNCTION reprice();`;
+export const DEFERRED_TRIGGER = `CREATE TABLE prices(id int PRIMARY KEY, price int);
+CREATE FUNCTION run_again() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE prices SET price=price+1;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER later AFTER UPDATE ON prices DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION run_again();`;
+export const DEFERRED_WRITE = 'UPDATE prices SET price=10;';
 export const DELETE_ACTION = `CREATE TABLE sellers(id int PRIMARY KEY);
 CREATE TABLE items(seller int, sku int);
 ALTER TABLE items ADD CONSTRAINT owner FOREIGN KEY (seller) REFERENCES sellers(id) ON DELETE SET NULL (seller);
@@ -115,15 +124,6 @@ BEGIN
     RETURN NULL;
 END $$;
 CREATE TRIGGER owner_update AFTER UPDATE OF owner ON entries FOR EACH ROW EXECUTE FUNCTION change_owner();`;
-export const DEFERRED_TRIGGER = `CREATE TABLE prices(id int PRIMARY KEY, price int);
-CREATE FUNCTION run_again() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-    UPDATE prices SET price=price+1;
-    RETURN NULL;
-END $$;
-CREATE CONSTRAINT TRIGGER later AFTER UPDATE ON prices DEFERRABLE INITIALLY DEFERRED
-FOR EACH ROW EXECUTE FUNCTION run_again();`;
-export const DEFERRED_WRITE = 'UPDATE prices SET price=10;';
 export const NESTED_WRITE = `${STOCK_TRIGGER.replace('CREATE TRIGGER', 'CREATE CONSTRAINT TRIGGER').replace('FOR EACH', 'DEFERRABLE INITIALLY DEFERRED FOR EACH')}
 ALTER TABLE stock DROP COLUMN sku;
 ${DEFERRED_TRIGGER.replace('UPDATE prices', 'UPDATE stock')}

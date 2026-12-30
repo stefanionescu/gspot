@@ -1,3 +1,18 @@
+export const BROKEN_MDX_FENCE = {
+    files: {
+        'guide.mdx': `import Panel from "./Panel.jsx";
+
+# Guide
+
+<Panel />
+
+\`\`\`json
+{broken
+\`\`\`
+`,
+    },
+    findings: [{ file: 'guide.mdx', line: 8, rule: 'syntax' }],
+} as const;
 export const MARKDOWN_FENCE_CASES = [
     {
         name: 'an omitted argument list beside a broken call',

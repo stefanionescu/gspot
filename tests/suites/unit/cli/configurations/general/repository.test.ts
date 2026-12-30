@@ -8,10 +8,16 @@ import { runGitStep } from '#tests/setup/system/git.ts';
 import type { RunSelection } from '#cli/types/engine.ts';
 import { BYTES_PER_KILOBYTE } from '#cli/config/system.ts';
 import { unlink, symlink, writeFile } from 'node:fs/promises';
+import { MERGE_CONFLICT } from '#tests/config/setup/sandboxes.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
-import { LOCAL_FILE_CASES, LOCAL_FILE_SCOPES } from '#tests/config/configurations/general/repository.ts';
 import { getBuiltInCheck, runSandboxCheck, planSandboxCheck, runSandboxChecks } from '#tests/setup/cli/checks.ts';
+
+import {
+    LOCAL_FILE_CASES,
+    LOCAL_FILE_SCOPES,
+    CONFLICT_MARKER_FILES,
+} from '#tests/config/configurations/general/repository.ts';
 
 async function createLocalFileProject(paths: readonly string[]) {
     const sandbox = await createGitSandbox({
@@ -49,10 +55,7 @@ test('local files in different scopes and the index alone are reported once each
 test('conflict-markers reports each marker line of a text file at level basic, and passes once resolved', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { level: 'basic' }),
-        'notes.txt': 'intro\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\n',
-        'heading.md': '=== Three signs\n<<<<<<<< eight signs\n',
-        'support.rst': 'Support\n=======\n\nAsk on the forum.\n',
-        'license.md': 'License\n=======\n\n>>>>>>> branch\n',
+        ...CONFLICT_MARKER_FILES,
     });
     const findings = await runSandboxCheck(sandbox.path, 'repository/conflict-markers');
     expect(findings.map(({ file, line }) => [file, line])).toStrictEqual([
@@ -61,12 +64,15 @@ test('conflict-markers reports each marker line of a text file at level basic, a
         ['notes.txt', 4],
         ['notes.txt', 6],
     ]);
+    await writeFile(join(sandbox.path, 'notes.txt'), 'intro\nours\n');
+    await writeFile(join(sandbox.path, 'license.md'), 'License\n=======\n');
+    expect(await runSandboxCheck(sandbox.path, 'repository/conflict-markers')).toStrictEqual([]);
 });
 
 test('conflict-markers reports the separator of a conflict in a file with CRLF line ends', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], { level: 'basic' }),
-        'notes.txt': '<<<<<<< HEAD\r\nours\r\n=======\r\ntheirs\r\n>>>>>>> branch\r\n',
+        'notes.txt': MERGE_CONFLICT.replaceAll('\n', '\r\n'),
     });
     const findings = await runSandboxCheck(sandbox.path, 'repository/conflict-markers');
     expect(findings.map(({ line }) => line)).toStrictEqual([1, 3, 5]);
@@ -75,7 +81,12 @@ test('conflict-markers reports the separator of a conflict in a file with CRLF l
 test('large files are reported in every scope except LFS, generated and vendored files, and pass once shrunk', async () => {
     const settings = buildSandboxSettings(['javascript'], {
         level: 'all',
-        tables: '[[scope]]\npath = "app"\n\n[repository]\nmax_file_kilobytes = 1\n',
+        tables: `[[scope]]
+path = "app"
+
+[repository]
+max_file_kilobytes = 1
+`,
     });
     await using sandbox = await createGitSandbox({
         'gspot.toml': settings,
@@ -174,7 +185,13 @@ test('a package.json that is not UTF-8 gets an encoding finding instead of stopp
 test('large files use the size limit of their owning scope', async () => {
     await using sandbox = await createGitSandbox({
         'gspot.toml': buildSandboxSettings([], {
-            tables: '[repository]\nmax_file_kilobytes = 1\n[[scope]]\npath = "app"\n[scope.repository]\nmax_file_kilobytes = 2\n',
+            tables: `[repository]
+max_file_kilobytes = 1
+[[scope]]
+path = "app"
+[scope.repository]
+max_file_kilobytes = 2
+`,
         }),
         'root.bin': Buffer.alloc(BYTES_PER_KILOBYTE + 1),
         'app/accepted.bin': Buffer.alloc(BYTES_PER_KILOBYTE + 1),

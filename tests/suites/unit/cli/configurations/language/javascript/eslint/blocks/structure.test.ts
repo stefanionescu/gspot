@@ -10,6 +10,7 @@ import {
     REEXPORT_CASES,
     INDEX_ONLY_REEXPORTS,
     LEVEL_REEXPORT_CASES,
+    FORWARDED_VALUE_SOURCE,
 } from '#tests/config/configurations/language/javascript/plugins.ts';
 
 test('environment reads are allowed only in environment_readers files of each scope at all', async () => {
@@ -90,9 +91,8 @@ configurations = ["nextjs"]
             ...Object.fromEntries(files.map((file) => [file, 'export const value = 1;\n'])),
         });
         const eslint = await prepareEslint(sandbox.path);
-        const forwarding = 'import { value } from "./value.js";\nexport { value };\n';
         for (const file of ['app/page.tsx', 'app/format.ts', 'library/page.tsx']) {
-            await createFileTree(sandbox.path, { [file]: forwarding });
+            await createFileTree(sandbox.path, { [file]: FORWARDED_VALUE_SOURCE });
             expect(await listLintFindings(eslint, sandbox.path, [file], ['gspot/no-trivial-files'])).toStrictEqual(
                 file === 'app/page.tsx' ? [] : [{ file, rule: 'gspot/no-trivial-files', line: 1 }],
             );

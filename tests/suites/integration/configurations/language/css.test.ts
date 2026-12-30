@@ -14,6 +14,7 @@ import {
     STYLESHEETS,
     TAILWIND_FILES,
     CORRECTED_STYLESHEETS,
+    STYLELINT_COLOR_PLUGIN,
     ALL_LEVEL_STYLELINT_TABLES,
 } from '#tests/config/integration/languages.ts';
 
@@ -96,19 +97,16 @@ test('Stylelint loads a plugin module in a full run and in a staged run', async 
     await using _change = await writeSandboxChanges(installedSandbox(), {
         files: {
             'gspot.toml': buildSandboxSettings(['css'], {
-                tables: '[[tools.stylelint.plugins]]\npath = "tools/lint/plugin.mjs"\nrules = { "acme/no-red" = true }\n',
-            }),
-            'tools/lint/plugin.mjs': `const ruleName = 'acme/no-red';
-const rule = () => (root, result) => {
-    root.walkDecls('color', (node) => {
-        if (node.value === 'red') result.warn(\`Do not use red. (\${ruleName})\`, { node, rule: ruleName });
-    });
-};
-rule.ruleName = ruleName;
-rule.messages = {};
-export default { ruleName, rule };
+                tables: `[[tools.stylelint.plugins]]
+path = "tools/lint/plugin.mjs"
+rules = { "acme/no-red" = true }
 `,
-            'a.css': 'a {\n    color: red;\n}\n',
+            }),
+            'tools/lint/plugin.mjs': STYLELINT_COLOR_PLUGIN,
+            'a.css': `a {
+    color: red;
+}
+`,
         },
         removed: Object.keys(STYLESHEETS),
     });

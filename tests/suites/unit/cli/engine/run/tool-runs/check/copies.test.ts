@@ -20,7 +20,11 @@ test('a Python check that runs in a copy uses the environment that the working t
     await using sandbox = await createGitSandbox({});
     const files = {
         'gspot.toml': buildSandboxSettings(['python']),
-        'pyproject.toml': '[project]\nname = "app"\nversion = "1.0.0"\nrequires-python = ">=3.12"\n',
+        'pyproject.toml': `[project]
+name = "app"
+version = "1.0.0"
+requires-python = ">=3.12"
+`,
         'uv.lock': 'version = 1\n',
         'app/main.py': 'import requests\n',
     };

@@ -1,3 +1,12 @@
+export const STABLE_CLIENT = {
+    'src/app.js': `import { QueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+export function App() {
+    const [client] = useState(() => new QueryClient());
+    return client;
+}
+`,
+} as const;
 export const UNSTABLE_CLIENT_SAMPLE = {
     files: {
         'src/app.js': `import { QueryClient } from "@tanstack/react-query";

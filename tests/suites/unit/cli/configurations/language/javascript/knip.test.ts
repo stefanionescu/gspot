@@ -18,10 +18,14 @@ import { getManifestTarget, readGeneratedFile } from '#tests/setup/cli/generated
 import { toolModules, linkInstalledModules } from '#tests/setup/sandboxes/node-modules.ts';
 
 import {
+    KNIP_TEST_PATHS,
+    KNIP_ENTRY_PATHS,
+    KNIP_CHILD_SCOPE,
     KNIP_UNUSED_FILES,
     KNIP_POINTER_FILES,
     KNIP_COMPONENT_FILES,
     KNIP_WORKSPACE_FILES,
+    KNIP_ENTRY_OVERRIDES,
 } from '#tests/config/configurations/language/javascript/checks.ts';
 
 /**
@@ -56,7 +60,7 @@ test('Knip finds unused framework component files and uses the entry points of e
     await using sandbox = await createGitSandbox({});
     const settings = buildSandboxSettings(['javascript'], {
         level: 'all',
-        tables: `\ntest_files = ["native-tests/**"]\n[javascript]\nentry_files = ["main.js"]\n[[scope]]\npath = "child"\n\nconfigurations = ["javascript"]\ntest_files = ["verification/**"]\n[scope.javascript]\nentry_files = ["main.js"]\n`,
+        tables: KNIP_ENTRY_PATHS,
     });
     await writeKnipProject(sandbox.path, settings, KNIP_COMPONENT_FILES);
     const findings = await listKnipFindings(sandbox.path, 'files');
@@ -98,7 +102,7 @@ test('Knip treats script configuration files as entries and ignores pointer file
         ...KNIP_POINTER_FILES,
         'gspot.toml': buildSandboxSettings(['javascript', 'markdown'], {
             level: 'all',
-            tables: `\n[javascript]\nentry_files = ["main.js"]\n[[scope]]\npath = "child"\n\nconfigurations = ["javascript", "markdown"]\n[scope.javascript]\nentry_files = ["main.js"]\n`,
+            tables: KNIP_CHILD_SCOPE,
         }),
     });
 
@@ -120,7 +124,7 @@ test('Knip treats script configuration files as entries and ignores pointer file
 test("Knip gets each scope's test_files as entry points without sibling leaks", async () => {
     const settings = buildSandboxSettings(['javascript'], {
         level: 'all',
-        tables: 'test_files = ["specifications/**"]\n[[scope]]\npath = "app"\n\ntest_files = ["verification/**"]\n[[scope]]\npath = "app/deep"\n\ntest_files = []\n[[scope]]\npath = "sibling"\n\ntest_files = ["sibling-tests/**"]\n',
+        tables: KNIP_TEST_PATHS,
     });
     const content = await readGeneratedFile(settings, getManifestTarget('javascript', 'knip.json'), {
         'package.json': '{"private":true,"workspaces":["app","app/deep","sibling"]}',
@@ -146,7 +150,7 @@ test("Knip gets each scope's test_files as entry points without sibling leaks", 
 test('Knip workspaces come from package workspaces, your entries and the configuration entry files', async () => {
     const files = KNIP_WORKSPACE_FILES;
     const settings = buildSandboxSettings(['javascript'], {
-        tables: '[javascript]\nentry_files = ["cli.js"]\n[[scope]]\npath = "api"\n\nconfigurations = ["javascript"]\n[scope.javascript]\nentry_files = ["serve.js"]\n[[scope]]\npath = "lib"\n\nconfigurations = ["javascript"]\n',
+        tables: KNIP_ENTRY_OVERRIDES,
     });
     const knip = JSON.parse(
         await readGeneratedFile(settings, getManifestTarget('javascript', 'knip.json'), files),
@@ -164,7 +168,11 @@ test('Knip workspaces come from package workspaces, your entries and the configu
 
 test('Knip writes only the ignores of code files and the tool binaries that a script calls', async () => {
     const settings = buildSandboxSettings(['javascript'], {
-        tables: '[[ignore]]\ncheck = "javascript/knip"\npaths = ["vendor/**/*.js", "vendor/**/*.md"]\nreason = "The vendored files keep their upstream layout."\n',
+        tables: `[[ignore]]
+check = "javascript/knip"
+paths = ["vendor/**/*.js", "vendor/**/*.md"]
+reason = "The vendored files keep their upstream layout."
+`,
     });
     const knip = JSON.parse(
         await readGeneratedFile(settings, getManifestTarget('javascript', 'knip.json'), {
@@ -200,9 +208,14 @@ test('Knip keeps a declared package that a mise file task runs through a package
                 devDependencies: { wrangler: '4.0.0', 'left-pad': '1.3.0', 'acme-cli': '2.0.0' },
             }),
             'main.js': 'export const value = 1;\n',
-            '.mise/tasks/deploy':
-                '#!/usr/bin/env bash\n# npx left-pad\necho "#" issue#4; bunx wrangler@4 deploy # npx left-pad\n',
-            'mise-tasks/typecheck': '#!/usr/bin/env bash\nnpx --yes undeclared-tool\nnpx acme-cli\n',
+            '.mise/tasks/deploy': `#!/usr/bin/env bash
+# npx left-pad
+echo "#" issue#4; bunx wrangler@4 deploy # npx left-pad
+`,
+            'mise-tasks/typecheck': `#!/usr/bin/env bash
+npx --yes undeclared-tool
+npx acme-cli
+`,
         }),
     ) as { ignoreDependencies: string[] };
     expect(knip.ignoreDependencies.filter((name) => ['acme-cli', 'wrangler'].includes(name))).toStrictEqual([
