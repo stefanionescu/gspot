@@ -4447,7 +4447,7 @@ src/components/starlight/MobileMenuToggle.astro
 src/components/starlight/OnThisPage.astro
     value title  toc
 src/components/starlight/PageTitle.astro
-    value description  entry  notice  section  sidebar  title
+    value description  entry  section  sidebar  title
 src/components/starlight/RuleRedirect.astro
     value id  link
 src/components/starlight/Sidebar.astro
@@ -4463,9 +4463,8 @@ src/components/starlight/theme/Select.astro
     type ThemeSwitch
     ThemeSwitch.connectedCallback()  ThemeSwitch.connectedCallback.applyChoice(choice)
 src/config/changelog.ts
-    value CHANGELOG_LOADER_NAME  CHANGELOG_PAGES  COMMIT_HASH  COMMIT_LIST  DEVELOPMENT_GUIDES  DEVELOPMENT_NOTICE
-    value NOTES_HEADING  RELEASE_HEADING  RELEASE_TABLE_NAMES  RELEASE_TITLES  SENTENCE_END  SITE_VERSION
-    value SQL_DEPENDENCIES_VERSION  SUMMARY_SENTENCES  TAG_PREFIX
+    value CHANGELOG_LOADER_NAME  CHANGELOG_PAGES  COMMIT_HASH  COMMIT_LIST  NOTES_HEADING  RELEASE_HEADING
+    value RELEASE_TABLE_NAMES  RELEASE_TITLES  SENTENCE_END  SITE_VERSION  SUMMARY_SENTENCES  TAG_PREFIX
     getSiteVersion()
 src/config/features/mocks.ts
     value ANNOTATION  COMMIT_MESSAGE  DIFF_RUN  EXPLAIN_VIEW  LEVEL_SWITCH  PRE_PUSH  RULE_TREE  SETUP_RUNBOOK
@@ -4555,7 +4554,7 @@ src/pages/404.astro
 src/pages/[integration].astro
     type Props
     value checks  docsColumn  docsHref  docsLabel  examples  examplesLabel  facts  hasLint  integration  lint
-    value lintGroups  lintLabel  listColumns  logo  mirrored  name  notice  page  rule  ruleCopyLabel  ruleFile
+    value lintGroups  lintLabel  listColumns  logo  mirrored  name  page  rule  ruleCopyLabel  ruleFile
     value ruleFileLabel  ruleText  sections  settingsFile  settingsLabel  setupText  slug  splits  stage  timeline
     value timelineLabel  timelineRows  timelineText
     getStaticPaths()

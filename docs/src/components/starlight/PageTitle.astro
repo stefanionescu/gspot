@@ -2,11 +2,9 @@
 import { findSidebarPlace } from '#docs/sidebar.ts';
 import { PAGE_TITLE_ID } from '#docs/config/site.ts';
 import InlineText from '#docs/components/InlineText.astro';
-import { DEVELOPMENT_GUIDES, DEVELOPMENT_NOTICE } from '#docs/config/changelog.ts';
 
 const { entry, sidebar } = Astro.locals.starlightRoute;
 const { title, description } = entry.data;
-const notice = DEVELOPMENT_GUIDES.has(entry.id) ? DEVELOPMENT_NOTICE : '';
 const section = findSidebarPlace(sidebar, Astro.url.pathname)?.section ?? '';
 ---
 
@@ -20,7 +18,6 @@ const section = findSidebarPlace(sidebar, Astro.url.pathname)?.section ?? '';
             </p>
         )
     }
-    {notice !== '' && <p class="page-version">{notice}</p>}
 </div>
 
 <style>
@@ -51,12 +48,6 @@ const section = findSidebarPlace(sidebar, Astro.url.pathname)?.section ?? '';
         font-size: 1.125rem;
         line-height: 28px;
         text-wrap: pretty;
-    }
-
-    .page-version {
-        margin: 12px 0 0;
-        color: var(--color-text-muted);
-        font-size: var(--font-size-small);
     }
 
     @media (width < 50rem) {

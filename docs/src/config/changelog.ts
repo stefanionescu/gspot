@@ -38,6 +38,7 @@ export const RELEASE_TABLE_NAMES = new Map([
 // release titles
 // The changelog index names each release with one of these titles. A release without a title fails the build.
 export const RELEASE_TITLES: Readonly<Record<string, string>> = {
+    '0.5.0': 'Check PostgreSQL migrations, SQL tests and Supabase Auth hooks',
     '0.4.9': 'Use the new docs and set up gspot with an agent',
     '0.4.8': 'Limit secret exceptions and check imports in tests',
     '0.4.7': 'Check PL/pgSQL keywords and reduce SQLFluff errors',
@@ -71,17 +72,3 @@ function getSiteVersion(): string {
 }
 
 export const SITE_VERSION = getSiteVersion();
-
-// SQL dependency checks
-export const DEVELOPMENT_GUIDES = new Set([
-    'docs/postgres',
-    'docs/supabase',
-    'docs/reference/checks/index',
-    'docs/reference/configurations/postgres',
-    'docs/reference/configurations/supabase',
-    'docs/reference/gspot-toml/index',
-]);
-const SQL_DEPENDENCIES_VERSION = '0.5.0';
-export const DEVELOPMENT_NOTICE = Object.hasOwn(RELEASE_TITLES, SQL_DEPENDENCIES_VERSION)
-    ? ''
-    : `SQL dependency checks require gspot ${SQL_DEPENDENCIES_VERSION}, which is still in development. The latest release is ${SITE_VERSION}.`;

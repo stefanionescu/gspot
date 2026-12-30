@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.0
+
+gspot checks whether PostgreSQL migrations and SQL tests use objects before they exist. It also checks that Supabase
+Auth can call each enabled database hook. These checks read project files without connecting to a database.
+
+### Upgrade
+
+- Update gspot, run `gspot install`, and review the generated files. Commit the updated agent rules and tool pins.
+  JavaScript projects now use `@gspothq/eslint-plugin` 0.3.5. (04d1cbc14, 085c9889f, 2cd81672f)
+- Run `gspot check` on the whole project. At level `all`, PostgreSQL migrations and Supabase Auth hooks can now
+  report missing dependencies. Keep applied migrations intact. Test both a clean install and an upgrade before
+  deploying a correction. (a7ef11766, fc9defd90)
+- New projects use a default SQL line width of 120 characters. Existing projects keep their settings. If SQL files
+  in one scope have different widths, make their `format.print_width` settings agree or put them in separate scopes.
+  SQLFluff and `postgres/list-layout` use the same width. (04d1cbc14)
+
+### PostgreSQL and Supabase
+
+- `postgres/migration-dependencies` reads migrations in version order. It follows calls, trigger writes, foreign key
+  actions and scheduled SQL. For a new migration, define each object before its first use. Set `postgres.jobs_last`
+  to `true` if job registrations must appear in the final migration. (271b36621, a7ef11766, b700c5ed6, 132f5a5fc)
+- `postgres/test-dependencies` checks SQL test setup and cases at level `all`. List each run in `postgres.test_runs`
+  with its setup files in execution order. The check follows `\ir` includes and checks each case against the same
+  starting schema. (271b36621, a7ef11766, fc9defd90)
+- `supabase/hook-dependencies` checks enabled database hooks in `supabase/config.toml` against the final schema.
+  Check the function signature and grant `supabase_auth_admin` schema access and permission to execute the function.
+  Disabled hooks and HTTP endpoints are skipped. (271b36621, a7ef11766, f59ab50c5)
+- `postgres/function-size` and `postgres/trivial-functions` count SQL bodies written with `RETURN` or
+  `BEGIN ATOMIC ... END`. Review new findings in those functions. Queries with composite arrays and multibyte
+  `INTO` targets keep their locations in the migration. (093c0b7e1, 98aa1d9e6, cbb370787)
+
+### SQL formatting and checks
+
+- SQLFluff distinguishes declared PostgreSQL parameters from unqualified columns. It accepts savepoints and a
+  standalone `OFFSET 0`. A query that limits rows still needs an order. Remove exceptions for these cases and run
+  `gspot check --only sql/sqlfluff,sql/keywords`. (ed03efb93, c5699204c)
+- `gspot check --fix` preserves operators such as `OPERATOR (extensions.&&)` and spacing such as `ANY ($2)`.
+  If the proposed fix changes the parsed statement or introduces a finding, gspot leaves the file untouched.
+  Fix the remaining findings by hand. (ed03efb93, c5699204c)
+
+### Other fixes
+
+- Bash cleanup checks recognize an initially empty variable followed by `mktemp` and an `EXIT` trap that removes
+  the file and logs a message. Keep the path unchanged until the trap runs. (337111ba1)
+- Astro uses the WebAssembly runtime that its compiler installs. Run `gspot install` if `astro check` failed to
+  load the compiler. (74328a05a)
+- On Windows, the `gspot unignore` command from `gspot explain` preserves escaped paths. If a file replacement
+  fails, gspot keeps the original read-only file and restores its permissions. (1add2f3a9, 0614febb7)
+- The agent setup prompts moved from `/docs/setup-prompt/` to `/docs/quickstart/#agent-setup`. Update saved links.
+  The docs now highlight the last section at the bottom of a page and include separate guides for PostgreSQL,
+  Supabase, Cloudflare, Docker and GitHub Actions. (40436731e, dcf42ab0a)
+
 ## 0.4.9
 
 gspot 0.4.9 moves the docs under `/docs/` on a new site, which adds a page for each stack, a page for each release, and a
