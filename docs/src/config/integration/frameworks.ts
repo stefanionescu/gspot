@@ -9,7 +9,6 @@ export const FRAMEWORK_PAGES = {
     django: {
         lead: 'Find unsafe redirects and file paths with Semgrep. Run Ruff and basedpyright on the Python code.',
         detects: 'Django in your dependencies',
-        packageManager: 'mise',
         settings: {
             configurations: ['python', 'django', 'pytest'],
             tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
@@ -31,14 +30,12 @@ export const FRAMEWORK_PAGES = {
     fastapi: {
         lead: 'Find missing route parameters, debug settings, and error responses that expose exception text.',
         detects: 'FastAPI in your dependencies',
-        packageManager: 'mise',
         settings: { configurations: ['python', 'fastapi', 'pytest'], tables: { format: { print_width: 88 } } },
         checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
     },
     flask: {
         lead: 'Catch unsafe redirects and find settings that send session cookies over plain HTTP.',
         detects: 'Flask in your dependencies',
-        packageManager: 'mise',
         settings: { configurations: ['python', 'flask', 'pytest'], tables: { format: { print_width: 88 } } },
         checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
     },

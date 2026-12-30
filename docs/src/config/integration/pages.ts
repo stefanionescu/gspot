@@ -5,8 +5,7 @@ import { LANGUAGE_PAGES, LANGUAGE_TIMELINES } from '#docs/config/integration/lan
 import { FRAMEWORK_PAGES, FRAMEWORK_TIMELINES } from '#docs/config/integration/frameworks.ts';
 
 // integration page schema
-// Each page names configurations, checks, and package managers by the names that the CLI ships, so a renamed one fails
-// the build.
+// A renamed check or configuration must fail the build until its examples use the new name.
 const checkIdSchema = z.enum(CLI_REFERENCE.checks.map(({ check }) => check.id));
 const configurationNameSchema = z.enum(CLI_REFERENCE.configurations.map(({ name }) => name));
 const findingSchema = z.object({ file: z.string(), check: checkIdSchema, rule: z.string(), message: z.string() });
@@ -18,8 +17,6 @@ export const integrationPageSchema = z.object({
     detects: z.string(),
     // A page can also cover a companion configuration, such as react-dom for React.
     relatedConfigurations: z.array(configurationNameSchema).default([]),
-    // The install pills show this package manager first. A project without a package.json adds gspot through mise.
-    packageManager: z.enum(CLI_REFERENCE.setup.map(({ name }) => name)).optional(),
     settings: z.object({
         level: z.literal('all').optional(),
         configurations: z.array(configurationNameSchema).nonempty(),
@@ -162,14 +159,13 @@ export const INTEGRATION_TIMELINES = {
     },
     docker: {
         message: 'Add the API image',
-        fix: 'Use `npm ci` and remove the Docker socket mount.',
+        fix: 'Use `bun install --frozen-lockfile` and remove the Docker socket mount.',
         findings: [
             {
                 file: 'Dockerfile:7',
                 check: 'docker/instructions',
                 rule: 'lockfile-install',
-                message:
-                    'This install can rewrite the lockfile. Use `npm ci`, or the frozen or locked flag of the tool.',
+                message: 'This install can rewrite the lockfile.',
             },
             {
                 file: 'compose.yaml:12',

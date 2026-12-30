@@ -7,6 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import InitCommands from '#docs/components/InitCommands.astro';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { SETUP_PROMPT } from '#docs/config/frame.ts';
+import { SCAN_COMMAND } from '#docs/config/site.ts';
 import { EVALUATION_PROMPT } from '#docs/config/setup.ts';
 
 If your project contains `gspot.toml`, [install the tools for that project](/docs/install/#set-up-a-clone).
@@ -14,16 +15,16 @@ Otherwise, follow the steps below or [ask a coding agent to set up gspot](#agent
 
 ## Try gspot on a copy
 
-Open a terminal at the root of your Git project. You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}, a
-[supported package manager](/docs/install/#what-you-need), and [mise](https://mise.jdx.dev/).
+Open a terminal at the root of your Git project. You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`},
+[Bun or another supported package manager](/docs/install/#what-you-need), and [mise](https://mise.jdx.dev/).
 Install the project dependencies and commit the lockfile.
 
 **Scan only projects you trust.** The scan downloads tools and can load your Prettier configuration or run code from the project.
 Tools that mise installs stay on your computer.
 
-```shell
-npx @gspothq/cli scan
-```
+<Code code={SCAN_COMMAND} lang="shell" />
+
+If you use npm, replace `bun x` with `npx` for this scan.
 
 gspot checks the files in the last commit plus any changes you staged. It skips unstaged edits, builds,
 and tests. The scan leaves your project files unchanged.
@@ -49,7 +50,7 @@ Choose your package manager. For a project without `package.json`, use mise.
 Setup saves your choices in `gspot.toml`, installs the tools, and enables Git hooks. It writes tool settings
 and lists the [agent rules](/docs/coding-agents/) in `AGENTS.md`. You can [set up continuous integration](/docs/ci/) later.
 
-Use the same command prefix when you run checks. For example, with pnpm, run `pnpm exec gspot check`.
+Use the same command prefix when you run checks. For example, with Bun, run `bun x --no-install gspot check`.
 The guides shorten this to `gspot check`.
 
 ## Fix the first findings

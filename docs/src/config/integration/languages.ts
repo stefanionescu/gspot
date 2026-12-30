@@ -3,21 +3,18 @@ export const LANGUAGE_PAGES = {
     bash: {
         lead: 'Find unquoted variables with ShellCheck and format scripts with shfmt. Spot downloads that ignore HTTP errors.',
         detects: 'shell scripts by their file extension or shebang',
-        packageManager: 'mise',
         settings: { configurations: ['bash'], tables: { format: { indent_width: 2 } } },
         checks: ['bash/shellcheck', 'bash/shfmt', 'bash/safety', 'bash/unread-arguments'],
     },
     css: {
         lead: 'Find styles that hide keyboard focus or break layouts when the text direction changes.',
         detects: 'CSS files and Vue, Svelte, or Astro components',
-        packageManager: 'mise',
         settings: { configurations: ['css'] },
         checks: ['css/stylelint', 'format/prettier'],
     },
     html: {
         lead: 'Find missing attributes, invalid nesting, and event handlers written directly in HTML.',
         detects: '`.html` and `.htm` files',
-        packageManager: 'mise',
         settings: { configurations: ['html'] },
         checks: ['html/html-validate', 'html/inline-scripts', 'format/prettier'],
     },
@@ -44,7 +41,6 @@ export const LANGUAGE_PAGES = {
     markdown: {
         lead: 'Find skipped heading levels, images without alternative text, and syntax errors in code examples.',
         detects: 'Markdown and MDX files',
-        packageManager: 'mise',
         settings: { configurations: ['markdown'] },
         checks: ['markdown/markdownlint', 'markdown/fences', 'format/prettier'],
     },
@@ -52,7 +48,6 @@ export const LANGUAGE_PAGES = {
         lead: 'Lint and format code with Ruff, check types with basedpyright, and find missing dependencies with deptry.',
         detects: 'Python files or `pyproject.toml`',
         relatedConfigurations: ['pytest'],
-        packageManager: 'mise',
         settings: {
             configurations: ['python', 'pytest'],
             tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
@@ -69,7 +64,6 @@ export const LANGUAGE_PAGES = {
     sql: {
         lead: 'Use SQLFluff to format queries in your SQL dialect. In PostgreSQL, gspot also checks queries inside functions.',
         detects: '`.sql`, `.pgsql`, and `.psql` files',
-        packageManager: 'mise',
         settings: { configurations: ['sql'], tables: { sql: { dialect: 'postgres' } } },
         checks: ['sql/sqlfluff', 'sql/keywords'],
     },
@@ -77,7 +71,6 @@ export const LANGUAGE_PAGES = {
         lead: 'Run SwiftLint and SwiftFormat before a commit and find unused declarations with Periphery.',
         detects: 'Swift files or `Package.swift`',
         relatedConfigurations: ['xcode'],
-        packageManager: 'mise',
         settings: { configurations: ['swift', 'xcode'] },
         checks: [
             'swift/swiftlint',

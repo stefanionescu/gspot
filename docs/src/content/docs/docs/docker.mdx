@@ -15,8 +15,8 @@ gspot check --only docker/hadolint,docker/instructions,docker/dockerignore
 ```
 
 Hadolint checks Dockerfile syntax and runs ShellCheck on shell commands in `RUN` instructions.
-If `docker/instructions` reports `lockfile-install` for `RUN npm install`, copy the package manifest
-and lockfile into the image first, then use `RUN npm ci`.
+If `docker/instructions` reports `lockfile-install` for `RUN bun install`, copy the package manifest
+and lockfile into the image first, then use `RUN bun install --frozen-lockfile`.
 
 `docker/dockerignore` checks the ignore file beside each Dockerfile. Keep Git history, installed dependencies,
 and environment files out of the build context.

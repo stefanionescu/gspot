@@ -1,7 +1,7 @@
-import { SITE_TITLE } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { SITE_VERSION } from '#docs/config/changelog.ts';
 import cliPackage from '#cli-package' with { type: 'json' };
+import { SITE_TITLE, VERSIONED_SCAN_COMMAND } from '#docs/config/site.ts';
 import eslintPluginPackage from '#eslint-plugin-package' with { type: 'json' };
 import { LEVEL_SUGGESTION, CONFIGURATION_GROUPS } from '#docs/config/reference.ts';
 
@@ -32,8 +32,8 @@ Confirm that the user trusts the project and allows downloads. Tools installed b
 Check the versions before you scan.
 
 - Run \`node --version\`. Use Node.js ${CLI_REFERENCE.runtimeMinimums.node} or later.
-- Check the project's package manager with \`--version\`. Use npm ${CLI_REFERENCE.packageManagerMinimums.npm},
-  pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or later.
+- Check the project's package manager with \`--version\`. Use Bun ${CLI_REFERENCE.packageManagerMinimums.bun},
+  npm ${CLI_REFERENCE.packageManagerMinimums.npm} or pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or later.
   Yarn projects need npm for the lint tools.
 - Run \`mise --version\`. Use mise ${CLI_REFERENCE.recommendedMiseVersion} or later for reliable downloads.
   [Installation requirements](${CLI_REFERENCE.urls.install}#what-you-need) cover setups without mise.
@@ -52,8 +52,9 @@ export const EVALUATION_START = `## ${EVALUATION_HEADING}
 The scan checks a copy of the last commit with your staged changes. It skips unstaged edits, builds, and tests.
 
 1. Check for missing project dependencies. If any are missing, ask before installing them from the lockfile.
-2. Run \`npx --yes ${CLI_SPECIFIER} scan\` or \`bun x ${CLI_SPECIFIER} scan\`.`;
+2. Run \`${VERSIONED_SCAN_COMMAND.replace('<version>', () => SITE_VERSION)}\`.`;
 const EVALUATION = `${EVALUATION_START}
+   If Bun is unavailable, run \`npx --yes ${CLI_SPECIFIER} scan\`.
    A scan can find problems and still exit with code 0. Read the report on standard output.
    If the command fails, stop and report the error.
 3. Summarize the problems by category. Name the affected files and the checks that did not run.
@@ -89,14 +90,6 @@ const RELEASE_AGE_HEADING = 'If the package manager refuses the version';
 // Each package manager names its refusal of a version younger than its minimum release age in its own words.
 export const RELEASE_AGE_EXCLUSIONS = [
     {
-        label: 'pnpm',
-        key: 'minimumReleaseAgeExclude',
-        file: 'pnpm-workspace.yaml',
-        refusal: 'ERR_PNPM_NO_MATURE_MATCHING_VERSION',
-        lang: 'yaml',
-        lines: ['minimumReleaseAgeExclude:', ...GSPOT_PACKAGES.map((name) => `  - '${name}'`)],
-    },
-    {
         label: 'Bun',
         key: 'install.minimumReleaseAgeExcludes',
         file: 'bunfig.toml',
@@ -114,6 +107,14 @@ export const RELEASE_AGE_EXCLUSIONS = [
         refusal: `No matching version found for ${CLI_SPECIFIER} with a date before`,
         lang: 'ini',
         lines: GSPOT_PACKAGES.map((name) => `min-release-age-exclude[]=${name}`),
+    },
+    {
+        label: 'pnpm',
+        key: 'minimumReleaseAgeExclude',
+        file: 'pnpm-workspace.yaml',
+        refusal: 'ERR_PNPM_NO_MATURE_MATCHING_VERSION',
+        lang: 'yaml',
+        lines: ['minimumReleaseAgeExclude:', ...GSPOT_PACKAGES.map((name) => `  - '${name}'`)],
     },
     {
         label: 'Yarn',
@@ -159,8 +160,7 @@ Wait for approval of the level and the changes before you continue.
 ${ADD_COMMANDS}
 
    In the steps below, replace \`gspot\` with the command for that package manager.
-   For example, in a pnpm project, run \`pnpm exec gspot --version\`.
-   Check that the version is \`${SITE_VERSION}\`. If installation fails, see "${RELEASE_AGE_HEADING}".
+   Run \`gspot --version\` and check that it prints \`${SITE_VERSION}\`. If installation fails, see "${RELEASE_AGE_HEADING}".
 3. Run \`gspot init --level <level>\`. Replace \`<level>\` with \`basic\` or \`all\`.
    The command writes \`gspot.toml\`, replaces tool configuration files, installs the tools, and enables Git hooks.
    It applies the changes without another prompt.

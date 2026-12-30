@@ -140,8 +140,8 @@ function listToolSuppressions(configurations: ConfigurationReference[]): CliRefe
 }
 
 /**
-List the command that installs the locked dependencies of a clone for each lockfile. A yarn.lock gets one command for
-Yarn Berry and one for Yarn Classic.
+List clone commands by lockfile name so the CI guide starts with Bun. A yarn.lock gets one command for Yarn Berry
+and one for Yarn Classic.
 */
 function listCloneInstalls(): Pick<CliReference, 'yarnClassicInstall' | 'cloneInstalls'> {
     const { packageManager: yarn } = getRequired(LOCKFILE_ROWS, YARN_LOCKFILE, 'lockfile');
@@ -159,7 +159,7 @@ function listCloneInstalls(): Pick<CliReference, 'yarnClassicInstall' | 'cloneIn
                     command: [packageManager, ...FROZEN_INSTALLS[lockfile]].join(' '),
                 };
             }),
-        ],
+        ].toSorted((left, right) => compareText(left.lockfile, right.lockfile)),
     };
 }
 

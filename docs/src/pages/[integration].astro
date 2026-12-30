@@ -103,7 +103,7 @@ const docsColumn = {
             lead={page.lead}
             action={{ label: docsLabel, href: docsHref }}
         >
-            <InstallPill menuId={sections.hero.installMenu} manager={page.packageManager} />
+            <InstallPill menuId={sections.hero.installMenu} />
         </PageHero>
         <Split title={sections.setup.title} text={setupText}>
             <Window file={sections.setup.file} copy={{ label: sections.setup.copyLabel }}>

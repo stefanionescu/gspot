@@ -30,8 +30,8 @@ files = ["**/*.{js,jsx,ts,tsx}", "!**/*+api.{js,ts}", "!**/*.config.{js,cjs,mjs,
 public_prefixes = ["EXPO_PUBLIC_"]
 
 [[check]]
-example = "If the Expo SDK needs another version of `react-native`, run `npx expo install --check` to review the mismatch. Use `npx expo install --fix` to update incompatible packages."
-help = "Follow the advice Expo Doctor prints, then run `npx expo install --check`."
+example = "If the Expo SDK needs another version of `react-native`, run `bun x expo install --check` to review the mismatch. Use `bun x expo install --fix` to update incompatible packages."
+help = "Follow the advice Expo Doctor prints, then check the installed packages. With Bun, run `bun x expo install --check`."
 name = "expo-doctor"
 needs = ["network", "project-code"]
 runs = "scope"

@@ -1,4 +1,5 @@
 import { FEATURES } from '#docs/config/frame.ts';
+import { SCAN_COMMAND } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { INTEGRATION_LINKS } from '#docs/config/integrations.ts';
 import type { FeatureCell, IntegrationLink } from '#docs/types/sections.ts';
@@ -77,7 +78,7 @@ export const OVERVIEW = {
         {
             icon: 'scan',
             title: 'Preview changes',
-            text: 'Run `npx @gspothq/cli scan` to check a copy and see which files setup will replace.',
+            text: `Run \`${SCAN_COMMAND}\` to check a copy and see which files setup will replace.`,
             href: CLI_REFERENCE.routes.quickstart,
         },
         {

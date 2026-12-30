@@ -156,7 +156,7 @@ export const PLUGIN_USAGE = {
     overview:
         'The gspot CLI installs the plugin for you. If you run ESLint separately, follow the installation steps below.',
     install: `\`\`\`shell
-npm install --save-dev @gspothq/eslint-plugin eslint
+bun add --dev @gspothq/eslint-plugin eslint
 \`\`\``,
     javascript: `Add a preset to \`eslint.config.mjs\`.
 

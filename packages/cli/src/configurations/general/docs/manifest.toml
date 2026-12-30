@@ -51,7 +51,7 @@ summary = "gspot checks that paths in the docs point to tracked files and that `
 why = "An outdated file path or command can prevent someone from following the instructions."
 
 [[check]]
-example = "`npm install example@1.2.3` in a README of a package at version 1.2.3 reports `version-string`. Write `npm install example`."
+example = "If the package version is 1.2.3, `bun add example@1.2.3` in the README reports `version-string`. Write `bun add example`."
 files = { paths = ["**"] }
 help = "Delete the version, or read it from the package manifest."
 level = "all"

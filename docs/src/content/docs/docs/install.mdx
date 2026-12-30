@@ -17,7 +17,7 @@ Run gspot in a Git working tree on macOS, Linux, or Windows. A sparse checkout l
 Use a full checkout. Review [what gspot runs](/docs/concepts/#trust) before installing tools for an unfamiliar project.
 
 - Install Git and {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}. Check their versions with `git --version` and `node --version`.
-- Use {`npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer`}.
+- Use {`Bun ${CLI_REFERENCE.packageManagerMinimums.bun}, npm ${CLI_REFERENCE.packageManagerMinimums.npm} or pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or newer`}.
   Yarn projects use npm to install the lint tools.
 - [mise](https://mise.jdx.dev/) installs uv and tools outside npm and PyPI. Use
   {`mise ${CLI_REFERENCE.recommendedMiseVersion} or later`} for the download checks.
@@ -54,8 +54,7 @@ If a new file needs another tool, run `gspot install` again.
 ## Add gspot
 
 Use your project's package manager. For a project without `package.json`, use mise to record the version in
-`mise.toml`. Use the last column to run later commands. For example, `gspot check` becomes `pnpm exec gspot check`
-in a pnpm project.
+`mise.toml`. In later commands, replace `gspot` with the command in the last column.
 
 <table>
     <thead>
@@ -122,11 +121,11 @@ If your project allows an exception, limit it to the gspot packages.
     </tbody>
 </table>
 
-```yaml title="pnpm-workspace.yaml"
-minimumReleaseAgeExclude:
-    - '@gspothq/cli'
-    - '@gspothq/eslint-plugin'
-```
+<Code
+    code={RELEASE_AGE_EXCLUSIONS[0].lines.join('\n')}
+    lang={RELEASE_AGE_EXCLUSIONS[0].lang}
+    title={RELEASE_AGE_EXCLUSIONS[0].file}
+/>
 
 The separate [`dependencies.min_release_age_days` setting](/docs/upgrade/) applies when gspot installs its tools.
 

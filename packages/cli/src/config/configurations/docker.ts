@@ -77,8 +77,8 @@ export const INSTRUCTION_EXPLANATIONS = {
     [INSTRUCTION_RULES.lockfile]: {
         description: 'No `RUN` installs packages in a way that can rewrite the lockfile.',
         why: 'The image then holds other versions than the lockfile records.',
-        fix: 'Install with `npm ci`, `pnpm install --frozen-lockfile`, or the locked mode of the package manager.',
-        example: '`RUN npm install` reports `lockfile-install`; `RUN npm ci` does not.',
+        fix: 'Use `bun install --frozen-lockfile`, `npm ci`, or `pnpm install --frozen-lockfile` for the matching lockfile.',
+        example: 'Replace `RUN bun install` with `RUN bun install --frozen-lockfile`.',
     },
     [INSTRUCTION_RULES.pipedDownload]: {
         description: 'No `RUN` pipes a download into a shell or an interpreter.',

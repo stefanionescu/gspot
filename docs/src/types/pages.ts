@@ -95,6 +95,7 @@ type PageRule =
     | 'console-error'
     | 'hero-actions'
     | 'icon'
+    | 'install'
     | 'link'
     | 'markdown'
     | 'metadata'

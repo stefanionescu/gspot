@@ -1,10 +1,9 @@
+import type { Page } from 'playwright';
+import { checkSetup } from './examples.ts';
 import { FAVICON } from '#docs/config/site.ts';
-import type { Page, Locator } from 'playwright';
 import { checkIntegrationLinks } from './content.ts';
 import { DOCS_HOME_URL } from '#docs/config/frame.ts';
-import { formatSettingsFile } from '#docs/mock-text.ts';
 import type { PageFailure } from '#docs/types/pages.ts';
-import { SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 
 const CONTENTS_LISTS = 2;
 const PREVIOUS_LINK = -2;
@@ -187,91 +186,6 @@ async function checkNavigation(page: Page): Promise<PageFailure[]> {
     return failures;
 }
 
-async function measureExample(page: Page, id: string): Promise<{ height: number; gap: number; fits: boolean }> {
-    return page.locator(`#${id}`).evaluate((panel) => {
-        const frame = panel.closest('[data-window]');
-        if (!frame) throw new Error(`Missing window around ${panel.id}`);
-        const footer = frame.querySelector('.window-footer');
-        const pre = panel.querySelector('pre');
-        if (!footer || !pre) throw new Error(`Missing code or footer in ${panel.id}`);
-        const lines = [...pre.querySelectorAll<HTMLElement>('.line')];
-        const gap = footer.getBoundingClientRect().top - pre.getBoundingClientRect().bottom;
-        const hasRoom = [pre, ...lines].every((row) => row.scrollWidth <= row.clientWidth + 1);
-        const active = [...globalThis.document.querySelectorAll('.setup-file')].filter(
-            (file) => !file.closest('[hidden]'),
-        );
-        return {
-            height: frame.getBoundingClientRect().height,
-            gap,
-            fits: gap >= -1 && hasRoom && active.length === 1 && active[0] === panel && panel.checkVisibility(),
-        };
-    });
-}
-
-async function checkCopy(group: Locator, id: string, expected: string): Promise<PageFailure[]> {
-    const failures: PageFailure[] = [];
-    await group.locator('.copy-button').press('Enter');
-    const copy = await group.evaluate(() => {
-        const text = globalThis.document.body.dataset['copy'];
-        delete globalThis.document.body.dataset['copy'];
-        return text;
-    });
-    if (copy !== expected)
-        failures.push({
-            rule: 'copy',
-            selector: id,
-            text: 'The clipboard differs from the example.',
-            measure: copy ?? '',
-        });
-    return failures;
-}
-
-async function checkSetup(page: Page): Promise<PageFailure[]> {
-    const failures: PageFailure[] = [];
-    await page.evaluate(() => {
-        Object.defineProperty(navigator, 'clipboard', {
-            value: {
-                writeText: (text: string) => {
-                    globalThis.document.body.dataset['copy'] = text;
-                    return Promise.resolve();
-                },
-            },
-        });
-    });
-    const groups = page.locator('.setup-groups [aria-selected="true"]');
-    const heights: number[] = [];
-    const gaps: number[] = [];
-    for (const [index, group] of SETUP_GROUPS.entries()) {
-        await groups.press(index === 0 ? 'Home' : 'ArrowRight');
-        const panel = page.locator(`#setup-${group.key}-panel`);
-        for (const [position, example] of group.examples.entries()) {
-            await panel.locator('[aria-selected="true"]').press(position === 0 ? 'Home' : 'ArrowRight');
-            const id = `setup-${group.key}-${example.key}-panel`;
-            const { height, gap, fits } = await measureExample(page, id);
-            heights.push(height);
-            gaps.push(gap);
-            if (!fits)
-                failures.push({
-                    rule: 'setup-window',
-                    selector: id,
-                    text: 'The example does not fit.',
-                    measure: String(gap),
-                });
-            failures.push(...(await checkCopy(panel, id, formatSettingsFile(example.settings))));
-        }
-    }
-    const variation = Math.max(...heights) - Math.min(...heights);
-    const unused = Math.min(...gaps);
-    if (variation > 1 || unused > 1)
-        failures.push({
-            rule: 'setup-window',
-            selector: '.setup',
-            text: 'The window should fit the tallest example.',
-            measure: `Height varies by ${variation} px with ${unused} px to spare.`,
-        });
-    return failures;
-}
-
 async function checkTableLabels(page: Page): Promise<PageFailure[]> {
     const tables = await page.locator('.table-scroll').evaluateAll((elements) =>
         elements.map((table) => ({
@@ -305,6 +219,6 @@ export async function checkInteractions(page: Page, route: string): Promise<Page
     if (await page.locator('html[data-has-toc]').count()) failures.push(...(await checkContents(page)));
     if (route === QUICKSTART) failures.push(...(await checkNavigation(page)));
     if (route === '/' || route === DOCS_HOME_URL) failures.push(...(await checkIntegrationLinks(page, route)));
-    if (route === '/') failures.push(...(await checkSetup(page)));
+    failures.push(...(await checkSetup(page, route)));
     return failures;
 }

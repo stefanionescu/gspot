@@ -51,6 +51,10 @@ export const CODE_THEME_LIGHT = {
     })),
 };
 
+// commands
+export const SCAN_COMMAND = `bun x ${cliPackage.name} scan`;
+export const VERSIONED_SCAN_COMMAND = `bun x ${cliPackage.name}@<version> scan`;
+
 // docs footer
 export const DOCS_FOOTER_LABELS = { edit: 'Edit on GitHub', version: 'Version' } as const;
 
@@ -100,8 +104,8 @@ export const OPEN_GRAPH = { folder: '/og/', extension: '.png', width: 1200, heig
 // every other page scans with the latest one.
 export const OPEN_GRAPH_CODE = {
     integration: 'gspot add <slug>',
-    page: `npx ${cliPackage.name} scan`,
-    release: `npx ${cliPackage.name}@<version> scan`,
+    page: SCAN_COMMAND,
+    release: VERSIONED_SCAN_COMMAND,
 } as const;
 // A card takes the H1 of its page, with its line breaks and without its other markup.
 export const OPEN_GRAPH_HEADING = /<h1\b[^>]*>(?<heading>.*?)<\/h1>/su;

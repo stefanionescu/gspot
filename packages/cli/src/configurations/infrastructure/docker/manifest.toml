@@ -81,7 +81,7 @@ summary = "gspot flags Compose services that run in privileged mode, mount the D
 why = "Privileged mode, host socket mounts, and disabled security profiles can let a service access resources outside its container."
 
 [[check]]
-example = "`RUN npm install` reports `lockfile-install`. Write `RUN npm ci`, which installs the lockfile as it is."
+example = "`RUN bun install` reports `lockfile-install`. Use `RUN bun install --frozen-lockfile` to keep the versions in the lockfile."
 files = { tags = ["dockerfile"] }
 help = "Use the lockfile for dependency installs. Verify downloaded files before running them and use trusted package sources."
 name = "instructions"

@@ -1,8 +1,10 @@
 import { join, dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { strict as assert } from 'node:assert';
+import type { Page, Locator } from 'playwright';
 import { openSession } from '#cli/engine/session.ts';
 import { formatSettingsFile } from '#docs/mock-text.ts';
+import type { PageFailure } from '#docs/types/pages.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { runCheckPlan } from '#cli/engine/run/checks.ts';
 import { readGitText } from '#cli/repository/git/run.ts';
@@ -11,10 +13,10 @@ import type { SetupSettings } from '#docs/types/mocks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { INTEGRATIONS } from '#docs/config/integrations.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { selectReferenceConfigurations } from '@gspothq/cli/reference';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
+import { CLI_REFERENCE, selectReferenceConfigurations } from '@gspothq/cli/reference';
 import { INTEGRATION_PAGES, INTEGRATION_TIMELINES } from '#docs/config/integration/pages.ts';
 
 const MIGRATION_EXAMPLES = { total: 2, line: 2, column: 26 } as const;
@@ -119,6 +121,81 @@ async function checkMigrationExample(): Promise<void> {
     }
 }
 
+async function measureExample(page: Page, id: string): Promise<{ height: number; gap: number; fits: boolean }> {
+    return page.locator(`#${id}`).evaluate((panel) => {
+        const frame = panel.closest('[data-window]');
+        if (!frame) throw new Error(`Missing window around ${panel.id}`);
+        const footer = frame.querySelector('.window-footer');
+        const pre = panel.querySelector('pre');
+        if (!footer || !pre) throw new Error(`Missing code or footer in ${panel.id}`);
+        const lines = [...pre.querySelectorAll<HTMLElement>('.line')];
+        const gap = footer.getBoundingClientRect().top - pre.getBoundingClientRect().bottom;
+        const hasRoom = [pre, ...lines].every((row) => row.scrollWidth <= row.clientWidth + 1);
+        const active = [...globalThis.document.querySelectorAll('.setup-file')].filter(
+            (file) => !file.closest('[hidden]'),
+        );
+        return {
+            height: frame.getBoundingClientRect().height,
+            gap,
+            fits: gap >= -1 && hasRoom && active.length === 1 && active[0] === panel && panel.checkVisibility(),
+        };
+    });
+}
+
+async function checkCopy(group: Locator, id: string, expected: string): Promise<PageFailure[]> {
+    const failures: PageFailure[] = [];
+    await group.locator('.copy-button').press('Enter');
+    const copy = await group.evaluate(() => {
+        const text = globalThis.document.body.dataset['copy'];
+        delete globalThis.document.body.dataset['copy'];
+        return text;
+    });
+    if (copy !== expected)
+        failures.push({
+            rule: 'copy',
+            selector: id,
+            text: 'The clipboard differs from the example.',
+            measure: copy ?? '',
+        });
+    return failures;
+}
+
+async function checkSettings(page: Page): Promise<PageFailure[]> {
+    const failures: PageFailure[] = [];
+    const groups = page.locator('.setup-groups [aria-selected="true"]');
+    const heights: number[] = [];
+    const gaps: number[] = [];
+    for (const [index, group] of SETUP_GROUPS.entries()) {
+        await groups.press(index === 0 ? 'Home' : 'ArrowRight');
+        const panel = page.locator(`#setup-${group.key}-panel`);
+        for (const [position, example] of group.examples.entries()) {
+            await panel.locator('[aria-selected="true"]').press(position === 0 ? 'Home' : 'ArrowRight');
+            const id = `setup-${group.key}-${example.key}-panel`;
+            const { height, gap, fits } = await measureExample(page, id);
+            heights.push(height);
+            gaps.push(gap);
+            if (!fits)
+                failures.push({
+                    rule: 'setup-window',
+                    selector: id,
+                    text: 'The example does not fit.',
+                    measure: String(gap),
+                });
+            failures.push(...(await checkCopy(panel, id, formatSettingsFile(example.settings))));
+        }
+    }
+    const variation = Math.max(...heights) - Math.min(...heights);
+    const unused = Math.min(...gaps);
+    if (variation > 1 || unused > 1)
+        failures.push({
+            rule: 'setup-window',
+            selector: '.setup',
+            text: 'The window should fit the tallest example.',
+            measure: `Height varies by ${variation} px with ${unused} px to spare.`,
+        });
+    return failures;
+}
+
 /**
 Check the TOML readers can copy, including the file names and levels that decide which checks run.
 */
@@ -154,4 +231,38 @@ export async function checkExamples(): Promise<void> {
         await readGitText(project.path, ['init', '--quiet'], {});
         await prepareExampleProject(project.path, settings);
     }
+}
+
+/**
+Check the first command visitors see and copy, then try each settings example on the home page.
+*/
+export async function checkSetup(page: Page, route: string): Promise<PageFailure[]> {
+    if (route !== '/' && !INTEGRATIONS.some(({ slug }) => route === `/${slug}/`)) return [];
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: (text: string) => {
+                    globalThis.document.body.dataset['copy'] = text;
+                    return Promise.resolve();
+                },
+            },
+        });
+    });
+    const bun = CLI_REFERENCE.setup.find(({ name }) => name === 'bun');
+    if (bun === undefined) throw new Error('The CLI reference lists no Bun install command.');
+    const selector = '[data-install-pill]';
+    const pill = page.locator(selector);
+    const label = await pill.locator('[data-install-label]').innerText();
+    const command = await pill.locator('[data-install-command]').innerText();
+    const selected = await pill.locator('[aria-pressed="true"]').getAttribute('data-install-name');
+    const failures = await checkCopy(pill, selector, bun.add);
+    if (label !== bun.name || selected !== bun.name || command !== bun.add)
+        failures.push({
+            rule: 'install',
+            selector,
+            text: 'Expected Bun on first visit.',
+            measure: `${label}: ${command}`,
+        });
+    if (route === '/') failures.push(...(await checkSettings(page)));
+    return failures;
 }
