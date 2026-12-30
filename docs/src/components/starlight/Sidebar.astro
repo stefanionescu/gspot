@@ -1,7 +1,7 @@
 ---
 import { findSidebarPlace } from '#docs/sidebar.ts';
-import { SIDEBAR_LOGOS } from '#docs/config/site.ts';
 import StackLogo from '#docs/components/StackLogo.astro';
+import { GUIDES_BY_PATH } from '#docs/config/integrations.ts';
 import Search from '@astrojs/starlight/components/Search.astro';
 import MenuFooter from '#docs/components/starlight/MenuFooter.astro';
 import { HEADER_LABELS, CHANGELOG_URL } from '#docs/config/frame.ts';
@@ -23,7 +23,7 @@ const place = findSidebarPlace(sidebar, Astro.url.pathname);
                         <ul class="side-list">
                             {section.entries.map((entry) => {
                                 if (entry.type !== 'link') return null;
-                                const logo = SIDEBAR_LOGOS[entry.href];
+                                const logo = GUIDES_BY_PATH.get(entry.href)?.logo;
                                 const current = entry.href === place?.href ? place.state : undefined;
                                 return (
                                     <li>

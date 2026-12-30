@@ -1,5 +1,5 @@
 ---
-title: Express services
+title: Express
 description: "gspot checks how Express handlers use request data in database queries, responses, and errors."
 configurations: [express]
 ---

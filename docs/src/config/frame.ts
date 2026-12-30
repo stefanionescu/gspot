@@ -106,8 +106,6 @@ export const MENU_FOOTER_LINKS = [
 export const PILL_LABELS = { blocked: 'Blocked', fixed: 'Fixed', passed: 'Passed' } as const;
 
 // mock text
-// A chip may wrap after each slash or dot of a name, such as a path or a Semgrep rule ID.
-export const CHIP_BREAK = /(?<=[/.])/u;
 // A file view shows this line where it leaves out lines of the file.
 export const FILE_GAP = '…';
 // A mock breaks prose into lines at spaces, and keeps a code span with the punctuation after it on one line. Markdown
@@ -118,6 +116,8 @@ export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
 // A table or a code block cannot rewrap, so an excerpt of Markdown ends before the first one.
 export const MARKDOWN_UNWRAPPED = /^\s*(?:\||```)/u;
 export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
+// Prefer a break between path segments or between a setting and its table.
+export const PATH_BREAK = /(?<=[/.])/u;
 // A gspot.toml array that makes its line longer than this many characters moves its values to a line of their own,
 // indented this far, so the file fits a window at every desktop width.
 export const TOML_ARRAY_INDENT = '  ';

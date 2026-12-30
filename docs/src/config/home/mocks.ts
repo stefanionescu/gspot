@@ -159,7 +159,7 @@ export const SETUP_GROUPS = [
             {
                 key: 'flask',
                 name: 'Flask',
-                settings: { configurations: ['python', 'flask', 'pytest'], tables: { format: { print_width: 88 } } },
+                settings: INTEGRATION_PAGES.flask.settings,
             },
         ],
     },
@@ -194,7 +194,7 @@ export const SETUP_GROUPS = [
             {
                 key: 'bash',
                 name: 'Bash',
-                settings: { configurations: ['bash'], tables: { format: { indent_width: 2 } } },
+                settings: INTEGRATION_PAGES.bash.settings,
             },
         ],
     },

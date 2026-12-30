@@ -1,4 +1,5 @@
 ---
+import PathText from '#docs/components/PathText.astro';
 import CopyButton from '#docs/components/CopyButton.astro';
 
 type Props = {
@@ -34,7 +35,7 @@ const hasFooter = Astro.slots.has('footer');
                 </>
             )
         }
-        {file !== undefined && <span class="window-file">{file}</span>}
+        {file !== undefined && <span class="window-file"><PathText text={file} /></span>}
         {
             hasTabs ? (
                 <div class="window-tabs scroll-fade">
@@ -94,15 +95,16 @@ const hasFooter = Astro.slots.has('footer');
 
     .window-title,
     .window-file {
-        overflow: hidden;
+        min-inline-size: 0;
         font: 400 var(--font-size-small) / 1.4 var(--font-mono);
-        white-space: nowrap;
-        text-overflow: ellipsis;
     }
 
     .window-title {
+        overflow: hidden;
         margin-inline-start: 6px;
         color: var(--color-text-muted);
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
 
     .window-file {

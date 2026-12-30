@@ -1,4 +1,5 @@
-import { DESCRIPTION_META } from '#docs/config/site.ts';
+import { GUIDES_BY_PATH } from '#docs/config/integrations.ts';
+import { SITE_TITLE, TITLE_DELIMITER, DESCRIPTION_META } from '#docs/config/site.ts';
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 
 /**
@@ -22,8 +23,21 @@ function removeDescriptionBackticks(route: StarlightRouteData): void {
     }
 }
 
-// Starlight builds the data of each docs page, and this changes it before the page renders.
+/**
+The guide and its landing page need distinct titles in browser tabs and link previews.
+*/
+function setGuideTitle(route: StarlightRouteData, path: string): void {
+    const guide = GUIDES_BY_PATH.get(path);
+    if (guide === undefined) return;
+    const title = `${guide.label} guide`;
+    for (const entry of route.head) {
+        if (entry.tag === 'title') entry.content = `${title} ${TITLE_DELIMITER} ${SITE_TITLE}`;
+        if (entry.attrs?.['property'] === 'og:title') entry.attrs['content'] = title;
+    }
+}
+
 export const onRequest = defineRouteMiddleware((context) => {
     dropTitleOnlyContents(context.locals.starlightRoute);
     removeDescriptionBackticks(context.locals.starlightRoute);
+    setGuideTitle(context.locals.starlightRoute, context.url.pathname);
 });

@@ -1,14 +1,15 @@
 ---
+import { PATH_BREAK } from '#docs/config/frame.ts';
+
 type Props = { text: string };
 const { text } = Astro.props;
-// A path or a check ID wraps only after a slash, so no name breaks at a hyphen.
-const segments = text.split('/').map((segment, index, all) => (index < all.length - 1 ? `${segment}/` : segment));
+const segments = text.split(PATH_BREAK);
 ---
 
-{segments.map((segment, index) => [index > 0 && <wbr />, <span class="path-segment">{segment}</span>])}
+<span class="path-text">{segments.map((segment, index) => [index > 0 && <wbr />, segment])}</span>
 
 <style>
-    .path-segment {
-        white-space: nowrap;
+    .path-text {
+        overflow-wrap: anywhere;
     }
 </style>

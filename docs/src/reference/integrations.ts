@@ -1,19 +1,11 @@
 import type { ListRow } from '#docs/types/mocks.ts';
 import type { CliReference } from '#docs/types/reference.ts';
-import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import { excerptMarkdown, formatSettingsFile } from '#docs/mock-text.ts';
-import { INTEGRATION_TIMELINES } from '#docs/config/integration/timelines.ts';
 import { readRuleFile, findRuleConfiguration } from '#docs/reference/rule-files.ts';
 import { CLI_REFERENCE, selectReferenceConfigurations } from '@gspothq/cli/reference';
 import type { IntegrationPage, IntegrationSlug, IntegrationFacts } from '#docs/types/pages.ts';
-
-import {
-    RULE_EXCERPT,
-    FIRST_SENTENCE,
-    RULE_FILE_FOLDER,
-    INTEGRATION_SECTIONS,
-    integrationPageSchema,
-} from '#docs/config/integrations.ts';
+import { INTEGRATION_PAGES, INTEGRATION_TIMELINES, integrationPageSchema } from '#docs/config/integration/pages.ts';
+import { RULE_EXCERPT, FIRST_SENTENCE, RULE_FILE_FOLDER, INTEGRATION_SECTIONS } from '#docs/config/integrations.ts';
 
 type Configuration = CliReference['configurations'][number];
 
@@ -132,7 +124,7 @@ function readAgentRule(configurations: Configuration[]): IntegrationFacts['rule'
 Show one sample rule for each tool, then the checks that require level `all`.
 */
 function listLevelAll(configurations: Configuration[], featured: ReadonlySet<string>): ListRow[] {
-    const { rules, tools } = INTEGRATION_SECTIONS.level;
+    const { singleRule, rules, tools } = INTEGRATION_SECTIONS.level;
     const eslintRules = configurations.flatMap(({ eslint }) => [...eslint.all_level_rules]);
     const eslintSelectors = configurations.flatMap(({ eslint }) =>
         eslint.selectors.filter(({ level }) => level === 'all'),
@@ -141,11 +133,11 @@ function listLevelAll(configurations: Configuration[], featured: ReadonlySet<str
     const counts = [
         { name: tools.eslint, count: eslintRules.length + eslintSelectors.length, rule: eslintRules[0] },
         { name: tools.ruff, count: ruffRules.length, rule: ruffRules[0] },
-    ].flatMap(({ name, count, rule }) =>
-        rule === undefined
-            ? []
-            : [{ name, text: rules.replace('{count}', () => String(count)).replace('{rule}', () => rule) }],
-    );
+    ].flatMap(({ name, count, rule }) => {
+        if (rule === undefined) return [];
+        const text = count === 1 ? singleRule : rules.replace('{count}', () => String(count));
+        return [{ name, text: text.replace('{rule}', () => rule) }];
+    });
     const checks = CLI_REFERENCE.checks
         .filter(({ check, configuration }) => check.level === 'all' && featured.has(configuration.name))
         .map(({ check }) => ({ name: check.id, text: check.summary }));
@@ -165,8 +157,8 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
         return { id, stage: reference.check.stage, level: reference.check.level };
     });
     assertSettings(page);
-    const featured = new Set<string>(page.featuredConfigurations);
-    const configurations = page.featuredConfigurations.map((name) => {
+    const featured = new Set<string>([slug, ...page.relatedConfigurations]);
+    const configurations = [...featured].map((name) => {
         const configuration = selected.get(name);
         if (configuration === undefined)
             throw new Error(`The ${slug} page describes ${name}, which its gspot.toml does not turn on.`);
@@ -184,6 +176,10 @@ export function buildIntegrationFacts(slug: IntegrationSlug): IntegrationFacts {
         checks,
         timeline: getTimelineStage(page, selected),
         examples: listExamples(page, featured),
+        semgrep: configurations
+            .flatMap(({ semgrepRules }) => semgrepRules)
+            .filter(({ level }) => level === 'basic' || page.settings.level === 'all')
+            .map(({ id, message }) => ({ name: id, text: message })),
         lint: listLintRules(page, configurations),
         rule,
         settings: new Map(settings.map((setting) => [setting.name, setting]))

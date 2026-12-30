@@ -1,5 +1,5 @@
 ---
-title: React Native apps
+title: React Native
 description: "gspot flags lists that create every row at once and layouts that keep the old size after a screen rotation."
 configurations: [react-native]
 ---

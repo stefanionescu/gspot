@@ -21,8 +21,8 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
     return INTEGRATIONS.map((integration) => {
         const facts = buildIntegrationFacts(integration.slug);
         const guide = guides.find(({ data }) => data.configurations.includes(integration.slug));
-        if (guide === undefined)
-            throw new Error(`No docs guide names the configuration ${integration.slug} in its frontmatter.`);
+        if (guide?.id !== `docs/${integration.guide}`)
+            throw new Error(`The ${integration.guide} guide must name ${integration.slug} in its frontmatter.`);
         const docsHref = `/${guide.id}/`;
         return { params: { integration: integration.slug }, props: { integration, facts, docsHref } };
     });
@@ -31,7 +31,7 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
 type Props = IntegrationRoute['props'];
 const { integration, facts, docsHref } = Astro.props;
 const { name, slug, logo } = integration;
-const { page, settingsFile, checks, timeline, examples, lint, rule } = facts;
+const { page, settingsFile, checks, timeline, examples, lint, semgrep, rule } = facts;
 const sections = INTEGRATION_SECTIONS;
 const docsLabel = sections.hero.guide.replaceAll('{name}', () => name);
 const setupText = sections.setup.text.replaceAll('{detects}', () => page.detects);
@@ -59,9 +59,6 @@ const timelineRows = [
         details: [[{ label: sections.timeline.commitLabel, chip: sections.timeline.commit }]],
     },
 ];
-const examplesLabel = sections.examples.label.replaceAll('{name}', () => name);
-const hasLint = lint.plugins.length + lint.added.length + lint.off.length > 0;
-const lintLabel = sections.lint.label.replaceAll('{name}', () => name);
 const lintGroups = [
     { label: sections.lint.groups.plugins, rows: lint.plugins, more: sections.lint.more.plugins.replace('{name}', () => name) },
     { label: sections.lint.groups.added, rows: lint.added, more: sections.lint.more.added.replace('{name}', () => name) },
@@ -71,15 +68,20 @@ const ruleFile = rule?.file ?? '';
 const ruleText = sections.rules.text.replaceAll('{file}', () => ruleFile);
 const ruleCopyLabel = sections.rules.copyLabel.replaceAll('{file}', () => ruleFile);
 const ruleFileLabel = sections.rules.fileLabel.replaceAll('{file}', () => ruleFile);
-// The sections beside a mock alternate their sides, starting with the text on the left.
-const splits = [
-    'setup',
-    'timeline',
-    examples.length > 0 && 'examples',
-    hasLint && 'lint',
-    rule !== undefined && 'rules',
-].filter((split) => split !== false);
-const mirrored = new Set(splits.filter((_, index) => index % SPLIT_SIDES === 1));
+// The first two sections always form a pair. Only visible lists change which side the next window sits on.
+const lists = [
+    { section: sections.examples, groups: [{ rows: examples, more: sections.examples.more }] },
+    { section: sections.lint, groups: lintGroups },
+    { section: sections.semgrep, groups: [{ rows: semgrep, more: sections.semgrep.more }] },
+]
+    .filter(({ groups }) => groups.some(({ rows }) => rows.length > 0))
+    .map(({ section, groups }, index) => ({
+        ...section,
+        groups,
+        label: section.label.replace('{name}', () => name),
+        mirror: index % SPLIT_SIDES === 1,
+    }));
+const isRuleWindowFirst = lists.length % SPLIT_SIDES === 1;
 const listColumns = [
     { ...sections.settings, rows: facts.settings },
     { ...sections.level, rows: facts.level },
@@ -93,11 +95,11 @@ const docsColumn = {
 };
 ---
 
-<Layout title={page.title} description={page.lead}>
+<Layout title={name} description={page.lead}>
     <div class="integration-page">
         <PageHero
             art={`tile-${slug}.png`}
-            title={page.title}
+            title={name}
             lead={page.lead}
             action={{ label: docsLabel, href: docsHref }}
         >
@@ -121,7 +123,7 @@ const docsColumn = {
                 </ul>
             </Window>
         </Split>
-        <Split title={stage.title} text={timelineText} mirror={mirrored.has('timeline')}>
+        <Split title={stage.title} text={timelineText} mirror>
             <MockCard label={timelineLabel}>
                 <div class="caught-timeline">
                     <Timeline rows={timelineRows} />
@@ -129,26 +131,15 @@ const docsColumn = {
             </MockCard>
         </Split>
         {
-            examples.length > 0 && (
-                <Split title={sections.examples.title} text={sections.examples.text} mirror={mirrored.has('examples')}>
-                    <ListWindow
-                        title={sections.examples.command}
-                        label={examplesLabel}
-                        groups={[{ rows: examples, more: sections.examples.more.replace('{name}', () => name) }]}
-                    />
+            lists.map(({ title, text, mirror, windowTitle, label, groups }) => (
+                <Split title={title} text={text} mirror={mirror}>
+                    <ListWindow title={windowTitle} label={label} groups={groups} />
                 </Split>
-            )
-        }
-        {
-            hasLint && (
-                <Split title={sections.lint.title} text={sections.lint.text} mirror={mirrored.has('lint')}>
-                    <ListWindow title={sections.lint.app} label={lintLabel} groups={lintGroups} />
-                </Split>
-            )
+            ))
         }
         {
             rule !== undefined && (
-                <Split title={sections.rules.title} text={ruleText} mirror={mirrored.has('rules')}>
+                <Split title={sections.rules.title} text={ruleText} mirror={isRuleWindowFirst}>
                     <Window file={`${RULE_FILE_FOLDER}${rule.file}`} copy={{ label: ruleCopyLabel, text: rule.text }}>
                         <FileView {...rule.excerpt} lang="markdown" label={ruleFileLabel} />
                     </Window>

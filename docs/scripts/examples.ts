@@ -11,16 +11,17 @@ import type { SetupSettings } from '#docs/types/mocks.ts';
 import { CHECK_GENERATION } from '#cli/generation/stale.ts';
 import { INTEGRATIONS } from '#docs/config/integrations.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
+import { selectReferenceConfigurations } from '@gspothq/cli/reference';
 import { createTemporaryFolder } from '#cli/system/files/temporary.ts';
 import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { planChecks, buildCheckState } from '#cli/engine/plan/checks.ts';
-import { INTEGRATION_TIMELINES } from '#docs/config/integration/timelines.ts';
+import { INTEGRATION_PAGES, INTEGRATION_TIMELINES } from '#docs/config/integration/pages.ts';
 
 const MIGRATION_EXAMPLES = { total: 2, line: 2, column: 26 } as const;
 
 // A check such as pytest needs a test file before the planner can run it.
 const PROJECT_FILES: Readonly<Record<string, Record<string, string>>> = {
+    cloudflare: { 'wrangler.jsonc': '{}', 'worker-configuration.d.ts': 'interface Env {}' },
     javascript: { 'package.json': '{}', 'src/main.js': 'export const name = "orders";' },
     python: { 'tests/test_orders.py': 'def test_orders(): pass', 'pyproject.toml': '[project]\nname = "orders"' },
     supabase: {
@@ -63,12 +64,10 @@ async function checkDefaults(root: string, slug: string, settings: SetupSettings
     assert.ok(isDeepStrictEqual(enabled, defaults), `${slug} changed the checks`);
 }
 
-function writeExampleFiles(root: string, paths: string[], settings: SetupSettings, slug: string): void {
+function writeExampleFiles(root: string, paths: string[], settings: SetupSettings): void {
     const files: Record<string, string> = Object.fromEntries(paths.map((path) => [path, '']));
-    const configurations = new Set<string>(settings.configurations);
-    if (slug === 'nextjs') configurations.add('typescript');
-    if (configurations.has('typescript')) configurations.add('javascript');
-    for (const name of configurations) Object.assign(files, PROJECT_FILES[name]);
+    const configurations = selectReferenceConfigurations(settings.configurations);
+    for (const name of configurations.keys()) Object.assign(files, PROJECT_FILES[name]);
     for (const [file, content] of Object.entries(files)) {
         const path = join(root, file);
         mkdirSync(dirname(path), { recursive: true });
@@ -134,7 +133,7 @@ export async function checkExamples(): Promise<void> {
         const paths = findings.map(({ file }) => file.replace(/:\d+$/u, ''));
         using project = createTemporaryFolder();
         await readGitText(project.path, ['init', '--quiet'], {});
-        writeExampleFiles(project.path, paths, page.settings, slug);
+        writeExampleFiles(project.path, paths, page.settings);
         const { checks } = await prepareExampleProject(project.path, page.settings);
         for (const id of page.checks)
             assert.deepEqual(buildCheckState(checks.get(id)), { status: 'on' }, `${slug} ${id}`);

@@ -1,5 +1,5 @@
 ---
-title: Django views
+title: Django
 description: "gspot checks how Django views use request data in redirects, HTML responses, and file paths."
 configurations: [django]
 ---

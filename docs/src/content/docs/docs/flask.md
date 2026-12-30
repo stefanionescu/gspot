@@ -1,5 +1,5 @@
 ---
-title: Flask routes
+title: Flask
 description: "gspot checks session settings, redirects, and how Flask templates use request data."
 configurations: [flask]
 ---

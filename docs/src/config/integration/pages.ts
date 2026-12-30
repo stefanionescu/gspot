@@ -1,91 +1,44 @@
-import type { z } from 'astro/zod';
+import { z } from 'astro/zod';
+import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { IntegrationSlug } from '#docs/types/pages.ts';
-import type { integrationPageSchema } from '#docs/config/integrations.ts';
+import { LANGUAGE_PAGES, LANGUAGE_TIMELINES } from '#docs/config/integration/languages.ts';
+import { FRAMEWORK_PAGES, FRAMEWORK_TIMELINES } from '#docs/config/integration/frameworks.ts';
+
+// integration page schema
+// Each page names configurations, checks, and package managers by the names that the CLI ships, so a renamed one fails
+// the build.
+const checkIdSchema = z.enum(CLI_REFERENCE.checks.map(({ check }) => check.id));
+const configurationNameSchema = z.enum(CLI_REFERENCE.configurations.map(({ name }) => name));
+const findingSchema = z.object({ file: z.string(), check: checkIdSchema, rule: z.string(), message: z.string() });
+const settingValueSchema = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+const settingsTableSchema = z.record(z.string(), settingValueSchema);
+const settingsTablesSchema = z.record(z.string(), settingsTableSchema);
+export const integrationPageSchema = z.object({
+    lead: z.string(),
+    detects: z.string(),
+    // A page can also cover a companion configuration, such as react-dom for React.
+    relatedConfigurations: z.array(configurationNameSchema).default([]),
+    // The install pills show this package manager first. A project without a package.json adds gspot through mise.
+    packageManager: z.enum(CLI_REFERENCE.setup.map(({ name }) => name)).optional(),
+    settings: z.object({
+        level: z.literal('all').optional(),
+        configurations: z.array(configurationNameSchema).nonempty(),
+        tables: settingsTablesSchema.default({}),
+    }),
+    checks: z.array(checkIdSchema).nonempty(),
+    timeline: z.object({ message: z.string(), fix: z.string(), findings: z.array(findingSchema).nonempty() }),
+    featuredRules: z.array(z.string()).default([]),
+});
 
 // integration pages
-// The checks are the ones that the gspot.toml window lists, in its order. The timeline of each page sits in
-// timelines.ts.
+// The checks appear in this order below each example of gspot.toml.
 export const INTEGRATION_PAGES = {
-    typescript: {
-        title: 'TypeScript checks',
-        lead: 'Catch type errors, lint staged files with ESLint, and find unused exports with Knip.',
-        detects: 'TypeScript files or `tsconfig.json`',
-        featuredConfigurations: ['typescript'],
-        settings: {
-            configurations: ['typescript', 'vitest'],
-            tables: { format: { indent_width: 2, print_width: 100 } },
-        },
-        checks: [
-            'javascript/eslint',
-            'typescript/tsconfig',
-            'format/prettier',
-            'typescript/tsc',
-            'javascript/knip',
-            'javascript/import-cycles',
-        ],
-    },
-    javascript: {
-        title: 'JavaScript checks',
-        lead: 'Lint files with ESLint, format them with Prettier, and find unused files and exports.',
-        detects: 'JavaScript files or `package.json`',
-        featuredConfigurations: ['javascript'],
-        settings: { configurations: ['javascript'], tables: { format: { indent_width: 2 } } },
-        checks: [
-            'javascript/eslint',
-            'format/prettier',
-            'javascript/tsc',
-            'javascript/knip',
-            'javascript/import-cycles',
-        ],
-        featuredRules: [
-            'Writing HTML into the page allows XSS. Set textContent, create the nodes, or write fixed markup.',
-            'fetch() takes its URL from the request, which allows server-side request forgery. Allow only known hosts.',
-            'Interpolation in execSync() or exec() allows command injection. Use execFileSync() or execFile() with an argument array.',
-            'jwt.decode() does not verify signatures. Use jwt.verify() instead.',
-            'The log writes a secret from the environment. Remove the value, or mask it.',
-            'An empty-object fallback hides a missing value. Handle the missing case.',
-        ],
-    },
-    python: {
-        title: 'Python checks',
-        lead: 'Lint and format code with Ruff, check types with basedpyright, and find missing dependencies with deptry.',
-        detects: 'Python files or `pyproject.toml`',
-        featuredConfigurations: ['python', 'pytest'],
-        packageManager: 'mise',
-        settings: {
-            configurations: ['python', 'pytest'],
-            tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
-        },
-        checks: [
-            'python/ruff',
-            'python/ruff-format',
-            'python/pydoclint',
-            'python/basedpyright',
-            'python/deptry',
-            'pytest/tests',
-        ],
-    },
-    swift: {
-        title: 'Swift checks',
-        lead: 'Run SwiftLint and SwiftFormat before a commit and find unused declarations with Periphery.',
-        detects: 'Swift files or `Package.swift`',
-        featuredConfigurations: ['swift', 'xcode'],
-        packageManager: 'mise',
-        settings: { configurations: ['swift', 'xcode'] },
-        checks: [
-            'swift/swiftlint',
-            'swift/swiftformat',
-            'swift/security',
-            'xcode/app-transport-security',
-            'swift/build',
-            'swift/tests',
-        ],
-    },
+    ...LANGUAGE_PAGES,
+    ...FRAMEWORK_PAGES,
     postgres: {
-        title: 'PostgreSQL checks',
         lead: 'Review migration order, privileges, and row security before applying schema changes.',
         detects: 'a PostgreSQL dependency such as `pg`',
-        featuredConfigurations: ['postgres', 'sql'],
+        relatedConfigurations: ['sql'],
         settings: {
             level: 'all',
             configurations: ['sql', 'postgres'],
@@ -101,11 +54,15 @@ export const INTEGRATION_PAGES = {
             'postgres/grants',
         ],
     },
+    cloudflare: {
+        lead: 'Find missing response headers, invalid redirects, and Worker types that no longer match your Wrangler configuration.',
+        detects: 'a Wrangler configuration or a `wrangler` dependency',
+        settings: { configurations: ['cloudflare'] },
+        checks: ['cloudflare/headers', 'cloudflare/redirects', 'cloudflare/stale-types'],
+    },
     supabase: {
-        title: 'Supabase checks',
         lead: 'Review Auth hook permissions, Storage policies, and token verification for Edge Functions.',
         detects: '`supabase/config.toml`',
-        featuredConfigurations: ['supabase'],
         settings: {
             level: 'all',
             configurations: ['typescript', 'sql', 'postgres', 'supabase'],
@@ -121,85 +78,9 @@ export const INTEGRATION_PAGES = {
             'postgres/row-level-security',
         ],
     },
-    nextjs: {
-        title: 'Next.js checks',
-        lead: 'Generate route types, check components, and catch build settings that hide errors.',
-        detects: '`next` in your dependencies',
-        featuredConfigurations: ['nextjs'],
-        settings: {
-            configurations: ['nextjs'],
-            tables: { format: { indent_width: 2, print_width: 100, semicolons: false } },
-        },
-        checks: [
-            'javascript/eslint',
-            'format/prettier',
-            'typescript/tsconfig',
-            'react-dom/react-versions',
-            'nextjs/tsc',
-            'javascript/knip',
-        ],
-    },
-    react: {
-        title: 'React checks',
-        lead: 'Catch invalid hook calls, missing list keys, and mismatched React and React DOM versions.',
-        detects: 'React in your dependencies',
-        featuredConfigurations: ['react', 'react-dom'],
-        settings: {
-            configurations: ['typescript', 'react', 'react-dom', 'css', 'vitest'],
-            tables: { format: { indent_width: 2 } },
-        },
-        checks: ['javascript/eslint', 'format/prettier', 'react-dom/react-versions', 'typescript/tsc', 'vitest/tests'],
-    },
-    astro: {
-        title: 'Astro checks',
-        lead: 'Lint component markup with ESLint and run `astro check` for type errors before you push.',
-        detects: '`.astro` files or an Astro dependency',
-        featuredConfigurations: ['astro'],
-        settings: { configurations: ['typescript', 'astro', 'css'], tables: { format: { indent_width: 2 } } },
-        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'astro/astro-check', 'typescript/tsc'],
-    },
-    svelte: {
-        title: 'Svelte checks',
-        lead: 'Lint components with ESLint and catch compiler, accessibility, and type errors with `svelte-check`.',
-        detects: '`.svelte` files or a Svelte dependency',
-        featuredConfigurations: ['svelte'],
-        settings: { configurations: ['typescript', 'svelte', 'css'], tables: { format: { indent_width: 2 } } },
-        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'svelte/svelte-check', 'javascript/knip'],
-    },
-    vue: {
-        title: 'Vue checks',
-        lead: 'Lint templates with ESLint and check component types with `vue-tsc` before you push.',
-        detects: '`.vue` files or a Vue dependency',
-        featuredConfigurations: ['vue'],
-        settings: { configurations: ['typescript', 'vue', 'css'], tables: { format: { indent_width: 2 } } },
-        checks: ['javascript/eslint', 'format/prettier', 'css/stylelint', 'vue/vue-tsc', 'javascript/knip'],
-    },
-    django: {
-        title: 'Django checks',
-        lead: 'Find unsafe redirects and file paths with Semgrep. Run Ruff and basedpyright on the Python code.',
-        detects: 'Django in your dependencies',
-        featuredConfigurations: ['django'],
-        packageManager: 'mise',
-        settings: {
-            configurations: ['python', 'django', 'pytest'],
-            tables: { format: { print_width: 88 }, python: { docstring_convention: 'google' } },
-        },
-        checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
-    },
-    fastapi: {
-        title: 'FastAPI checks',
-        lead: 'Find missing route parameters, debug settings, and error responses that expose exception text.',
-        detects: 'FastAPI in your dependencies',
-        featuredConfigurations: ['fastapi'],
-        packageManager: 'mise',
-        settings: { configurations: ['python', 'fastapi', 'pytest'], tables: { format: { print_width: 88 } } },
-        checks: ['python/ruff', 'python/ruff-format', 'python/basedpyright', 'security/semgrep', 'pytest/tests'],
-    },
     docker: {
-        title: 'Docker checks',
         lead: 'Lint Dockerfiles and review Compose settings such as privileged access and socket mounts.',
         detects: 'Dockerfiles and Compose files',
-        featuredConfigurations: ['docker'],
         settings: { configurations: ['docker'] },
         checks: [
             'docker/hadolint',
@@ -211,11 +92,109 @@ export const INTEGRATION_PAGES = {
         ],
     },
     'github-actions': {
-        title: 'GitHub Actions checks',
         lead: 'Catch workflow syntax errors and review action versions and token permissions before you commit.',
         detects: 'workflows in `.github/workflows/`',
-        featuredConfigurations: ['github-actions'],
         settings: { configurations: ['github-actions'] },
         checks: ['github-actions/actionlint', 'github-actions/zizmor', 'github-actions/workflow-shape'],
     },
 } as const satisfies Record<IntegrationSlug, Omit<z.input<typeof integrationPageSchema>, 'timeline'>>;
+
+// integration timelines
+// Each timeline shows findings from one hook and the retry after the fix.
+export const INTEGRATION_TIMELINES = {
+    ...LANGUAGE_TIMELINES,
+    ...FRAMEWORK_TIMELINES,
+    postgres: {
+        message: 'Create orders table',
+        fix: 'Enable row level security and grant only the permissions the app needs.',
+        findings: [
+            {
+                file: 'db/migrations/20261204_orders.sql:3',
+                check: 'postgres/row-level-security',
+                rule: 'row-security',
+                message: 'public.orders does not have row level security enabled.',
+            },
+            {
+                file: 'db/migrations/20261204_orders.sql:14',
+                check: 'postgres/grants',
+                rule: 'grant-all',
+                message: 'GRANT ALL gives every privilege, present and future; name the privileges.',
+            },
+        ],
+    },
+    cloudflare: {
+        message: 'Move the order history page',
+        fix: 'Set `X-Content-Type-Options: nosniff` under `/*` and use `301` for the permanent redirect.',
+        findings: [
+            {
+                file: 'public/_headers:1',
+                check: 'cloudflare/headers',
+                rule: 'missing-header',
+                message: 'The block for /* sets no valid x-content-type-options header.',
+            },
+            {
+                file: 'public/_redirects:3',
+                check: 'cloudflare/redirects',
+                rule: 'syntax',
+                message: 'Use a supported Cloudflare redirect status instead of 999.',
+            },
+        ],
+    },
+    supabase: {
+        message: 'Add refund webhook',
+        fix: 'Document how the function verifies the webhook signature. Remove the privileged key from the app.',
+        findings: [
+            {
+                file: 'supabase/config.toml:48',
+                check: 'supabase/verify-jwt',
+                rule: 'verify-jwt',
+                message:
+                    'This function skips the JWT check. Say why on this line, such as a signed webhook or a public endpoint.',
+            },
+            {
+                file: 'src/lib/admin.ts:3',
+                check: 'supabase/service-role-key',
+                rule: 'service-role-key',
+                message:
+                    'This file names a privileged Supabase key, which bypasses row level security, outside the paths allowed to hold it.',
+            },
+        ],
+    },
+    docker: {
+        message: 'Add the API image',
+        fix: 'Use `npm ci` and remove the Docker socket mount.',
+        findings: [
+            {
+                file: 'Dockerfile:7',
+                check: 'docker/instructions',
+                rule: 'lockfile-install',
+                message:
+                    'This install can rewrite the lockfile. Use `npm ci`, or the frozen or locked flag of the tool.',
+            },
+            {
+                file: 'compose.yaml:12',
+                check: 'docker/service-security',
+                rule: 'docker-socket',
+                message: 'Do not mount the Docker socket. A process that reads it controls the host.',
+            },
+        ],
+    },
+    'github-actions': {
+        message: 'Add the test workflow',
+        fix: 'Pin the runner image and pass the input through an environment variable.',
+        findings: [
+            {
+                file: '.github/workflows/test.yml:9',
+                check: 'github-actions/workflow-shape',
+                rule: 'latest-runner',
+                message: 'Pin a runner image, such as `ubuntu-24.04`.',
+            },
+            {
+                file: '.github/workflows/test.yml:21',
+                check: 'github-actions/workflow-shape',
+                rule: 'run-expression',
+                message: 'Pass this expression through the `env` of the step, and read it as a quoted shell variable.',
+            },
+        ],
+    },
+} as const satisfies Record<IntegrationSlug, z.input<typeof integrationPageSchema>['timeline']>;

@@ -1,5 +1,6 @@
 import type { ICONS } from '#docs/config/icons.ts';
 import type { LOGOS } from '#docs/config/logos.ts';
+import type { IntegrationSlug } from '#docs/types/pages.ts';
 
 export type IconName = keyof typeof ICONS;
 
@@ -16,21 +17,7 @@ export type ArtFile =
     | 'feature-hooks.jpg'
     | 'hero.jpg'
     | 'mark-tile.png'
-    | 'tile-astro.png'
-    | 'tile-django.png'
-    | 'tile-docker.png'
-    | 'tile-fastapi.png'
-    | 'tile-github-actions.png'
-    | 'tile-javascript.png'
-    | 'tile-nextjs.png'
-    | 'tile-postgres.png'
-    | 'tile-python.png'
-    | 'tile-react.png'
-    | 'tile-supabase.png'
-    | 'tile-svelte.png'
-    | 'tile-swift.png'
-    | 'tile-typescript.png'
-    | 'tile-vue.png';
+    | `tile-${IntegrationSlug}.png`;
 
 export type ButtonKind = 'ghost' | 'primary';
 

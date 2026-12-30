@@ -79,9 +79,8 @@ const { columns } = Astro.props;
     /* Below the desktop width the columns stack, with a hairline between them. */
     @media (width < 64rem) {
         .list-columns {
-            grid-auto-columns: auto;
+            grid-auto-columns: minmax(0, 1fr);
             grid-auto-flow: row;
-            justify-content: stretch;
             max-inline-size: calc(var(--width-lead) + 2 * var(--space-gutter));
         }
 

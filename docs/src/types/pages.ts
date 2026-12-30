@@ -1,16 +1,10 @@
 import type { z } from 'astro/zod';
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
-import type { GUIDE_GROUPS } from '#docs/config/site.ts';
 import type { ListRow, FileExcerpt } from '#docs/types/mocks.ts';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
-
-import type {
-    INTEGRATIONS,
-    INTEGRATION_SECTIONS,
-    integrationPageSchema,
-    JAVASCRIPT_TYPESCRIPT_PAGES,
-} from '#docs/config/integrations.ts';
+import type { integrationPageSchema } from '#docs/config/integration/pages.ts';
+import type { INTEGRATIONS, INTEGRATION_SECTIONS } from '#docs/config/integrations.ts';
 
 export type ReferencePage = {
     data: {
@@ -24,9 +18,6 @@ export type ReferencePage = {
 };
 
 export type ConfigurationGuide = { title: string; slug: string };
-
-export type Integration =
-    (typeof GUIDE_GROUPS)[number]['guides'][number] | (typeof JAVASCRIPT_TYPESCRIPT_PAGES)[number];
 
 export type IntegrationSlug = (typeof INTEGRATIONS)[number]['slug'];
 
@@ -43,6 +34,7 @@ export type IntegrationFacts = {
     checks: Array<{ id: string; stage: string; level: string }>;
     timeline: IntegrationPage['timeline'] & { stage: TimelineStage };
     examples: ListRow[];
+    semgrep: ListRow[];
     lint: { plugins: ListRow[]; added: ListRow[]; off: ListRow[] };
     rule: { file: string; text: string; excerpt: FileExcerpt } | undefined;
     settings: ListRow[];

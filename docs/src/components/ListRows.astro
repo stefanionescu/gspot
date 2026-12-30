@@ -13,18 +13,17 @@ type Props = {
     label?: string | undefined;
 };
 const { rows, more, label } = Astro.props;
-// A name wraps at its spaces and after its slashes, so no rule or path breaks at a hyphen.
-const shown = (more === undefined ? rows : rows.slice(0, LIST_ROWS)).map(({ name, detail, text }) => ({ words: name?.split(' '), detail, text }));
+const shown = more === undefined ? rows : rows.slice(0, LIST_ROWS);
 const rest = rows.slice(shown.length);
 ---
 
 <ul class="list-rows" aria-label={label}>
     {
-        shown.map(({ words, detail, text }) => (
+        shown.map(({ name, detail, text }) => (
             <li class="list-row">
-                {words !== undefined && (
+                {name !== undefined && (
                     <code class="list-name">
-                        {words.map((word, index) => [index > 0 && ' ', <PathText text={word} />])}
+                        <PathText text={name} />
                     </code>
                 )}
                 {detail !== undefined && [' ', <span class="list-detail">{detail}</span>]}
@@ -86,7 +85,7 @@ const rest = rows.slice(shown.length);
         color: var(--color-text-secondary);
         font-size: var(--font-size-small);
         line-height: var(--line-height-small);
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
     }
 
     .list-text :global(code) {

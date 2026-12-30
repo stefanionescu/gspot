@@ -1,5 +1,5 @@
 ---
-title: FastAPI routes
+title: FastAPI
 description: "gspot can catch a missing route parameter or a response that exposes debug information."
 configurations: [fastapi]
 ---

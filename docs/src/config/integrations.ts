@@ -1,34 +1,70 @@
-import { z } from 'astro/zod';
-import { GUIDE_GROUPS } from '#docs/config/site.ts';
-import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import type { Integration } from '#docs/types/pages.ts';
-
-// integration page schema
-// Each page names configurations, checks, and package managers by the names that the CLI ships, so a renamed one fails
-// the build.
-const checkIdSchema = z.enum(CLI_REFERENCE.checks.map(({ check }) => check.id));
-const configurationNameSchema = z.enum(CLI_REFERENCE.configurations.map(({ name }) => name));
-const findingSchema = z.object({ file: z.string(), check: checkIdSchema, rule: z.string(), message: z.string() });
-const settingValueSchema = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
-const settingsTableSchema = z.record(z.string(), settingValueSchema);
-const settingsTablesSchema = z.record(z.string(), settingsTableSchema);
-export const integrationPageSchema = z.object({
-    title: z.string(),
-    lead: z.string(),
-    detects: z.string(),
-    // The page explains the settings and tools from these configurations.
-    featuredConfigurations: z.array(configurationNameSchema).nonempty(),
-    // The install pills show this package manager first. A project without a package.json adds gspot through mise.
-    packageManager: z.enum(CLI_REFERENCE.setup.map(({ name }) => name)).optional(),
-    settings: z.object({
-        level: z.literal('all').optional(),
-        configurations: z.array(configurationNameSchema).nonempty(),
-        tables: settingsTablesSchema.default({}),
-    }),
-    checks: z.array(checkIdSchema).nonempty(),
-    timeline: z.object({ message: z.string(), fix: z.string(), findings: z.array(findingSchema).nonempty() }),
-    featuredRules: z.array(z.string()).default([]),
-});
+// integration guides
+export const GUIDE_GROUPS = [
+    {
+        title: 'Languages',
+        guides: [
+            { slug: 'bash', name: 'Bash', logo: 'gnubash' },
+            { slug: 'css', name: 'CSS', logo: 'css' },
+            { slug: 'html', name: 'HTML', logo: 'html5' },
+            {
+                slug: 'javascript-typescript',
+                name: 'JavaScript and TypeScript',
+                logo: 'typescript',
+                // The two languages share a guide but have separate landing pages.
+                pages: [
+                    { slug: 'javascript', name: 'JavaScript', logo: 'javascript' },
+                    { slug: 'typescript', name: 'TypeScript', logo: 'typescript' },
+                ],
+            },
+            { slug: 'markdown', name: 'Markdown', logo: 'markdown' },
+            { slug: 'python', name: 'Python', logo: 'python' },
+            { slug: 'sql', name: 'SQL', logo: 'sql' },
+            { slug: 'swift', name: 'Swift', logo: 'swift' },
+        ],
+    },
+    {
+        title: 'Frameworks and libraries',
+        guides: [
+            { slug: 'astro', name: 'Astro', logo: 'astro' },
+            { slug: 'django', name: 'Django', logo: 'django' },
+            { slug: 'expo', name: 'Expo', logo: 'expo' },
+            { slug: 'express', name: 'Express', logo: 'express' },
+            { slug: 'fastapi', name: 'FastAPI', logo: 'fastapi' },
+            { slug: 'flask', name: 'Flask', logo: 'flask' },
+            { slug: 'nestjs', name: 'NestJS', logo: 'nestjs' },
+            { slug: 'nextjs', name: 'Next.js', logo: 'nextdotjs' },
+            { slug: 'react', name: 'React', logo: 'react' },
+            { slug: 'react-native', name: 'React Native', logo: 'react' },
+            { slug: 'svelte', name: 'Svelte', logo: 'svelte' },
+            { slug: 'vue', name: 'Vue', logo: 'vuedotjs' },
+        ],
+    },
+    {
+        title: 'Databases',
+        guides: [{ slug: 'postgres', name: 'PostgreSQL', logo: 'postgresql' }],
+    },
+    {
+        title: 'Platforms',
+        guides: [
+            { slug: 'cloudflare', name: 'Cloudflare', logo: 'cloudflare' },
+            { slug: 'supabase', name: 'Supabase', logo: 'supabase' },
+        ],
+    },
+    {
+        title: 'Infrastructure',
+        guides: [
+            { slug: 'docker', name: 'Docker', logo: 'docker' },
+            { slug: 'github-actions', name: 'GitHub Actions', logo: 'githubactions' },
+        ],
+    },
+] as const;
+export const GUIDE_LINKS = GUIDE_GROUPS.map(({ title, guides }) => ({
+    title,
+    links: guides.map(({ slug, name, logo }) => ({ href: `/docs/${slug}/`, label: name, logo })),
+}));
+export const GUIDES_BY_PATH = new Map(
+    GUIDE_LINKS.flatMap(({ links }) => links.map((link) => [link.href, link] as const)),
+);
 
 // integration sections
 // A setting shows the first sentence of its description.
@@ -64,14 +100,14 @@ export const INTEGRATION_SECTIONS = {
     examples: {
         title: 'Example findings',
         text: 'Run `gspot explain <check>` to see why a check failed and how to fix it.',
-        command: 'gspot explain',
+        windowTitle: 'gspot explain',
         label: 'Examples of findings for {name}',
-        more: 'See all {name} checks',
+        more: 'Show all examples',
     },
     lint: {
         title: 'ESLint rules',
         text: 'To change an ESLint rule, set its options under `tools.eslint.rules` in `gspot.toml`.',
-        app: 'ESLint',
+        windowTitle: 'ESLint',
         label: 'ESLint plugins and rules for {name}',
         groups: { plugins: 'Plugins', added: 'Rules that gspot adds', off: 'Rules turned off' },
         more: {
@@ -79,6 +115,13 @@ export const INTEGRATION_SECTIONS = {
             added: 'See all added {name} rules',
             off: 'See all disabled {name} rules',
         },
+    },
+    semgrep: {
+        title: 'Semgrep rules',
+        text: 'On macOS and Linux, gspot runs these rules before you push. Run `gspot check --only security/semgrep` to check the code yourself.',
+        windowTitle: 'security/semgrep',
+        label: 'Semgrep rules for {name}',
+        more: 'Show all Semgrep rules',
     },
     rules: {
         title: 'Agent rules',
@@ -94,9 +137,10 @@ export const INTEGRATION_SECTIONS = {
     level: {
         title: 'Stricter checks',
         text: 'Run `gspot set level all` to enable these checks.',
+        singleRule: '`{rule}`',
         rules: '{count}\u{A0}rules, such as `{rule}`.',
         tools: { eslint: 'ESLint', ruff: 'Ruff' },
-        more: 'See all strict {name} checks',
+        more: 'Show all stricter checks',
     },
     tools: {
         title: 'Tools and versions',
@@ -127,25 +171,17 @@ export const LIST_ROWS = 6;
 export const SPLIT_SIDES = 2;
 
 // integrations
-// The two language pages share a single guide in the docs.
-export const JAVASCRIPT_TYPESCRIPT_PAGES = [
-    { slug: 'javascript', name: 'JavaScript', logo: 'javascript', page: true },
-    { slug: 'typescript', name: 'TypeScript', logo: 'typescript', page: true },
-] as const;
 const INTEGRATION_GROUPS = GUIDE_GROUPS.map(({ title, guides }) => ({
     title,
-    entries: guides.flatMap<Integration>((guide) =>
-        guide.slug === 'javascript-typescript' ? JAVASCRIPT_TYPESCRIPT_PAGES : [guide],
-    ),
+    entries: guides.flatMap((guide) => {
+        const pages = 'pages' in guide ? guide.pages : [guide];
+        return pages.map((page) => ({ ...page, guide: guide.slug }));
+    }),
 }));
-export const INTEGRATIONS = INTEGRATION_GROUPS.flatMap(({ entries }) => entries.filter((entry) => 'page' in entry));
+export const INTEGRATIONS = INTEGRATION_GROUPS.flatMap(({ entries }) => entries);
 export const INTEGRATION_LINKS = INTEGRATION_GROUPS.map(({ title, entries }) => ({
     title,
-    links: entries.map((entry) => ({
-        label: entry.name,
-        logo: entry.logo,
-        href: 'page' in entry ? `/${entry.slug}/` : `/docs/${entry.slug}/`,
-    })),
+    links: entries.map(({ name, logo, slug }) => ({ label: name, logo, href: `/${slug}/` })),
 }));
 
 // rule excerpt

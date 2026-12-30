@@ -1,19 +1,19 @@
 import type { Page } from 'playwright';
-import { GUIDE_LINKS } from '#docs/config/site.ts';
 import { DOCS_HOME_URL } from '#docs/config/frame.ts';
 import type { PageFailure } from '#docs/types/pages.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import cliPackage from '#cli-package' with { type: 'json' };
 import { INTEGRATIONS_SECTION } from '#docs/config/home/sections.ts';
+import { GUIDE_LINKS, INTEGRATIONS } from '#docs/config/integrations.ts';
 
 export type PageIndex = Map<string, { ids: Set<string>; links: Set<string>; title: string; description: string }>;
 type MarkdownNode = ReturnType<typeof fromMarkdown>['children'][number];
 
 const INTEGRATION_TARGETS = [
-    { heading: 'Languages', label: 'SQL', site: '/docs/sql/', guide: '/docs/sql/' },
+    { heading: 'Languages', label: 'SQL', site: '/sql/', guide: '/docs/sql/' },
     { heading: 'Frameworks and libraries', label: 'Next.js', site: '/nextjs/', guide: '/docs/nextjs/' },
     { heading: 'Databases', label: 'PostgreSQL', site: '/postgres/', guide: '/docs/postgres/' },
-    { heading: 'Platforms', label: 'Cloudflare', site: '/docs/cloudflare/', guide: '/docs/cloudflare/' },
+    { heading: 'Platforms', label: 'Cloudflare', site: '/cloudflare/', guide: '/docs/cloudflare/' },
     { heading: 'Platforms', label: 'Supabase', site: '/supabase/', guide: '/docs/supabase/' },
     { heading: 'Infrastructure', label: 'Docker', site: '/docker/', guide: '/docs/docker/' },
     { heading: 'Infrastructure', label: 'GitHub Actions', site: '/github-actions/', guide: '/docs/github-actions/' },
@@ -67,6 +67,35 @@ function listLinkFailures(
         const id = decodeURIComponent(target.hash.slice(1));
         if (destination && id !== '' && !destination.ids.has(id))
             failures.push({ rule: 'link', route, selector: 'href', text: link, measure: 'Unknown fragment.' });
+    }
+    return failures;
+}
+
+async function checkIntegrationMenu(page: Page): Promise<PageFailure[]> {
+    const trigger = page.locator(
+        '[popovertarget="site-menu"]:visible, [popovertarget="integrations-panel"]:visible, .docs-menu-button:visible',
+    );
+    const panel = await trigger.getAttribute('popovertarget');
+    const selector = ':popover-open :is(.side-link, .site-menu-integrations a, .panel-integration)';
+    const expected =
+        panel === 'starlight__sidebar'
+            ? GUIDE_LINKS.flatMap(({ links }) => links)
+            : INTEGRATIONS.map(({ name, slug }) => ({ label: name, href: `/${slug}/` }));
+    await trigger.press('Enter');
+    const links = await page
+        .locator(selector)
+        .evaluateAll((anchors) =>
+            anchors
+                .filter((link) => link.checkVisibility() && link.tabIndex >= 0 && link.querySelector('svg') !== null)
+                .map((link) => ({ label: link.textContent.trim(), href: link.getAttribute('href') })),
+        );
+    await page.keyboard.press('Escape');
+    const failures: PageFailure[] = [];
+    if (links.length !== expected.length)
+        failures.push({ rule: 'link', selector, text: 'Integrations', measure: 'Missing or repeated menu links.' });
+    for (const { label, href } of expected) {
+        if (links.find((link) => link.label === label)?.href !== href)
+            failures.push({ rule: 'link', selector, text: label, measure: `Expected the menu to open ${href}.` });
     }
     return failures;
 }
@@ -140,6 +169,16 @@ function checkTitles(route: string, title: string, socialTitles: string[]) {
     };
 }
 
+function checkIntegrationPage(route: string, heading: string | undefined, title: string, guides: string[]) {
+    const integration = INTEGRATIONS.find(({ slug }) => route === `/${slug}/`);
+    if (integration === undefined) return {};
+    const { name, guide } = integration;
+    return {
+        integrationTitle: heading === name && title === `${name} | gspot`,
+        integrationGuide: guides.length === 1 && guides[0] === `/docs/${guide}/`,
+    };
+}
+
 export async function checkContent(page: Page, route: string, index: PageIndex): Promise<PageFailure[]> {
     const data = await page.evaluate(() => {
         const page = globalThis.document;
@@ -153,6 +192,8 @@ export async function checkContent(page: Page, route: string, index: PageIndex):
         return {
             title: page.title.trim(),
             headings: page.querySelectorAll('h1').length,
+            heading: page.querySelector('h1')?.textContent.trim(),
+            guides: read('.integration-page .page-hero-actions a', 'href'),
             canonical: read('link[rel="canonical"]', 'href'),
             description: read('meta[name="description"]', 'content'),
             socialTitle: read('meta[property="og:title"]', 'content'),
@@ -176,6 +217,7 @@ export async function checkContent(page: Page, route: string, index: PageIndex):
     ] as const;
     const required: Record<string, boolean> = {
         ...checkTitles(route, data.title, data.socialTitle),
+        ...checkIntegrationPage(route, data.heading, data.title, data.guides),
         headings: data.headings === 1,
         ids: ids.size === data.ids.length,
     };
@@ -231,7 +273,7 @@ export async function checkIntegrationLinks(page: Page, route: string): Promise<
                 logo: link.querySelector('svg') !== null,
             })),
     );
-    const failures: PageFailure[] = [];
+    const failures = await checkIntegrationMenu(page);
     const expected = groups.flatMap(({ title, links }) => links.map((link) => ({ ...link, heading: title })));
     if (links.length !== expected.length)
         failures.push({

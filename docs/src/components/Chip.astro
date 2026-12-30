@@ -1,5 +1,5 @@
 ---
-import { CHIP_BREAK } from '#docs/config/frame.ts';
+import PathText from '#docs/components/PathText.astro';
 
 type Props = {
     text: string;
@@ -9,18 +9,11 @@ type Props = {
     command?: boolean | undefined;
 };
 const { text, command = false } = Astro.props;
-// A long chip wraps at a space, or after a slash or a dot, and nowhere else, so no word breaks at a hyphen.
-const words = text.split(' ').map((word) => word.split(CHIP_BREAK));
 ---
 
 <span class:list={['chip', { command, 'scroll-fade': command }]}>
     <span class="chip-text">
-        {
-            words.map((segments, index) => [
-                index > 0 && ' ',
-                segments.map((segment, position) => [position > 0 && <wbr />, <span class="chip-segment">{segment}</span>]),
-            ])
-        }
+        {command ? text : <PathText text={text} />}
     </span>
 </span>
 
@@ -43,10 +36,6 @@ const words = text.split(' ').map((word) => word.split(CHIP_BREAK));
 
     .chip-text {
         min-inline-size: 0;
-    }
-
-    .chip-segment {
-        white-space: nowrap;
     }
 
     .command {

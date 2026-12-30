@@ -1,5 +1,5 @@
 ---
-title: NestJS services
+title: NestJS
 description: "gspot checks the TypeScript options, providers, and controllers in a NestJS service."
 configurations: [nestjs]
 ---
