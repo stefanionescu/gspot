@@ -120,7 +120,6 @@ export const INTEGRATION_PAGES = {
             'supabase/deno-check',
             'postgres/row-level-security',
         ],
-        docs: 'reference',
     },
     nextjs: {
         title: 'Next.js checks',
@@ -210,7 +209,6 @@ export const INTEGRATION_PAGES = {
             'docker/compose',
             'docker/trivy-config',
         ],
-        docs: 'reference',
     },
     'github-actions': {
         title: 'GitHub Actions checks',
@@ -219,6 +217,5 @@ export const INTEGRATION_PAGES = {
         featuredConfigurations: ['github-actions'],
         settings: { configurations: ['github-actions'] },
         checks: ['github-actions/actionlint', 'github-actions/zizmor', 'github-actions/workflow-shape'],
-        docs: 'reference',
     },
 } as const satisfies Record<IntegrationSlug, Omit<z.input<typeof integrationPageSchema>, 'timeline'>>;

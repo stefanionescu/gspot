@@ -12,15 +12,15 @@ import { FAVICON, SITE_ICONS, SITE_TITLE, OPEN_GRAPH, CANVAS_COLOR, TITLE_DELIMI
 
 type Props = {
     /**
-    The page name without the site name.
+    The home page uses the site name alone. Other pages supply a title.
     */
-    title: string;
+    title?: string;
     /**
     The description of the page. Backticks mark code, and the meta tags leave them out.
     */
     description: string;
 };
-const title = `${Astro.props.title} ${TITLE_DELIMITER} ${SITE_TITLE}`;
+const title = Astro.props.title === undefined ? SITE_TITLE : `${Astro.props.title} ${TITLE_DELIMITER} ${SITE_TITLE}`;
 const description = Astro.props.description.replaceAll('`', '');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const image = buildSocialImageUrl(Astro.url.pathname, Astro.site);

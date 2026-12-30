@@ -1,6 +1,6 @@
 import { FEATURES } from '#docs/config/frame.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
+import { INTEGRATION_LINKS } from '#docs/config/integrations.ts';
 import type { FeatureCell, IntegrationLink } from '#docs/types/sections.ts';
 
 // features
@@ -16,7 +16,7 @@ export const AGENTS_SECTION = {
 // checks section
 export const CHECKS_SECTION = {
     title: 'Checks before a commit',
-    lead: 'When a check fails, the commit stops. The report names the file and suggests a fix.',
+    lead: 'When a check fails, the commit stops. The report shows what failed and where to look.',
     commits: {
         icon: 'commit',
         title: 'Stage part of a file',
@@ -26,7 +26,7 @@ export const CHECKS_SECTION = {
     fixes: {
         icon: 'fixed',
         title: 'Apply fixes',
-        text: 'Run `gspot check --fix <file>` to fix what the tools can. Review the diff before staging it.',
+        text: 'Run `gspot check --fix <file>` to apply automatic fixes. Review the diff before staging the changes.',
         link: { label: CHECKS_FEATURE.name, href: CHECKS_FEATURE.href },
     },
 } as const;
@@ -49,7 +49,7 @@ export const RECORD_SECTION = {
 // setup section
 export const SETUP_SECTION = {
     title: 'Project settings',
-    lead: 'Choose checks and formatting in `gspot.toml`. Select a project to see an example you can copy.',
+    lead: '`gspot.toml` stores your project settings. Each example shows which checks run and how to configure them.',
     groupsLabel: 'Configuration examples',
     copyLabel: 'Copy gspot.toml',
     links: [
@@ -136,6 +136,5 @@ const TOOL_LINKS: readonly IntegrationLink[] = [
 ];
 export const INTEGRATIONS_SECTION = {
     title: 'Integrations and tools',
-    groups: [...INTEGRATION_GROUPS, { title: 'Tools', links: TOOL_LINKS }],
-    more: { label: 'All configurations', href: CONFIGURATIONS },
+    groups: [...INTEGRATION_LINKS, { title: 'Tools', links: TOOL_LINKS }],
 } as const;

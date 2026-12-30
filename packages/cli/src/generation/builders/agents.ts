@@ -35,7 +35,7 @@ function listIndexLines(files: RuleFile[]): string[] {
         .toSorted(compareText);
 }
 
-function formatRulesIndex(files: RuleFile[]): string[] {
+export function formatRuleIndex(files: RuleFile[]): string[] {
     const firstRead = FIRST_READ.map((path) => `\`${GSPOT_PATHS.rules}/${path}\``);
     return [
         `Read ${new Intl.ListFormat('en', { type: 'conjunction' }).format(firstRead)} first.`,
@@ -49,14 +49,14 @@ function formatRulesIndex(files: RuleFile[]): string[] {
 }
 
 export function buildAgentsBlock({ files, startCommand, hasOwnTitle, hooksEnabled }: AgentsBlockContent): string {
-    const index = files.length > 0 ? formatRulesIndex(files) : [];
+    const index = files.length > 0 ? formatRuleIndex(files) : [];
     const lines = [
         RULES_HEADING,
         '',
         ...index,
         COMMANDS_HEADING,
         '',
-        `The rules write \`gspot\` for \`${startCommand}\`.`,
+        `Run \`${startCommand}\` wherever these instructions use \`gspot\`.`,
         '',
         `${STAGED_CHECK_SENTENCE} ${hooksEnabled ? HOOK_REPORT_SENTENCE : PUSH_CHECK_SENTENCE}`,
         '',

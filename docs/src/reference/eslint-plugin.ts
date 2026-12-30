@@ -82,7 +82,9 @@ function formatRuleConfigs(name: string): string {
         .map(([config]) => config);
     if (configs.length === 0) return NO_CONFIG_MESSAGE;
     const names = new Intl.ListFormat('en', { type: 'conjunction' }).format(configs.map((config) => `\`${config}\``));
-    return configs.length === 1 ? `Enabled only in ${names}.` : `Enabled in ${names}.`;
+    return configs.length === 1
+        ? `Only the ${names} preset enables this rule.`
+        : `The ${names} presets enable this rule.`;
 }
 
 function formatRuleSection(rule: (typeof plugin.rules)[keyof typeof plugin.rules]): string {
@@ -144,7 +146,7 @@ export function buildPluginPages(): Map<string, ReferencePage> {
     const magicNumbers = topics.find(({ rules }) => rules.some(({ name }) => name === noMagicNumbers.name));
     if (magicNumbers === undefined) throw new Error(`No topic holds the plugin rule ${noMagicNumbers.name}.`);
     const magicNumbersLink = `[\`${PLUGIN_PREFIX}/${noMagicNumbers.name}\`](${CLI_REFERENCE.routes.eslintPlugin}${magicNumbers.topic}/#${noMagicNumbers.name})`;
-    const requirements = `Requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
+    const requirements = `The plugin requires Node.js \`${pluginPackage.engines.node}\` and ESLint \`${pluginPackage.peerDependencies.eslint}\`. The optional rule ${magicNumbersLink} needs \`@typescript-eslint/eslint-plugin\` \`${pluginPackage.peerDependencies['@typescript-eslint/eslint-plugin']}\`.`;
     const introduction = [
         PLUGIN_USAGE.overview,
         formatSection('Install', `${requirements}\n\n${PLUGIN_USAGE.install}`),

@@ -1,9 +1,10 @@
 ---
 title: Tool comparison
-description: "Compare how gspot, hook managers, and linting tools install and run checks."
+description: "A hook manager starts commands when you use Git. A linter examines your code and reports problems."
 ---
 
-If your project already runs linters, first decide which tool will manage their versions, settings, and hooks.
+gspot installs linters, manages their settings, and runs them through Git hooks. If your project already uses a hook manager,
+you can keep it and have it call gspot.
 
 | Tool                                                                                                                 | Installation and settings                                                                                                                                       | Git hooks and CI                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

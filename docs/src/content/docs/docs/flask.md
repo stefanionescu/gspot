@@ -1,15 +1,13 @@
 ---
 title: Flask routes
-description: "Check session settings, redirects, and how templates use request data."
+description: "gspot checks session settings, redirects, and how Flask templates use request data."
 configurations: [flask]
 ---
 
-Semgrep checks Flask routes and application settings.
-
 ## Review the app settings
 
-Keep [Flask debug mode](https://flask.palletsprojects.com/en/stable/config/#DEBUG) off in production.
-Review it separately. The `gspot.flask.insecure-setting` rule checks cookie and form settings.
+The `gspot.flask.insecure-setting` rule checks cookie and form settings.
+Check [Flask debug mode](https://flask.palletsprojects.com/en/stable/config/#DEBUG) separately. Keep it off in production.
 
 For example, this assignment lets the browser send a session cookie over plain HTTP.
 

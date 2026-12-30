@@ -3,15 +3,15 @@ import type { CheckNeed } from '#docs/types/reference.ts';
 
 // check pages
 export const CHECKS_DESCRIPTION = 'Look up when each check runs and what it reports.';
-export const CHECKS_OPENING = `The [stage](${CLI_REFERENCE.routes.stage}) sets when a check runs. The [level](${CLI_REFERENCE.routes.levels}) column shows the minimum level. Run \`gspot explain <check>\` to see why a check runs or skips your project.\n`;
-export const CHECK_FIX_MESSAGE = '`gspot check --fix <file>` can apply fixes for this check.';
+export const CHECKS_OPENING = `The [stage](${CLI_REFERENCE.routes.stage}) tells you when gspot runs a check. The [level](${CLI_REFERENCE.routes.levels}) tells you the minimum setting it needs. Run \`gspot explain <check>\` to see whether a check applies to your project.\n`;
+export const CHECK_FIX_MESSAGE = 'Run `gspot check --fix <file>` to apply automatic fixes to one file.';
 export const CHECK_NEEDS_LABELS = {
     build: 'a build',
     dependencies: 'the installed npm dependencies',
     docker: 'a running Docker daemon',
     network: 'network access',
     'project-code': 'loads your code',
-    'python-environment': 'the Python environment of the project',
+    'python-environment': "the project's Python environment",
 } as const satisfies Record<CheckNeed, string>;
 export const CHECK_RUN_LABELS = {
     once: 'once for the repository',
@@ -23,7 +23,7 @@ export const REFUSED_FORM_LABEL = 'Use `gspot ignore` for this tool.';
 export const REFUSED_SUPPRESSION_MESSAGE = '\n\nUse `gspot ignore` for this check. gspot rejects suppression comments.';
 export const SUPPRESSIONS_CHECK = 'gspot/suppressions';
 export const SUPPRESSION_FORMS_HEADING = 'Suppression forms';
-export const TURN_OFF_HEADING = 'Turn it off';
+export const EXCEPTIONS_HEADING = 'Exceptions';
 
 // ci page
 const GITHUB_BASE_LABELS = [
@@ -56,16 +56,17 @@ export const CI_BASE_ROWS = [
 export const ERROR_DESCRIPTIONS = {
     arguments: 'A command or option does not apply here. Check the command help and the current folder.',
     canceled: 'A signal stopped the command. Check `exitCode` for the signal exit code.',
-    configuration: 'Gspot could not load a tsconfig or jsconfig. Check any files or packages it extends.',
-    filesystem: 'Gspot could not read a file or use its path.',
+    configuration:
+        'gspot cannot load a TypeScript or JavaScript configuration file. Check any files or packages it extends.',
+    filesystem: 'gspot cannot read a file or use its path.',
     git: 'A Git command failed.',
-    install: 'Gspot could not install a tool.',
+    install: 'gspot cannot install a tool.',
     parse: 'A file has invalid syntax or structure.',
     runtime: 'The installed version of Node.js or Bun is too old.',
     settings: 'A setting has an invalid name, value or combination.',
-    tool: 'Gspot could not find or run a tool.',
-    unexpected: 'Gspot stopped because of an internal error. The message is generic. Add `--verbose` for details.',
-    writing: 'Gspot could not write `gspot.toml` or a managed file.',
+    tool: 'gspot cannot find or run a tool.',
+    unexpected: 'An internal error stopped gspot. Add `--verbose` for details.',
+    writing: 'gspot cannot write `gspot.toml` or a managed file.',
 } as const satisfies Record<(typeof CLI_REFERENCE.errorCodes)[number], string>;
 
 // command pages
@@ -77,11 +78,11 @@ export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string
     ['`TERM`', 'Set to `dumb` for a separate progress line for each slow check.'],
     [
         '`XDG_CACHE_HOME`, `LOCALAPPDATA`',
-        'The cache folder, as an absolute path. gspot ignores any other `XDG_CACHE_HOME`.',
+        'These variables set the cache folder. Use an absolute path for `XDG_CACHE_HOME`.',
     ],
     [
         '`GIT_DIR`, `GIT_WORK_TREE`',
-        'The Git repository and its work tree, as Git reads them. gspot resolves a relative path from the folder where it starts, and runs Git in a check copy without them.',
+        'Git uses these paths to locate its repository and working tree. gspot resolves relative paths from the starting folder and clears both variables when checking a copy.',
     ],
     [
         '`VIRTUAL_ENV`',
@@ -93,11 +94,11 @@ export const ENVIRONMENT_VARIABLES: ReadonlyArray<[name: string, meaning: string
     ],
     [
         '`GITHUB_ACTIONS`',
-        'When `true`, `gspot check` keeps tool output from running workflow commands, and prints each finding as an error annotation.',
+        'When this variable is `true`, `gspot check` prevents tool output from running workflow commands. Each finding appears as an error annotation.',
     ],
 ];
 export const ENVIRONMENT_VARIABLES_HEADING = 'Environment variables';
-export const EXAMPLE_MESSAGE = 'For example:';
+export const EXAMPLE_MESSAGE = '**Example**';
 export const EXIT_CODES_HEADING = 'Exit codes';
 export const EXIT_CODE_HEADING = 'Exit code';
 export const GLOBAL_OPTIONS_HEADING = 'Global options';
@@ -117,7 +118,6 @@ export const CONFIGURATION_SUBJECTS = new Map([
     ['docs', 'Documentation'],
     ['format', 'Formatting'],
     ['licenses', 'License'],
-    ['postgres', 'PostgreSQL'],
     ['secrets', 'Secret scanning'],
     ['translations', 'Translation'],
 ]);
@@ -126,13 +126,13 @@ export const ALL_FILES_LABEL = 'All files in the scope';
 export const ALWAYS_SELECTED_MESSAGE = 'gspot selects this configuration in every project.';
 export const CONDITION_SEPARATOR = ', or ';
 export const CONFIGURATIONS_OPENING =
-    'gspot detects configurations from the files in each scope. Run `gspot list` to see the current selection. ' +
-    'Use `gspot add <name>` or `gspot remove <name>` to change it.\n';
+    'gspot selects configurations based on the files in each scope. Run `gspot list` to see which ones your project uses. ' +
+    'Use `gspot add <name>` to add a configuration. To remove one, run `gspot remove <name> --reason "<why>"`.\n';
 export const CONFIG_FILES_HEADING = 'Files gspot writes';
 export const DEFAULTS_HEADING = 'Defaults set for other configurations';
 export const IGNORED_PATHS_HEADING = 'Paths that must stay out of Git';
 export const INSTALLED_HEADING = 'Installed when';
-export const LOCAL_FILES_MESSAGE = '`repository/local-files` reports a tracked file at these paths.';
+export const LOCAL_FILES_MESSAGE = 'The `repository/local-files` check reports any tracked file at these paths.';
 export const RULES_OFF_HEADING = 'Lint rules turned off';
 export const RULE_FILES_HEADING = 'Rules for coding agents';
 export const RULE_FILE_HEADING = 'Rule file';
@@ -149,11 +149,12 @@ export const REFERENCE_IDS_KEY = 'reference-ids';
 
 // ESLint plugin pages
 export const DEFAULT_OPTION_DESCRIPTION = 'See the example.';
-export const ESLINT_FIX_MESSAGE = ' `eslint --fix` fixes it.';
-export const NO_CONFIG_MESSAGE = 'Enable this rule in your ESLint config.';
+export const ESLINT_FIX_MESSAGE = ' Run `eslint --fix` to apply automatic fixes.';
+export const NO_CONFIG_MESSAGE = 'To use this rule, enable it in your ESLint configuration.';
 export const PLUGIN_USAGE = {
-    description: 'Install the ESLint plugin, choose a preset and look up each rule by topic.',
-    overview: 'The gspot CLI installs this plugin. Follow these steps if you run ESLint on its own.',
+    description: 'The gspot ESLint plugin adds rules for JavaScript, TypeScript, and the frameworks you use.',
+    overview:
+        'The gspot CLI installs the plugin for you. If you run ESLint separately, follow the installation steps below.',
     install: `\`\`\`shell
 npm install --save-dev @gspothq/eslint-plugin eslint
 \`\`\``,

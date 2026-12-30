@@ -1,29 +1,27 @@
 ---
 title: Troubleshooting
-description: "Diagnose a failed install, a missing tool, a blocked hook, or outdated generated files."
+description: "Start with the first failed command or check in the report."
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import cliPackage from '#cli-package';
 
-Start with the first failed check or command in the report.
-
-Run `gspot doctor` to check the tools, hooks, and project setup.
+If a tool or hook is missing, run `gspot doctor` to check the installation.
 If you <a href={cliPackage.bugs.url}>report a problem</a>, include the command, check ID, and error.
 Remove credentials from the output.
 
 ## Invalid `gspot.toml`
 
-A key or value the CLI cannot read blocks commands that load settings.
+A misspelled key or an invalid value stops gspot from loading the project settings.
 Correct the line named in the error, then run `gspot list settings`. If you upgraded, check the
 [release notes](/changelog/) for renamed keys.
 
 ## `failed`
 
 Read the first finding. A staged file can still contain old errors, and a push check can read the whole project.
-Fix the named problem and repeat the `rerun:` command. [Fix the first findings](/docs/quickstart/#fix-the-first-findings)
-covers existing projects.
+Fix the problem, then run the command after `rerun:` in the report.
+If you just installed gspot, [check the setup files first](/docs/quickstart/#fix-the-first-findings).
 
 ## `missing`
 

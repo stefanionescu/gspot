@@ -1,8 +1,7 @@
 import { z } from 'astro/zod';
+import { GUIDE_GROUPS } from '#docs/config/site.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
-import type { Integration } from '#docs/types/frame.ts';
-import type { IntegrationLink } from '#docs/types/sections.ts';
-import { CONFIGURATION_GROUPS } from '#docs/config/reference.ts';
+import type { Integration } from '#docs/types/pages.ts';
 
 // integration page schema
 // Each page names configurations, checks, and package managers by the names that the CLI ships, so a renamed one fails
@@ -27,8 +26,6 @@ export const integrationPageSchema = z.object({
         tables: settingsTablesSchema.default({}),
     }),
     checks: z.array(checkIdSchema).nonempty(),
-    // Pages without a guide link to the configuration reference.
-    docs: z.enum(['guide', 'reference']).default('guide'),
     timeline: z.object({ message: z.string(), fix: z.string(), findings: z.array(findingSchema).nonempty() }),
     featuredRules: z.array(z.string()).default([]),
 });
@@ -39,12 +36,11 @@ export const FIRST_SENTENCE = /^.*?\.(?=\s|$)/u;
 export const INTEGRATION_SECTIONS = {
     hero: {
         guide: '{name} guide',
-        reference: '{name} reference',
         installMenu: 'hero-install-menu',
     },
     setup: {
         title: 'Project settings',
-        text: 'gspot looks for {detects}. These settings enable the checks shown here.',
+        text: 'gspot looks for {detects} during setup. The example shows which settings enable these checks.',
         file: 'gspot.toml',
         fileLabel: 'gspot.toml for {name}',
         copyLabel: 'Copy gspot.toml',
@@ -52,7 +48,7 @@ export const INTEGRATION_SECTIONS = {
         levelLabel: 'all',
     },
     timeline: {
-        text: 'The `{hook}` hook blocks this {stage}. {fix} Then try again.',
+        text: 'The `{hook}` hook stops the {stage} when a check fails. {fix} Then retry the {stage}.',
         label: 'Example of a failed {stage} and a successful retry',
         blockedTime: '09:14:02',
         passedTime: '09:21:37',
@@ -74,7 +70,7 @@ export const INTEGRATION_SECTIONS = {
     },
     lint: {
         title: 'ESLint rules',
-        text: 'Set options for individual rules in `tools.eslint.rules` in `gspot.toml`.',
+        text: 'To change an ESLint rule, set its options under `tools.eslint.rules` in `gspot.toml`.',
         app: 'ESLint',
         label: 'ESLint plugins and rules for {name}',
         groups: { plugins: 'Plugins', added: 'Rules that gspot adds', off: 'Rules turned off' },
@@ -104,12 +100,12 @@ export const INTEGRATION_SECTIONS = {
     },
     tools: {
         title: 'Tools and versions',
-        text: 'Run `gspot install` to get the versions listed here. You supply any tool without a pinned version.',
+        text: 'Run `gspot install` to install the pinned versions. If a tool has no pinned version, install it separately.',
         unpinned: 'not pinned',
         more: 'See all {name} tools',
     },
     columns: {
-        title: 'Next steps',
+        title: 'Related guides',
         quickstart: {
             title: 'Quickstart',
             text: 'Preview changes on a copy before installing gspot.',
@@ -131,37 +127,26 @@ export const LIST_ROWS = 6;
 export const SPLIT_SIDES = 2;
 
 // integrations
-// The Integrations menu groups the links in rows of three.
-export const INTEGRATIONS = [
-    { slug: 'typescript', name: 'TypeScript', logo: 'typescript' },
-    { slug: 'javascript', name: 'JavaScript', logo: 'javascript' },
-    { slug: 'python', name: 'Python', logo: 'python' },
-    { slug: 'swift', name: 'Swift', logo: 'swift' },
-    { slug: 'postgres', name: 'PostgreSQL', logo: 'postgresql' },
-    { slug: 'supabase', name: 'Supabase', logo: 'supabase' },
-    { slug: 'nextjs', name: 'Next.js', logo: 'nextdotjs' },
-    { slug: 'react', name: 'React', logo: 'react' },
-    { slug: 'astro', name: 'Astro', logo: 'astro' },
-    { slug: 'svelte', name: 'Svelte', logo: 'svelte' },
-    { slug: 'vue', name: 'Vue', logo: 'vuedotjs' },
-    { slug: 'django', name: 'Django', logo: 'django' },
-    { slug: 'fastapi', name: 'FastAPI', logo: 'fastapi' },
-    { slug: 'docker', name: 'Docker', logo: 'docker' },
-    { slug: 'github-actions', name: 'GitHub Actions', logo: 'githubactions' },
-] as const satisfies readonly Integration[];
-const INTEGRATION_LINKS = new Map<string, IntegrationLink>([
-    ...INTEGRATIONS.map(({ slug, name, logo }) => [slug, { label: name, logo, href: `/${slug}/` }] as const),
-    [
-        'cloudflare',
-        { label: 'Cloudflare', logo: 'cloudflare', href: `${CLI_REFERENCE.routes.configurations}cloudflare/` },
-    ],
-]);
-export const INTEGRATION_GROUPS = CONFIGURATION_GROUPS.map(({ group, title, configurations }) => ({
-    title: group === 'framework' ? 'Frameworks and libraries' : title,
-    links: configurations.flatMap(({ name }) => INTEGRATION_LINKS.get(name) ?? []),
-})).filter(({ links }) => links.length > 0);
-// No integrations page exists, so the Integrations panel points to the list of the docs introduction.
-export const INTEGRATIONS_INDEX = { label: 'All integrations', href: '/docs/#integrations' } as const;
+// The two language pages share a single guide in the docs.
+export const JAVASCRIPT_TYPESCRIPT_PAGES = [
+    { slug: 'javascript', name: 'JavaScript', logo: 'javascript', page: true },
+    { slug: 'typescript', name: 'TypeScript', logo: 'typescript', page: true },
+] as const;
+const INTEGRATION_GROUPS = GUIDE_GROUPS.map(({ title, guides }) => ({
+    title,
+    entries: guides.flatMap<Integration>((guide) =>
+        guide.slug === 'javascript-typescript' ? JAVASCRIPT_TYPESCRIPT_PAGES : [guide],
+    ),
+}));
+export const INTEGRATIONS = INTEGRATION_GROUPS.flatMap(({ entries }) => entries.filter((entry) => 'page' in entry));
+export const INTEGRATION_LINKS = INTEGRATION_GROUPS.map(({ title, entries }) => ({
+    title,
+    links: entries.map((entry) => ({
+        label: entry.name,
+        logo: entry.logo,
+        href: 'page' in entry ? `/${entry.slug}/` : `/docs/${entry.slug}/`,
+    })),
+}));
 
 // rule excerpt
 // A rule file excerpt shows at most this many of its first lines, rewrapped to this many characters so a window shows

@@ -99,7 +99,7 @@ export const INTEGRATION_TIMELINES = {
     },
     supabase: {
         message: 'Add refund webhook',
-        fix: 'Explain the webhook signature check and remove the privileged key from the app.',
+        fix: 'Document how the function verifies the webhook signature. Remove the privileged key from the app.',
         findings: [
             {
                 file: 'supabase/config.toml:48',

@@ -1,12 +1,13 @@
 ---
 title: NestJS services
-description: "Check compiler options, provider registration, and controller code."
+description: "gspot checks the TypeScript options, providers, and controllers in a NestJS service."
 configurations: [nestjs]
 ---
 
-Enable `experimentalDecorators` and `emitDecoratorMetadata` in your tsconfig.
-
 ## Check the compiler options
+
+NestJS uses decorators to describe classes and their dependencies. Enable `experimentalDecorators` and
+`emitDecoratorMetadata` in `tsconfig.json`.
 
 If the project has a tsconfig, `typescript/tsconfig` checks both options in each file.
 If the project has none, gspot writes a tsconfig for the scope with both options on.

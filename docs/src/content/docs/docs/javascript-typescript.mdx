@@ -1,6 +1,6 @@
 ---
 title: JavaScript and TypeScript
-description: "Choose browser or Node.js globals, set import extensions, and find type errors and unused exports."
+description: "gspot checks imports, type errors, and unused code in JavaScript and TypeScript projects."
 configurations: [javascript, typescript]
 ---
 
@@ -45,8 +45,7 @@ browser or React Native project, choose `node`.
 
 ## Import extensions
 
-The same TypeScript module can have different import paths. Choose the form the program that loads the
-module expects. Use `javascript.import_extension` to set the extension.
+Your runtime or bundler determines whether an import path needs a file extension. Use `javascript.import_extension` to set the extension.
 
 For a file that imports `log` from a neighboring module, the path depends on the loader.
 
@@ -56,7 +55,7 @@ For a file that imports `log` from a neighboring module, the path depends on the
 | A runtime that loads TypeScript files directly | `ts`            | `log.ts`    |
 | A bundler that resolves extensions             | `extensionless` | `log`       |
 
-Keep the relative prefix on a local import. For example, with `js` the source reads as follows.
+Keep `./` or `../` on a relative import. For example, with `js` the import looks like this.
 
 ```typescript title="src/main.ts"
 import { log } from './log.js';
@@ -72,7 +71,7 @@ For modules that another application supplies, see
 ## TypeScript compiler
 
 Install the project dependencies before a push. gspot uses the project's TypeScript compiler if present.
-Otherwise, it uses the compiler that `gspot install` installed.
+Otherwise, it uses the compiler installed by gspot.
 
 - `javascript/tsc` checks JSDoc types in JavaScript. It reads `jsconfig.json` first, then `tsconfig.json`.
   If neither exists, gspot writes a jsconfig for the check.

@@ -1,16 +1,22 @@
 import type { Page } from 'playwright';
+import { GUIDE_LINKS } from '#docs/config/site.ts';
+import { DOCS_HOME_URL } from '#docs/config/frame.ts';
 import type { PageFailure } from '#docs/types/pages.ts';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import cliPackage from '#cli-package' with { type: 'json' };
-import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
 import { INTEGRATIONS_SECTION } from '#docs/config/home/sections.ts';
 
 export type PageIndex = Map<string, { ids: Set<string>; links: Set<string>; title: string; description: string }>;
 type MarkdownNode = ReturnType<typeof fromMarkdown>['children'][number];
 
-const DATABASE_LINKS = [
-    { heading: 'Databases', label: 'PostgreSQL', href: '/postgres/' },
-    { heading: 'Platforms', label: 'Supabase', href: '/supabase/' },
+const INTEGRATION_TARGETS = [
+    { heading: 'Languages', label: 'SQL', site: '/docs/sql/', guide: '/docs/sql/' },
+    { heading: 'Frameworks and libraries', label: 'Next.js', site: '/nextjs/', guide: '/docs/nextjs/' },
+    { heading: 'Databases', label: 'PostgreSQL', site: '/postgres/', guide: '/docs/postgres/' },
+    { heading: 'Platforms', label: 'Cloudflare', site: '/docs/cloudflare/', guide: '/docs/cloudflare/' },
+    { heading: 'Platforms', label: 'Supabase', site: '/supabase/', guide: '/docs/supabase/' },
+    { heading: 'Infrastructure', label: 'Docker', site: '/docker/', guide: '/docs/docker/' },
+    { heading: 'Infrastructure', label: 'GitHub Actions', site: '/github-actions/', guide: '/docs/github-actions/' },
 ];
 const SITE = new URL(cliPackage.homepage);
 
@@ -64,10 +70,11 @@ function listLinkFailures(
     return failures;
 }
 
-async function checkDatabaseLinks(page: Page, selector: string): Promise<PageFailure[]> {
+async function checkIntegrationTargets(page: Page, selector: string, route: string): Promise<PageFailure[]> {
     const failures: PageFailure[] = [];
     const start = page.url();
-    for (const { heading, label, href } of DATABASE_LINKS) {
+    for (const { heading, label, site, guide } of INTEGRATION_TARGETS) {
+        const href = route === '/' ? site : guide;
         const group = page
             .locator('.integration-group')
             .filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
@@ -95,6 +102,15 @@ async function checkDatabaseLinks(page: Page, selector: string): Promise<PageFai
         }
     }
     return failures;
+}
+
+function checkTitles(route: string, title: string, socialTitles: string[]) {
+    const name = title.replace(/ \| gspot$/u, '');
+    const expected = route.startsWith(DOCS_HOME_URL) ? name : title;
+    return {
+        title: route === '/' ? title === 'gspot' : name.trim() !== '' && /^[^|\u{B7}]+ \| gspot$/u.test(title),
+        socialTitle: socialTitles.length === 1 && socialTitles[0] === expected,
+    };
 }
 
 export async function checkContent(page: Page, route: string, index: PageIndex): Promise<PageFailure[]> {
@@ -127,12 +143,11 @@ export async function checkContent(page: Page, route: string, index: PageIndex):
     const fields = [
         ['canonical', data.canonical, canonical],
         ['socialUrl', data.socialUrl, canonical],
-        ['socialTitle', data.socialTitle, data.socialTitle[0]],
         ['socialDescription', data.socialDescription, data.description[0]],
         ['description', data.description, data.description[0]],
     ] as const;
     const required: Record<string, boolean> = {
-        'Page name | gspot': /^[^|\u{B7}]+ \| gspot$/u.test(data.title),
+        ...checkTitles(route, data.title, data.socialTitle),
         headings: data.headings === 1,
         ids: ids.size === data.ids.length,
     };
@@ -176,24 +191,32 @@ export function checkLinks(index: PageIndex, routes: Set<string>): Array<PageFai
 }
 
 export async function checkIntegrationLinks(page: Page, route: string): Promise<PageFailure[]> {
-    const groups = route === '/' ? INTEGRATIONS_SECTION.groups : INTEGRATION_GROUPS;
+    const groups = route === '/' ? INTEGRATIONS_SECTION.groups : GUIDE_LINKS;
     const selector = '.integration-group a[href]';
     const links = await page.locator(selector).evaluateAll((anchors) =>
         anchors
             .filter((link) => link instanceof HTMLAnchorElement && link.tabIndex >= 0 && link.checkVisibility())
             .map((link) => ({
+                heading: link.closest('.integration-group')?.querySelector('h3')?.textContent.trim(),
                 label: link.textContent.trim(),
                 href: link.getAttribute('href'),
                 logo: link.querySelector('svg') !== null,
             })),
     );
     const failures: PageFailure[] = [];
-    const expected = groups.flatMap((group) => group.links);
-    for (const { label, href, logo } of expected) {
-        const link = links.find((entry) => entry.label === label);
+    const expected = groups.flatMap(({ title, links }) => links.map((link) => ({ ...link, heading: title })));
+    if (links.length !== expected.length)
+        failures.push({
+            rule: 'link',
+            selector,
+            text: 'Integrations',
+            measure: `Expected ${String(expected.length)} links, found ${String(links.length)}.`,
+        });
+    for (const { label, href, logo, heading } of expected) {
+        const link = links.find((entry) => entry.label === label && entry.heading === heading);
         if (link?.href !== href || (logo !== undefined && !link.logo))
             failures.push({ rule: 'link', selector, text: label, measure: `The name and logo must link to ${href}.` });
     }
-    failures.push(...(await checkDatabaseLinks(page, selector)));
+    failures.push(...(await checkIntegrationTargets(page, selector, route)));
     return failures;
 }

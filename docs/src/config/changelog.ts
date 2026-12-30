@@ -41,7 +41,7 @@ export const RELEASE_TITLES: Readonly<Record<string, string>> = {
     '0.4.9': 'Use the new docs and set up gspot with an agent',
     '0.4.8': 'Limit secret exceptions and check imports in tests',
     '0.4.7': 'Check PL/pgSQL keywords and reduce SQLFluff errors',
-    '0.4.6': 'Check Postgres functions in migrations',
+    '0.4.6': 'Check PostgreSQL functions in migrations',
     '0.4.5': 'Keep a shared README and review CI performance',
     '0.4.4': 'Sort imports by line length',
     '0.4.3': 'Split data file checks by format',
@@ -74,7 +74,8 @@ export const SITE_VERSION = getSiteVersion();
 
 // SQL dependency checks
 export const DEVELOPMENT_GUIDES = new Set([
-    'docs/sql',
+    'docs/postgres',
+    'docs/supabase',
     'docs/reference/checks/index',
     'docs/reference/configurations/postgres',
     'docs/reference/configurations/supabase',

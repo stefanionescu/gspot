@@ -1,17 +1,17 @@
 ---
 title: Upgrades
-description: "Update gspot, review tool and settings changes, and roll back if the checks fail."
+description: "Upgrading gspot can change the tools your project runs and the rules they apply."
 ---
 
 import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { RELEASES_URL } from '#docs/config/site.ts';
 
-Update the package or mise pin, then regenerate the project files.
+Update the package or the version in `mise.toml`, then regenerate the project files. Keep the upgrade in one commit so you can revert it.
 
 ## Choose a version
 
-Commit your work first. Read the <a href={RELEASES_URL}>release notes</a> for each version you plan to cross.
+Commit your work first. Read the <a href={RELEASES_URL}>release notes</a> for each update up to the version you want.
 Replace `<version>` with the version you chose.
 
 <Tabs syncKey="package-manager">
@@ -38,7 +38,7 @@ Wait for the required age, then repeat the install.
 
 ## Roll back
 
-Revert the upgrade commit, install the dependencies from the restored lockfile or mise pin and run `gspot install`.
+Revert the upgrade commit. Install the dependencies from the restored lockfile or mise pin, then run `gspot install`.
 Verify the version with `gspot --version` and the installation with `gspot doctor`.
 
 Older tool versions and download caches can remain outside Git.

@@ -75,6 +75,62 @@ export const CODE_WRAP_CHARACTER = /[\s/,-]/u;
 // inline text
 export const INLINE_CODE_SPAN = /(`[^`]+`)/u;
 
+// integration guides
+export const GUIDE_GROUPS = [
+    {
+        title: 'Languages',
+        guides: [
+            { slug: 'bash', name: 'Bash', logo: 'gnubash' },
+            { slug: 'css', name: 'CSS', logo: 'css' },
+            { slug: 'html', name: 'HTML', logo: 'html5' },
+            { slug: 'javascript-typescript', name: 'JavaScript and TypeScript', logo: 'typescript' },
+            { slug: 'markdown', name: 'Markdown', logo: 'markdown' },
+            { slug: 'python', name: 'Python', logo: 'python', page: true },
+            { slug: 'sql', name: 'SQL', logo: 'sql' },
+            { slug: 'swift', name: 'Swift', logo: 'swift', page: true },
+        ],
+    },
+    {
+        title: 'Frameworks and libraries',
+        guides: [
+            { slug: 'astro', name: 'Astro', logo: 'astro', page: true },
+            { slug: 'django', name: 'Django', logo: 'django', page: true },
+            { slug: 'expo', name: 'Expo', logo: 'expo' },
+            { slug: 'express', name: 'Express', logo: 'express' },
+            { slug: 'fastapi', name: 'FastAPI', logo: 'fastapi', page: true },
+            { slug: 'flask', name: 'Flask', logo: 'flask' },
+            { slug: 'nestjs', name: 'NestJS', logo: 'nestjs' },
+            { slug: 'nextjs', name: 'Next.js', logo: 'nextdotjs', page: true },
+            { slug: 'react', name: 'React', logo: 'react', page: true },
+            { slug: 'react-native', name: 'React Native', logo: 'react' },
+            { slug: 'svelte', name: 'Svelte', logo: 'svelte', page: true },
+            { slug: 'vue', name: 'Vue', logo: 'vuedotjs', page: true },
+        ],
+    },
+    {
+        title: 'Databases',
+        guides: [{ slug: 'postgres', name: 'PostgreSQL', logo: 'postgresql', page: true }],
+    },
+    {
+        title: 'Platforms',
+        guides: [
+            { slug: 'cloudflare', name: 'Cloudflare', logo: 'cloudflare' },
+            { slug: 'supabase', name: 'Supabase', logo: 'supabase', page: true },
+        ],
+    },
+    {
+        title: 'Infrastructure',
+        guides: [
+            { slug: 'docker', name: 'Docker', logo: 'docker', page: true },
+            { slug: 'github-actions', name: 'GitHub Actions', logo: 'githubactions', page: true },
+        ],
+    },
+] as const;
+export const GUIDE_LINKS = GUIDE_GROUPS.map(({ title, guides }) => ({
+    title,
+    links: guides.map(({ slug, name, logo }) => ({ href: `/docs/${slug}/`, label: name, logo })),
+}));
+
 // mermaid diagrams
 // Mermaid computes its derived colors from literal values, so these repeat the dark colors of src/styles/tokens.css,
 // mixed onto the canvas.
@@ -235,36 +291,10 @@ export const SIDEBAR = [
             { slug: 'docs/monorepos' },
         ],
     },
-    {
-        label: 'Languages',
-        items: [
-            { slug: 'docs/bash' },
-            { slug: 'docs/css' },
-            { slug: 'docs/html' },
-            { slug: 'docs/javascript-typescript' },
-            { slug: 'docs/markdown' },
-            { slug: 'docs/python' },
-            { slug: 'docs/sql' },
-            { slug: 'docs/swift' },
-        ],
-    },
-    {
-        label: 'Frameworks and libraries',
-        items: [
-            { slug: 'docs/astro' },
-            { slug: 'docs/django' },
-            { slug: 'docs/expo' },
-            { slug: 'docs/express' },
-            { slug: 'docs/fastapi' },
-            { slug: 'docs/flask' },
-            { slug: 'docs/nestjs' },
-            { slug: 'docs/nextjs' },
-            { slug: 'docs/react' },
-            { slug: 'docs/react-native' },
-            { slug: 'docs/svelte' },
-            { slug: 'docs/vue' },
-        ],
-    },
+    ...GUIDE_GROUPS.map(({ title, guides }) => ({
+        label: title,
+        items: guides.map(({ slug }) => ({ slug: `docs/${slug}` })),
+    })),
     {
         label: 'Project checks',
         items: [
@@ -294,28 +324,9 @@ export const SIDEBAR = [
         ],
     },
 ];
-export const SIDEBAR_LOGOS: Readonly<Record<string, LogoName>> = {
-    '/docs/astro/': 'astro',
-    '/docs/bash/': 'gnubash',
-    '/docs/css/': 'css',
-    '/docs/django/': 'django',
-    '/docs/expo/': 'expo',
-    '/docs/express/': 'express',
-    '/docs/fastapi/': 'fastapi',
-    '/docs/flask/': 'flask',
-    '/docs/html/': 'html5',
-    '/docs/javascript-typescript/': 'typescript',
-    '/docs/markdown/': 'markdown',
-    '/docs/nestjs/': 'nestjs',
-    '/docs/nextjs/': 'nextdotjs',
-    '/docs/python/': 'python',
-    '/docs/react/': 'react',
-    '/docs/react-native/': 'react',
-    '/docs/sql/': 'postgresql',
-    '/docs/svelte/': 'svelte',
-    '/docs/swift/': 'swift',
-    '/docs/vue/': 'vuedotjs',
-};
+export const SIDEBAR_LOGOS: Readonly<Record<string, LogoName>> = Object.fromEntries(
+    GUIDE_LINKS.flatMap(({ links }) => links.map(({ href, logo }) => [href, logo])),
+);
 
 // site icons
 export const FAVICON = '/favicon.ico';

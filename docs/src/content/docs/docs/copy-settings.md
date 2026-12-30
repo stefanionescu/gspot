@@ -1,7 +1,9 @@
 ---
 title: Copy settings
-description: "Use another project's `gspot.toml` as a starting point without copying its local paths and commands."
+description: "You can reuse another project's check level, lint rules, and limits when you set up a new project."
 ---
+
+gspot imports settings once. Paths and commands that belong to the original project stay there.
 
 ## Preview the settings
 
@@ -37,5 +39,4 @@ asking again. Use the same file and options that you previewed.
 gspot init --from ../api/gspot.toml
 ```
 
-The copy happens once. Later edits to the source file leave your project unchanged.
 A configuration without matching files can still supply agent rules. Its file checks report `skipped (no-files)`.

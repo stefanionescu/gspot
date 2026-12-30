@@ -21,7 +21,7 @@ const CHECKS_COLUMN = {
     text: 'Look up when each check runs and what it reports.',
     link: { label: 'Checks reference', href: CLI_REFERENCE.routes.checks },
 } as const satisfies GuideColumn;
-export const GUIDES_TITLE = 'Next steps';
+export const GUIDES_TITLE = 'Related guides';
 const QUICKSTART_LINK = { label: 'Quickstart', href: CLI_REFERENCE.routes.quickstart } as const;
 
 // feature pages
@@ -29,7 +29,7 @@ export const FEATURE_PAGES = {
     hooks: {
         art: 'feature-hooks.jpg',
         heading: 'Git hooks for commits and pushes',
-        lead: 'Check staged files, commit messages, and outgoing commits. Fix any failures before you try again.',
+        lead: 'Git hooks check staged files, commit messages, and the commits you push. A failed check stops the commit or push.',
         docs: { label: 'Git hooks guide', href: DOCS_PAGES.hooks },
         sections: [
             {
@@ -72,7 +72,7 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: 'Agent setup',
-                text: 'Copy the prompt into your agent. Review the scan and choose a level before the agent changes your project.',
+                text: 'Ask your agent to scan a copy of the project. Review the report and approve the changes before it installs gspot.',
                 link: { label: 'Review the prompts', href: CLI_REFERENCE.routes.setupPrompt },
             },
             {
@@ -105,7 +105,7 @@ export const FEATURE_PAGES = {
     checks: {
         art: 'feature-checks.jpg',
         heading: 'What gspot checks',
-        lead: 'gspot can flag an unused import, a leaked secret, or a database table without row level security.',
+        lead: 'gspot can flag an unused import, a secret in a file, or a database table without row security.',
         docs: { label: 'Checks reference', href: CLI_REFERENCE.routes.checks },
         sections: [
             {
@@ -148,7 +148,7 @@ export const FEATURE_PAGES = {
         sections: [
             {
                 title: 'Generate a workflow',
-                text: 'For GitHub, run `gspot set ci.enabled true`. Review the workflow and commit it with the settings.',
+                text: 'Run `gspot set ci.enabled true` to generate a GitHub Actions workflow. Review it and commit it with `gspot.toml`.',
                 link: { label: 'Generate a workflow', href: DOCS_PAGES.workflow },
             },
             {

@@ -1,0 +1,41 @@
+---
+title: Docker
+description: "gspot checks how you build container images and how you run services with Docker Compose."
+configurations: [docker]
+---
+
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+Commit checks read Dockerfiles and service settings. Push checks validate the Compose file and scan the image configuration.
+
+## Dockerfiles
+
+```shell
+gspot check --only docker/hadolint,docker/instructions,docker/dockerignore
+```
+
+Hadolint checks Dockerfile syntax and runs ShellCheck on shell commands in `RUN` instructions.
+If `docker/instructions` reports `lockfile-install` for `RUN npm install`, copy the package manifest
+and lockfile into the image first, then use `RUN npm ci`.
+
+`docker/dockerignore` checks the ignore file beside each Dockerfile. Keep Git history, installed dependencies,
+and environment files out of the build context.
+
+## Compose services
+
+```shell
+gspot check --only docker/service-security,docker/compose
+```
+
+Before a commit, `docker/service-security` flags settings such as `privileged: true` and mounts of the
+Docker socket. Before a push, `docker/compose` runs `docker compose config` to validate the Compose file.
+This step needs the Compose command and works without a running Docker daemon.
+
+## Image scans
+
+`docker/trivy-config` scans Dockerfiles before a push. To scan the packages in the images named by
+Compose, run `gspot check --only docker/trivy-image` separately. This check runs only on request.
+
+## Docker checks
+
+<ChecksTable />

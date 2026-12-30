@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: "Scan a copy of your project, then install the checks you want."
+description: "You can try gspot on a copy of your project before you install it."
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -9,32 +9,33 @@ import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { SETUP_PROMPT } from '#docs/config/frame.ts';
 import { EVALUATION_PROMPT } from '#docs/config/setup.ts';
 
-If your project already has `gspot.toml`, [set up your clone](/docs/install/#set-up-a-clone).
-For a new setup, use the commands below or [give the task to your coding agent](#agent-setup).
+If your project contains `gspot.toml`, [install the tools for that project](/docs/install/#set-up-a-clone).
+Otherwise, follow the steps below or [ask a coding agent to set up gspot](#agent-setup).
 
 ## Try gspot on a copy
 
-Start at the Git root. You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}, a
+Open a terminal at the root of your Git project. You need Git, {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}, a
 [supported package manager](/docs/install/#what-you-need), and [mise](https://mise.jdx.dev/).
 Install the project dependencies and commit the lockfile.
 
-**Scan only projects you trust.** The scan can load your Prettier config and run tools from your project.
-It downloads tools. Tools installed by mise stay on your computer.
+**Scan only projects you trust.** The scan downloads tools and can load your Prettier configuration or run code from the project.
+Tools that mise installs stay on your computer.
 
 ```shell
 npx @gspothq/cli scan
 ```
 
-The copy includes staged changes and leaves out unstaged edits. The scan applies no fixes and skips project
-commands such as builds and tests.
+gspot checks the files in the last commit plus any changes you staged. It skips unstaged edits, builds,
+and tests. The scan leaves your project files unchanged.
 
-Review the findings, the [settings gspot can import](/docs/migrate/), and the files it plans to replace.
-Add `--json` for the full list of findings.
+Read the report. It lists problems in your code, [settings gspot can import](/docs/migrate/), and files that setup will replace.
+The [integration guides](/docs/#integrations) explain how gspot checks each part of your project.
+Run the scan with `--json` to get every finding.
 
 ## Set up gspot
 
-The default [level](/docs/concepts/#levels) is `basic`. To try the stricter rules, run the scan with
-`--level all` and add the same option to `gspot init`.
+Start with the default [check level](/docs/concepts/#levels), `basic`. To try stricter rules, run the scan again
+with `--level all`. If you want those rules, add `--level all` to `gspot init` too.
 
 :::caution
 **Commit your work first.** `gspot init` deletes the tool configs it replaces without asking again.
@@ -45,8 +46,8 @@ Choose your package manager. For a project without `package.json`, use mise.
 
 <InitCommands />
 
-Setup installs tools, enables Git hooks, and writes `gspot.toml`, tool configs, files under `.gspot/`, and
-[agent rules](/docs/coding-agents/) in `AGENTS.md`. [CI setup](/docs/ci/) is separate.
+Setup saves your choices in `gspot.toml`, installs the tools, and enables Git hooks. It writes tool settings
+and lists the [agent rules](/docs/coding-agents/) in `AGENTS.md`. You can [set up continuous integration](/docs/ci/) later.
 
 Use the same command prefix when you run checks. For example, with pnpm, run `pnpm exec gspot check`.
 The guides shorten this to `gspot check`.
@@ -65,19 +66,19 @@ Without a path, fixers can rewrite files across the project.
 
 ## Agent setup
 
-Open your agent at the Git root. Review the [instructions it will follow](/setup.md).
+Start your coding agent in the root folder of your Git project. Review the [instructions it will follow](/setup.md).
 The agent needs permission to read the project, run commands, and download tools.
 
-**For a report only**, copy this prompt. The agent stops after the scan.
+To see the report without changing your files, give the agent this prompt.
 
 <Code code={EVALUATION_PROMPT} lang="text" />
 
-**To install gspot**, commit your work first and allow the agent to edit files. Use this prompt.
+To install gspot, commit your work first. This prompt asks the agent to wait for your approval before editing files.
 
 <Code code={SETUP_PROMPT} lang="text" />
 
-Review the scan and choose a level. The agent then replaces the old configs, installs the tools, enables hooks,
-updates scripts, and commits the setup locally. Review the commit and any remaining changes.
+Review the report and choose a level. Once you approve setup, the agent replaces the old configuration files,
+installs the tools, enables hooks, updates scripts, and commits the changes locally. Review the result.
 
 ```shell
 git show HEAD

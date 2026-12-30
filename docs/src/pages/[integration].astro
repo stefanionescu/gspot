@@ -22,12 +22,9 @@ export async function getStaticPaths(): Promise<IntegrationRoute[]> {
     return INTEGRATIONS.map((integration) => {
         const facts = buildIntegrationFacts(integration.slug);
         const guide = guides.find(({ data }) => data.configurations.includes(integration.slug));
-        if (facts.page.docs === 'guide' && guide === undefined)
+        if (guide === undefined)
             throw new Error(`No docs guide names the configuration ${integration.slug} in its frontmatter.`);
-        const docsHref =
-            facts.page.docs === 'guide' && guide !== undefined
-                ? `/${guide.id}/`
-                : `${CLI_REFERENCE.routes.configurations}${integration.slug}/`;
+        const docsHref = `/${guide.id}/`;
         return { params: { integration: integration.slug }, props: { integration, facts, docsHref } };
     });
 }
@@ -37,7 +34,7 @@ const { integration, facts, docsHref } = Astro.props;
 const { name, slug, logo } = integration;
 const { page, settingsFile, checks, timeline, examples, lint, rule } = facts;
 const sections = INTEGRATION_SECTIONS;
-const docsLabel = sections.hero[page.docs].replaceAll('{name}', () => name);
+const docsLabel = sections.hero.guide.replaceAll('{name}', () => name);
 const notice = slug === 'postgres' || slug === 'supabase' ? DEVELOPMENT_NOTICE : '';
 const setupText = [sections.setup.text.replaceAll('{detects}', () => page.detects), notice].join(' ').trim();
 const settingsLabel = sections.setup.fileLabel.replaceAll('{name}', () => name);

@@ -1,16 +1,16 @@
 ---
 title: Astro components
-description: "Check markup in `.astro` files, catch type errors, and lint browser scripts."
+description: "gspot checks Astro markup, browser scripts, and component types."
 configurations: [astro]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-ESLint checks markup and accessibility. Run `astro check` for type errors.
+Before a commit, ESLint checks markup and accessibility. Before a push, `astro check` catches type errors.
 
-## Render a title
+## Display a title
 
-If `title` holds plain text, write `<h1>{title}</h1>`. The following component treats the title as HTML.
+This component treats the title as HTML. To display the title as plain text, use `<h1>{title}</h1>`.
 `javascript/eslint` reports `astro/no-set-html-directive` on the heading.
 
 ```astro title="src/pages/index.astro"

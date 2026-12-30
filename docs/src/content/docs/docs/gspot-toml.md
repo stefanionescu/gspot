@@ -1,9 +1,9 @@
 ---
 title: Project settings
-description: "Read and change values in `gspot.toml`, undo changes, and add configurations."
+description: "The `gspot.toml` file defines which checks run and how each tool works."
 ---
 
-Run these commands from the Git root. gspot reads `gspot.toml` there.
+The file lives at the root of your Git repository. Run the commands below from that folder.
 
 ## See the current settings
 

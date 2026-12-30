@@ -1,14 +1,16 @@
 ---
-title: SQL and PostgreSQL
-description: "Format SQL and check PostgreSQL migrations, Supabase Auth hooks, and SQL tests."
-configurations: [sql, postgres]
+title: SQL
+description: "gspot checks SQL syntax and formatting. It can also check queries inside PostgreSQL functions."
+configurations: [sql]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-The SQL configuration runs SQLFluff. The PostgreSQL configuration adds checks for migrations and function bodies.
+SQLFluff reads the dialect for each folder. A separate check looks for missing spaces after SQL keywords.
+For migration order and SQL tests, see [PostgreSQL](/docs/postgres/).
+For Auth hooks, see [Supabase](/docs/supabase/#auth-hooks).
 
-## Dialect
+## SQL dialect
 
 The [PostgreSQL configuration](/docs/reference/configurations/postgres/) selects `postgres`.
 If you use the `sql` configuration alone, set [`sql.dialect`](/docs/reference/gspot-toml/#sql.dialect)
@@ -26,7 +28,7 @@ sql.dialect = "sqlite"
 ## Line length and indentation
 
 SQLFluff and `postgres/list-layout` use the SQL value of
-[`format.print_width`](/docs/reference/gspot-toml/#format.print_width). The reference lists the default.
+[`format.print_width`](/docs/reference/gspot-toml/#format.print_width). The default for SQL is 120 characters.
 An explicit `postgres.comment_width` sets a separate width for migration comments.
 
 During setup, a general Prettier width applies to files that Prettier formats.
@@ -79,145 +81,13 @@ RETURN p_count * 2;
 The report names the routine by schema, name, and input argument types. Use that signature to distinguish
 overloads. See the [SQL limits](/docs/reference/gspot-toml/#limits) for the settings that control size.
 
-## Check dependencies in order
-
-With the PostgreSQL configuration and `level = "all"`, `postgres/migration-dependencies` reads each
-migration in version order. It checks each use where it appears, even inside a function body.
-For example, this new migration defines `order_count` before the table it reads.
-
-```sql title="migrations/1_orders.sql"
-CREATE FUNCTION public.order_count() RETURNS bigint LANGUAGE sql AS $$
-    SELECT count(*) FROM public.orders;
-$$;
-CREATE TABLE public.orders (id bigint PRIMARY KEY);
-```
-
-From the repository root, run the check.
-
-```shell
-gspot check --only postgres/migration-dependencies
-```
-
-The `late-object` finding points to `public.orders` on line 2 and its definition on line 4.
-For a new migration, move the table definition above the function.
-
-```sql title="migrations/1_orders.sql"
-CREATE TABLE public.orders (id bigint PRIMARY KEY);
-CREATE FUNCTION public.order_count() RETURNS bigint LANGUAGE sql AS $$
-    SELECT count(*) FROM public.orders;
-$$;
-```
-
-Run the command again. This example passes. If the migration has already run, keep the applied
-file intact. Add a new migration that restores the missing object or replaces the caller, then
-test both an upgrade and a clean reset. The earlier order remains visible in the history.
-
-The check also follows trigger writes, foreign key actions, and scheduled SQL. A `dependency-cycle`
-finding shows a path back to the caller. For `needs-evidence`, test the condition the report names.
-For example, call a recursive function with one remaining entry and with an empty list to verify
-that it stops. A table name built from request data also needs a runtime test.
-
-Define the function behind a custom operator before `CREATE OPERATOR`. Its parameters must match
-the operand types in left to right order. Dropping the operator leaves its function in place.
-
-A scheduled job needs a callable target when you schedule it. To require job registrations in the
-final migration, set [`postgres.jobs_last`](/docs/reference/gspot-toml/#postgres.jobs_last) to `true`.
-The default allows a registration in any migration.
-
-## Check database hooks
-
-At level `all`, [Supabase](/docs/reference/configurations/supabase/) checks enabled database hooks in
-the Supabase project file against the schema left by the migrations. For example, a custom access token hook
-with the address `pg-functions://postgres/accounts/set_token_role` needs a function that accepts and returns `jsonb`.
-Once the function exists, grant the hook role access in a migration.
-
-```sql
-GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
-GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;
-```
-
-Run `gspot check --only supabase/hook-dependencies`. The check skips disabled hooks and HTTP endpoints.
-Verify any role membership that the migrations leave unclear in your test database.
-
-## Check SQL tests
-
-At level `all`, list the runs in [`postgres.test_runs`](/docs/reference/gspot-toml/#postgrestest_runs).
-Use a unique name for each run in its scope. Write paths relative to the scope that owns the migrations.
-
-```toml title="gspot.toml"
-[postgres]
-test_runs = [
-    { name = "ordinary", setup = ["tests/index.pgsql"], files = ["tests/*.test.sql"] },
-    { name = "committed", setup = ["tests/index.pgsql", "tests/state.pgsql"] },
-]
-```
-
-Run `gspot check --only postgres/test-dependencies`. Commit the setup files, cases, and any files that
-they include. Each run starts from the finished application schema. Setup files run in the order listed,
-including repeated paths.
-
-A `\ir` command includes a file relative to the file containing the command.
-Each matching case starts from the same completed setup. Overlapping patterns select a case once per run.
-
-Omit `files` to check setup alone. Use `setup = []` with a case pattern when the cases need no helpers.
-Without a test run, the check skips the project.
-
-All three checks read files only. They never connect to a database, run SQL, start jobs, or edit migrations.
-Run your database tests separately to verify behavior with real data and permissions.
-
-## Protect migration history
-
-The PostgreSQL checks read migrations in version order to work out which tables, functions, policies and
-grants remain. A later `ALTER`, `REVOKE` or `DROP` can change the result.
-If gspot cannot tell which overload a statement targets, specify its input types.
-Use `ALTER ROUTINE` or `DROP ROUTINE` to name either a function or a procedure by its signature.
-When a function declares a parameter or return value with `table.column%TYPE`, it keeps the column type
-from that point in the migration. Changing the column later leaves the function signature unchanged.
-
-Set [`postgres.frozen_through`](/docs/reference/gspot-toml/#postgres.frozen_through) to the newest migration
-version that every database has applied. For example, run this command at the repository root.
-
-```shell
-gspot set postgres.frozen_through 20240601120000
-```
-
-The cutoff skips style checks on old migrations. Schema checks still read the full history.
-Fix a schema problem in a new migration. For example, revoke access in the next migration if an earlier
-grant exposed a function.
-
-Even without a cutoff, `--fix` leaves forward migrations in the base revision or `HEAD` alone.
-`postgres/edited-migrations` checks changes to the forward SQL. It allows edits to a separate `.down.sql`
-file or the rollback section of a migration.
-
-## Organize a migration
-
-At level `all`, `postgres/sections` checks section headings and statement order. Leave out empty sections.
-A heading can name a topic within a section.
-
-```sql
--- ============================================================================
--- Internal functions: Text
--- ============================================================================
-```
-
-Write the sections in this order.
-
-1. Extensions, Schema, Roles, then Types.
-2. Check functions, then Tables. Check functions holds only the functions that a table of the migration calls in a
-   check, a default, or a generated column.
-3. Internal functions, Trigger functions, then RPC functions.
-4. Views, Indexes, then Triggers.
-5. Row Level Security, Comments, then Grants.
-6. Rows, Buckets, Cron, Realtime, then Data API.
-
-Run `gspot explain postgres/sections` for details. The [PostgreSQL reference](/docs/reference/configurations/postgres/)
-lists the checks for grants, policies, constraint names, and statement layout.
-
-<ChecksTable />
-
 ## Replace SQLFluff settings
 
 Run `gspot scan` and review the proposed changes to `.sqlfluff` and `.sqlfluffignore` before you run `gspot init`.
 A separate SQLFluff section in `pyproject.toml`, `setup.cfg` or `tox.ini` triggers
 `gspot/conflicting-configs`. Move the settings you need into `gspot.toml` and remove the old section.
 See [Exceptions](/docs/ignore/) to allow a specific finding.
+
+## SQL checks
+
+<ChecksTable />

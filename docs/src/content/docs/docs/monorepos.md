@@ -1,9 +1,9 @@
 ---
 title: Monorepos
-description: "Share settings across packages and give individual folders their own checks."
+description: "A monorepo contains several projects in one Git repository. You can share settings and still run different checks in each folder."
 ---
 
-Give a folder its own tools or settings with a scope.
+A **scope** gives a folder its own configurations and settings. For example, you can check Python in `api/` and TypeScript in `web/`.
 
 `gspot scan` lists folders with tracked project files such as `package.json`, `pyproject.toml` or `Package.swift`.
 Review the proposed scopes before setup.

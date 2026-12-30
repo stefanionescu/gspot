@@ -107,7 +107,7 @@ Do not edit the files that gspot writes. `gspot/generated-files` reports an edit
   to do about it, and it cites its commits by hash.
 - Keep the owner's descriptions word for word: the first sentence of `README.md`, and the `description` in
   `packages/cli/package.json`.
-- Use `|` between the page title and `gspot`. Keep the middle dot out of project text and code.
+- Use `gspot` as the home page title and `Page name | gspot` for other browser tabs. Keep the middle dot out of project text and code.
 - List every content page of `docs/` in the sidebar.
 - The docs site serves only the pages of the current version. Add no redirect from an old URL.
 
@@ -188,7 +188,7 @@ these shipped rules:
   `import type`, types.
 - Code that several configurations share sits at the top of `configurations/`, such as `check-registry.ts`, `syntax.ts`,
   and `tsc/`. Code that belongs to one configuration stays in its folder when another configuration reuses it, such as the
-  Postgres migrations reader that supabase reads.
+  PostgreSQL migration reader that Supabase uses.
 - Join the builder tables of the configurations with a function that refuses a repeated key, not with object spread.
 - A check that runs per file selects its files with `files` in its manifest record, and its code does not filter
   `planned.files` again. A record leaves out a field that equals the value its reader falls back to.

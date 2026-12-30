@@ -1,0 +1,56 @@
+---
+title: Supabase
+description: "gspot checks Supabase Auth hooks, Storage policies, Edge Functions, and generated database types."
+configurations: [supabase]
+---
+
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+gspot detects a Supabase project when the `supabase` folder contains `config.toml`. Selecting `supabase` also enables
+[PostgreSQL](/docs/postgres/) and [JavaScript](/docs/javascript-typescript/).
+
+## Auth hooks
+
+At level `all`, gspot checks enabled database hooks against the schema left by the migrations.
+For example, a custom access token hook at `pg-functions://postgres/accounts/set_token_role` needs a function that accepts and returns `jsonb`.
+Once the function exists, grant the hook role access in a migration.
+
+```sql
+GRANT USAGE ON SCHEMA accounts TO supabase_auth_admin;
+GRANT EXECUTE ON FUNCTION accounts.set_token_role(jsonb) TO supabase_auth_admin;
+```
+
+Run `gspot check --only supabase/hook-dependencies`. The check skips disabled hooks and HTTP endpoints.
+Verify any role membership that the migrations leave unclear in your test database.
+
+## Storage policies
+
+For each bucket in `config.toml`, `supabase/storage-policies` looks for a policy on
+`storage.objects` that names the bucket. Buckets created only in SQL fall outside this check.
+Test reads and writes with the roles your app uses to confirm who can access each bucket.
+
+## Function checks
+
+Run these checks for your Edge Functions from the repository root.
+
+```shell
+gspot check --only supabase/verify-jwt,supabase/deno-lint,supabase/deno-check
+```
+
+If a function sets `verify_jwt = false`, the check requires a reason on the same line.
+Use `verify_jwt = true` for functions that require a verified token.
+Deno lints each function before a commit and type checks its entry file before a push.
+
+`supabase/service-role-key` reports references to privileged keys outside Edge Functions and tests.
+Keep privileged operations in an Edge Function and call it from the client.
+
+## Generated types
+
+When you set [`supabase.types_file`](/docs/reference/gspot-toml/#supabase.types_file),
+`supabase/stale-types` compares that file with types from your local database before a push.
+Apply the migrations locally, regenerate the file with `supabase gen types typescript --local`,
+and review the diff before committing it.
+
+## Supabase checks
+
+<ChecksTable />

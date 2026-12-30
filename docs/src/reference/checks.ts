@@ -16,8 +16,8 @@ import {
     CHECKS_OPENING,
     PURPOSE_HEADING,
     CHECK_RUN_LABELS,
-    TURN_OFF_HEADING,
     CHECK_FIX_MESSAGE,
+    EXCEPTIONS_HEADING,
     CHECKS_DESCRIPTION,
     CHECK_NEEDS_LABELS,
     LINT_RULES_HEADING,
@@ -29,9 +29,11 @@ import {
     REFUSED_SUPPRESSION_MESSAGE,
 } from '#docs/config/reference.ts';
 
-function formatCheckRequirements(needs: CliReference['checks'][number]['needs']): string {
+function formatCheckRequirements({ check, programs, needs }: CliReference['checks'][number]): string {
+    const [program] = programs;
     const resources = needs.flatMap((need) => (need === 'project-code' ? [] : [CHECK_NEEDS_LABELS[need]]));
     return new Intl.ListFormat('en', { type: 'conjunction' }).format([
+        ...(program === undefined || check.id.includes(program) ? [] : [`uses ${program}`]),
         ...(needs.includes('project-code') ? [CHECK_NEEDS_LABELS['project-code']] : []),
         ...(resources.length === 0
             ? []
@@ -40,21 +42,22 @@ function formatCheckRequirements(needs: CliReference['checks'][number]['needs'])
 }
 
 function formatCheckRun(reference: CliReference['checks'][number]): string {
-    const { check, programs, systems, needs } = reference;
-    const [program] = programs;
-    const run = [
+    const { check, systems } = reference;
+    const stage =
         check.stage === 'manual'
-            ? `Runs only when \`gspot check --only ${check.id}\` names it`
-            : `Runs at the \`${check.stage}\` [stage](${CLI_REFERENCE.routes.stage})`,
-        check.level === 'basic' ? '' : `only at the \`${check.level}\` [level](${CLI_REFERENCE.routes.levels})`,
-        CHECK_RUN_LABELS[check.runs],
-        program === undefined || check.id.includes(program) ? '' : `with ${program}`,
-        systems === undefined ? '' : `on ${new Intl.ListFormat('en', { type: 'conjunction' }).format(systems)}`,
+            ? `only when you request it with \`gspot check --only ${check.id}\``
+            : `at the \`${check.stage}\` [stage](${CLI_REFERENCE.routes.stage})`;
+    const platforms =
+        systems === undefined ? '' : `on ${new Intl.ListFormat('en', { type: 'conjunction' }).format(systems)}`;
+    const run = ['This check runs', CHECK_RUN_LABELS[check.runs], stage, platforms].filter(Boolean).join(' ');
+    const requirements = formatCheckRequirements(reference);
+    return [
+        `${run}.`,
+        check.level === 'basic' ? '' : `It requires the \`${check.level}\` [level](${CLI_REFERENCE.routes.levels}).`,
+        requirements === '' ? '' : `The check ${requirements}.`,
     ]
         .filter(Boolean)
-        .join(', ');
-    const requirements = formatCheckRequirements(needs);
-    return requirements === '' ? `${run}.` : `${run}, and ${requirements}.`;
+        .join(' ');
 }
 
 function formatSuppressionComment(suppression: Suppression | undefined): string {
@@ -64,7 +67,7 @@ function formatSuppressionComment(suppression: Suppression | undefined): string 
         : `\n\nTo suppress one finding, add a comment like this.\n\n\`\`\`text\n${suppression.example ?? ''}\n\`\`\``;
 }
 
-function formatTurnOff(reference: CliReference['checks'][number]): string {
+function formatExceptions(reference: CliReference['checks'][number]): string {
     const { turnOff, suppression } = reference;
     const commands = [
         ...(turnOff.paths === null ? [] : [turnOff.paths]),
@@ -88,10 +91,10 @@ export function formatCheckSection(reference: CliReference['checks'][number]): s
     const facts = [
         formatCheckRun(reference),
         check.fix === undefined ? '' : CHECK_FIX_MESSAGE,
-        check.when?.setting === undefined ? '' : `It skips until you set \`${check.when.setting}\`.`,
+        check.when?.setting === undefined ? '' : `gspot skips this check until you set \`${check.when.setting}\`.`,
         check.when?.configuration === undefined
             ? ''
-            : `It runs only in a scope that selects the \`${check.when.configuration}\` configuration.`,
+            : `The check runs only in scopes that use the \`${check.when.configuration}\` configuration.`,
     ];
     const name = posix.basename(check.id);
     const sections: Array<[string, string]> = [
@@ -99,7 +102,7 @@ export function formatCheckSection(reference: CliReference['checks'][number]): s
         [HELP_HEADING, formatText(check.help)],
         ['Example', formatText(check.example ?? '')],
         [LINT_RULES_HEADING, formatRuleTable(reference)],
-        [TURN_OFF_HEADING, formatTurnOff(reference)],
+        [EXCEPTIONS_HEADING, formatExceptions(reference)],
         [
             SUPPRESSION_FORMS_HEADING,
             check.id === SUPPRESSIONS_CHECK

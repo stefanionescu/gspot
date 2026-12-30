@@ -1,10 +1,8 @@
 ---
 title: React Native apps
-description: "Render long lists efficiently and update the layout when the window size changes."
+description: "gspot flags lists that create every row at once and layouts that keep the old size after a screen rotation."
 configurations: [react-native]
 ---
-
-ESLint flags calls to `map` directly inside `ScrollView` and calls to `Dimensions.get` at module load.
 
 ## Render a list
 

@@ -1,22 +1,19 @@
 ---
 title: Markdown
-description: "Check headings, links, and code examples in `.md` and `.mdx` files."
+description: "gspot checks the headings, links, and code examples in your Markdown files."
 configurations: [markdown, mkdocs]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-gspot runs markdownlint on Markdown files. The examples below show how to fix common findings.
-
 ## Headings and links
 
-`markdown/markdownlint` checks `.md` and `.mdx` files. It skips front matter and leading imports
-and exports. Use spaces after heading marks. Give sibling headings different names and use link text
+`markdown/markdownlint` skips front matter and leading imports and exports. Use spaces after heading marks. Give sibling headings different names and use link text
 that names the destination. For example, change `[click here](/install/)` to `[Install the CLI](/install/)`.
 
 Level `all` requires a single top level heading. A title in front matter does not count.
 Prettier handles line wrapping and list indentation. See [Spelling](/docs/spelling/) and
-[Prose](/docs/prose/) to check the words.
+[Writing](/docs/prose/) to check the words.
 
 ## Code blocks
 

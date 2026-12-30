@@ -1,5 +1,4 @@
 import { posix } from 'node:path';
-import { RULE_OPENING } from '#docs/config/frame.ts';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import type { CliReference } from '#docs/types/reference.ts';
 
@@ -27,17 +26,4 @@ export function readRuleFile(target: string): string {
     const text = Object.entries(files).find(([path]) => path.endsWith(source))?.[1];
     if (text === undefined) throw new Error(`The rule file ${source} is missing.`);
     return text.replaceAll('\r\n', '\n');
-}
-
-/**
-Build the list of rule files that AGENTS.md holds, in name order: each line names a file and the sentence that opens it.
-*/
-export function buildRuleIndex(targets: readonly string[]): string[] {
-    return targets
-        .map((target) => {
-            const [, opening] = readRuleFile(target).split('\n\n', 2);
-            if (opening === undefined) throw new Error(`The rule file ${target} has no opening paragraph.`);
-            return `- \`${target}\`: ${opening.replaceAll('\n', ' ').replace(RULE_OPENING, '')}`;
-        })
-        .toSorted();
 }

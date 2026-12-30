@@ -62,6 +62,10 @@ export const LOGOS = {
     python: siPython,
     react: siReact,
     ruff: siRuff,
+    sql: {
+        hex: '74A7D7',
+        path: 'M2 5c0-2.5 4.5-4 10-4s10 1.5 10 4-4.5 4-10 4S2 7.5 2 5Zm0 3c2.3 1.8 6.3 2.5 10 2.5S19.7 9.8 22 8v4c0 2.5-4.5 4-10 4S2 14.5 2 12Zm0 7c2.3 1.8 6.3 2.5 10 2.5s7.7-.7 10-2.5v4c0 2.5-4.5 4-10 4S2 21.5 2 19Z',
+    },
     supabase: siSupabase,
     svelte: siSvelte,
     swift: siSwift,

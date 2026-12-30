@@ -1,9 +1,9 @@
 ---
 title: Custom checks
-description: "Run a project command on selected files and include its findings in the gspot report."
+description: "A custom check runs your own command and includes its findings in the gspot report."
 ---
 
-Define a `[[command_check]]` in `gspot.toml` when your project needs a check that gspot does not provide.
+Add a `[[command_check]]` record to `gspot.toml` to tell gspot which files to pass to the command and how to read the result.
 
 ## Find old file names
 
@@ -84,4 +84,4 @@ gspot check --only notes
 ```
 
 The fixer changes the working tree. Stage the result after review.
-[Command check settings](/docs/reference/gspot-toml/#command_check) lists the other options.
+See the [custom check settings](/docs/reference/gspot-toml/#command_check) for the other options.

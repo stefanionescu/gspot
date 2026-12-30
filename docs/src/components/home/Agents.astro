@@ -5,13 +5,13 @@ import Intro from '#docs/components/home/Intro.astro';
 import Window from '#docs/components/mocks/Window.astro';
 import Section from '#docs/components/home/Section.astro';
 import FileView from '#docs/components/mocks/FileView.astro';
+import { readRuleFile } from '#docs/reference/rule-files.ts';
 import { AGENTS_SECTION } from '#docs/config/home/sections.ts';
-import { buildRuleIndex } from '#docs/reference/rule-files.ts';
+import { buildReferenceRuleIndex } from '@gspothq/cli/reference';
 import AgentSession from '#docs/components/mocks/AgentSession.astro';
 import { AGENTS_FILE, AGENT_SESSION } from '#docs/config/home/mocks.ts';
 
-// AGENTS.md shows its opening and the sentence of each rule file, broken to fit the window. The copy keeps the lines.
-const agentsText = [...AGENTS_FILE.opening, ...buildRuleIndex(AGENTS_FILE.rules)].join('\n');
+const agentsText = buildReferenceRuleIndex(AGENTS_FILE.rules.map((target) => ({ target, content: readRuleFile(target) })));
 ---
 
 <Section labelledby="agents-title">
@@ -22,7 +22,7 @@ const agentsText = [...AGENTS_FILE.opening, ...buildRuleIndex(AGENTS_FILE.rules)
     </Intro>
     <div class="agents-windows">
         <AgentSession {...AGENT_SESSION} />
-        <Window file={AGENTS_FILE.name} copy={{ label: AGENTS_FILE.copyLabel, text: agentsText }}>
+        <Window file={AGENTS_FILE.name}>
             <FileView {...excerptMarkdown(agentsText, AGENTS_FILE)} lang="markdown" label={AGENTS_FILE.label} />
         </Window>
     </div>

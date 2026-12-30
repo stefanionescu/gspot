@@ -1,7 +1,9 @@
 # Check PostgreSQL dependencies in execution order
 
-**Gspot CLI 0.5.0** includes the three dependency checks, their settings, the [SQL guide](docs/src/content/docs/docs/sql.mdx),
-and the tests in section 14. The [CLI manifest](packages/cli/package.json) sets the version.
+**Gspot CLI 0.5.0** includes the three dependency checks, their settings, and the tests in section 14.
+The [PostgreSQL guide](docs/src/content/docs/docs/postgres.mdx) covers migration and test order.
+The [Supabase guide](docs/src/content/docs/docs/supabase.mdx) covers Auth hooks.
+The [CLI manifest](packages/cli/package.json) sets the version.
 Release, publication, and backend adoption are separate decisions.
 The naming changes preserve the behavior of ESLint rules, SQLFluff settings, and command flags.
 
@@ -358,8 +360,10 @@ Derive setting and project file types from their schemas. Keep the PostgreSQL la
 2. Join the scope checks inside `guardMigrationChecks` in the [registry](packages/cli/src/configurations/check-registry.ts).
    Register the repository test check separately. Give each declared owner the same validated migration input and error ownership.
 3. Verify [the CLI reference](packages/cli/src/reference.ts), settings schema, `list`, and `explain`.
-   Update the [SQL guide](docs/src/content/docs/docs/sql.mdx) and [integration examples](docs/src/config/integration/pages.ts).
-   Keep generated references driven by manifests and schemas. Use the existing pages and sidebar.
+   Keep [SQL formatting](docs/src/content/docs/docs/sql.mdx), [PostgreSQL](docs/src/content/docs/docs/postgres.mdx),
+   [Supabase](docs/src/content/docs/docs/supabase.mdx), and the [integration examples](docs/src/config/integration/pages.ts)
+   in sync. Use the same guide groups in the overview, sidebar, site menus, and agent index.
+   Keep generated references driven by manifests and schemas.
 4. Read the check count from the generated reference. Keep generated pages out of the source tree.
 5. Explain how to fix a late call in a new migration without moving applied history. Show a same file failure,
    a hook grant, an ordered test run, and one runtime case that needs evidence.
@@ -500,7 +504,7 @@ Repeat for `postgres/test-dependencies` and `supabase/hook-dependencies` with th
 
 On macOS, 6,149 unit tests, 378 integration tests, and ten end-to-end tests passed.
 Seven unit tests skipped cases that require another operating system or a case-sensitive filesystem.
-The site audit covers 187 pages at 390, 768, 1,024, and 1,440 pixels. Agent setup is part of the Quickstart.
+The site audit covers 192 pages at 390, 768, 1,024, and 1,440 pixels. Agent setup is part of the Quickstart.
 
 In a copy of the backend, the check found all 27 migration pairs in the audit.
 The ordinary and committed runs each found all 49 forward calls in the test suite.

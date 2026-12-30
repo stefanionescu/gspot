@@ -1,7 +1,6 @@
 import { TAB_SELECTOR } from '#docs/config/scripts.ts';
 
-// A tab list with data-tabs shows the panel of its selected tab. A panel can hold another tab list, such as the
-// frameworks of the chosen language. Arrow keys, Home, and End move between the tabs of one list.
+// A panel can contain its own tabs. Arrow keys, Home, and End move within the focused list.
 const MOVES: Readonly<Record<string, (index: number, count: number) => number>> = {
     ArrowRight: (index, count) => (index + 1) % count,
     ArrowLeft: (index, count) => (index - 1 + count) % count,

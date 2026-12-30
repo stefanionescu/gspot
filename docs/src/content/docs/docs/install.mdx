@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: "Install gspot and its tools, set up a fresh clone, or remove gspot from a project."
+description: "Each clone needs a local copy of the tools and Git hooks that gspot runs."
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -8,20 +8,20 @@ import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import InlineText from '#docs/components/InlineText.astro';
 import { MISE_HOST_LIST, RELEASE_AGE_EXCLUSIONS } from '#docs/config/setup.ts';
 
-If the project has `gspot.toml`, [set up your clone](#set-up-a-clone).
-For a new project, [follow the Quickstart](/docs/quickstart/).
+If the repository already contains `gspot.toml`, [set up your clone](#set-up-a-clone).
+To add gspot to a project for the first time, [follow the Quickstart](/docs/quickstart/).
 
 ## What you need
 
 Run gspot in a Git working tree on macOS, Linux, or Windows. A sparse checkout leaves files out of the checks.
 Use a full checkout. Review [what gspot runs](/docs/concepts/#trust) before installing tools for an unfamiliar project.
 
-- Git and {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}. Check with `git --version` and `node --version`.
-- {`npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer`}.
+- Install Git and {`Node.js ${CLI_REFERENCE.runtimeMinimums.node} or newer`}. Check their versions with `git --version` and `node --version`.
+- Use {`npm ${CLI_REFERENCE.packageManagerMinimums.npm}, pnpm ${CLI_REFERENCE.packageManagerMinimums.pnpm} or Bun ${CLI_REFERENCE.packageManagerMinimums.bun} or newer`}.
   Yarn projects use npm to install the lint tools.
 - [mise](https://mise.jdx.dev/) installs uv and tools outside npm and PyPI. Use
   {`mise ${CLI_REFERENCE.recommendedMiseVersion} or later`} for the download checks.
-- Your project's runtime, dependencies, and build tools. The test and build checks run your own commands.
+- Install your project's runtime, dependencies, and build tools. gspot runs the project's own test and build commands.
 
 gspot looks for a package manager at the root, then in project folders, starting with the shallowest.
 In each folder, it reads `packageManager` or `devEngines.packageManager` in `package.json`, then a tracked lockfile.

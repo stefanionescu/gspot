@@ -1,6 +1,6 @@
 ---
 title: Express services
-description: "Handle request data safely in responses, database queries, and error messages."
+description: "gspot checks how Express handlers use request data in database queries, responses, and errors."
 configurations: [express]
 ---
 

@@ -1,16 +1,16 @@
 ---
 title: Run checks
-description: "Select files and checks, read the results, and apply fixes."
+description: "You can run the commit and push checks without creating a commit or sending changes to a remote."
 ---
 
-Run `gspot check` from your project. A failed check names the file and the problem.
+Run `gspot check` from your project. In this example, Prettier found a file that needs formatting.
 
 ```text
 failed   format/prettier  1 finding
   src/old.ts  Not formatted the way Prettier formats it.
 ```
 
-`format/prettier` is the check ID. A finding can also include the line, column, and lint rule. A [scope](/docs/concepts/#scopes) appears before the check ID.
+`format/prettier` identifies the check. The finding names the file and can include a line, column, and rule. A [scope](/docs/concepts/#scopes) appears before the check ID.
 
 ## Explain a finding
 
@@ -53,8 +53,7 @@ gspot check --only format/prettier,docs/lychee
 gspot check --skip format/prettier
 ```
 
-Naming a check can run it outside your [level](/docs/concepts/#levels). If the check needs tools that your level
-leaves out, the report lists the missing tools. File selection still applies. A named check can skip a
+You can run a check by name even when your [level](/docs/concepts/#levels) excludes it. The report lists any missing tools. File selection still applies. A named check can skip a
 `--base` run when none of its inputs changed.
 
 ## Checks that read the whole project

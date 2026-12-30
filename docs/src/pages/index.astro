@@ -1,5 +1,4 @@
 ---
-import Button from '#docs/components/Button.astro';
 import Hero from '#docs/components/home/Hero.astro';
 import Intro from '#docs/components/home/Intro.astro';
 import Agents from '#docs/components/home/Agents.astro';
@@ -17,7 +16,7 @@ import { IGNORE_FILE, SETUP_GROUPS } from '#docs/config/home/mocks.ts';
 import { HERO, SETUP_SECTION, RECORD_SECTION, INTEGRATIONS_SECTION } from '#docs/config/home/sections.ts';
 ---
 
-<Layout title={HERO.title} description={HERO.lead}>
+<Layout description={HERO.lead}>
     <Hero />
     <div class="home">
         <div class="home-divider">
@@ -26,9 +25,6 @@ import { HERO, SETUP_SECTION, RECORD_SECTION, INTEGRATIONS_SECTION } from '#docs
         <Section labelledby="integrations-title">
             <h2 id="integrations-title" class="sr-only">{INTEGRATIONS_SECTION.title}</h2>
             <Integrations groups={INTEGRATIONS_SECTION.groups} />
-            <div class="integrations-more">
-                <Button kind="ghost" href={INTEGRATIONS_SECTION.more.href} chevron>{INTEGRATIONS_SECTION.more.label}</Button>
-            </div>
         </Section>
         <Section labelledby="setup-title">
             <Intro
@@ -70,11 +66,6 @@ import { HERO, SETUP_SECTION, RECORD_SECTION, INTEGRATIONS_SECTION } from '#docs
         margin-block-start: calc(var(--space-section) / 2);
     }
 
-    .integrations-more {
-        display: flex;
-        justify-content: center;
-        margin-block-start: 44px;
-    }
 
     .home :global(.setup) {
         margin-block-start: 48px;

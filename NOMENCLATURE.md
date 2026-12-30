@@ -39,7 +39,7 @@ for the folder of a repository path. Use `findLocalPath` when a path outside a f
 
 | Name                | Meaning                                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `configuration`     | One group of checks, rules, tools and files for a subject such as Postgres.                                  |
+| `configuration`     | One group of checks, rules, tools and files for a subject such as PostgreSQL.                                |
 | `manifest`          | Declaration of what a configuration ships.                                                                   |
 | `config`            | One `ConfigFile` record from the manifest. A `configuration` can supply many such files.                     |
 | `settings`          | Project choices in `gspot.toml`. Use `scopeSettings` for the resolved settings of one scope.                 |
@@ -115,15 +115,20 @@ The [dependency checks](packages/cli/src/configurations/database/postgres/checks
 
 - Keep `JavaScript` and `TypeScript` together in names such as `JavaScriptBlock` and `isTypeScriptFile`.
   Use the lowercase names `javascript` and `typescript` for the configurations.
-- Name a language, framework, or platform by what it is. TypeScript is a language, Astro is a framework, and
-  Supabase is a platform. Use `configuration` for what gspot enables and `tool` for what it runs.
+- Use `configuration` for what gspot enables and `tool` for what it runs. SQL and TypeScript are languages.
+  Astro is a framework. React is a library. PostgreSQL is a database. Cloudflare and Supabase are platforms.
+  Docker and GitHub Actions belong under infrastructure.
+- Write `PostgreSQL` for the database. Keep `postgres` in configuration names, check IDs, dialects, and paths.
+  Keep library names such as `Postgres.js` and the names of external APIs.
+- An integration connects gspot to a language, framework, library, database, platform, or infrastructure tool.
+  A guide shows how to use it. The reference lists the configuration's settings, tools, and checks.
 - Use `blankText` to keep line breaks and offsets when hiding text. Use `maskSqlTokens` when SQL checks need
   to hide the line breaks inside a token too.
 - In ESLint, use `context` for the rule context and `source` for the source code. A `node` can be any syntax node.
   A `call` is a call expression. Use `CallNode` when a constructor call also qualifies. A `testCall` describes the
   test framework, modifiers, and callback. Keep the listener names ESLint requires.
 - On the site, a `page` has a `route`. A `heading` identifies a section. Its `link` in the contents list names that section.
-  Use `Page name | gspot` for the browser tab. Keep punctuation in product and file names such as `Next.js` and `gspot.toml`.
+  Use `gspot` alone for the home page tab and `Page name | gspot` for other tabs. Keep punctuation in `Next.js` and `gspot.toml`.
 - In tests, a `sandbox` owns the temporary project. A `sample` holds the input, expected findings, and correction.
   Use `failed` for the failing run, `corrected` for the run after repairing the input, and `fixed` for the result
   of `--fix`.
@@ -2157,7 +2162,7 @@ engine/session.ts
     openSession(root, options?)  openSession.listHostTools()  openSession[Symbol.dispose]()
     readSessionRepository(cache, settings, options)  selectPackageManagers(base, toolConfigurations, paths)
 generation/builders/agents.ts
-    buildAgentsBlock({ files, startCommand, hasOwnTitle, hooksEnabled })  formatRulesIndex(files)
+    buildAgentsBlock({ files, startCommand, hasOwnTitle, hooksEnabled })  formatRuleIndex(files)
     hasTopHeading(text)  listIndexLines(files)
 generation/builders/ci/github.ts
     buildActionPin({ name, sha, version })  buildGithubWorkflow(pipeline)
@@ -2529,8 +2534,8 @@ parsers/validation.ts
     formatZodIssue(issue)  parseFileFields(path, value, schema)  tryParseFile(parse)
 reference.ts
     value CLI_REFERENCE
-    buildCommandReference(command)  buildConfigurationsReference(shipped)  listCloneInstalls()
-    listJsonFields(schema)  listToolSuppressions(configurations)  readCliReference()
+    buildCommandReference(command)  buildConfigurationsReference(shipped)  buildReferenceRuleIndex(files)
+    listCloneInstalls()  listJsonFields(schema)  listToolSuppressions(configurations)  readCliReference()
     selectReferenceConfigurations(names)
 repository/detection/configurations.ts
     value EVIDENCE_FINDERS
@@ -4254,10 +4259,11 @@ scripts/audit.ts
     waitForServer(origin, server, output)  watchPage(page)
 scripts/content.ts
     type MarkdownNode  PageIndex
-    value DATABASE_LINKS  SITE
+    value INTEGRATION_TARGETS  SITE
     auditMarkdown(page, route, links)  checkContent(page, route, index)  checkContent.data.read(selector, attribute)
-    checkDatabaseLinks(page, selector)  checkIntegrationLinks(page, route)  checkLinks(index, routes)
-    listLinkFailures(index, routes, links, route)  readMarkdown(text, links)  readMarkdown.visit(node)
+    checkIntegrationLinks(page, route)  checkIntegrationTargets(page, selector, route)  checkLinks(index, routes)
+    checkTitles(route, title, socialTitles)  listLinkFailures(index, routes, links, route)
+    readMarkdown(text, links)  readMarkdown.visit(node)
 scripts/examples.ts
     value MIGRATION_EXAMPLES  PROJECT_FILES
     checkDefaults(root, slug, settings)  checkExamples()  checkMigrationExample()
@@ -4469,8 +4475,8 @@ src/config/frame.ts
     value ART_DENSITIES  CHANGELOG_URL  CHIP_BREAK  DOCS_HOME_URL  FEATURES  FILE_GAP  FOOTER_COLUMNS  FOOTER_LABEL
     value FOOTER_LEGAL  HEADER_LABELS  INSTALL_COMMAND_SEPARATOR  INSTALL_LABELS  INSTALL_SECTION  LOCKUP_MARK
     value MARKDOWN_BLOCK_START  MARKDOWN_KEPT_LINE  MARKDOWN_LIST_MARKER  MARKDOWN_UNWRAPPED  MENU_FOOTER_LINKS
-    value MENU_LABELS  MOCK_WORD  NOT_FOUND  PILL_LABELS  RULE_OPENING  SETUP_PROMPT  SETUP_PROMPT_LABELS
-    value SKIP_LINK_LABEL  TILE_ART_SCALE  TOML_ARRAY_INDENT  TOML_LINE_WIDTH
+    value MENU_LABELS  MOCK_WORD  NOT_FOUND  PILL_LABELS  SETUP_PROMPT  SETUP_PROMPT_LABELS  SKIP_LINK_LABEL
+    value TILE_ART_SCALE  TOML_ARRAY_INDENT  TOML_LINE_WIDTH
 src/config/home/mocks.ts
     value AGENTS_FILE  AGENT_SESSION  COMMIT_TIMELINE  FIX_STREAM  IGNORE_FILE  SETUP_GROUPS
 src/config/home/sections.ts
@@ -4483,8 +4489,8 @@ src/config/integration/pages.ts
 src/config/integration/timelines.ts
     value INTEGRATION_TIMELINES
 src/config/integrations.ts
-    value FIRST_SENTENCE  INTEGRATIONS  INTEGRATIONS_INDEX  INTEGRATION_GROUPS  INTEGRATION_LINKS
-    value INTEGRATION_SECTIONS  LIST_ROWS  RULE_EXCERPT  RULE_FILE_FOLDER  SPLIT_SIDES  checkIdSchema
+    value FIRST_SENTENCE  INTEGRATIONS  INTEGRATION_GROUPS  INTEGRATION_LINKS  INTEGRATION_SECTIONS
+    value JAVASCRIPT_TYPESCRIPT_PAGES  LIST_ROWS  RULE_EXCERPT  RULE_FILE_FOLDER  SPLIT_SIDES  checkIdSchema
     value configurationNameSchema  findingSchema  integrationPageSchema  settingValueSchema  settingsTableSchema
     value settingsTablesSchema
 src/config/logos.ts
@@ -4501,16 +4507,17 @@ src/config/reference.ts
     value CONDITION_SEPARATOR  CONFIGURATIONS_DESCRIPTION  CONFIGURATIONS_OPENING  CONFIGURATION_GROUPS
     value CONFIGURATION_SUBJECTS  CONFIG_FILES_HEADING  DEFAULTS_HEADING  DEFAULT_OPTION_DESCRIPTION
     value DEFINITION_HEADING  DOCS_SOURCE_NAME  ENVIRONMENT_VARIABLES  ENVIRONMENT_VARIABLES_HEADING
-    value ERROR_DESCRIPTIONS  ESLINT_FIX_MESSAGE  EXAMPLE_MESSAGE  EXIT_CODES_HEADING  EXIT_CODE_HEADING
-    value GITHUB_BASE_LABELS  GITLAB_BASE_LABELS  GLOBAL_OPTIONS_HEADING  HELP_HEADING  IGNORED_PATHS_HEADING
-    value INSTALLED_HEADING  LANGUAGE_PLACEHOLDER  LEVEL_ROWS  LEVEL_SUGGESTION  LINT_RULES_HEADING
-    value LISTED_VALUES_LIMIT  LITERAL_CONSTRUCTS  LOCAL_FILES_MESSAGE  MINOR_HEADING_LEVEL  MONOREPOS_SCOPE_MESSAGE
-    value NO_CONFIG_MESSAGE  OPTION_FLAG  PAGES_FOLDER  PLUGIN_USAGE  PURPOSE_HEADING  REASONED_VALUE_LABEL
-    value REFERENCE_FOLDERS  REFERENCE_IDS_KEY  REFUSED_FORM_LABEL  REFUSED_SUPPRESSION_MESSAGE  RULES_OFF_HEADING
-    value RULE_FILES_HEADING  RULE_FILE_HEADING  RULE_TOPICS  SCHEMA_TYPE_LABELS  SECTION_HEADING  SELECTED_HEADING
-    value SELF_INSTALL_LABEL  SENTENCE_END  SETS_HEADING  SETTINGS_DESCRIPTION  SETTINGS_HEADING
-    value SUBSECTION_HEADING_LEVEL  SUPPRESSIONS_CHECK  SUPPRESSION_FORMS_HEADING  TABLE_HEADING_LEVEL
-    value TOOLS_VERSIONS_HEADING  TOP_LEVEL_ANCHOR  TOP_LEVEL_HEADING  TURN_OFF_HEADING  TYPE_INFORMATION_MESSAGE
+    value ERROR_DESCRIPTIONS  ESLINT_FIX_MESSAGE  EXAMPLE_MESSAGE  EXCEPTIONS_HEADING  EXIT_CODES_HEADING
+    value EXIT_CODE_HEADING  GITHUB_BASE_LABELS  GITLAB_BASE_LABELS  GLOBAL_OPTIONS_HEADING  HELP_HEADING
+    value IGNORED_PATHS_HEADING  INSTALLED_HEADING  LANGUAGE_PLACEHOLDER  LEVEL_ROWS  LEVEL_SUGGESTION
+    value LINT_RULES_HEADING  LISTED_VALUES_LIMIT  LITERAL_CONSTRUCTS  LOCAL_FILES_MESSAGE  MINOR_HEADING_LEVEL
+    value MONOREPOS_SCOPE_MESSAGE  NO_CONFIG_MESSAGE  OPTION_FLAG  PAGES_FOLDER  PLUGIN_USAGE  PURPOSE_HEADING
+    value REASONED_VALUE_LABEL  REFERENCE_FOLDERS  REFERENCE_IDS_KEY  REFUSED_FORM_LABEL
+    value REFUSED_SUPPRESSION_MESSAGE  RULES_OFF_HEADING  RULE_FILES_HEADING  RULE_FILE_HEADING  RULE_TOPICS
+    value SCHEMA_TYPE_LABELS  SECTION_HEADING  SELECTED_HEADING  SELF_INSTALL_LABEL  SENTENCE_END  SETS_HEADING
+    value SETTINGS_DESCRIPTION  SETTINGS_HEADING  SUBSECTION_HEADING_LEVEL  SUPPRESSIONS_CHECK
+    value SUPPRESSION_FORMS_HEADING  TABLE_HEADING_LEVEL  TOOLS_VERSIONS_HEADING  TOP_LEVEL_ANCHOR
+    value TOP_LEVEL_HEADING  TYPE_INFORMATION_MESSAGE
 src/config/scripts.ts
     value COPY_MESSAGES  COPY_RESET_DELAY  DEFAULT_THEME  HEADER_SCROLL_OFFSET  INSTALL_OPTION_SELECTOR
     value PANEL_CLOSE_DELAY  PANEL_HOVER_QUERY  SCROLL_KEYS  TAB_SELECTOR  THEME_SCHEME_QUERY  THEME_STORAGE_KEY
@@ -4518,16 +4525,16 @@ src/config/setup.ts
     value ADD_COMMANDS  BEFORE_YOU_START  CLI_SPECIFIER  DOCUMENTATION  EVALUATION  EVALUATION_HEADING
     value EVALUATION_PROMPT  EVALUATION_START  GSPOT_PACKAGES  LANGUAGE_PROGRAMS  LLMS_OPENING  MISE_HOST_LIST
     value OVERVIEW  REFERENCE_INDEX  RELEASE_AGE  RELEASE_AGE_EXCLUSIONS  RELEASE_AGE_HEADING  RELEASE_AGE_REFUSALS
-    value RELEASE_AGE_SNIPPETS  SETUP  SETUP_RUNBOOK  START_COMMANDS  SUPPORT  SUPPORTED_CONFIGURATIONS
+    value RELEASE_AGE_SNIPPETS  SETUP  SETUP_RUNBOOK  SUPPORT  SUPPORTED_CONFIGURATIONS
 src/config/site.ts
     value CANVAS_COLOR  CODE_LANGUAGE_TITLES  CODE_SEGMENT_CLASS  CODE_SEGMENT_END  CODE_SEGMENT_HYPHEN
     value CODE_SEGMENT_MAX_LENGTH  CODE_THEME  CODE_THEME_LIGHT  CODE_WRAP_CHARACTER  COMMAND_TABLE_PURPOSES
-    value DESCRIPTION_META  DOCS_FOOTER_LABELS  EDIT_URL  FAVICON  GIT_LOG_BYTES  HTML_ESCAPES
-    value HTML_SPECIAL_CHARACTER  INLINE_CODE_SPAN  MERMAID_THEME  MIGRATION_TABLE_NAMES  NPM_URL  OPEN_GRAPH
-    value OPEN_GRAPH_CODE  OPEN_GRAPH_HEADING  OPEN_GRAPH_IMAGE_META  OPEN_GRAPH_LINE_BREAK  OPEN_GRAPH_MARKUP
-    value OPEN_GRAPH_TABS  PAGE_SOURCES  PAGE_TITLE_ID  RELEASES_URL  REPOSITORY_URL  SCROLL_FADE_CLASS  SIDEBAR
-    value SIDEBAR_LOGOS  SITE_ICONS  SITE_TITLE  SOURCE_GROUP  SOURCE_PATTERN_SPECIAL  TABLE_BOX_CLASS
-    value TABLE_HEADING_TAGS  THEME_CHOICES  THEME_SWITCH_LABEL  TITLE_DELIMITER
+    value DESCRIPTION_META  DOCS_FOOTER_LABELS  EDIT_URL  FAVICON  GIT_LOG_BYTES  GUIDE_GROUPS  GUIDE_LINKS
+    value HTML_ESCAPES  HTML_SPECIAL_CHARACTER  INLINE_CODE_SPAN  MERMAID_THEME  MIGRATION_TABLE_NAMES  NPM_URL
+    value OPEN_GRAPH  OPEN_GRAPH_CODE  OPEN_GRAPH_HEADING  OPEN_GRAPH_IMAGE_META  OPEN_GRAPH_LINE_BREAK
+    value OPEN_GRAPH_MARKUP  OPEN_GRAPH_TABS  PAGE_SOURCES  PAGE_TITLE_ID  RELEASES_URL  REPOSITORY_URL
+    value SCROLL_FADE_CLASS  SIDEBAR  SIDEBAR_LOGOS  SITE_ICONS  SITE_TITLE  SOURCE_GROUP  SOURCE_PATTERN_SPECIAL
+    value TABLE_BOX_CLASS  TABLE_HEADING_TAGS  THEME_CHOICES  THEME_SWITCH_LABEL  TITLE_DELIMITER
 src/content.config.ts
     value collections  configurationNameSchema  guideSchema
     buildDocsSource()  buildDocsSource.load(context)  buildGuideIndex(context)
@@ -4575,9 +4582,9 @@ src/pages/manifest.webmanifest.ts
 src/pages/setup.md.ts
     GET()
 src/reference/checks.ts
-    buildCheckIndex()  formatCheckRequirements(needs)  formatCheckRun(reference)  formatCheckSection(reference)
-    formatCheckTable(checks)  formatRuleTable(reference)  formatSuppressionComment(suppression)
-    formatTurnOff(reference)
+    buildCheckIndex()  formatCheckRequirements({ check, programs, needs })  formatCheckRun(reference)
+    formatCheckSection(reference)  formatCheckTable(checks)  formatExceptions(reference)  formatRuleTable(reference)
+    formatSuppressionComment(suppression)
 src/reference/commands.ts
     buildCommandPage()  formatChoices(value)  formatCommand(command)
 src/reference/configurations.ts
@@ -4601,7 +4608,7 @@ src/reference/markdown.ts
     formatHeadingHtml(title, level, anchor)  formatSection(title, body, level?, anchor?)  formatTable(header, rows)
     formatText(text)
 src/reference/rule-files.ts
-    buildRuleIndex(targets)  findRuleConfiguration(target)  readRuleFile(target)
+    findRuleConfiguration(target)  readRuleFile(target)
 src/reference/settings.ts
     buildSettingHeading(key, kind)  buildSettingsPage()  formatAcceptedValue(accepted)  formatDefaults(variants)
     formatLanguageDefaults(variants)  formatPresence({ required, default: schemaValue, variants })
@@ -4635,15 +4642,15 @@ src/sidebar.ts
 src/social-image.ts
     buildSocialImageUrl(pathname, site)
 src/types/frame.ts
-    type ArtFile  ButtonKind  FeatureLink  FooterColumn  HeaderVariant  IconName  Integration  LogoName
+    type ArtFile  ButtonKind  FeatureLink  FooterColumn  HeaderVariant  IconName  LogoName
 src/types/mocks.ts
     type AgentStep  CheckRunRow  CodeLine  FileExcerpt  FileLanguage  FileRow  FixLine  ListGroup  ListRow
     type MockFinding  MockSpan  PillState  SetupExample  SetupGroup  SetupSettings  StagedFile  TimelineDetail
     type TimelineRow  TomlValue
 src/types/pages.ts
-    type ConfigurationGuide  ContentsHeading  ContentsMenu  IntegrationFacts  IntegrationPage  IntegrationRoute
-    type IntegrationSlug  OpenGraphAssets  OpenGraphCard  PageFailure  PageLimits  PageRule  ReferencePage  Release
-    type ReleaseRoute  SidebarEntry  SidebarPlace  TimelineStage
+    type ConfigurationGuide  ContentsHeading  ContentsMenu  Integration  IntegrationFacts  IntegrationPage
+    type IntegrationRoute  IntegrationSlug  OpenGraphAssets  OpenGraphCard  PageFailure  PageLimits  PageRule
+    type ReferencePage  Release  ReleaseRoute  SidebarEntry  SidebarPlace  TimelineStage
 src/types/reference.ts
     type AcceptedSettingValues  CheckNeed  CliReference  CommandReference  JsonField  JsonTable  SectionLinks
     type SettingReference  SettingVariant  Suppression

@@ -2,22 +2,9 @@ import { INTEGRATION_PAGES } from '#docs/config/integration/pages.ts';
 import type { FixLine, AgentStep, SetupGroup, TimelineRow } from '#docs/types/mocks.ts';
 
 // agents mocks
-// The managed block that gspot writes into AGENTS.md for a TypeScript project, up to its list of rules. The page reads
-// the sentence of each rule from its rule file.
 export const AGENTS_FILE = {
     name: 'AGENTS.md',
     label: 'The first lines of AGENTS.md',
-    copyLabel: 'Copy these lines of AGENTS.md',
-    opening: [
-        '<!-- >>> gspot managed >>> -->',
-        '',
-        '# Rules',
-        '',
-        'Read `.gspot/rules/WORKING.md` and `.gspot/rules/WRITING.md` first.',
-        'Read a rule below when its sentence fits your task.',
-        'A more specific rule wins over a general one.',
-        '',
-    ],
     rules: [
         '.gspot/rules/COMMENTS.md',
         '.gspot/rules/ERRORS.md',

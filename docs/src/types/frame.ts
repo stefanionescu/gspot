@@ -39,5 +39,3 @@ export type HeaderVariant = 'docs' | 'site';
 export type FooterColumn = { title: string; links: ReadonlyArray<{ label: string; href: string }> };
 
 export type FeatureLink = { name: string; line: string; href: string; icon: IconName };
-
-export type Integration = { slug: string; name: string; logo: LogoName };

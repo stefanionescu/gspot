@@ -27,7 +27,11 @@ async function buildGuideIndex(context: LoaderContext): Promise<Map<string, Conf
     for (const guide of stored) {
         const { title, configurations } = guideSchema.parse(guide.data);
         if (configurations.length === 0) continue;
-        for (const name of configurations) guides.set(name, { title, slug: guide.id });
+        for (const name of configurations) {
+            const previous = guides.get(name);
+            if (previous) throw new Error(`Both ${previous.slug} and ${guide.id} claim the ${name} configuration.`);
+            guides.set(name, { title, slug: guide.id });
+        }
         const checks = CLI_REFERENCE.checks.filter(({ configuration }) => configurations.includes(configuration.name));
         const table = await context.renderMarkdown(formatCheckTable(checks));
         const frontmatter = { ...guide.data, checksTable: table.html };

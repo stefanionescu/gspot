@@ -1,21 +1,22 @@
 ---
 title: Continuous integration
-description: "Run gspot in an existing pipeline or generate a workflow for GitHub Actions or GitLab CI."
+description: "Continuous integration runs checks on a shared runner so reviewers can see whether a change passes."
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
 import { CI_BASE_ROWS } from '#docs/config/reference.ts';
 
-- [Keep your pipeline](#run-gspot-in-your-pipeline) if it already installs dependencies or starts services,
-  needs private packages or uses custom runners.
-- [Generate a workflow](#generate-a-workflow) to run gspot on GitHub or GitLab.
+If your pipeline already installs dependencies, starts services, or uses private packages,
+[add gspot to that pipeline](#run-gspot-in-your-pipeline). You can keep your current runners.
+
+For a new pipeline, gspot can [generate a workflow](#generate-a-workflow) for GitHub Actions or GitLab CI.
+To check the workflow files themselves, see [GitHub Actions](/docs/github-actions/).
 
 ## Run gspot in your pipeline
 
-Leave `ci.enabled` off so there is only one workflow. Fetch the full Git history, install the project runtime
-and use {`mise ${CLI_REFERENCE.recommendedMiseVersion} or later`}. Supply `GITHUB_TOKEN` through your CI settings
-for tool release lookups.
+Keep `ci.enabled` off so gspot does not create a second workflow. Fetch the full Git history and install the runtime your project needs.
+Use {`mise ${CLI_REFERENCE.recommendedMiseVersion} or later`}. Set `GITHUB_TOKEN` in your CI settings so mise can look up tool releases.
 
 <Tabs syncKey="package-manager">
     {CLI_REFERENCE.ci.pipelines.map(({ label, steps }) => (

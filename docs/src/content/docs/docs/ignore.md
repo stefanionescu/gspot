@@ -1,9 +1,10 @@
 ---
 title: Exceptions
-description: "Limit an exception to the affected code, record the reason, and remove it after the fix."
+description: "An exception lets a particular finding pass. It records why the project accepts that finding."
 ---
 
-Use a suppression comment for one line or `gspot ignore` to record an exception in `gspot.toml`.
+For one line, use a suppression comment. To limit an exception by file, path, or rule, use `gspot ignore`.
+It saves the exception in `gspot.toml`.
 
 A saved exception can hide future findings. Use the smallest scope that fits and explain it in at least two words.
 Use `gspot explain ./<file>` to see which checks and exceptions apply to a file.
@@ -39,7 +40,7 @@ gspot unignore supabase/storage-policies --rule storage.buckets.avatars
 | `secrets/gitleaks-staged` and `secrets/gitleaks-pushed`                                                                                                                                                                  | The value that Gitleaks gives, which holds the line of the finding                                            |
 | A `[[command_check]]` that sets `fingerprint` in `output.fields`                                                                                                                                                         | The value of that field in the JSON output of the command                                                     |
 
-For a full run, the Postgres and Supabase checks that use fingerprints can report `stale-ignore` when the object
+For a full run, the PostgreSQL and Supabase checks that use fingerprints can report `stale-ignore` when the object
 passes the check. Remove the exception. If an object name appears in several scopes, add `--paths`
 to limit the match.
 

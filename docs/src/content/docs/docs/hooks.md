@@ -1,18 +1,18 @@
 ---
 title: Git hooks
-description: "Run the checks for a commit, a commit message, or a push without completing the Git operation."
+description: "Git hooks run gspot automatically when you commit or push. A failed check stops that Git operation."
 ---
 
-`gspot init` enables the hooks. In a new clone, run `gspot install`.
+The first person to set up the project runs `gspot init`. In a fresh clone, run `gspot install` to enable the same hooks.
 Review [what the hooks can run](/docs/concepts/#trust) before using them on unfamiliar code.
 
-| Hook         | Input                                                          | Local check                                                                         |
-| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `pre-commit` | The staged files                                               | `gspot check --staged --only commit`                                                |
-| `commit-msg` | The commit message file                                        | `gspot check --hook commit-msg -- .git/COMMIT_EDITMSG`                              |
-| `pre-push`   | The remote and old and new revisions for each pushed reference | `gspot check --only push --base origin/main` to preview changes since `origin/main` |
+| Hook         | Input                                                     | Local check                                                                         |
+| ------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `pre-commit` | The staged files                                          | `gspot check --staged --only commit`                                                |
+| `commit-msg` | The commit message file                                   | `gspot check --hook commit-msg -- .git/COMMIT_EDITMSG`                              |
+| `pre-push`   | The remote and the revisions before and after each change | `gspot check --only push --base origin/main` to preview changes since `origin/main` |
 
-A failed check stops the commit or push. A staged change can cause findings in other files.
+A change you stage can break another file. Read the file paths in the report.
 [Fix the first findings](/docs/quickstart/#fix-the-first-findings) before you try again.
 
 The push hook checks the latest commit of each branch you push. At level `all`,
@@ -109,8 +109,9 @@ chmod +x .git/hooks/pre-push
 
 ## Large files
 
-When a tracked file has the Git attribute `filter=lfs`, gspot writes the `pre-push`, `post-checkout`, `post-commit`, and
-`post-merge` hooks that Git Large File Storage (LFS) needs, so LFS needs no other hook manager. A `filter=lfs` pattern
-that matches no tracked file adds none of them. The `pre-push` hook runs the gspot checks before `git lfs pre-push`, so
-a push that the checks stop uploads no LFS file. If `git-lfs` is not on `PATH`, the hook exits with code 2 before any
-check runs, and asks you to install it.
+If a tracked file uses the Git attribute `filter=lfs`, gspot installs the hooks for Git Large File Storage (LFS).
+These hooks run before a push and after a checkout, commit, or merge. A pattern that matches no tracked file
+leaves the hooks unchanged.
+
+The push hook runs the checks before `git lfs pre-push`. If a check fails, Git stops before uploading any LFS files.
+If the hook cannot find `git-lfs` on `PATH`, it exits with code 2. Install Git LFS and try the push again.

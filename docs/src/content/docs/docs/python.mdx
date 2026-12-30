@@ -1,16 +1,16 @@
 ---
 title: Python
-description: "Check imports, types, docstrings, and unused code in a Python environment."
+description: "gspot checks Python imports, types, formatting, and docstrings. It can also find unused code."
 configurations: [python]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-Install the project dependencies before running the type checks.
-
 ## Prepare the environment
 
-If the repository has no `package.json`, follow the mise instructions in the [quickstart](/docs/quickstart/).
+Install the project dependencies so the type checker can find the modules you import.
+
+If the repository has no `package.json`, follow the mise instructions in the [Quickstart](/docs/quickstart/).
 Activate the project's Python environment. Otherwise, basedpyright, deptry and pytest look for `.venv` in the project.
 
 For a uv project, run `uv sync` in the project folder before `gspot init` and after each fresh clone.
@@ -35,7 +35,7 @@ Before a commit, Ruff checks code and formatting. To use single quotes, run `gsp
 at the repository root. The change applies to every language that reads this setting.
 
 pydoclint compares docstrings with function parameters, return values, and exceptions.
-It uses the first style it finds in this order. If none applies, it uses NumPy.
+gspot looks for the docstring style in the following order. If it finds none, it uses NumPy style.
 
 1. A `[tool.pydoclint]` style in `pyproject.toml`.
 2. The pydocstyle convention in the Ruff options of the project.

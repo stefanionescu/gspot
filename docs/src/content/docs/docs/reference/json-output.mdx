@@ -1,6 +1,6 @@
 ---
 title: JSON output
-description: "Read command results, findings, skipped checks, and errors in scripts."
+description: "The `--json` flag lets a script read the results of a gspot command."
 ---
 
 import { CLI_REFERENCE } from '@gspothq/cli/reference';
@@ -8,9 +8,8 @@ import InlineText from '#docs/components/InlineText.astro';
 import { ERROR_DESCRIPTIONS } from '#docs/config/reference.ts';
 import JsonFields from '#docs/components/JsonFields.astro';
 
-Add `--json` to read a command result from standard output.
-
-Progress messages go to standard error. Unless a field says otherwise, paths start at the Git root.
+Read the JSON object from standard output. gspot writes progress messages to standard error.
+Unless a field says otherwise, paths start at the Git root.
 
 ## Read a check result
 
@@ -71,11 +70,11 @@ Add `--verbose` to include the skipped check in `checks`. This excerpt shows the
 
 ## Identify a finding
 
-Use `rule` to look up the rule. For example, a finding with `"rule": "mktemp-trap"` belongs to
-`gspot explain bash/script-layout mktemp-trap`.
+Pass the check ID and the `rule` value to `gspot explain`. For example, to look up `mktemp-trap`,
+run `gspot explain bash/script-layout mktemp-trap`.
 
-Some checks also supply a `fingerprint` to identify one object. Here the rule applies to many functions.
-The fingerprint names one signature.
+Some checks also return a `fingerprint`. In this example, the rule applies to many functions.
+The fingerprint identifies the exact function that triggered the finding.
 
 ```json
 {

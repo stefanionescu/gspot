@@ -1,12 +1,13 @@
 ---
 title: Secrets and security
 description: "Find exposed credentials, review false positives, and add Semgrep rules."
-configurations: [security, docker, github-actions, secrets, pyjwt, machine-learning]
+configurations: [security, secrets, pyjwt, machine-learning]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-Gitleaks scans changes for secrets before you commit and push.
+Gitleaks scans changes for secrets before you commit and push. For container and workflow checks,
+see [Docker](/docs/docker/) and [GitHub Actions](/docs/github-actions/).
 
 ## When gspot finds a secret
 

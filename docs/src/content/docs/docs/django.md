@@ -1,10 +1,10 @@
 ---
 title: Django views
-description: "Check how views use request data in redirects, HTML responses, and file paths."
+description: "gspot checks how Django views use request data in redirects, HTML responses, and file paths."
 configurations: [django]
 ---
 
-Semgrep flags unsafe uses of request data in Django views.
+On macOS and Linux, Semgrep examines these views before a push.
 
 ## Redirect to a named view
 
@@ -25,6 +25,6 @@ to its URL.
 
 ## Check other uses of request data
 
-On macOS and Linux, Semgrep also checks file paths, outbound requests, HTML responses, and cookie settings.
+Semgrep also checks file paths, outbound requests, HTML responses, and cookie settings.
 See the [Django rules](/docs/reference/configurations/django/#semgrep-rules) for each finding and
 [Semgrep](/docs/security/#semgrep) to add project rules.

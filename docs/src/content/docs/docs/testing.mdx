@@ -1,12 +1,10 @@
 ---
 title: Tests and coverage
-description: "See which changes trigger a test run, how skips work, and how to set coverage requirements."
+description: "Before a push, gspot runs the full test suite for each project that changed."
 configurations: [jest, vitest, pytest]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
-
-Before a push, gspot runs the tests for each project with changes.
 
 Install the runner in the project. If gspot misses it, run `gspot add <runner>`, such as `gspot add vitest`,
 followed by `gspot install`. For other runners, write a [command check](/docs/command-checks/).
@@ -51,7 +49,7 @@ See the [coverage settings](/docs/reference/gspot-toml/#coverage) for the limits
 ## Skips and retries
 
 The Jest and Vitest rules flag focused and disabled tests.
-For a platform requirement, run the test in a job with the right platform or use a fixture.
+If a test requires a specific operating system, run it in a job on that system.
 `gspot/no-test-retries` reports `jest.retryTimes()` and Mocha's `this.retries()`.
 `github-actions/workflow-shape` also reports retries in workflow commands such as `vitest --retry`.
 

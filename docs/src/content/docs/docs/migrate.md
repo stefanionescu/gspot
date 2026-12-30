@@ -1,12 +1,12 @@
 ---
 title: Import linter settings
-description: "Review which settings gspot imports, which files it replaces, and which commands need updating."
+description: "During setup, gspot imports supported settings from your existing tools and replaces their configuration files."
 ---
 
-Commit your tool configs before gspot replaces them.
+**Commit your configuration files first.** Run a scan and review the deletion list before running `gspot init`.
+Setup deletes the files it replaces without another prompt. Each file needs an unchanged copy in `HEAD`.
 
-**Review the deletion list before running `gspot init`.** Setup replaces standalone configs without a second prompt.
-It needs an unchanged copy of each file at `HEAD`. Read a previous config with `git show <commit>:<path>`.
+To read an earlier version, run `git show <commit>:<path>`.
 To recover a file, save any new edits first, then run `git restore --source=<commit> -- <path>`.
 
 ## Preview the changes
@@ -69,7 +69,8 @@ Read the comparison for each replaced config.
 | keep with a command check of your own | Add a [command check](/docs/command-checks/) if you still need the rule.           |
 | dropped                               | Decide how to replace a rule that gspot cannot configure.                          |
 
-The scan compares ESLint and Stylelint after it installs the plugins. Init plans the changes before that install.
+`gspot scan` installs the plugins before comparing ESLint and Stylelint rules.
+`gspot init` plans the changes before installing the plugins, so the reports can differ.
 
 | Tool         | Compared by       | `gspot.toml` setting       |
 | ------------ | ----------------- | -------------------------- |

@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import semver from 'semver';
-import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { buildProgram } from '#cli/main.ts';
 import { ERROR_CODES } from '#cli/config/system.ts';
 import { getRequired } from '#cli/system/tables.ts';
 import { compareText } from '#cli/system/text/order.ts';
+import { MARKERS } from '#cli/config/parsers/formats.ts';
 import { listChecksById } from '#cli/manifests/checks.ts';
 import { COMMAND_HELP } from '#cli/config/commands/help.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
@@ -14,23 +15,24 @@ import { GROUP_LABELS } from '#cli/config/commands/setup.ts';
 import { parseYamlFile } from '#cli/parsers/formats/yaml.ts';
 import type { Configuration } from '#cli/types/manifests.ts';
 import { packageFolder } from '#cli/system/package/assets.ts';
-import type { FrozenLockfile } from '#cli/types/generation.ts';
 import { buildCheckDescription } from '#cli/engine/reference.ts';
 import { findMisePin, findPackagePin } from '#cli/tools/pins.ts';
 import { buildSetupReference } from '#cli/repository/reference.ts';
 import { SEMGREP_TOOL } from '#cli/config/configurations/general.ts';
+import { formatRuleIndex } from '#cli/generation/builders/agents.ts';
 import { commandJsonSchemas } from '#cli/schemas/commands/reports.ts';
 import { MINIMUM_NODE_VERSION } from '#cli/system/package/runtime.ts';
 import { RELEASE_AGE_VERSIONS } from '#cli/config/tools/installers.ts';
 import { SETTINGS_BY_CONFIGURATION } from '#cli/settings/available.ts';
 import { selectCheckCode } from '#cli/configurations/check-registry.ts';
 import { semgrepRulesSchema } from '#cli/schemas/manifests/manifest.ts';
-import { HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
+import type { RuleFile, FrozenLockfile } from '#cli/types/generation.ts';
 import { buildCiReference } from '#cli/generation/builders/ci/reference.ts';
 import { YARN_LOCKFILE, LOCKFILE_ROWS } from '#cli/config/parsers/projects.ts';
 import { DOCS_PATHS, DOCS_ROUTES, GSPOT_INSTALL } from '#cli/config/manifests.ts';
 import { listAlwaysSelected, selectConfigurations } from '#cli/manifests/select.ts';
 import { buildJsonSchema, buildSettingsReference } from '#cli/settings/reference.ts';
+import { RULES_HEADING, HOOK_PROGRAM_MISSING } from '#cli/config/generation/builders.ts';
 import { listRuleReferences, formatDetectionConditions } from '#cli/manifests/reference.ts';
 import { LEVEL_SUMMARY, ALL_LEVEL_SUMMARY, SETTING_NAME_PLACEHOLDER } from '#cli/config/settings/file.ts';
 import type { JsonField, CliReference, CommandReference, ConfigurationReference } from '#cli/types/main.ts';
@@ -221,6 +223,11 @@ function readCliReference(): CliReference {
 }
 
 export const CLI_REFERENCE = readCliReference();
+
+export function buildReferenceRuleIndex(files: Array<Pick<RuleFile, 'target' | 'content'>>): string {
+    const rules = files.map(({ target, content }) => ({ target, content, path: posix.basename(target), scopes: [''] }));
+    return [MARKERS.markdown.start, '', RULES_HEADING, '', ...formatRuleIndex(rules)].join('\n');
+}
 
 export function selectReferenceConfigurations(names: readonly string[]): ReadonlyMap<string, ConfigurationReference> {
     const configurations = selectConfigurations([...names, ...listAlwaysSelected()]);

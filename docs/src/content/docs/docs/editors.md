@@ -1,10 +1,9 @@
 ---
 title: Editor setup
-description: "Use the same lint and format settings in your editor and Git hooks."
+description: "Your editor can use the same formatting and lint rules that run before a commit."
 ---
 
-Run `gspot install` in the clone. It installs the plugins that the generated configs load.
-Run `gspot doctor` to check that the tools are ready.
+Run `gspot install` in your clone to install the plugins your editor needs. Run `gspot doctor` to check the installation.
 
 ## Config files editors read
 

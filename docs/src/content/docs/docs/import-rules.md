@@ -1,6 +1,6 @@
 ---
 title: Import rules
-description: "Set which folders can import from each other and catch imports that cross a boundary."
+description: "Import rules define which folders can use code from other folders."
 ---
 
 Each `[[import_rule]]` in `gspot.toml` names a group of files and the groups it can import.

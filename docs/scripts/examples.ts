@@ -79,7 +79,7 @@ function writeExampleFiles(root: string, paths: string[], settings: SetupSetting
 // Running the published snippets catches changes to the guide itself.
 async function checkMigrationExample(): Promise<void> {
     const file = 'migrations/1_orders.sql';
-    const guide = readFileSync(new URL('../src/content/docs/docs/sql.mdx', import.meta.url), 'utf8');
+    const guide = readFileSync(new URL('../src/content/docs/docs/postgres.mdx', import.meta.url), 'utf8');
     const blocks = fromMarkdown(guide).children.filter((node) => node.type === 'code');
     const sql = blocks.filter((node) => node.meta === `title="${file}"`);
     assert.equal(sql.length, MIGRATION_EXAMPLES.total);

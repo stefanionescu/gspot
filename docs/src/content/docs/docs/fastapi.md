@@ -1,6 +1,6 @@
 ---
 title: FastAPI routes
-description: "Find missing path parameters and responses that expose debug details."
+description: "gspot can catch a missing route parameter or a response that exposes debug information."
 configurations: [fastapi]
 ---
 
@@ -8,7 +8,7 @@ Ruff checks route declarations. Semgrep checks settings and responses.
 
 ## Path parameters
 
-The route declares `item_id`, but the function has no matching parameter. `python/ruff` reports `FAST003`.
+In this example, the route declares `item_id`. The function needs a parameter with the same name. `python/ruff` reports `FAST003`.
 
 ```python title="app/main.py"
 from fastapi import FastAPI
@@ -21,7 +21,7 @@ def read_item() -> dict[str, int]:
     return {"id": 1}
 ```
 
-Give the function a parameter with the same name as the one in the path. Replace the route with this version.
+Add `item_id` to the function and use it in the response.
 
 ```python
 @app.get("/items/{item_id}")

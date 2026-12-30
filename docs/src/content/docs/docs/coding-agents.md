@@ -1,10 +1,11 @@
 ---
 title: Agent rules
-description: "Keep your project instructions alongside the rules gspot selects for your code."
+description: "gspot gives coding agents rules for the tasks and files they work on."
 ---
 
-To have an agent install gspot, use the [Quickstart prompts](/docs/quickstart/#agent-setup).
-For the full list of guides in Markdown, open [llms.txt](/llms.txt).
+Agents start with `AGENTS.md`, which lists the rule files in `.gspot/rules/`. An agent can also use [llms.txt](/llms.txt) to find the Markdown version of a guide.
+
+If you want an agent to install gspot, start with the [Quickstart prompts](/docs/quickstart/#agent-setup).
 
 ## How gspot selects rules
 
@@ -14,7 +15,7 @@ read a rule file. For example, a TypeScript project can include this entry.
 ```markdown
 <!-- >>> gspot managed >>> -->
 
-- `.gspot/rules/TYPESCRIPT.md` when you change TypeScript code.
+- `.gspot/rules/TYPESCRIPT.md`: when you change TypeScript code.
 
 <!-- <<< gspot managed <<< -->
 ```
@@ -39,7 +40,7 @@ Run `gspot install` and review the changes to `AGENTS.md` with `git diff`. Your 
 [Codex](https://developers.openai.com/codex/guides/agents-md),
 [Cursor](https://cursor.com/docs/context/rules), and
 [GitHub Copilot](https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot)
-support instructions in `AGENTS.md`. Check the agent's rules for which folders it reads.
+support instructions in `AGENTS.md`. Check your agent's documentation to see which folders it reads.
 
 If you use [Claude Code](https://code.claude.com/docs/en/memory) with a `CLAUDE.md` file,
 add this line to import the same instructions.

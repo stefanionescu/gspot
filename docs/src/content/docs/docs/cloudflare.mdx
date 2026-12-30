@@ -1,0 +1,42 @@
+---
+title: Cloudflare
+description: "gspot checks headers and redirects for static files and compares Worker types with the types Wrangler generates."
+configurations: [cloudflare]
+---
+
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+gspot detects Cloudflare projects from files such as `wrangler.jsonc` or a dependency on `wrangler`.
+The [Cloudflare configuration](/docs/reference/configurations/cloudflare/) also enables JavaScript checks.
+
+## Headers and redirects
+
+From the repository root, check the files that control static responses.
+
+```shell
+gspot check --only cloudflare/headers,cloudflare/redirects
+```
+
+In `_headers`, start each block with an unindented path and indent its headers.
+The `/*` block needs a content type policy, a referrer policy, and a rule for framing the page.
+
+```text title="_headers"
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+```
+
+Each line in `_redirects` needs a source and a destination. A status is optional.
+For example, `/help /docs/ 301` passes the syntax check. A status of `999` fails it.
+Check the destination separately.
+
+## Worker types
+
+If the project tracks Worker types, `cloudflare/stale-types` compares the file with the output of
+`wrangler types` before a push. Run Wrangler from the Worker folder after changing a binding.
+Review the generated declarations and commit them with the Wrangler configuration.
+
+## Cloudflare checks
+
+<ChecksTable />

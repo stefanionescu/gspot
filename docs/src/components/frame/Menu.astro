@@ -2,7 +2,7 @@
 import Icon from '#docs/components/Icon.astro';
 import { REPOSITORY_URL } from '#docs/config/site.ts';
 import StackLogo from '#docs/components/StackLogo.astro';
-import { INTEGRATIONS } from '#docs/config/integrations.ts';
+import { INTEGRATION_LINKS } from '#docs/config/integrations.ts';
 import { FEATURES, MENU_LABELS, HEADER_LABELS, CHANGELOG_URL, DOCS_HOME_URL } from '#docs/config/frame.ts';
 ---
 
@@ -21,19 +21,23 @@ import { FEATURES, MENU_LABELS, HEADER_LABELS, CHANGELOG_URL, DOCS_HOME_URL } fr
                 ))
             }
         </ul>
-        <p class="site-menu-label" id="site-menu-integrations">{HEADER_LABELS.integrations}</p>
-        <ul class="site-menu-integrations" aria-labelledby="site-menu-integrations">
-            {
-                INTEGRATIONS.map(({ slug, name, logo }) => (
-                    <li>
-                        <a class="site-menu-link" href={`/${slug}/`}>
-                            <StackLogo name={logo} size={18} />
-                            {name}
-                        </a>
-                    </li>
-                ))
-            }
-        </ul>
+        {
+            INTEGRATION_LINKS.map(({ title, links }) => (
+                <div>
+                    <p class="site-menu-label">{title}</p>
+                    <ul class="site-menu-integrations" aria-label={title}>
+                        {links.map(({ href, label, logo }) => (
+                            <li>
+                                <a class="site-menu-link" href={href}>
+                                    <StackLogo name={logo} size={18} />
+                                    {label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))
+        }
         <ul class="site-menu-pages">
             <li><a class="site-menu-link" href={CHANGELOG_URL}>{HEADER_LABELS.changelog}</a></li>
             <li><a class="site-menu-link" href={DOCS_HOME_URL}>{HEADER_LABELS.docs}</a></li>

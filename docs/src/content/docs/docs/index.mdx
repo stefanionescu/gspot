@@ -1,27 +1,30 @@
 ---
 title: Overview
-description: "gspot runs linters, formatters, and tests through Git hooks and continuous integration."
+description: "gspot checks your code before you commit or push changes with Git."
 ---
 
 import Integrations from '#docs/components/Integrations.astro';
-import { INTEGRATION_GROUPS } from '#docs/config/integrations.ts';
+import { GUIDE_LINKS } from '#docs/config/site.ts';
 
-Choose checks in [`gspot.toml`](/docs/gspot-toml/). gspot installs the tools, writes their configs, and
-lists the [rules for coding agents](/docs/coding-agents/) in `AGENTS.md`.
+For example, if you import a Python module and never use it, gspot can stop the commit and
+show you the file and line to fix.
 
-## Start here
+## Getting started
 
-- **New project.** Follow the [Quickstart](/docs/quickstart/) to preview the checks on a copy before setup.
-- **Existing setup.** If the project has `gspot.toml`, [install the tools and hooks](/docs/install/#set-up-a-clone).
-- **Existing linters.** [Review the settings gspot can import](/docs/migrate/) and the files it replaces.
+- If you are trying gspot for the first time, [scan a copy of your project](/docs/quickstart/).
+  You can review the report before changing any files.
+- If your team already uses gspot, [install the tools and hooks in your clone](/docs/install/#set-up-a-clone).
+- If you want a coding agent to handle setup, [give it the setup instructions](/docs/quickstart/#agent-setup).
 
-## Run checks
+## How gspot works
 
-[Git hooks](/docs/hooks/) check staged files before a commit and run project checks before a push.
-You can also [run a check yourself](/docs/run-checks/) or [add gspot to CI](/docs/ci/).
+gspot detects the languages and tools in your project during setup. It [imports supported settings](/docs/migrate/)
+and saves your choices in [`gspot.toml`](/docs/gspot-toml/). It also lists the [rules for coding agents](/docs/coding-agents/)
+in `AGENTS.md`.
+
+[Git hooks](/docs/hooks/) run fast checks on the changes you stage. Before a push, gspot can also check
+types and run tests. You can [run checks yourself](/docs/run-checks/) or [run them in continuous integration](/docs/ci/).
 
 ## Integrations
 
-<Integrations groups={INTEGRATION_GROUPS} />
-
-[Browse all configurations](/docs/reference/configurations/).
+<Integrations groups={GUIDE_LINKS} />

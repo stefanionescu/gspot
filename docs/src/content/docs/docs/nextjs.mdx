@@ -1,12 +1,13 @@
 ---
 title: Next.js apps
-description: "Check route types, build settings, and server code that can reach the browser."
+description: "gspot checks route types, build settings, and whether server code can reach the browser."
 configurations: [nextjs]
 ---
 
 import ChecksTable from '#docs/components/ChecksTable.astro';
 
-In a Next.js project, `nextjs/tsc` replaces `typescript/tsc`.
+Next.js generates types for the routes in your app. The `nextjs/tsc` check generates those types before running
+the TypeScript compiler. It replaces `typescript/tsc` in a Next.js project.
 
 ## Check a fresh clone
 
@@ -16,8 +17,8 @@ Install the app's dependencies first. From the repository root, run the same typ
 gspot check --only nextjs/tsc
 ```
 
-`nextjs/tsc` runs `next typegen` with the project's copy of Next.js, then runs the TypeScript compiler.
-This gives the compiler the route types and `next-env.d.ts` that a fresh clone lacks.
+A fresh clone can lack the route types and `next-env.d.ts`. gspot creates them by running `next typegen`
+with the project's copy of Next.js.
 If type generation fails, fix the error it prints before running the command again.
 
 The generated workflow also runs `next typegen` after

@@ -1,11 +1,10 @@
 ---
 title: Lint rules
-description: "Look up a rule, change its options, and check the result on one file."
+description: "A check can run many rules. You can change one rule without turning off the rest of the check."
 ---
 
-Set rule options in `gspot.toml`. The level decides which rules run.
-
-Install the tools first. Then use `gspot explain` to see the rule, its options, and any command that changes it.
+The project level selects the initial rules. You can change rule options in `gspot.toml`.
+After installing the tools, use `gspot explain` to look up a rule. This example looks up `eqeqeq` in ESLint.
 
 ```shell
 gspot explain javascript/eslint eqeqeq

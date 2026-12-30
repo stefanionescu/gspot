@@ -1,9 +1,9 @@
 ---
 title: Generated files
-description: "Identify files to commit, files to regenerate, and caches you can remove."
+description: "gspot writes settings and hooks for the whole team. Each clone has its own copy of the tools."
 ---
 
-Commit the generated settings and hooks. Keep local tool installs out of Git.
+Commit the settings and hooks so other developers can run `gspot install` to reproduce your setup. Keep installed tools out of Git.
 
 ```mermaid
 flowchart LR

@@ -1,27 +1,31 @@
 ---
 title: How checks work
-description: "See how gspot selects a check, when it runs, and what a finding looks like."
+description: "A check looks for a specific problem in your project. A finding describes one problem the check found."
 ---
 
 import InlineText from '#docs/components/InlineText.astro';
 import { LEVEL_ROWS } from '#docs/config/reference.ts';
 
-This example follows a Python file from setup to a failed commit.
+For example, gspot can catch an unused import in a Python file before Git creates a commit.
 
 ## Configurations
+
+A configuration groups checks and settings for one part of a project. A single project can use several configurations.
 
 Suppose you add `orders.py` to an API project. During setup gspot detects Python and selects the
 [Python configuration](/docs/reference/configurations/python/). It also selects checks that apply across languages,
 such as the secret scan.
+
+For example, a [Supabase](/docs/supabase/) project uses separate configurations for the platform,
+its [PostgreSQL database](/docs/postgres/), and the [SQL](/docs/sql/) in its files.
 
 `gspot.toml` records your choices. gspot uses them to write [tool configs and agent rules](/docs/reference/generated-files/).
 To change a rule, [change the setting](/docs/gspot-toml/) so the next install keeps it.
 
 ## Checks and findings
 
-A check runs a tool or examines files directly. For example, `python/ruff` runs Ruff on `orders.py`.
-If you import `os` without using it, Ruff reports `F401`. That report is a **finding**.
-Each finding includes the file, line, rule, and a description of the problem.
+The `python/ruff` check runs Ruff on `orders.py`. If you import `os` without using it, Ruff reports rule `F401`.
+The finding points to the unused import and explains how to fix it.
 
 Use the check ID to run that check or read its help.
 

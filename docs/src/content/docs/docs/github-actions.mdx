@@ -1,0 +1,48 @@
+---
+title: GitHub Actions
+description: "gspot checks GitHub Actions workflows for invalid expressions, missing timeouts, and unsafe use of event data."
+configurations: [github-actions]
+---
+
+import ChecksTable from '#docs/components/ChecksTable.astro';
+
+gspot checks workflows in `.github/workflows/` before you commit.
+To run gspot itself inside a workflow, see [Continuous integration](/docs/ci/).
+
+## Workflow syntax
+
+From the repository root, check the workflow files with actionlint.
+
+```shell
+gspot check --only github-actions/actionlint
+```
+
+actionlint checks expressions, action inputs, and shell steps. For an unknown context in an expression,
+check the spelling and whether the context is available at that step.
+
+## Job settings
+
+`github-actions/workflow-shape` checks job timeouts, runner versions, shell commands, and exceptions.
+For a `job-timeout` finding, set `timeout-minutes` on the job. For example, this job allows ten minutes.
+
+```yaml title=".github/workflows/version.yml"
+name: Runner version
+on: push
+permissions: {}
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: uname -r
+```
+
+## Permissions and inputs
+
+`github-actions/zizmor` reviews workflow permissions, triggers, and how steps use event data.
+If it reports `template-injection`, pass pull request text to the step through an environment variable.
+Quote the variable when the shell reads it.
+
+## GitHub Actions checks
+
+<ChecksTable />

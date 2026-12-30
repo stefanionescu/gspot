@@ -2,12 +2,14 @@
 
 gspot is a command-line tool that lints AI-generated code and installs rules for AI coding agents.
 
-gspot detects languages, frameworks, and platforms. It installs the tools and writes their settings from `gspot.toml`.
-Git hooks check changes before you commit and push.
+gspot detects the languages, frameworks, databases, and platforms in your project. It installs the tools and saves
+your settings in `gspot.toml`. Git hooks check your changes before you commit or push.
 
 ## Try gspot
 
-Choose a project you trust. Install its dependencies and commit the lockfile. Run a scan from the Git root.
+If the project already contains `gspot.toml`, [set up your clone](https://generativespotting.com/docs/install/#set-up-a-clone).
+
+Only scan a project you trust. Install its dependencies and commit the lockfile. Run the scan from the Git root.
 
 ```shell
 npx @gspothq/cli scan
@@ -26,8 +28,8 @@ npm install --save-dev --save-exact @gspothq/cli
 npm exec --no -- gspot init
 ```
 
-Review the generated files and commit them. For a project that already has `gspot.toml`,
-[set up your clone](https://generativespotting.com/docs/install/#set-up-a-clone).
+Review the generated files and commit them. Follow the [Quickstart](https://generativespotting.com/docs/quickstart/)
+to run your first checks or [give a coding agent the setup instructions](https://generativespotting.com/docs/quickstart/#agent-setup).
 
 ## Documentation
 

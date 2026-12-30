@@ -27,15 +27,15 @@ export const INSTALL_LABELS = {
 
 // features
 export const FEATURES = [
-    { name: 'Git hooks', line: 'Check staged files, messages, and outgoing commits', href: '/hooks/', icon: 'hook' },
-    { name: 'Agent rules', line: 'Share project rules through AGENTS.md', href: '/agents/', icon: 'bot' },
+    { name: 'Git hooks', line: 'Check staged files, commit messages, and pushes.', href: '/hooks/', icon: 'hook' },
+    { name: 'Agent rules', line: 'Tell agents which rules to follow.', href: '/agents/', icon: 'bot' },
     {
         name: 'Checks',
-        line: 'Choose checks and apply fixes',
+        line: 'Find problems and apply fixes.',
         href: '/checks/',
         icon: 'layers',
     },
-    { name: 'CI', line: 'Run checks in your pipeline', href: '/ci/', icon: 'workflow' },
+    { name: 'CI', line: 'Run checks in your pipeline.', href: '/ci/', icon: 'workflow' },
 ] as const satisfies readonly FeatureLink[];
 
 // footer
@@ -84,7 +84,7 @@ export const HEADER_LABELS = {
     integrations: 'Integrations',
     menu: 'Menu',
     navigation: 'Site',
-    version: `Release notes of version ${SITE_VERSION}`,
+    version: `Release notes for version ${SITE_VERSION}`,
 } as const;
 
 // install pill
@@ -118,8 +118,6 @@ export const MARKDOWN_LIST_MARKER = /^\s*(?:[-*]|\d+\.)\s+/u;
 // A table or a code block cannot rewrap, so an excerpt of Markdown ends before the first one.
 export const MARKDOWN_UNWRAPPED = /^\s*(?:\||```)/u;
 export const MOCK_WORD = /`[^`]*`\S*|\S+/gu;
-// A rule file opens with this phrase, which AGENTS.md leaves out of the sentence that it lists for the file.
-export const RULE_OPENING = /^Read this rule /u;
 // A gspot.toml array that makes its line longer than this many characters moves its values to a line of their own,
 // indented this far, so the file fits a window at every desktop width.
 export const TOML_ARRAY_INDENT = '  ';
@@ -137,5 +135,5 @@ export const NOT_FOUND = {
 export const SKIP_LINK_LABEL = 'Skip to content';
 
 // setup prompt
-export const SETUP_PROMPT = `Follow ${CLI_REFERENCE.urls.setup} to set up gspot. Show me the scan and ask for approval before changing files.`;
+export const SETUP_PROMPT = `Use ${CLI_REFERENCE.urls.setup} to set up gspot. Show me the scan report and wait for my approval before changing files.`;
 export const SETUP_PROMPT_LABELS = { idle: 'Copy agent prompt', copied: 'Prompt copied' } as const;
