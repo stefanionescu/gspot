@@ -35,7 +35,6 @@
     ],
     "ignoreDependencies": [
         "@gspothq/cli",
-        "@emnapi/runtime",
         "@eslint/js",
         "ajv",
         "eslint-config-prettier",

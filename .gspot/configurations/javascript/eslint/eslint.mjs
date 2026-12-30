@@ -378,30 +378,30 @@ const ignoresList = [
     "tests/**"
 ];
 const noneOfList = [
-    "rule \"cli-types",
-    "rule \"system",
-    "rule \"parsers",
-    "rule \"manifests",
-    "rule \"repository",
-    "rule \"settings",
-    "rule \"tools",
-    "rule \"engine",
-    "rule \"shipped-config",
-    "rule \"configurations",
-    "rule \"generation",
-    "rule \"commands",
-    "rule \"main",
-    "rule \"cli-scripts",
-    "rule \"plugin-config",
-    "rule \"plugin-types",
-    "rule \"plugin",
-    "rule \"docs-config",
-    "rule \"docs-types",
-    "rule \"docs",
-    "rule \"tests-config",
-    "rule \"tests-types",
-    "rule \"tests-setup",
-    "rule \"tests"
+    "rule \"cli-types\"",
+    "rule \"system\"",
+    "rule \"parsers\"",
+    "rule \"manifests\"",
+    "rule \"repository\"",
+    "rule \"settings\"",
+    "rule \"tools\"",
+    "rule \"engine\"",
+    "rule \"shipped-config\"",
+    "rule \"configurations\"",
+    "rule \"generation\"",
+    "rule \"commands\"",
+    "rule \"main\"",
+    "rule \"cli-scripts\"",
+    "rule \"plugin-config\"",
+    "rule \"plugin-types\"",
+    "rule \"plugin\"",
+    "rule \"docs-config\"",
+    "rule \"docs-types\"",
+    "rule \"docs\"",
+    "rule \"tests-config\"",
+    "rule \"tests-types\"",
+    "rule \"tests-setup\"",
+    "rule \"tests\""
 ];
 const block2 = setLevelRules({"settings": {
     "boundaries/files": [
@@ -413,42 +413,18 @@ const block2 = setLevelRules({"settings": {
                 "**/__tests__/**",
                 "**/*.test.*",
                 "**/*.spec.*",
-                "**/Tests/**",
-                "docs/**/test/**",
-                "docs/**/tests/**",
-                "docs/**/__tests__/**",
-                "docs/**/*.test.*",
-                "docs/**/*.spec.*",
-                "docs/**/Tests/**",
-                "packages/cli/**/test/**",
-                "packages/cli/**/tests/**",
-                "packages/cli/**/__tests__/**",
-                "packages/cli/**/*.test.*",
-                "packages/cli/**/*.spec.*",
-                "packages/cli/**/Tests/**",
-                "packages/eslint-plugin/**/test/**",
-                "packages/eslint-plugin/**/tests/**",
-                "packages/eslint-plugin/**/__tests__/**",
-                "packages/eslint-plugin/**/*.test.*",
-                "packages/eslint-plugin/**/*.spec.*",
-                "packages/eslint-plugin/**/Tests/**",
-                "tests/**/test/**",
-                "tests/**/tests/**",
-                "tests/**/__tests__/**",
-                "tests/**/*.test.*",
-                "tests/**/*.spec.*",
-                "tests/**/Tests/**"
+                "**/Tests/**"
             ]
         },
         {
-            "category": "rule \"cli-types",
+            "category": "rule \"cli-types\"",
             "pattern": [
                 "packages/cli/src/types/*.d.ts"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"system",
+            "category": "rule \"system\"",
             "pattern": [
                 "packages/cli/src/system/**",
                 "packages/cli/src/config/system.ts",
@@ -459,7 +435,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"parsers",
+            "category": "rule \"parsers\"",
             "pattern": [
                 "packages/cli/src/parsers/**",
                 "packages/cli/src/config/parsers/**",
@@ -470,7 +446,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"manifests",
+            "category": "rule \"manifests\"",
             "pattern": [
                 "packages/cli/src/manifests/**",
                 "packages/cli/src/config/manifests.ts",
@@ -482,7 +458,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"repository",
+            "category": "rule \"repository\"",
             "pattern": [
                 "packages/cli/src/repository/**",
                 "packages/cli/src/config/repository/**",
@@ -494,7 +470,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"settings",
+            "category": "rule \"settings\"",
             "pattern": [
                 "packages/cli/src/settings/**",
                 "packages/cli/src/config/settings/**",
@@ -505,7 +481,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"tools",
+            "category": "rule \"tools\"",
             "pattern": [
                 "packages/cli/src/tools/**",
                 "packages/cli/src/config/tools/**",
@@ -517,7 +493,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"engine",
+            "category": "rule \"engine\"",
             "pattern": [
                 "packages/cli/src/engine/**",
                 "packages/cli/src/config/engine.ts",
@@ -530,14 +506,14 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"shipped-config",
+            "category": "rule \"shipped-config\"",
             "pattern": [
                 "packages/cli/src/configurations/*/*/files/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"configurations",
+            "category": "rule \"configurations\"",
             "pattern": [
                 "packages/cli/src/configurations/**",
                 "packages/cli/src/config/configurations/**",
@@ -548,7 +524,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"generation",
+            "category": "rule \"generation\"",
             "pattern": [
                 "packages/cli/src/generation/**",
                 "packages/cli/src/config/generation/**",
@@ -560,7 +536,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"commands",
+            "category": "rule \"commands\"",
             "pattern": [
                 "packages/cli/src/commands/**",
                 "packages/cli/src/config/commands/**",
@@ -571,7 +547,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"main",
+            "category": "rule \"main\"",
             "pattern": [
                 "packages/cli/src/main.ts",
                 "packages/cli/src/main.ts/**",
@@ -587,28 +563,28 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"cli-scripts",
+            "category": "rule \"cli-scripts\"",
             "pattern": [
                 "packages/cli/scripts/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"plugin-config",
+            "category": "rule \"plugin-config\"",
             "pattern": [
                 "packages/eslint-plugin/src/config/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"plugin-types",
+            "category": "rule \"plugin-types\"",
             "pattern": [
                 "packages/eslint-plugin/src/types/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"plugin",
+            "category": "rule \"plugin\"",
             "pattern": [
                 "packages/eslint-plugin/src/*.ts",
                 "packages/eslint-plugin/src/language/**",
@@ -621,21 +597,21 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"docs-config",
+            "category": "rule \"docs-config\"",
             "pattern": [
                 "docs/src/config/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"docs-types",
+            "category": "rule \"docs-types\"",
             "pattern": [
                 "docs/src/types/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"docs",
+            "category": "rule \"docs\"",
             "pattern": [
                 "docs/src/*.*",
                 "docs/src/!(config|types)/**"
@@ -643,7 +619,7 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"tests-config",
+            "category": "rule \"tests-config\"",
             "pattern": [
                 "tests/config/**",
                 "tests/schemas/**"
@@ -651,21 +627,21 @@ const block2 = setLevelRules({"settings": {
             "stopMatching": true
         },
         {
-            "category": "rule \"tests-types",
+            "category": "rule \"tests-types\"",
             "pattern": [
                 "tests/types/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"tests-setup",
+            "category": "rule \"tests-setup\"",
             "pattern": [
                 "tests/setup/**"
             ],
             "stopMatching": true
         },
         {
-            "category": "rule \"tests",
+            "category": "rule \"tests\"",
             "pattern": [
                 "tests/suites/**"
             ],
@@ -721,7 +697,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"cli-types"
+                            "categories": "rule \"cli-types\""
                         }
                     },
                     "disallow": {
@@ -731,12 +707,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"cli-types\" may import its own files and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"cli-types\" may import its own files and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"cli-types"
+                            "categories": "rule \"cli-types\""
                         }
                     },
                     "allow": {
@@ -744,8 +720,8 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"cli-types",
-                                        "rule \"settings"
+                                        "rule \"cli-types\"",
+                                        "rule \"settings\""
                                     ]
                                 }
                             }
@@ -755,7 +731,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"system"
+                            "categories": "rule \"system\""
                         }
                     },
                     "disallow": {
@@ -765,12 +741,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"system\" may import its own files and \"cli-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"system\" may import its own files and \"cli-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"system"
+                            "categories": "rule \"system\""
                         }
                     },
                     "allow": {
@@ -778,8 +754,8 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"system",
-                                        "rule \"cli-types"
+                                        "rule \"system\"",
+                                        "rule \"cli-types\""
                                     ]
                                 }
                             }
@@ -789,7 +765,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"parsers"
+                            "categories": "rule \"parsers\""
                         }
                     },
                     "disallow": {
@@ -799,12 +775,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"parsers\" may import its own files, \"cli-types\", and \"system\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"parsers\" may import its own files, \"cli-types\", and \"system\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"parsers"
+                            "categories": "rule \"parsers\""
                         }
                     },
                     "allow": {
@@ -812,9 +788,9 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"parsers",
-                                        "rule \"cli-types",
-                                        "rule \"system"
+                                        "rule \"parsers\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\""
                                     ]
                                 }
                             }
@@ -824,7 +800,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"manifests"
+                            "categories": "rule \"manifests\""
                         }
                     },
                     "disallow": {
@@ -834,12 +810,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"manifests\" may import its own files, \"cli-types\", \"system\", and \"parsers\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"manifests\" may import its own files, \"cli-types\", \"system\", and \"parsers\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"manifests"
+                            "categories": "rule \"manifests\""
                         }
                     },
                     "allow": {
@@ -847,10 +823,10 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"manifests",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers"
+                                        "rule \"manifests\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\""
                                     ]
                                 }
                             }
@@ -860,7 +836,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"repository"
+                            "categories": "rule \"repository\""
                         }
                     },
                     "disallow": {
@@ -870,12 +846,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"repository\" may import its own files, \"cli-types\", \"system\", \"parsers\", and \"manifests\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"repository\" may import its own files, \"cli-types\", \"system\", \"parsers\", and \"manifests\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"repository"
+                            "categories": "rule \"repository\""
                         }
                     },
                     "allow": {
@@ -883,11 +859,11 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"repository",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests"
+                                        "rule \"repository\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\""
                                     ]
                                 }
                             }
@@ -897,7 +873,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"settings"
+                            "categories": "rule \"settings\""
                         }
                     },
                     "disallow": {
@@ -907,12 +883,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"settings\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", and \"repository\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"settings\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", and \"repository\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"settings"
+                            "categories": "rule \"settings\""
                         }
                     },
                     "allow": {
@@ -920,12 +896,12 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"settings",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository"
+                                        "rule \"settings\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\""
                                     ]
                                 }
                             }
@@ -935,7 +911,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tools"
+                            "categories": "rule \"tools\""
                         }
                     },
                     "disallow": {
@@ -945,12 +921,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tools\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tools\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", and \"settings\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tools"
+                            "categories": "rule \"tools\""
                         }
                     },
                     "allow": {
@@ -958,13 +934,13 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"tools",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings"
+                                        "rule \"tools\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\""
                                     ]
                                 }
                             }
@@ -974,7 +950,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"engine"
+                            "categories": "rule \"engine\""
                         }
                     },
                     "disallow": {
@@ -984,12 +960,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"engine\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"engine\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"engine"
+                            "categories": "rule \"engine\""
                         }
                     },
                     "allow": {
@@ -997,14 +973,14 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"engine",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools"
+                                        "rule \"engine\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\""
                                     ]
                                 }
                             }
@@ -1014,7 +990,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"shipped-config"
+                            "categories": "rule \"shipped-config\""
                         }
                     },
                     "disallow": {
@@ -1024,12 +1000,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"shipped-config\" may import its own files and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"shipped-config\" may import its own files and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"shipped-config"
+                            "categories": "rule \"shipped-config\""
                         }
                     },
                     "allow": {
@@ -1037,8 +1013,8 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"shipped-config",
-                                        "rule \"configurations"
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\""
                                     ]
                                 }
                             }
@@ -1048,7 +1024,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"configurations"
+                            "categories": "rule \"configurations\""
                         }
                     },
                     "disallow": {
@@ -1058,12 +1034,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"configurations\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", and \"shipped-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"configurations\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", and \"shipped-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"configurations"
+                            "categories": "rule \"configurations\""
                         }
                     },
                     "allow": {
@@ -1071,16 +1047,16 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"configurations",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config"
+                                        "rule \"configurations\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\""
                                     ]
                                 }
                             }
@@ -1090,7 +1066,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"generation"
+                            "categories": "rule \"generation\""
                         }
                     },
                     "disallow": {
@@ -1100,12 +1076,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"generation\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"generation\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", and \"configurations\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"generation"
+                            "categories": "rule \"generation\""
                         }
                     },
                     "allow": {
@@ -1113,17 +1089,17 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"generation",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config",
-                                        "rule \"configurations"
+                                        "rule \"generation\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\""
                                     ]
                                 }
                             }
@@ -1133,7 +1109,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"commands"
+                            "categories": "rule \"commands\""
                         }
                     },
                     "disallow": {
@@ -1143,12 +1119,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"commands\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", and \"generation\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"commands\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", and \"generation\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"commands"
+                            "categories": "rule \"commands\""
                         }
                     },
                     "allow": {
@@ -1156,18 +1132,18 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"commands",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config",
-                                        "rule \"configurations",
-                                        "rule \"generation"
+                                        "rule \"commands\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\"",
+                                        "rule \"generation\""
                                     ]
                                 }
                             }
@@ -1177,7 +1153,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"main"
+                            "categories": "rule \"main\""
                         }
                     },
                     "disallow": {
@@ -1187,12 +1163,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"main\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"main\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"main"
+                            "categories": "rule \"main\""
                         }
                     },
                     "allow": {
@@ -1200,19 +1176,19 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"main",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands"
+                                        "rule \"main\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\"",
+                                        "rule \"generation\"",
+                                        "rule \"commands\""
                                     ]
                                 }
                             }
@@ -1222,7 +1198,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"cli-scripts"
+                            "categories": "rule \"cli-scripts\""
                         }
                     },
                     "disallow": {
@@ -1232,12 +1208,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"cli-scripts\" may import its own files, \"system\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"cli-scripts\" may import its own files, \"system\", \"manifests\", \"repository\", \"settings\", and \"tools\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"cli-scripts"
+                            "categories": "rule \"cli-scripts\""
                         }
                     },
                     "allow": {
@@ -1245,12 +1221,12 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"cli-scripts",
-                                        "rule \"system",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools"
+                                        "rule \"cli-scripts\"",
+                                        "rule \"system\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\""
                                     ]
                                 }
                             }
@@ -1260,7 +1236,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin-config"
+                            "categories": "rule \"plugin-config\""
                         }
                     },
                     "disallow": {
@@ -1270,12 +1246,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"plugin-config\" may import only its own files, not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"plugin-config\" may import only its own files, not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin-config"
+                            "categories": "rule \"plugin-config\""
                         }
                     },
                     "allow": {
@@ -1283,7 +1259,7 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"plugin-config"
+                                        "rule \"plugin-config\""
                                     ]
                                 }
                             }
@@ -1293,7 +1269,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin-types"
+                            "categories": "rule \"plugin-types\""
                         }
                     },
                     "disallow": {
@@ -1303,12 +1279,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"plugin-types\" may import its own files and \"plugin-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"plugin-types\" may import its own files and \"plugin-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin-types"
+                            "categories": "rule \"plugin-types\""
                         }
                     },
                     "allow": {
@@ -1316,8 +1292,8 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"plugin-types",
-                                        "rule \"plugin-config"
+                                        "rule \"plugin-types\"",
+                                        "rule \"plugin-config\""
                                     ]
                                 }
                             }
@@ -1327,7 +1303,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin"
+                            "categories": "rule \"plugin\""
                         }
                     },
                     "disallow": {
@@ -1337,12 +1313,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"plugin\" may import its own files, \"plugin-config\", and \"plugin-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"plugin\" may import its own files, \"plugin-config\", and \"plugin-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"plugin"
+                            "categories": "rule \"plugin\""
                         }
                     },
                     "allow": {
@@ -1350,9 +1326,9 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"plugin",
-                                        "rule \"plugin-config",
-                                        "rule \"plugin-types"
+                                        "rule \"plugin\"",
+                                        "rule \"plugin-config\"",
+                                        "rule \"plugin-types\""
                                     ]
                                 }
                             }
@@ -1362,7 +1338,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs-config"
+                            "categories": "rule \"docs-config\""
                         }
                     },
                     "disallow": {
@@ -1372,12 +1348,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"docs-config\" may import its own files, \"main\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"docs-config\" may import its own files, \"main\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs-config"
+                            "categories": "rule \"docs-config\""
                         }
                     },
                     "allow": {
@@ -1385,9 +1361,9 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"docs-config",
-                                        "rule \"main",
-                                        "rule \"docs-types"
+                                        "rule \"docs-config\"",
+                                        "rule \"main\"",
+                                        "rule \"docs-types\""
                                     ]
                                 }
                             }
@@ -1397,7 +1373,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs-types"
+                            "categories": "rule \"docs-types\""
                         }
                     },
                     "disallow": {
@@ -1407,12 +1383,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"docs-types\" may import its own files, \"main\", and \"docs-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"docs-types\" may import its own files, \"main\", and \"docs-config\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs-types"
+                            "categories": "rule \"docs-types\""
                         }
                     },
                     "allow": {
@@ -1420,9 +1396,9 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"docs-types",
-                                        "rule \"main",
-                                        "rule \"docs-config"
+                                        "rule \"docs-types\"",
+                                        "rule \"main\"",
+                                        "rule \"docs-config\""
                                     ]
                                 }
                             }
@@ -1432,7 +1408,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs"
+                            "categories": "rule \"docs\""
                         }
                     },
                     "disallow": {
@@ -1442,12 +1418,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"docs\" may import its own files, \"main\", \"plugin-config\", \"plugin\", \"docs-config\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"docs\" may import its own files, \"main\", \"plugin-config\", \"plugin\", \"docs-config\", and \"docs-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"docs"
+                            "categories": "rule \"docs\""
                         }
                     },
                     "allow": {
@@ -1455,12 +1431,12 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"docs",
-                                        "rule \"main",
-                                        "rule \"plugin-config",
-                                        "rule \"plugin",
-                                        "rule \"docs-config",
-                                        "rule \"docs-types"
+                                        "rule \"docs\"",
+                                        "rule \"main\"",
+                                        "rule \"plugin-config\"",
+                                        "rule \"plugin\"",
+                                        "rule \"docs-config\"",
+                                        "rule \"docs-types\""
                                     ]
                                 }
                             }
@@ -1470,7 +1446,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-config"
+                            "categories": "rule \"tests-config\""
                         }
                     },
                     "disallow": {
@@ -1480,12 +1456,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests-config\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests-config\" may import its own files, \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"configurations\", \"generation\", and \"commands\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-config"
+                            "categories": "rule \"tests-config\""
                         }
                     },
                     "allow": {
@@ -1493,17 +1469,17 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"tests-config",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands"
+                                        "rule \"tests-config\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"configurations\"",
+                                        "rule \"generation\"",
+                                        "rule \"commands\""
                                     ]
                                 }
                             }
@@ -1513,7 +1489,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-types"
+                            "categories": "rule \"tests-types\""
                         }
                     },
                     "disallow": {
@@ -1523,12 +1499,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests-types\" may import its own files, \"system\", \"parsers\", \"settings\", and \"engine\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests-types\" may import its own files, \"system\", \"parsers\", \"settings\", and \"engine\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-types"
+                            "categories": "rule \"tests-types\""
                         }
                     },
                     "allow": {
@@ -1536,11 +1512,11 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"tests-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"settings",
-                                        "rule \"engine"
+                                        "rule \"tests-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"settings\"",
+                                        "rule \"engine\""
                                     ]
                                 }
                             }
@@ -1550,7 +1526,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-setup"
+                            "categories": "rule \"tests-setup\""
                         }
                     },
                     "disallow": {
@@ -1560,12 +1536,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests-setup\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", and \"tests-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests-setup\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", and \"tests-types\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests-setup"
+                            "categories": "rule \"tests-setup\""
                         }
                     },
                     "allow": {
@@ -1573,29 +1549,29 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"tests-setup",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands",
-                                        "rule \"main",
-                                        "rule \"cli-scripts",
-                                        "rule \"plugin-config",
-                                        "rule \"plugin-types",
-                                        "rule \"plugin",
-                                        "rule \"docs-config",
-                                        "rule \"docs-types",
-                                        "rule \"docs",
-                                        "rule \"tests-config",
-                                        "rule \"tests-types"
+                                        "rule \"tests-setup\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\"",
+                                        "rule \"generation\"",
+                                        "rule \"commands\"",
+                                        "rule \"main\"",
+                                        "rule \"cli-scripts\"",
+                                        "rule \"plugin-config\"",
+                                        "rule \"plugin-types\"",
+                                        "rule \"plugin\"",
+                                        "rule \"docs-config\"",
+                                        "rule \"docs-types\"",
+                                        "rule \"docs\"",
+                                        "rule \"tests-config\"",
+                                        "rule \"tests-types\""
                                     ]
                                 }
                             }
@@ -1605,7 +1581,7 @@ const block2 = setLevelRules({"settings": {
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests"
+                            "categories": "rule \"tests\""
                         }
                     },
                     "disallow": {
@@ -1615,12 +1591,12 @@ const block2 = setLevelRules({"settings": {
                             }
                         }
                     },
-                    "message": "Import rule \"tests\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", \"tests-types\", and \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}\". Move the code, move that rule above this one, or list the rules it may import in can_import."
+                    "message": "Import rule \"tests\" may import its own files, \"cli-types\", \"system\", \"parsers\", \"manifests\", \"repository\", \"settings\", \"tools\", \"engine\", \"shipped-config\", \"configurations\", \"generation\", \"commands\", \"main\", \"cli-scripts\", \"plugin-config\", \"plugin-types\", \"plugin\", \"docs-config\", \"docs-types\", \"docs\", \"tests-config\", \"tests-types\", and \"tests-setup\", not {{dependency.source}} from {{#each to.file.categories}}{{#if @last}}{{this}}{{/if}}{{/each}}. Move the code, move that rule above this one, or list the rules it may import in can_import."
                 },
                 {
                     "from": {
                         "file": {
-                            "categories": "rule \"tests"
+                            "categories": "rule \"tests\""
                         }
                     },
                     "allow": {
@@ -1628,30 +1604,30 @@ const block2 = setLevelRules({"settings": {
                             "file": {
                                 "categories": {
                                     "anyOf": [
-                                        "rule \"tests",
-                                        "rule \"cli-types",
-                                        "rule \"system",
-                                        "rule \"parsers",
-                                        "rule \"manifests",
-                                        "rule \"repository",
-                                        "rule \"settings",
-                                        "rule \"tools",
-                                        "rule \"engine",
-                                        "rule \"shipped-config",
-                                        "rule \"configurations",
-                                        "rule \"generation",
-                                        "rule \"commands",
-                                        "rule \"main",
-                                        "rule \"cli-scripts",
-                                        "rule \"plugin-config",
-                                        "rule \"plugin-types",
-                                        "rule \"plugin",
-                                        "rule \"docs-config",
-                                        "rule \"docs-types",
-                                        "rule \"docs",
-                                        "rule \"tests-config",
-                                        "rule \"tests-types",
-                                        "rule \"tests-setup"
+                                        "rule \"tests\"",
+                                        "rule \"cli-types\"",
+                                        "rule \"system\"",
+                                        "rule \"parsers\"",
+                                        "rule \"manifests\"",
+                                        "rule \"repository\"",
+                                        "rule \"settings\"",
+                                        "rule \"tools\"",
+                                        "rule \"engine\"",
+                                        "rule \"shipped-config\"",
+                                        "rule \"configurations\"",
+                                        "rule \"generation\"",
+                                        "rule \"commands\"",
+                                        "rule \"main\"",
+                                        "rule \"cli-scripts\"",
+                                        "rule \"plugin-config\"",
+                                        "rule \"plugin-types\"",
+                                        "rule \"plugin\"",
+                                        "rule \"docs-config\"",
+                                        "rule \"docs-types\"",
+                                        "rule \"docs\"",
+                                        "rule \"tests-config\"",
+                                        "rule \"tests-types\"",
+                                        "rule \"tests-setup\""
                                     ]
                                 }
                             }
@@ -2232,12 +2208,12 @@ export default setRuleOptions(defineConfig([
         "no-console": "error"
     },
     "ignores": [
-        "docs/**/test/**",
-        "docs/**/tests/**",
-        "docs/**/__tests__/**",
-        "docs/**/*.test.*",
-        "docs/**/*.spec.*",
-        "docs/**/Tests/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/Tests/**",
         "docs/scripts/**",
         "docs/**/*.config.{js,mjs,cjs,ts}",
         "docs/{mise-tasks,.mise-tasks,mise/tasks,.mise/tasks,.config/mise/tasks}/**"
@@ -2247,12 +2223,12 @@ export default setRuleOptions(defineConfig([
         "no-console": "error"
     },
     "ignores": [
-        "packages/cli/**/test/**",
-        "packages/cli/**/tests/**",
-        "packages/cli/**/__tests__/**",
-        "packages/cli/**/*.test.*",
-        "packages/cli/**/*.spec.*",
-        "packages/cli/**/Tests/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/Tests/**",
         "packages/cli/scripts/**",
         "packages/cli/**/*.config.{js,mjs,cjs,ts}",
         "packages/cli/{mise-tasks,.mise-tasks,mise/tasks,.mise/tasks,.config/mise/tasks}/**"
@@ -2262,12 +2238,12 @@ export default setRuleOptions(defineConfig([
         "no-console": "error"
     },
     "ignores": [
-        "packages/eslint-plugin/**/test/**",
-        "packages/eslint-plugin/**/tests/**",
-        "packages/eslint-plugin/**/__tests__/**",
-        "packages/eslint-plugin/**/*.test.*",
-        "packages/eslint-plugin/**/*.spec.*",
-        "packages/eslint-plugin/**/Tests/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/Tests/**",
         "packages/eslint-plugin/scripts/**",
         "packages/eslint-plugin/**/*.config.{js,mjs,cjs,ts}",
         "packages/eslint-plugin/{mise-tasks,.mise-tasks,mise/tasks,.mise/tasks,.config/mise/tasks}/**"
@@ -2277,12 +2253,12 @@ export default setRuleOptions(defineConfig([
         "no-console": "error"
     },
     "ignores": [
-        "tests/**/test/**",
-        "tests/**/tests/**",
-        "tests/**/__tests__/**",
-        "tests/**/*.test.*",
-        "tests/**/*.spec.*",
-        "tests/**/Tests/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/Tests/**",
         "tests/scripts/**",
         "tests/**/*.config.{js,mjs,cjs,ts}",
         "tests/{mise-tasks,.mise-tasks,mise/tasks,.mise/tasks,.config/mise/tasks}/**"
@@ -2299,7 +2275,7 @@ export default setRuleOptions(defineConfig([
         "no-template-curly-in-string": "off",
         "unicorn/no-incorrect-template-string-interpolation": "off"
     },
-    "files": [["**/test/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "**/*", "**/*.astro"], ["**/tests/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "**/*", "**/*.astro"], ["**/__tests__/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "**/*", "**/*.astro"], ["**/*.test.*", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "**/*", "**/*.astro"], ["**/*.spec.*", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "**/*", "**/*.astro"], ["**/Tests/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "**/*", "**/*.astro"], ["docs/**/test/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/test/**", "docs/**/*", "**/*.astro"], ["docs/**/tests/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/tests/**", "docs/**/*", "**/*.astro"], ["docs/**/__tests__/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/__tests__/**", "docs/**/*", "**/*.astro"], ["docs/**/*.test.*", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/*.test.*", "docs/**/*", "**/*.astro"], ["docs/**/*.spec.*", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/*.spec.*", "docs/**/*", "**/*.astro"], ["docs/**/Tests/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["docs/**/Tests/**", "docs/**/*", "**/*.astro"], ["packages/cli/**/test/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/test/**", "packages/cli/**/*", "**/*.astro"], ["packages/cli/**/tests/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/tests/**", "packages/cli/**/*", "**/*.astro"], ["packages/cli/**/__tests__/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/__tests__/**", "packages/cli/**/*", "**/*.astro"], ["packages/cli/**/*.test.*", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/*.test.*", "packages/cli/**/*", "**/*.astro"], ["packages/cli/**/*.spec.*", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/*.spec.*", "packages/cli/**/*", "**/*.astro"], ["packages/cli/**/Tests/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/cli/**/Tests/**", "packages/cli/**/*", "**/*.astro"], ["packages/eslint-plugin/**/test/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/test/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["packages/eslint-plugin/**/tests/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/tests/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["packages/eslint-plugin/**/__tests__/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/__tests__/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["packages/eslint-plugin/**/*.test.*", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/*.test.*", "packages/eslint-plugin/**/*", "**/*.astro"], ["packages/eslint-plugin/**/*.spec.*", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/*.spec.*", "packages/eslint-plugin/**/*", "**/*.astro"], ["packages/eslint-plugin/**/Tests/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["packages/eslint-plugin/**/Tests/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["tests/**/test/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/test/**", "tests/**/*", "**/*.astro"], ["tests/**/tests/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/tests/**", "tests/**/*", "**/*.astro"], ["tests/**/__tests__/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/__tests__/**", "tests/**/*", "**/*.astro"], ["tests/**/*.test.*", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/*.test.*", "tests/**/*", "**/*.astro"], ["tests/**/*.spec.*", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/*.spec.*", "tests/**/*", "**/*.astro"], ["tests/**/Tests/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["tests/**/Tests/**", "tests/**/*", "**/*.astro"]]}, gspothqEslintPlugin, "all"),
+    "files": [["**/test/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "**/*", "**/*.astro"], ["**/tests/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "**/*", "**/*.astro"], ["**/__tests__/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "**/*", "**/*.astro"], ["**/*.test.*", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "**/*", "**/*.astro"], ["**/*.spec.*", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "**/*", "**/*.astro"], ["**/Tests/**", "**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "**/*", "**/*.astro"], ["**/test/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "docs/**/*", "**/*.astro"], ["**/tests/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "docs/**/*", "**/*.astro"], ["**/__tests__/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "docs/**/*", "**/*.astro"], ["**/*.test.*", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "docs/**/*", "**/*.astro"], ["**/*.spec.*", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "docs/**/*", "**/*.astro"], ["**/Tests/**", "docs/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "docs/**/*", "**/*.astro"], ["**/test/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "packages/cli/**/*", "**/*.astro"], ["**/tests/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "packages/cli/**/*", "**/*.astro"], ["**/__tests__/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "packages/cli/**/*", "**/*.astro"], ["**/*.test.*", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "packages/cli/**/*", "**/*.astro"], ["**/*.spec.*", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "packages/cli/**/*", "**/*.astro"], ["**/Tests/**", "packages/cli/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "packages/cli/**/*", "**/*.astro"], ["**/test/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/tests/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/__tests__/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/*.test.*", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/*.spec.*", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/Tests/**", "packages/eslint-plugin/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "packages/eslint-plugin/**/*", "**/*.astro"], ["**/test/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/test/**", "tests/**/*", "**/*.astro"], ["**/tests/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/tests/**", "tests/**/*", "**/*.astro"], ["**/__tests__/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/__tests__/**", "tests/**/*", "**/*.astro"], ["**/*.test.*", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.test.*", "tests/**/*", "**/*.astro"], ["**/*.spec.*", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/*.spec.*", "tests/**/*", "**/*.astro"], ["**/Tests/**", "tests/**/*", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"], ["**/Tests/**", "tests/**/*", "**/*.astro"]]}, gspothqEslintPlugin, "all"),
     setLevelRules({"extends": [eslintPluginPackageJson["configs"]["recommended"]],
     "files": ["**/package.json"]}, gspothqEslintPlugin, "all"),
     setLevelRules({"extends": [eslintConfigPrettier],

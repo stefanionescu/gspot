@@ -111,6 +111,46 @@ run = "true"
 ] as const;
 export const MISSING_PATH_CASES = [
     {
+        name: 'a code block title identifies an example only in the document that shows it',
+        files: {
+            'guide.md': `Put the instructions in \`NOTES.md\`. Read \`./NOTES.md\` first.
+
+\`\`\`markdown title="NOTES.md"
+Read example.md.
+\`\`\`
+`,
+            'other.md': 'Read `NOTES.md`.\n',
+        },
+        paths: undefined,
+        findings: [
+            { file: 'guide.md', line: 1, path: './NOTES.md' },
+            { file: 'other.md', line: 1, path: 'NOTES.md' },
+        ],
+    },
+    {
+        name: 'document names without a folder resolve across the project but explicit paths stay relative',
+        files: {
+            'docs/guide.md': `Read \`RULES.md\`, \`./RULES.md\` and \`GLOSSARY.md\`.
+See **setup.MDX**, intro.md and \`draft.md\`.
+Use Node.js 24.1.0, example.com, \`tools.markdownlint.rules\` and \`*.md\`.
+
+\`\`\`sh
+cat RULES.md
+\`\`\`
+`,
+            'docs/intro.md': '',
+            'rules/RULES.md': '',
+            '.gitignore': 'draft.md\n',
+        },
+        paths: undefined,
+        findings: [
+            { file: 'docs/guide.md', line: 1, path: './RULES.md' },
+            { file: 'docs/guide.md', line: 1, path: 'GLOSSARY.md' },
+            { file: 'docs/guide.md', line: 2, path: 'setup.MDX' },
+            { file: 'docs/guide.md', line: 6, path: 'RULES.md' },
+        ],
+    },
+    {
         name: 'Bun file commands validate tracked paths without treating them as package scripts',
         files: {
             'guide.md': 'Run `bun run scripts/build.ts` and `bun run scripts/missing.ts`.\n',

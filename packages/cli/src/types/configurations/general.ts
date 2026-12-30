@@ -7,8 +7,13 @@ export type TaskNames = { mise: Set<string>; scripts: Set<string>; binaries: Set
 
 export type PathIndex = {
     paths: Set<string>;
+    fileNames: Set<string>;
+    examples: Set<string>;
+    deleted: Set<string>;
+    deletedNames: Set<string>;
+    selected: boolean;
     isIgnored: (path: string) => boolean;
-    tasks: TaskNames;
+    tasks: TaskNames | undefined;
 };
 
 export type SuppressionSyntax = {

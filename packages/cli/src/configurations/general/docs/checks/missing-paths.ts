@@ -2,18 +2,19 @@ import { join, posix } from 'node:path';
 import { statSync, readdirSync } from 'node:fs';
 import type { Session } from '#cli/types/tools.ts';
 import type { Scope } from '#cli/types/settings.ts';
+import { TRAILING_SLASH } from '#cli/config/system.ts';
 import { LEADING_DOT_SLASH } from '#cli/config/engine.ts';
 import { readConfigurations } from '#cli/manifests/read.ts';
 import { selectScopePath } from '#cli/repository/scopes.ts';
+import { listPathTags } from '#cli/repository/files/tags.ts';
 import { PACKAGE_JSON } from '#cli/config/parsers/projects.ts';
 import { NPM_BIN_FOLDER } from '#cli/config/tools/programs.ts';
 import type { ProseLine } from '#cli/types/parsers/formats.ts';
 import { listMiseFiles } from '#cli/repository/projects/pin.ts';
 import { miseTasksSchema } from '#cli/schemas/configurations.ts';
-import { listProseLines } from '#cli/parsers/formats/markdown.ts';
 import { parseTomlFile } from '#cli/parsers/formats/toml/parse.ts';
 import { MISE_TASK_FOLDERS } from '#cli/config/repository/setup.ts';
-import { TRAILING_SLASH, WHITESPACE_RUN } from '#cli/config/system.ts';
+import { parseMarkdownProse } from '#cli/parsers/formats/markdown.ts';
 import { listGeneratedPaths } from '#cli/repository/files/classify.ts';
 import { readPackageJson } from '#cli/parsers/projects/dependencies.ts';
 import { listFileTaskNames } from '#cli/repository/setup/mise-tasks.ts';
@@ -37,7 +38,6 @@ import {
     COMMAND_FENCES,
     FILE_EXTENSION,
     PATH_CHARACTERS,
-    TITLE_ATTRIBUTE,
     PATH_TOKEN_SKIPS,
     REMOTE_ARGUMENTS,
     TOKEN_SEPARATORS,
@@ -78,13 +78,30 @@ function listRepositoryPaths(session: Session, planned: PlannedCheck): Set<strin
     return repositoryPaths;
 }
 
+/**
+An unqualified document name can refer to a guide elsewhere in the project. Other dotted names can be settings or
+hostnames, so treat them as files only when the change deletes the named path.
+*/
+function isMissingName(name: string, file: string, index: PathIndex): boolean {
+    if (file !== '' && (index.examples.has(name) || index.fileNames.has(name))) return false;
+    const deleted = file === '' ? index.deleted : index.deletedNames;
+    return deleted.has(name) || (index.selected && listPathTags(name).includes('markdown'));
+}
+
+function isMissingProjectPath(path: string, relative: string, index: PathIndex): boolean {
+    if (!index.selected) return index.deleted.has(path) || index.deleted.has(relative);
+    const first = path.split('/', 1)[0] ?? '';
+    return index.paths.has(first) || (!first.includes('.') && FILE_EXTENSION.test(path));
+}
+
 function isMissing(token: string, file: string, index: PathIndex): boolean {
     const clean = token.replace(LEADING_DOT_SLASH, '').replace(TRAILING_SLASH, '');
     const relative = posix.normalize(posix.join(posix.dirname(file), clean));
     if (index.paths.has(relative) || [relative, clean].some((path) => index.isIgnored(path))) return false;
-    if (RELATIVE_PATH_PREFIXES.some((prefix) => token.startsWith(prefix))) return true;
-    const first = clean.split('/', 1)[0] ?? '';
-    return !index.paths.has(clean) && (index.paths.has(first) || (!first.includes('.') && FILE_EXTENSION.test(clean)));
+    if (RELATIVE_PATH_PREFIXES.some((prefix) => token.startsWith(prefix)))
+        return index.selected || index.deleted.has(relative);
+    if (index.paths.has(clean)) return false;
+    return token.includes('/') ? isMissingProjectPath(clean, relative, index) : isMissingName(token, file, index);
 }
 
 function validateProseLine(file: string, prose: ProseLine, index: PathIndex): CheckFinding[] {
@@ -98,17 +115,18 @@ function validateProseLine(file: string, prose: ProseLine, index: PathIndex): Ch
             rule: DOCS_RULES.missingPath,
             message: `${token} names no tracked file or folder.`,
         }));
+    const { tasks } = index;
+    if (tasks === undefined) return paths;
     const runs = line
         .matchAll(RUN_COMMAND)
         .filter((match) => {
             const command = match[0];
-            const names = command.startsWith(MISE_RUN) ? index.tasks.mise : index.tasks.scripts;
+            const names = command.startsWith(MISE_RUN) ? tasks.mise : tasks.scripts;
             const name = command.slice(command.lastIndexOf(' ') + 1);
             if (names.has(name) || (command.startsWith(BUN_RUN) && (name.includes('/') || FILE_EXTENSION.test(name))))
                 return false;
             return (
-                !command.startsWith(BUN_RUN) ||
-                listExecutableNames(name).every((binary) => !index.tasks.binaries.has(binary))
+                !command.startsWith(BUN_RUN) || listExecutableNames(name).every((binary) => !tasks.binaries.has(binary))
             );
         })
         .map((match) => ({
@@ -189,13 +207,6 @@ function readTaskNames(session: Session, scopePath: string): TaskNames {
     };
 }
 
-function isCommandFence(language: string | null | undefined, written: string | null | undefined): boolean {
-    const attributes = (written ?? '').split(WHITESPACE_RUN);
-    return (
-        COMMAND_FENCES.has(language ?? '') && attributes.every((attribute) => !attribute.startsWith(TITLE_ATTRIBUTE))
-    );
-}
-
 function listPathTokens(line: string): string[] {
     let text = line;
     for (const pattern of REMOTE_ARGUMENTS) text = text.replaceAll(pattern, '');
@@ -208,43 +219,46 @@ function listPathTokens(line: string): string[] {
         })
         .filter(
             (token) =>
-                token.includes('/') &&
+                (token.includes('/') || FILE_EXTENSION.test(token)) &&
                 PATH_CHARACTERS.test(token) &&
                 PATH_TOKEN_SKIPS.every((skip) => !skip.test(token)),
         );
 }
 
-function isCausedByChange(finding: CheckFinding, narrowed: string[], session: Session): boolean {
-    if (narrowed.includes(finding.file)) return true;
-    if (finding.rule === DOCS_RULES.missingTask) return narrowed.some((path) => TASK_FILE.test(path));
-    const token = finding.message.split(' ', 1)[0]?.replace(LEADING_DOT_SLASH, '').replace(TRAILING_SLASH, '') ?? '';
-    const target = posix.normalize(posix.join(posix.dirname(finding.file), token));
-    return narrowed
-        .filter((path) => !session.repository.paths.has(path))
-        .some((path) => [token, target].some((name) => path === name || path.startsWith(`${name}/`)));
-}
-
+/**
+An unchanged page can lose a file or task that it names. Check those references against the change before
+formatting findings so shell commands and prose keep their own base folders.
+*/
 function checkMissingPaths(session: CheckSession, planned: PlannedCheck): CheckFinding[] {
     const files = planned.files.filter(
         (file) => file.kind === 'source' && !CHANGELOG_FILE.test(file.path) && file.tags.includes('markdown'),
     );
-    const repositoryPaths = listRepositoryPaths(session, planned);
-    const isIgnored = buildGitignoreMatcher(
-        session.cache,
-        session.repository.files.map((file) => file.path),
-    );
+    const paths = session.repository.files.map((file) => file.path);
+    const repository = {
+        paths: listRepositoryPaths(session, planned),
+        fileNames: new Set(paths.map((path) => posix.basename(path))),
+        deleted: includeParentFolders(planned.triggerPaths),
+        deletedNames: new Set(planned.triggerPaths.map((path) => posix.basename(path))),
+        isIgnored: buildGitignoreMatcher(session.cache, paths),
+    };
+    const narrowed = session.selection?.paths;
+    const hasTaskChanges = narrowed?.some((path) => TASK_FILE.test(path)) === true;
     const projects = Map.groupBy(files, (file) => selectScopePath(file.path, session.scopes));
-    const findings = [...projects].flatMap(([scopePath, sources]) => {
-        const index: PathIndex = { paths: repositoryPaths, isIgnored, tasks: readTaskNames(session, scopePath) };
+    return [...projects].flatMap(([scopePath, sources]) => {
+        const tasks = readTaskNames(session, scopePath);
         return sources.flatMap((file) => {
             const text = readTrackedText(session.cache, file.path);
-            return listProseLines(text, isCommandFence).flatMap((prose) => validateProseLine(file.path, prose, index));
+            const { lines, examples } = parseMarkdownProse(text, COMMAND_FENCES);
+            const isSelected = narrowed === undefined || narrowed.includes(file.path);
+            const index = {
+                ...repository,
+                examples,
+                selected: isSelected,
+                tasks: isSelected || hasTaskChanges ? tasks : undefined,
+            };
+            return lines.flatMap((prose) => validateProseLine(file.path, prose, index));
         });
     });
-    const narrowed = session.selection?.paths;
-    return narrowed === undefined
-        ? findings
-        : findings.filter((finding) => isCausedByChange(finding, narrowed, session));
 }
 
 export const DOCS_MISSING_PATHS_CHECKS: Readonly<Record<string, CheckCode>> = {

@@ -6,7 +6,6 @@ match: $sentence
 extends: capitalization
 level: error
 exceptions:
-  - "@emnapi\\/runtime"
   - "@eslint\\/js"
   - "@gspothq\\/eslint\\-plugin"
   - API

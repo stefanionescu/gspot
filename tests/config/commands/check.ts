@@ -126,14 +126,44 @@ export const PUSH_CHECK_COMMAND = [
     'unused',
 ] as const;
 
-// staged narrowing
-export const ARGUMENT_READING_LIBRARY = {
+// staged findings
+const ARGUMENT_READING_LIBRARY = {
     'scripts/lib.sh': String.raw`#!/usr/bin/env bash
 say() {
     printf "%s\n" "$1"
 }
 `,
 };
+export const DOCUMENTED_FILES = {
+    'docs/guide.md': 'Read `POLICY.md`, `options.json` and `TERMS.md`.\r\nRead `./POLICY.md`.\r\n',
+    'POLICY.md': '# Policy\n',
+    'docs/options.json': '{}\n',
+    'legal/TERMS.md': '# Terms\n',
+    'notes.md': `See \`unrelated.md\`.
+
+\`\`\`sh
+cat TERMS.md
+\`\`\`
+`,
+};
+const STAGED_CALL = {
+    path: 'scripts/run.sh',
+    text: 'say two\n',
+    check: 'bash/unread-arguments',
+    finding: { file: 'scripts/lib.sh', line: 2, rule: 'unread-arguments' },
+};
+export const STAGED_FINDINGS = [
+    {
+        change: 'a staged edit to a guide',
+        path: 'README.md',
+        text: '\nMore.\n',
+        unstaged: {},
+        check: 'docs/missing-paths',
+        finding: { file: 'README.md', line: 3, rule: 'missing-path' },
+    },
+    { change: 'a staged call to an unchanged function', ...STAGED_CALL, unstaged: {} },
+    { change: 'a staged call with an unstaged fix', ...STAGED_CALL, unstaged: ARGUMENT_READING_LIBRARY },
+] as const;
 export const UNREAD_ARGUMENT_SCRIPTS = {
     'scripts/lib.sh': String.raw`#!/usr/bin/env bash
 say() {

@@ -1,3 +1,6 @@
+import { testdir } from 'testdirs';
+import { existsSync, realpathSync } from 'node:fs';
+import { FAKE_TOOL, readCallRecords } from '#tests/setup/system/programs.ts';
 import { join } from 'node:path';
 import { test, spyOn, expect } from 'bun:test';
 import { stringify } from '@decimalturn/toml-patch';
@@ -6,11 +9,11 @@ import * as revision from '#cli/engine/copies/revision.ts';
 import { openFileSystem } from '#cli/system/files/open.ts';
 import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { writeEveryGeneratedFile } from '#cli/generation/write.ts';
-import { commitAll, runGitStep } from '#tests/setup/system/git.ts';
+import { commitAll, runGitStep, writeIndexEntries } from '#tests/setup/system/git.ts';
 import { buildSandboxSettings } from '#tests/setup/cli/settings.ts';
 import { REPOSITORY_ROOT } from '#tests/setup/runner/run-folder.ts';
 import { CLEAN_BASH_SCRIPT } from '#tests/config/setup/languages.ts';
-import { runGspot, parseRunResult } from '#tests/setup/cli/commands.ts';
+import { runGspot, parseRunResult, parsePassingReport } from '#tests/setup/cli/commands.ts';
 import { createGitSandbox } from '#tests/setup/sandboxes/repositories.ts';
 
 test('a staged check with nothing staged prints that and exits 0 without copying the index', async () => {
@@ -71,3 +74,30 @@ test.each(['local.txt', 'tsconfig.json'])(
         expect(await readFile(join(sandbox.path, 'data.txt'), 'utf8')).toBe('34');
     },
 );
+
+test('an unstaged deletion of a file whose name is not UTF-8 makes a staged check run in a copy', async () => {
+    await using records = await testdir();
+    const trace = join(records.path, 'calls');
+    const check = {
+        id: 'project/writes',
+        command: [...FAKE_TOOL, '--record', trace, '--write', 'created.txt=written'],
+        paths: ['notes.txt'],
+        stage: 'commit',
+    };
+    await using sandbox = await createGitSandbox({
+        'gspot.toml': buildSandboxSettings([], { tables: stringify({ command_check: [check] }) }),
+        'notes.txt': 'first\n',
+    });
+    commitAll(sandbox.path);
+    await writeFile(join(sandbox.path, 'notes.txt'), 'second\n');
+    runGitStep(sandbox.path, ['add', 'notes.txt']);
+    // Only the index holds this name, so Git reports the missing file as an unstaged deletion.
+    writeIndexEntries(sandbox.path, 'notes.txt', String.raw`"notes-\377.txt"`, [0]);
+    const result = await runGspot(sandbox.path, ['check', '--staged', '--only', 'project/writes', '--json']);
+    expect(parsePassingReport(result).checks).toMatchObject([{ check: check.id, scope: '', fileCount: 1 }]);
+    const calls = await readCallRecords(trace);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.cwd).not.toBe(realpathSync(sandbox.path));
+    expect(existsSync(calls[0]!.cwd)).toBe(false);
+    expect(existsSync(join(sandbox.path, 'created.txt'))).toBe(false);
+});

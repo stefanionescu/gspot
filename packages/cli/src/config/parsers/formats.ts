@@ -41,6 +41,9 @@ export const MARKERS = {
     hash: { start: '# >>> gspot managed >>>', end: '# <<< gspot managed <<<', gap: '\n' },
 } as const;
 
+// markdown
+export const FENCE_TITLE = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']*))/u;
+
 // nginx
 export const ESCAPED_CHARACTER = /\\([trn"'\\])/gu;
 export const ESCAPE_LENGTH = 2;

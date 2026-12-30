@@ -25,7 +25,8 @@ export const FILE_EXTENSION = /\.[a-z0-9]+$/iu;
 export const MISE_RUN = 'mise run ';
 export const MISSING_PATH_EXPLANATIONS = {
     [DOCS_RULES.missingPath]: {
-        description: 'Each path in Markdown prose or in a shell code block leads to a tracked file or folder.',
+        description:
+            'gspot checks file paths and Markdown file names in prose and shell commands. A code block title can name an example in that document.',
         why: 'A reader who follows a missing path finds nothing.',
         fix: 'Correct the path, or put example paths in a code block with a `title=` attribute.',
         example: '`Edit src/old-name.ts` after a rename to `src/name.ts` reports `missing-path`.',
@@ -49,7 +50,6 @@ export const RUN_COMMAND = new RegExp(
     'gu',
 );
 export const TASK_FILE = /(?:^|\/)(?:package\.json|\.?mise(?:\.local)?\.toml)$|(?:^|\/)\.?mise(?:-tasks)?\//u;
-export const TITLE_ATTRIBUTE = 'title=';
 export const TOKEN_SEPARATORS = /[\s`'"()[\],;:!?<>|]+/u;
 export const TRAILING_PUNCTUATION = '.,;:';
 

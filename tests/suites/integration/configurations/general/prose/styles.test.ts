@@ -15,6 +15,7 @@ import {
     PROSE_SANDBOX,
     COMMENT_SOURCE,
     VOCABULARY_SOURCE,
+    AGENT_INSTRUCTIONS,
     HEADING_CASE_GUIDE,
     PACKAGE_STYLE_CASES,
     SUPPRESSION_COMMENTS,
@@ -22,6 +23,22 @@ import {
 } from '#tests/config/integration/prose.ts';
 
 const installedSandbox = createSharedSandbox(PROSE_SANDBOX);
+
+test('Vale reports only the authored violation when AGENTS.md also contains the generated rules', async () => {
+    const sandbox = installedSandbox();
+    await using _change = await writeSandboxChanges(sandbox, { files: AGENT_INSTRUCTIONS });
+    const result = await sandbox.run(sandbox.root, [
+        'check',
+        'AGENTS.md',
+        '--only',
+        'prose/vale,gspot/generated-files',
+        '--json',
+    ]);
+    expect(result.code, result.stdout + result.stderr).toBe(1);
+    const { report } = parseRunResult(result);
+    expect(report.checks).toContainEqual(matchFields({ check: 'gspot/generated-files', status: 'passed' }));
+    expect(listFindingRows(report)).toStrictEqual([{ file: 'AGENTS.md', line: 3, rule: 'Google.We' }]);
+});
 
 test('at level all, Vale skips ESLint and Stylelint directives and checks ordinary comment punctuation', async () => {
     const { root, run } = installedSandbox();

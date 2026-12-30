@@ -48,7 +48,9 @@ guarantee, a fixed bug, or a platform difference. One behavior gets one test, at
   assertions or test blocks.
 - A test name states the scenario and the result that its assertions check. Never use `test1`, `works`, `edge cases`, or
   `happy path`. Group tests by unit, then scenario.
-- Give each skipped test a reason comment on the line above it.
+- If the test rules allow a skip, give the reason in a comment on the line above the test.
+- The Jest and Vitest rules report disabled tests. Run a platform test in a job for that platform, or supply a fixture
+  that lets the test run in every job.
 
 ## Test data
 

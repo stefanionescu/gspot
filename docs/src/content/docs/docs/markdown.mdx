@@ -15,6 +15,15 @@ Level `all` requires a single top level heading. A title in front matter does no
 Prettier handles line wrapping and list indentation. See [Spelling](/docs/spelling/) and
 [Writing](/docs/prose/) to check the words.
 
+## File references
+
+`docs/missing-paths` checks file paths in prose and shell commands. In prose, a Markdown file name such as
+`README.md` can refer to a document anywhere in the project. Start a path with `./` to refer to a file
+beside the document. The check reads paths in shell commands from the project root.
+
+When you describe an example file, use its name as the code block title. The check recognizes the name
+in that document even if the project has no such file.
+
 ## Code blocks
 
 `markdown/fences` checks the syntax of JSON, JSON with comments, TOML, YAML, Bash, JavaScript, JSX, TypeScript,

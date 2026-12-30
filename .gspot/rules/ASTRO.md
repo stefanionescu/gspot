@@ -4,9 +4,9 @@ Read this rule when you change Astro components, pages, or content collections.
 
 ## Components
 
-- Keep the frontmatter to data: read the props, load what the page needs, and compute values. Inline every named
-  function of `2` statements or fewer into its callers, and move a larger
-  helper into a module.
+- Read the props, load data and compute the values the template uses. Inline a one-use wrapper of
+  `2` statements or fewer. Move shared logic into a module.
+  Keep route handlers and other exports that Astro calls.
 
 ## Frontmatter and props
 

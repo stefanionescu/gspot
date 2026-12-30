@@ -73,12 +73,11 @@ shared code only when two or more callers need the same behavior now.
 Before you write a function, a type, or a fixed value, search the code for one that does the same job or holds the same
 value, and use it.
 
-- Inline every named function of `2` statements or fewer into its callers,
-  and delete it. Count every statement of its body, nested ones included.
-- When such a function must stay, such as a method that an interface requires, ask the user. Then suppress it with the
-  reason, or run `gspot ignore` for a gspot check.
-- Keep a function with one caller when it names a step and holds more statements than that limit. Do not split code into
-  functions only to pass a size or complexity limit. Split it by the steps it performs.
+- For a function of `2` statements or fewer, count nested statements
+  too. Inline a wrapper that just forwards arguments, reads one field, or returns a constant.
+- Keep one implementation of a decision that several callers share. Keep entry points such as a test, a required
+  interface method, an initializer, or a route handler. Callers may live outside the files a check can read.
+- Split a large function by the steps it performs. Never add statements to meet a size threshold.
 - An abstraction that gains flags, modes, or caller-specific branches needs a different design. Do not combine loosely
   related behaviors in a function behind a parameter that picks one.
 - A function takes no positional boolean.

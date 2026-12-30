@@ -3,9 +3,9 @@
 # Rules
 
 Read `.gspot/rules/WORKING.md` and `.gspot/rules/WRITING.md` first.
-Read a rule below when its sentence fits your task.
+Read each rule below that applies to your task.
 A rule marked `in <folder>/` applies only to files in that folder.
-A more specific rule wins over a general one.
+If two rules conflict, follow the more specific rule.
 
 - `.gspot/rules/ACCESSIBILITY.md` in `docs/`: when you change a user interface.
 - `.gspot/rules/ASTRO.md` in `docs/`: when you change Astro components, pages, or content collections.
@@ -40,23 +40,26 @@ A more specific rule wins over a general one.
 
 ## Commands
 
-The rules write `gspot` for `mise exec -- gspot`.
+Run `mise exec -- gspot` wherever these instructions use `gspot`.
 
-Before you finish a change, stage it and run `gspot check --staged --only commit`. When you commit, fix what the hook reports.
+Stage only your changes and run `gspot check --staged --only commit` before you finish. If the commit hook fails, fix the reported problems and stage the fixes before you retry.
 
-Change a setting with `gspot set`, `unset`, or `unignore`. Write the other `[[...]]` records by hand, after the user agrees, then run `gspot install`.
-When `gspot check` names a new configuration, ask the user, then run the `gspot add` line it prints and `gspot install`.
-Run `gspot ignore` or `gspot remove` only after the user agrees, with a reason.
-After you edit a package manifest or a tsconfig, run `gspot install`.
+Use `gspot set` or `gspot unset` to change a setting. Use `gspot unignore` to remove an exception.
 
-Do not edit the files that gspot writes. `gspot/generated-files` reports an edit. Change `gspot.toml`, then run `gspot install`.
+If `gspot check` suggests a new configuration, ask the user first. Once they agree, run the suggested `gspot add` command and `gspot install`.
+Get approval before running `gspot ignore` or `gspot remove`. Explain the exception with `--reason`.
+Ask before adding other records such as `[[command_check]]` to `gspot.toml` by hand.
+
+Run `gspot install` after editing `gspot.toml`, a package manifest, or a TypeScript configuration file.
+
+Do not edit generated files. If `gspot/generated-files` fails, review the diff, correct the settings in `gspot.toml`, then run `gspot install`.
 
 <!-- <<< gspot managed <<< -->
 
 ## This repository
 
-- Use `NOMENCLATURE.md` when naming files, types, functions, parameters, and variables in every package, the site,
-  and tests. Look for an existing name first. When a term changes, update the code, callers, tests, and index together.
+- Use the same name for each concept across packages, the site, and tests. Look for an existing name first.
+  When a term changes, update the code, callers, and tests together.
 - In a new clone, run `mise install`, `mise run setup`, and `mise exec -- gspot install`.
 - Commit straight to `main`. Do not open branches or pull requests.
 - Run the integration file of a changed configuration, when it has one, before you push it.
