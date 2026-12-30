@@ -8,6 +8,7 @@ export const PLUGIN_REF = `refs/tags/eslint-plugin-v${plugin.version}`;
 export const TEST_COMMIT = '1'.repeat(40);
 export const PREVIOUS_COMMIT = '2'.repeat(40);
 export const PUBLISH_REQUEST = { name: 'publish', tag: CLI_TAG } as const;
+export const STAGE_REQUEST = { name: 'stage', tag: CLI_TAG } as const;
 export const RELEASE_REQUEST = {
     name: 'release',
     changelog: `# Changelog
@@ -29,6 +30,8 @@ export const RELEASE_COMMANDS = {
     gspot: `gh run list --workflow gspot.yml --commit ${TEST_COMMIT} --limit 1 --json conclusion --jq .[0].conclusion`,
     plugin: `npm view ${plugin.name} versions --json`,
     cli: `npm view ${cli.name} versions --json`,
+    stagedPlugin: `npm stage list ${plugin.name} --json`,
+    stagedCli: `npm stage list ${cli.name} --json`,
     pluginRef: `git for-each-ref --format=%(refname) ${PLUGIN_REF}`,
     cliRef: `git for-each-ref --format=%(refname) ${CLI_REF}`,
     pluginTarget: `git rev-parse --verify ${PLUGIN_REF}^{commit}`,
@@ -41,6 +44,8 @@ export const RELEASE_COMMANDS = {
     push: `git push --atomic origin ${PLUGIN_REF} ${CLI_REF}`,
     publishPlugin: 'npm publish ./packages/eslint-plugin',
     publishCli: 'npm publish ./packages/cli',
+    stagePlugin: 'npm stage publish ./packages/eslint-plugin',
+    stageCli: 'npm stage publish ./packages/cli',
     create: `gh release create ${CLI_TAG} --verify-tag --title ${CLI_TAG} --notes New checks.`,
     edit: `gh repo edit --description ${cli.description} --homepage ${cli.homepage}`,
 };
@@ -52,6 +57,8 @@ export const RELEASE_READS = {
     [RELEASE_COMMANDS.gspot]: 'success',
     [RELEASE_COMMANDS.plugin]: '["0.0.1"]',
     [RELEASE_COMMANDS.cli]: '["0.0.1"]',
+    [RELEASE_COMMANDS.stagedPlugin]: '[]',
+    [RELEASE_COMMANDS.stagedCli]: '[]',
     [RELEASE_COMMANDS.pluginRef]: PLUGIN_REF,
     [RELEASE_COMMANDS.cliRef]: CLI_REF,
     [RELEASE_COMMANDS.pluginTarget]: TEST_COMMIT,

@@ -11,6 +11,7 @@ import {
     UNTAGGED,
     PLUGIN_REF,
     TEST_COMMIT,
+    STAGE_REQUEST,
     PREVIOUS_COMMIT,
     PUBLISH_REQUEST,
     RELEASE_REQUEST,
@@ -152,6 +153,42 @@ test('publish builds only after a clean tree, CI, both registry reads and both p
         expect(index).toBeGreaterThanOrEqual(0);
         expect(index).toBeLessThan(calls.indexOf(RELEASE_COMMANDS.build));
     }
+});
+
+test('staging submits both packages for approval and never publishes either directly', async () => {
+    const { run, writes } = recordRelease({
+        [RELEASE_COMMANDS.stagedCli]: JSON.stringify([{ packageName: cli.name, version: '0.0.1' }]),
+    });
+    await runRelease(STAGE_REQUEST, run);
+    expect(writes).toStrictEqual([RELEASE_COMMANDS.stagePlugin, RELEASE_COMMANDS.stageCli]);
+});
+
+test('a retry stages only the missing version and skips a build when both versions await approval', async () => {
+    const pending = {
+        [RELEASE_COMMANDS.stagedPlugin]: JSON.stringify([{ packageName: plugin.name, version: plugin.version }]),
+    };
+    const first = recordRelease(pending);
+    await runRelease(STAGE_REQUEST, first.run);
+    expect(first.writes).toStrictEqual([RELEASE_COMMANDS.stageCli]);
+    const again = recordRelease({
+        ...pending,
+        [RELEASE_COMMANDS.stagedCli]: JSON.stringify([{ packageName: cli.name, version: cli.version }]),
+    });
+    await runRelease(STAGE_REQUEST, again.run);
+    expect(again.calls).not.toContain(RELEASE_COMMANDS.build);
+    expect(again.writes).toStrictEqual([]);
+});
+
+test.each([
+    { name: 'a missing tag', key: RELEASE_COMMANDS.cliRemote, result: '', message: `Push ${CLI_TAG}` },
+    { name: 'an invalid staging list', key: RELEASE_COMMANDS.stagedCli, result: '[{}]', message: cli.name },
+])('$name stops staging before either upload', async ({ key, result, message }) => {
+    const { run, writes, calls } = recordRelease({ [key]: result });
+    const error = await captureRejection(runRelease(STAGE_REQUEST, run));
+    expect(error.message).toContain(message);
+    expect(calls).toContain(key);
+    expect(calls).not.toContain(RELEASE_COMMANDS.build);
+    expect(writes).toStrictEqual([]);
 });
 
 test.each([

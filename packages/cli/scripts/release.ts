@@ -18,9 +18,11 @@ async function runCommand(program: string, ...commandArguments: string[]): Promi
     const call = runFile(program, commandArguments, { maxBuffer: MAX_COMMAND_BYTES, timeout: COMMAND_TIMEOUT });
     // An npm failure can include credentials. Only show the action and its package.
     if (program === 'npm') {
-        const [action, name] = commandArguments;
+        const [action, name, target] = commandArguments;
+        const operation = action === 'stage' ? `stage ${String(name)}` : String(action);
+        const spec = action === 'stage' ? target : name;
         const response = await call.catch(() => {
-            throw new Error(`The npm ${String(action)} command failed for ${String(name)}. Check registry access.`);
+            throw new Error(`The npm ${operation} command failed for ${String(spec)}. Check registry access.`);
         });
         return response.stdout.trim();
     }
@@ -128,9 +130,11 @@ switch (action) {
         await runRelease({ name: 'release', changelog: readFileSync('CHANGELOG.md', 'utf8') }, runCommand);
         break;
     }
+    case 'stage':
     case 'publish': {
         if (ref === undefined) throw new Error('Pass the pushed CLI tag.');
         await runRelease({ name: action, tag: ref }, runCommand);
+        if (action === 'stage') process.stdout.write('Review pending versions under Staged Packages on npmjs.com.\n');
         break;
     }
     case 'check-ci': {

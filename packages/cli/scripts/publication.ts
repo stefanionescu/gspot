@@ -11,7 +11,8 @@ import { COMMIT_SUFFIX } from '#cli/config/repository/revisions.ts';
 import { generalTableSchemas } from '#cli/schemas/settings/general.ts';
 
 type Run = (program: string, ...commandArguments: string[]) => Promise<string>;
-type Action = { name: 'release'; changelog: string } | { name: 'publish'; tag: string };
+type PublicationMode = 'publish' | 'stage';
+type Action = { name: 'release'; changelog: string } | { name: PublicationMode; tag: string };
 type Package = { name: string; version: string; folder: string; tag: string };
 type PackageStatus = Package & { published: boolean; push: boolean; create: boolean };
 const CLI_TAG = `v${cli.version}`;
@@ -30,6 +31,7 @@ const timesSchema = z.record(z.string(), z.unknown());
 const publishTimeSchema = z.iso.datetime({ offset: true });
 const versionSchema = z.string().refine((value) => semver.valid(value) === value, 'Expected a version number.');
 const versionsSchema = z.array(versionSchema).min(1);
+const stagedPackagesSchema = z.array(z.object({ packageName: z.string().min(1), version: versionSchema }));
 const releaseSchema = z.object({ tag_name: z.string().min(1) });
 const releasesSchema = z.array(z.array(releaseSchema)).min(1);
 function readNotes(changelog: string, version: string): string {
@@ -120,7 +122,7 @@ async function checkPackage(
     });
     const isPublished = parseReply(versions, versionsSchema, `npm for ${spec}`).includes(version);
     const { local, remote } = await findTag(run, tag);
-    if (action.name === 'publish' && remote === undefined) throw new Error(`Push ${tag} before publishing.`);
+    if (action.name !== 'release' && remote === undefined) throw new Error(`Push ${tag} before publishing.`);
     const target = remote ?? local;
     if (isPublished && target === undefined)
         throw new Error(`The registry serves ${spec}, but Git has no ${tag} to compare.`);
@@ -144,11 +146,27 @@ async function checkTree(run: Run): Promise<string> {
     return commitSchema.parse(head);
 }
 
-async function publishPackages(run: Run, head: string, packages: PackageStatus[]): Promise<void> {
-    if (packages.every((entry) => entry.published)) return;
+async function publishPackages(
+    run: Run,
+    head: string,
+    packages: PackageStatus[],
+    mode: PublicationMode,
+): Promise<void> {
+    const folders = [];
+    const unpublished = packages.filter((entry) => !entry.published);
+    for (const { name, version, folder } of unpublished) {
+        if (mode === 'stage') {
+            const reply = await run('npm', 'stage', 'list', name, '--json');
+            const staged = parseReply(reply, stagedPackagesSchema, `npm stage list for ${name}`);
+            if (staged.some((entry) => entry.packageName === name && entry.version === version)) continue;
+        }
+        folders.push(folder);
+    }
+    if (folders.length === 0) return;
     await run('mise', 'run', 'build');
     if ((await checkTree(run)) !== head) throw new Error('HEAD changed during the build.');
-    for (const { folder, published } of packages) if (!published) await run('npm', 'publish', `./${folder}`);
+    const command = mode === 'stage' ? ['stage', 'publish'] : ['publish'];
+    for (const folder of folders) await run('npm', ...command, `./${folder}`);
 }
 
 async function createRelease(run: Run, head: string, packages: PackageStatus[], notes: string): Promise<void> {
@@ -216,13 +234,13 @@ export async function checkWorkflows(run: Run, commit: string): Promise<void> {
 }
 
 export async function runRelease(action: Action, run: Run): Promise<void> {
-    if (action.name === 'publish' && action.tag !== CLI_TAG) throw new Error(`The CLI version requires ${CLI_TAG}.`);
+    if (action.name !== 'release' && action.tag !== CLI_TAG) throw new Error(`The CLI version requires ${CLI_TAG}.`);
     if (action.name === 'release' && (await run('git', 'branch', '--show-current')) !== 'main')
         throw new Error('Run the release on main.');
     const head = await checkTree(run);
     await checkWorkflows(run, head);
     const packages = [];
     for (const target of PACKAGES) packages.push(await checkPackage(run, target, head, action));
-    if (action.name === 'publish') await publishPackages(run, head, packages);
-    else await createRelease(run, head, packages, readNotes(action.changelog, cli.version));
+    if (action.name === 'release') await createRelease(run, head, packages, readNotes(action.changelog, cli.version));
+    else await publishPackages(run, head, packages, action.name);
 }

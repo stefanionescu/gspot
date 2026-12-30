@@ -36,7 +36,7 @@ export function recordRelease(overrides: Record<string, string | Error> = {}): {
     const run = (program: string, ...commandArguments: string[]) => {
         const command = [program, ...commandArguments].join(' ');
         calls.push(command);
-        if (/^(?:git (?:tag|push)|gh (?:release create|repo edit)|npm publish) /u.test(command)) {
+        if (/^(?:git (?:tag|push)|gh (?:release create|repo edit)|npm (?:stage )?publish) /u.test(command)) {
             writes.push(command);
             return Promise.resolve('');
         }

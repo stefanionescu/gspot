@@ -3257,13 +3257,13 @@ notices.ts
     value LICENSE_FILE  PACKAGE_FOLDER  folders  inputs  metafilePath  notices  outputPath  sections
     formatAttribution({ author, repository })  formatNotice(folder)  readLicenseName(manifest)  readPackage(folder)
 publication.ts
-    type Action  Package  PackageStatus  Run
+    type Action  Package  PackageStatus  PublicationMode  Run
     value CLI_TAG  LOOKUP_BATCH  PACKAGES  commitSchema  publishTimeSchema  releaseSchema  releasesSchema
-    value timesSchema  versionSchema  versionsSchema
+    value stagedPackagesSchema  timesSchema  versionSchema  versionsSchema
     assertTagReuse(run, status, target, head)  checkPackage(run, { name, version, folder, tag }, head, action)
     checkPinAges(run, now)  checkTree(run)  checkWorkflows(run, commit)  createRelease(run, head, packages, notes)
     findRemoteTag(run, ref, tag)  findTag(run, tag)  parseReply(text, schema, source)
-    publishPackages(run, head, packages)  readNotes(changelog, version)  readPublishTime(run, name, version)
+    publishPackages(run, head, packages, mode)  readNotes(changelog, version)  readPublishTime(run, name, version)
     runRelease(action, run)
 release.ts
     value BREAKING_PARAGRAPH  CHANGES  COMMAND_TIMEOUT  COMMIT_FIELDS  COMPARE_URL  MAX_COMMAND_BYTES  SUBJECT
@@ -5001,7 +5001,7 @@ config/integration/python.ts
     value UNUSED_IMPORT_SOURCE  USED_SOURCE  UV_RELEASE_CUTOFF_LINE  VERSION_SOURCE  ZIP_FILE_OPTIONS
 config/integration/scripts.ts
     value CLI_REF  CLI_TAG  PLUGIN_REF  PREVIOUS_COMMIT  PUBLISHED_PLUGIN  PUBLISH_REQUEST  RELEASE_COMMANDS
-    value RELEASE_READS  RELEASE_REQUEST  TEST_COMMIT  UNTAGGED
+    value RELEASE_READS  RELEASE_REQUEST  STAGE_REQUEST  TEST_COMMIT  UNTAGGED
 config/integration/security.ts
     value FASTAPI_CONFIGURATION_CASES  FASTAPI_PROJECT  FASTAPI_SCOPE_SETTINGS  FASTAPI_SOURCE
     value MALFORMED_SEMGREP_RESULTS  PYTHON_LIBRARY_CASES  PYTHON_RULE_SOURCES  REPOSITORY_BASH_RULE

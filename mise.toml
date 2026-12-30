@@ -37,6 +37,11 @@ usage = 'arg "<commit>" help="The full Git commit hash"'
 run = 'bun packages/cli/scripts/release.ts check-ci "$usage_commit"'
 
 [tasks."release:publish"]
-description = "Publish the npm packages for a tested CLI tag. Set NPM_CONFIG_OTP first."
-usage = 'arg "<tag>" help="The pushed CLI tag, such as v0.4.0"'
-run = 'bun packages/cli/scripts/release.ts publish "$usage_tag"'
+description = "Publish the tested packages or use --mode stage for approval on npm."
+usage = '''
+arg "<tag>" help="The pushed CLI tag, such as v0.4.0"
+flag "--mode <mode>" default="publish" help="Use stage for manual approval or publish with NPM_CONFIG_OTP." {
+    choices "stage" "publish"
+}
+'''
+run = 'bun packages/cli/scripts/release.ts "$usage_mode" "$usage_tag"'
