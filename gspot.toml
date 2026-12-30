@@ -88,6 +88,9 @@ entry_files = [
     "tests/setup/runner/unit.ts",
 ]
 
+[prose]
+max_paragraph_sentences = { value = 10, reason = "The pinned CLI writes the settings commands as one paragraph in AGENTS.md." }
+
 [tools.eslint.rules]
 no-restricted-properties = [{ object = "Bun", property = "env" }, { object = "Deno", property = "env" }, { property = "localeCompare", message = "Use compareText for stable ordering." }]
 

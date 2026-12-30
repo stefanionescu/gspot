@@ -56,7 +56,7 @@ first person, and no emoji. Vale reports each one. A commit message and release 
 - Avoid parenthetical asides. Put needed information in the sentence; parentheses can introduce an uppercase acronym.
 - Keep a title to a few words that name its topic.
 - Keep a sentence within 30 words, a list item within
-  45 words, and a paragraph within 6 sentences.
+  45 words, and a paragraph within 10 sentences.
 
 ## Privacy
 

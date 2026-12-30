@@ -45,11 +45,9 @@ Run `mise exec -- gspot` wherever these instructions use `gspot`.
 Stage only your changes and run `gspot check --staged --only commit` before you finish. If the commit hook fails, fix the reported problems and stage the fixes before you retry.
 
 Use `gspot set` or `gspot unset` to change a setting. Use `gspot unignore` to remove an exception.
-
 If `gspot check` suggests a new configuration, ask the user first. Once they agree, run the suggested `gspot add` command and `gspot install`.
 Get approval before running `gspot ignore` or `gspot remove`. Explain the exception with `--reason`.
 Ask before adding other records such as `[[command_check]]` to `gspot.toml` by hand.
-
 Run `gspot install` after editing `gspot.toml`, a package manifest, or a TypeScript configuration file.
 
 Do not edit generated files. If `gspot/generated-files` fails, review the diff, correct the settings in `gspot.toml`, then run `gspot install`.

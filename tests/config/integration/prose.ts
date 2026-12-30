@@ -69,9 +69,18 @@ export const PACKAGE_STYLE_CASES = [
         ],
     },
 ] as const;
+const PARAGRAPH_AT_LIMIT =
+    'Open a file. Add a row. Edit a cell. Copy it. Paste it. Save the file. Close it. Reopen it. Select a row. Delete it.';
 export const STYLE_CASES = [
     {
-        rule: 'home-paths',
+        path: 'paragraphs.md',
+        source: `${PARAGRAPH_AT_LIMIT}
+
+${PARAGRAPH_AT_LIMIT} Save the file.
+`,
+        findings: [[3, 'gspot.paragraph-length']],
+    },
+    {
         path: 'paths.md',
         source: `# Paths
 
@@ -79,10 +88,9 @@ Run it from /home/dev/app.
 
 Read \`./src/components/home/hero/Hero.astro\`.
 `,
-        findings: [{ line: 3, rule: 'gspot.home-paths' }],
+        findings: [[3, 'gspot.home-paths']],
     },
     {
-        rule: 'em-dashes',
         path: 'directives.md',
         source: `# Guide
 
@@ -98,12 +106,7 @@ Use \`value -- item\`.
 
 Run mise exec -- gspot check.
 `,
-        findings: [
-            {
-                line: 3,
-                rule: 'gspot.em-dashes',
-            },
-        ],
+        findings: [[3, 'gspot.em-dashes']],
     },
     {
         path: 'prices.md',
@@ -117,15 +120,13 @@ The price is 5 dollars.
 
 The price is USD 5.
 `,
-        rule: 'currency',
         findings: [
-            { line: 3, rule: 'gspot.currency' },
-            { line: 5, rule: 'gspot.currency' },
-            { line: 7, rule: 'gspot.currency' },
+            [3, 'gspot.currency'],
+            [5, 'gspot.currency'],
+            [7, 'gspot.currency'],
         ],
     },
     {
-        rule: 'en-dashes',
         path: 'ranges.md',
         source: `# Guide
 
@@ -133,15 +134,9 @@ Read pages 3–5.
 
 Read pages 3 to 5.
 `,
-        findings: [
-            {
-                line: 3,
-                rule: 'gspot.en-dashes',
-            },
-        ],
+        findings: [[3, 'gspot.en-dashes']],
     },
     {
-        rule: 'acronyms',
         path: 'instructions.md',
         source: `# Guide
 
@@ -149,10 +144,9 @@ Read CLAUDE.md and AGENTS.md before RGBA colors.
 
 - \`.gspot/rules/BUN.md\`: when code runs on Bun.
 `,
-        findings: [{ line: 3, rule: 'gspot.acronyms' }],
+        findings: [[3, 'gspot.acronyms']],
     },
     {
-        rule: 'acronyms',
         path: 'fences.md',
         source: `# Guide
 
@@ -166,7 +160,6 @@ trap 'rm -f -- "\${file_list}"' EXIT
         findings: [],
     },
     {
-        rule: 'tree-blocks',
         path: 'tree.md',
         source: `# Guide
 
@@ -179,15 +172,9 @@ src/
 └── data/
 \`\`\`
 `,
-        findings: [
-            {
-                line: 7,
-                rule: 'gspot.tree-blocks',
-            },
-        ],
+        findings: [[7, 'gspot.tree-blocks']],
     },
     {
-        rule: 'file-paths',
         path: 'file-paths.md',
         source: `# Guide
 
@@ -195,15 +182,9 @@ Inspect src/view.tsx.
 
 Use \`src/view.tsx\` in the command.
 `,
-        findings: [
-            {
-                line: 3,
-                rule: 'gspot.file-paths',
-            },
-        ],
+        findings: [[3, 'gspot.file-paths']],
     },
     {
-        rule: 'since',
         path: 'since.md',
         source: `# Guide
 
@@ -211,15 +192,9 @@ The @since tag names the first release.
 
 Use cached values since the source is stable.
 `,
-        findings: [
-            {
-                line: 5,
-                rule: 'gspot.since',
-            },
-        ],
+        findings: [[5, 'gspot.since']],
     },
     {
-        rule: 'future',
         path: 'future.md',
         source: `# Guide
 
@@ -229,10 +204,15 @@ A todo app lists tasks.
 
 Use TODO to label work.
 `,
-        findings: [{ line: 3, rule: 'gspot.future' }],
+        findings: [
+            [3, 'gspot.future'],
+            [3, 'Google.Passive'],
+            [5, 'Harper.ToDoHyphen'],
+            [7, 'Harper.ToDoHyphen'],
+            [7, 'proselint.Annotations'],
+        ],
     },
     {
-        rule: 'hedging',
         path: 'hedging.md',
         source: `# Guide
 
@@ -243,12 +223,11 @@ The parser is sort of done.
 The parser reads each file.
 `,
         findings: [
-            { line: 3, rule: 'gspot.hedging' },
-            { line: 5, rule: 'gspot.hedging' },
+            [3, 'gspot.hedging'],
+            [5, 'gspot.hedging'],
         ],
     },
     {
-        rule: 'placeholders',
         path: 'parameters.md',
         source: `# Guide
 
@@ -259,18 +238,11 @@ Supply {{token}}.
 Use <api-token> in the command.
 `,
         findings: [
-            {
-                line: 3,
-                rule: 'gspot.placeholders',
-            },
-            {
-                line: 5,
-                rule: 'gspot.placeholders',
-            },
+            [3, 'gspot.placeholders'],
+            [5, 'gspot.placeholders'],
         ],
     },
     {
-        rule: 'heading-case',
         path: 'scripts.md',
         source: `---
 title: package.json scripts
@@ -283,7 +255,6 @@ Read the settings.
         findings: [],
     },
     {
-        rule: 'heading-case',
         path: 'repository.md',
         source: `---
 title: settings for the repository
@@ -291,10 +262,9 @@ title: settings for the repository
 
 Read the settings.
 `,
-        findings: [{ line: 2, rule: 'gspot.heading-case' }],
+        findings: [[2, 'gspot.heading-case']],
     },
     {
-        rule: 'heading-case',
         path: 'digits.md',
         source: `# 3D: generate
 
@@ -304,7 +274,7 @@ Read the settings.
 
 Read the options.
 `,
-        findings: [{ line: 5, rule: 'gspot.heading-case' }],
+        findings: [[5, 'gspot.heading-case']],
     },
 ] as const;
 export const SUPPRESSION_COMMENTS = [

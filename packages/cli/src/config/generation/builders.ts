@@ -22,11 +22,9 @@ export const RULE_OPENING_PREFIX = 'Read this rule ';
 export const RULE_PRECEDENCE_LINE = 'If two rules conflict, follow the more specific rule.';
 export const SETTINGS_EDIT_LINES = [
     'Use `gspot set` or `gspot unset` to change a setting. Use `gspot unignore` to remove an exception.',
-    '',
     'If `gspot check` suggests a new configuration, ask the user first. Once they agree, run the suggested `gspot add` command and `gspot install`.',
     'Get approval before running `gspot ignore` or `gspot remove`. Explain the exception with `--reason`.',
     'Ask before adding other records such as `[[command_check]]` to `gspot.toml` by hand.',
-    '',
     'Run `gspot install` after editing `gspot.toml`, a package manifest, or a TypeScript configuration file.',
 ] as const;
 export const STAGED_CHECK_SENTENCE =

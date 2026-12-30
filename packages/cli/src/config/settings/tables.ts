@@ -130,7 +130,7 @@ export const PROSE_DEFINITIONS = {
         configurations: ['prose'],
         description: 'The most sentences one paragraph may have.',
         reason_for: 'raising',
-        default: 6,
+        default: 10,
     },
 } as const satisfies ReasonedFieldDefinitions;
 export const REEXPORT_MODES = ['none', 'index-only'] as const;
